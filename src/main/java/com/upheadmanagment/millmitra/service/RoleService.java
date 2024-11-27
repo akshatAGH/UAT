@@ -8,6 +8,8 @@ import com.upheadmanagment.millmitra.repository.RoleRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class RoleService {
 
@@ -22,6 +24,24 @@ public class RoleService {
         }catch (IllegalArgumentException e){
             throw  new InvalidArgumentException("Invalid role name: "+roleDTO.getRoleName());
         }
+    }
+
+    public List<Role> getRoles(){
+        return roleRepo.findAll();
+
+    }
+
+    public Role updateRole(RoleDTO roleDTO, Long id)throws  InvalidArgumentException{
+        Roles rolesenum;
+        try{
+            rolesenum = Roles.valueOf(roleDTO.getRoleName().toUpperCase());
+        }catch (IllegalArgumentException e){
+            throw new InvalidArgumentException("Invalid role name"+roleDTO.getRoleName());
+        }
+
+        Role odlRole=roleRepo.findById(id).orElseThrow(()->new InvalidArgumentException("Role not found for ID"+id));
+        odlRole.setRoleName(rolesenum);
+        return  roleRepo.save(odlRole);
     }
 
 
