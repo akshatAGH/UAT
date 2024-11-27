@@ -19,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
@@ -33,6 +34,7 @@ public class ShipmentService {
     @Autowired
     private ImageHandel imageHandel;
 
+    @Transactional
     public ShipmentDTO saveShipment(ShipmentModelDTO requestDTO) throws AppException, InvalidArgumentException {
         Shipment shipment = modelMapper.map(requestDTO, Shipment.class);
 
@@ -48,6 +50,4 @@ public class ShipmentService {
             throw new AppException("Error while setting arrival data");
         }
     }
-
-
 }

@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -49,7 +50,6 @@ public class ImageHandel {
             }
             ImageLog uploadImageLog = imageLogRepo.save(ImageLog.builder().build());
             String originalFileName = file.getOriginalFilename();
-//            String extension = originalFileName.substring(.lastIndexOf("."));
             String newFileName = generateFileName(originalFileName);
             File newFile = new File(fullPath + "/" + newFileName);
             FileOutputStream fileOutputStream = new FileOutputStream(newFile);
@@ -59,7 +59,7 @@ public class ImageHandel {
             uploadImageLog.setModifyName(newFileName);
             uploadImageLog.setDirectory(fullPath);
             imageLogRepo.save(uploadImageLog);
-            return newFileName;
+            return imageURLGenerator(newFileName);
         } catch (Exception e) {
             throw new AppException("Error occurred while uploading the file " + file.getOriginalFilename() + ". Please try again later.");
         }
@@ -78,7 +78,7 @@ public class ImageHandel {
                 return ResponseEntity.notFound().build();
             }
         } catch (Exception e) {
-            log.error("Error occurred while fetching the file: {}", e.getMessage());
+            log.error("Error occurred while fetching the file: ", e);
             throw new AppException("Error occurred while fetching the file: " + fileName);
         }
     }
@@ -156,6 +156,15 @@ public class ImageHandel {
 
     private String generateFileName(String originalFileName) {
         String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
-        return UUID.randomUUID().toString() + extension;
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        return UUID.randomUUID().toString() + "-" + timestamp + extension;
     }
+
+
+    private String imageURLGenerator(String fileName) {
+        return ServletUriComponentsBuilder.fromCurrentContextPath()
+                .build()
+                .toUriString() + "/img/get/" + fileName;
+    }
+
 }

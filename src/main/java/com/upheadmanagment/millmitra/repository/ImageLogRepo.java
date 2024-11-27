@@ -10,11 +10,15 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ImageLog;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ImageLogRepo extends JpaRepository<ImageLog, Long> {
-    String findFieldNameByModifyName(String fileName);
 
-    ImageLog findByModifyName(String fileName);
+    ImageLog findByModifyName(String modifyName);
+
+    @Query("SELECT e.directory FROM ImageLog e WHERE e.modifyName = :modifyName")
+    String findFieldNameByModifyName(@Param("modifyName") String modifyName);
 }
