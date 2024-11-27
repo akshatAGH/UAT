@@ -37,6 +37,7 @@ public class SecurityConfig {
                 .sessionManagement(
                         sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests((auths) -> auths.requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/img/**").permitAll()
                         .anyRequest()
                         .authenticated());
         return http.build();
