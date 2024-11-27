@@ -1,0 +1,161 @@
+package com.upheadmanagment.millmitra.utils;
+
+import com.upheadmanagment.millmitra.entity.ImageLog;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.ImageLogRepo;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.text.Format;
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.util.*;
+
+@Slf4j
+@Component
+public class ImageHandel {
+
+    @Autowired
+    private ImageLogRepo imageLogRepo;
+
+    public String uploadFile(MultipartFile file, String fieldName) throws AppException, InvalidArgumentException {
+        if (file.isEmpty() || !(file.getOriginalFilename().toLowerCase().endsWith(".png") || file.getOriginalFilename().toLowerCase().endsWith(".jpg") || file.getOriginalFilename().toLowerCase().endsWith(".jpeg"))) {
+            throw new InvalidArgumentException("Please upload a valid " + fieldName + " image file.");
+        }
+        Format formatter = new SimpleDateFormat("yyyy-MM-dd");
+        try {
+            LocalDate localDate = LocalDate.now();
+            String year = String.valueOf(localDate.getYear());
+            String month = String.valueOf(localDate.getMonthValue());
+            if (month.length() == 1) {
+                month = "0" + month;
+            }
+            String fullPath = String.format("/images/%s/%s", year, month);
+            File directory = new File(fullPath);
+            if (!directory.exists()) {
+                directory.mkdirs();
+            }
+            ImageLog uploadImageLog = imageLogRepo.save(ImageLog.builder().build());
+            String originalFileName = file.getOriginalFilename();
+//            String extension = originalFileName.substring(.lastIndexOf("."));
+            String newFileName = generateFileName(originalFileName);
+            File newFile = new File(fullPath + "/" + newFileName);
+            FileOutputStream fileOutputStream = new FileOutputStream(newFile);
+            fileOutputStream.write(file.getBytes());
+            fileOutputStream.close();
+            uploadImageLog.setImageName(originalFileName);
+            uploadImageLog.setModifyName(newFileName);
+            uploadImageLog.setDirectory(fullPath);
+            imageLogRepo.save(uploadImageLog);
+            return newFileName;
+        } catch (Exception e) {
+            throw new AppException("Error occurred while uploading the file " + file.getOriginalFilename() + ". Please try again later.");
+        }
+    }
+
+    public ResponseEntity<Object> getFile(String fileName) throws AppException {
+        try {
+            String dir = imageLogRepo.findFieldNameByModifyName(fileName);
+            String fullPath = String.format("%s/%s", dir, fileName);
+            Path jpgPath = Paths.get(fullPath);
+            UrlResource jpgResource = new UrlResource(jpgPath.toUri());
+            if (jpgResource.exists() && jpgResource.isReadable()) {
+                HttpHeaders headers = getHttpHeaders(jpgResource);
+                return ResponseEntity.ok().headers(headers).body(jpgResource);
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (Exception e) {
+            log.error("Error occurred while fetching the file: {}", e.getMessage());
+            throw new AppException("Error occurred while fetching the file: " + fileName);
+        }
+    }
+
+    private static HttpHeaders getHttpHeaders(UrlResource jpgResource) {
+        String extension = jpgResource.getFilename().substring(jpgResource.getFilename().lastIndexOf("."));
+        HttpHeaders headers = new HttpHeaders();
+        if (extension.equalsIgnoreCase(".png")) {
+            headers.add(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_PNG_VALUE);
+        } else if (extension.equalsIgnoreCase(".jpeg") || extension.equalsIgnoreCase(".jpg")) {
+            headers.add(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_JPEG_VALUE);
+        }
+        return headers;
+    }
+
+
+    public String updateFile(String fileName, MultipartFile newFile) throws AppException, InvalidArgumentException {
+        if (newFile.isEmpty() ||
+                !(newFile.getOriginalFilename().toLowerCase().endsWith(".png") ||
+                        newFile.getOriginalFilename().toLowerCase().endsWith(".jpg") ||
+                        newFile.getOriginalFilename().toLowerCase().endsWith(".jpeg"))) {
+            throw new InvalidArgumentException("Please upload a valid image file.");
+        }
+        try {
+            // Fetch existing file information
+            String dir = imageLogRepo.findFieldNameByModifyName(fileName);
+            String fullPath = String.format("%s/%s", dir, fileName);
+            Path FilePath = Paths.get(fullPath);
+
+            // Delete the old file
+            Files.deleteIfExists(FilePath);
+
+            // Save the new file
+            String extension = Objects.requireNonNull(newFile.getOriginalFilename()).substring(newFile.getOriginalFilename().lastIndexOf("."));
+            File updatedFile = new File(fullPath);
+            FileOutputStream fileOutputStream = new FileOutputStream(updatedFile);
+            fileOutputStream.write(newFile.getBytes());
+            fileOutputStream.close();
+
+            // Update the log
+            ImageLog uploadImageLog = imageLogRepo.findByModifyName(fileName);
+            if (uploadImageLog != null) {
+                uploadImageLog.setImageName(newFile.getOriginalFilename());
+                imageLogRepo.save(uploadImageLog);
+            }
+            return fileName;
+        } catch (Exception e) {
+            log.error("Error occurred while updating the file: {}", e.getMessage());
+            throw new AppException("Error occurred while updating the file: " + fileName);
+        }
+    }
+
+//    public ResponseEntity<Object> deleteFile(String fileName) throws AppException {
+//        try {
+//            // Fetch existing file information
+//            String dir = imageLogRepo.findFieldNameByModifyName(fileName);
+//            String fullPath = String.format("%s/%s", dir, fileName);
+//            Path filePath = Paths.get(fullPath);
+//
+//            // Delete the file
+//            Files.deleteIfExists(filePath);
+//
+//            // Delete the log
+//            ImageLog uploadImageLog = imageLogRepo.findByModifyName(fileName);
+//            if (uploadImageLog != null) {
+//                imageLogRepo.delete(uploadImageLog);
+//            }
+//
+//            return ResponseEntity.ok("File deleted successfully");
+//        } catch (Exception e) {
+//            log.error("Error occurred while deleting the file: {}", e.getMessage());
+//            throw new AppException("Error occurred while deleting the file: " + fileName);
+//        }
+//    }
+
+    private String generateFileName(String originalFileName) {
+        String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
+        return UUID.randomUUID().toString() + extension;
+    }
+}

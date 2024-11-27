@@ -1,0 +1,60 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.controller;
+
+import com.upheadmanagment.millmitra.dto.ChangePasswordDTO;
+import com.upheadmanagment.millmitra.dto.CredentialsDTO;
+import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.SignUpDTO;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/mill-mitra")
+public class AuthenticationController {
+
+    @Autowired
+    private UserService userService;
+
+    @PostMapping("/auth/login")
+    public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(userService.userLogin(credentialsDto));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Login Successful");
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/auth/register")
+    public ResponseEntity<Object> userRegister(@RequestBody SignUpDTO signUpDto) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(userService.register(signUpDto));
+        response.setStatus(HttpStatus.CREATED.value());
+        response.setMessage("Registration Successful");
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/user/change-password")
+    public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(userService.changePassword(passwordDto));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Password changed successfully");
+        return ResponseEntity.ok(response);
+    }
+}

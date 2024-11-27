@@ -1,0 +1,138 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.service;
+
+import com.upheadmanagment.millmitra.configration.UserAuthProvider;
+import com.upheadmanagment.millmitra.dto.ChangePasswordDTO;
+import com.upheadmanagment.millmitra.dto.CredentialsDTO;
+import com.upheadmanagment.millmitra.dto.SignUpDTO;
+import com.upheadmanagment.millmitra.dto.UserDTO;
+import com.upheadmanagment.millmitra.entity.User;
+import com.upheadmanagment.millmitra.enums.Gender;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.UserRepo;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.nio.CharBuffer;
+import java.util.Optional;
+
+@Slf4j
+@Service
+public class UserService {
+
+    @Autowired
+    private UserRepo userRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private ModelMapper mapper;
+    @Autowired
+    private UserAuthProvider authProvider;
+
+    public User findByUserName(String username) throws EntityNotFoundException {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException("Unknown user"));
+    }
+
+
+    public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {
+        User user = userRepository.findByUsername(credentialsDto.getUsername())
+                .orElseThrow(() -> new EntityNotFoundException("Unknown user"));
+        if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
+            UserDTO userDTO = mapper.map(user, UserDTO.class);
+            userDTO.setAccessToken(authProvider.createToken(user.getUsername()));
+            return userDTO;
+        }
+        throw new InvalidArgumentException("Invalid password");
+    }
+
+
+    public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException {
+        Optional<User> optionalUser = userRepository.findByEmail(signUpDto.getEmail());
+        if (optionalUser.isPresent()) {
+            throw new InvalidArgumentException("Email already exists");
+        }
+        User user = mapper.map(signUpDto, User.class);
+        user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
+        user.setUsername(usernameGenerator(signUpDto));
+        user.setGender(genderConverter(signUpDto.getGender()));
+        User savedUser = userRepository.save(user);
+
+        UserDTO userDTO = mapper.map(user, UserDTO.class);
+        userDTO.setAccessToken(authProvider.createToken(savedUser.getUsername()));
+        return userDTO;
+    }
+
+
+    public UserDTO changePassword(ChangePasswordDTO passwordDto) throws InvalidArgumentException, AppException {
+
+        User user = authProvider.getUser();
+        if (!passwordEncoder.matches(CharBuffer.wrap(passwordDto.getOldPassword()), user.getPassword())) {
+            throw new InvalidArgumentException("Invalid password");
+        }
+        if (passwordDto.getOldPassword().equals(passwordDto.getNewPassword())) {
+            throw new InvalidArgumentException("New password cannot be same as old password");
+        }
+        if (!passwordDto.getNewPassword().equals(passwordDto.getConfirmPassword())) {
+            throw new InvalidArgumentException("Password mismatch");
+        }
+        try {
+            user.setPassword(passwordEncoder.encode(CharBuffer.wrap(passwordDto.getNewPassword())));
+            User savedUser = userRepository.save(user);
+            UserDTO userDTO = mapper.map(savedUser, UserDTO.class);
+            userDTO.setAccessToken(authProvider.createToken(savedUser.getUsername()));
+            return userDTO;
+        } catch (Exception e) {
+            log.error("Password change failed: ", e);
+            throw new AppException("Password change failed");
+        }
+    }
+
+    public UserDTO resetPassword(ChangePasswordDTO changePasswordDto) throws AppException, InvalidArgumentException, EntityNotFoundException {
+        User user = userRepository.findByUsername(changePasswordDto.getUsername())
+                .orElseThrow(() -> new EntityNotFoundException("Unknown user"));
+        if (!changePasswordDto.getNewPassword().equals(changePasswordDto.getConfirmPassword())) {
+            throw new InvalidArgumentException("Password mismatch");
+        }
+        try {
+            user.setPassword(passwordEncoder.encode(CharBuffer.wrap(changePasswordDto.getNewPassword())));
+            User savedUser = userRepository.save(user);
+            return mapper.map(savedUser, UserDTO.class);
+        } catch (Exception e) {
+            log.error("Password change failed: ", e);
+            throw new AppException("Password change failed");
+        }
+    }
+
+    //    helper methods
+    private String usernameGenerator(SignUpDTO signUpDto) {
+        int randomNum = (int) (Math.random() * 99999);
+        String username = signUpDto.getFirstName().toLowerCase() + signUpDto.getLastName().toLowerCase() + randomNum;
+        if (userRepository.findByUsername(username).isPresent()) {
+            return usernameGenerator(signUpDto);
+        }
+        return username;
+    }
+
+    private Gender genderConverter(String gender) {
+        if (gender.equalsIgnoreCase("M"))
+            return Gender.MALE;
+        else if (gender.equalsIgnoreCase("F")) {
+            return Gender.FEMALE;
+        } else {
+            return Gender.OTHER;
+        }
+    }
+}

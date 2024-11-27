@@ -1,0 +1,99 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.exception;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+import com.auth0.jwt.exceptions.TokenExpiredException;
+import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.NoHandlerFoundException;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public GlobalResponse<Object> handleValidationErrors(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getAllErrors().forEach((error) -> {
+            String fieldName = ((FieldError) error).getField();
+            String errorMessage = error.getDefaultMessage();
+            errors.put(fieldName, errorMessage);
+        });
+
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        globalResponse.setMessage("Validation failed for one or more fields.");
+        globalResponse.setData(Map.of("validationErrors", errors));
+        return globalResponse;
+    }
+
+    @ExceptionHandler(IOException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public GlobalResponse<Object> handleIOException(IOException ex) {
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        globalResponse.setMessage("An error occurred during file operation.");
+        globalResponse.setData(Map.of("details", ex.getMessage()));
+        return globalResponse;
+    }
+
+    @ExceptionHandler(TokenExpiredException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public GlobalResponse<Object> handleTokenExpiredException(TokenExpiredException ex) {
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        globalResponse.setMessage("JWT Token has expired.");
+        globalResponse.setData(Map.of("details", ex.getMessage()));
+        return globalResponse;
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public GlobalResponse<Object> handleAuthenticationException(AuthenticationException ex) {
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        globalResponse.setMessage("Authentication failed.");
+        globalResponse.setData(Map.of("details", ex.getMessage()));
+        return globalResponse;
+    }
+
+    @ExceptionHandler(NoHandlerFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public GlobalResponse<Object> handleNoHandlerFoundException(NoHandlerFoundException ex) {
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        globalResponse.setMessage("The endpoint you requested does not exist.");
+        globalResponse.setData(Map.of("information", ex.getMessage()));
+        return globalResponse;
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
+    public GlobalResponse<Object> handleMethodNotSupportedException(HttpRequestMethodNotSupportedException ex) {
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        globalResponse.setMessage("Request method not supported for this endpoint.");
+        globalResponse.setData(Map.of("method", ex.getMethod()));
+        return globalResponse;
+    }
+}
