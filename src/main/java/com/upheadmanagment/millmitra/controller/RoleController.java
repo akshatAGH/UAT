@@ -2,7 +2,7 @@ package com.upheadmanagment.millmitra.controller;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.RoleDTO;
-import com.upheadmanagment.millmitra.entity.Role;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.RoleService;
 import lombok.extern.slf4j.Slf4j;
@@ -23,29 +23,29 @@ public class RoleController {
 
 
     @PostMapping("/create-role")
-    public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException{
-        Role createdRole = roleService.createRole(roleDTO);
+    public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, AppException {
+        RoleDTO createdRole = roleService.createRole(roleDTO);
         GlobalResponse<Object> response =new GlobalResponse<>();
         response.setData(createdRole);
-        response.setStatus(HttpStatus.OK.value());
+        response.setStatus(HttpStatus.CREATED.value());
         response.setMessage("Role Created Successfully");
-        return  ResponseEntity.ok(response);
+        return  ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/get-roles")
-    public ResponseEntity<GlobalResponse<List<Role>>> getRoles(){
-        List<Role> roles = roleService.getRoles();
-        GlobalResponse<List<Role>> response=new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<List<RoleDTO>>> getRoles(){
+        List<RoleDTO> roles = roleService.getRoles();
+        GlobalResponse<List<RoleDTO>> response=new GlobalResponse<>();
         response.setData(roles);
         response.setMessage("Role Fetch Successfully");
         response.setStatus(HttpStatus.OK.value());
         return ResponseEntity.ok(response);
     }
 
-    @PutMapping("update-role/{id}")
-    public ResponseEntity<Object> UpdateRole(@RequestBody RoleDTO roleDTO, @PathVariable Long id)throws InvalidArgumentException{
-        Role updatedRole=roleService.updateRole(roleDTO, id);
-        GlobalResponse<Object> response=new GlobalResponse<>();
+    @PutMapping("update-role")
+    public ResponseEntity<GlobalResponse<RoleDTO>> UpdateRole(@RequestBody RoleDTO roleDTO)throws InvalidArgumentException{
+        RoleDTO updatedRole=roleService.updateRole(roleDTO);
+        GlobalResponse<RoleDTO> response=new GlobalResponse<>();
         response.setData(updatedRole);
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Role Updated Successfully");
