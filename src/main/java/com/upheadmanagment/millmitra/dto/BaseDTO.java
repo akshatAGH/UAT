@@ -11,13 +11,18 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
-import lombok.Getter;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(value = JsonInclude.Include.NON_NULL)
 public class BaseDTO implements Serializable {
     public Long id;
+
+    public LocalDateTime createdAt;
+    public LocalDateTime updatedAt;
+    public Long createdBy;
+    public Long updatedBy;
 }
