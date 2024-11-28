@@ -9,20 +9,17 @@
 package com.upheadmanagment.millmitra.dto;
 
 import lombok.*;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class ShipmentModelDTO extends BaseDTO {
+public class ShipmentRequestDTO extends BaseDTO {
     public String truckNumber;
     public Long transactionId;
     public String driverName;
-    public MultipartFile truckImage;
-    public MultipartFile invoiceImage;
-    public MultipartFile driverImage;
+    public String truckImage;
+    public String invoiceImage;
+    public String driverImage;
 }

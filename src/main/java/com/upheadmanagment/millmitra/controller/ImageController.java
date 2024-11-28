@@ -9,22 +9,31 @@
 package com.upheadmanagment.millmitra.controller;
 
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.utils.ImageHandel;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.utils.FileUtilsService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/img")
 public class ImageController {
     @Autowired
-    private ImageHandel imageHandel;
+    private FileUtilsService fileUtilsService;
 
     @GetMapping("/get/{fileName}")
     public ResponseEntity<Object> getImage(@PathVariable String fileName) throws AppException {
-        return imageHandel.getFile(fileName);
+        return fileUtilsService.getFile(fileName);
+    }
+
+    @PostMapping("/upload")
+    public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws InvalidArgumentException, AppException {
+        return new ResponseEntity<>(Map.of(
+                "fileName", fileUtilsService.uploadFile(file)
+        ), HttpStatus.OK);
     }
 }

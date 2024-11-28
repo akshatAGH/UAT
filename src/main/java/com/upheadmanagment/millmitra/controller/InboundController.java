@@ -12,7 +12,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InboundingRequestDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.service.ProductDetailsService;
+import com.upheadmanagment.millmitra.service.InboundService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,16 +23,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inbounding")
-public class ProductDetailsController {
+public class InboundController {
     @Autowired
-    private ProductDetailsService productDetailsService;
+    private InboundService inboundService;
 
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<Object>> saveProductDetails(@RequestBody InboundingRequestDTO requestDTO) throws AppException, EntityNotFoundException {
+    public ResponseEntity<GlobalResponse<Object>> saveInboundDetails(@RequestBody InboundingRequestDTO requestDTO) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Product details saved successfully");
-        response.setData(productDetailsService.saveProductDetails(requestDTO));
+        response.setData(inboundService.saveProductDetails(requestDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 }

@@ -8,10 +8,10 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.ProductDetails;
+import com.upheadmanagment.millmitra.entity.InboundDetails;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface ProductDetailsRepo extends JpaRepository<ProductDetails, Long> {
+public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
 }
