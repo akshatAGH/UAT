@@ -1,15 +1,13 @@
 package com.upheadmanagment.millmitra.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class RoleDTO {
+@EqualsAndHashCode(callSuper = true)
+public class RoleDTO extends BaseDTO {
 
     private String roleName;
 }
