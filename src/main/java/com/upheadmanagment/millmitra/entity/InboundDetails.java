@@ -13,24 +13,26 @@ import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.math.BigDecimal;
+
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "product_details")
+@Table(name = "inbound_details")
 @DynamicUpdate
 @DynamicInsert
-public class ProductDetails extends BaseEntity {
+public class InboundDetails extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     public Long ShipmentId;
     public Long packageAmount;
-    public Float totalWeight;
-    public Float moisture;
-    public Float hl;
-    public Float gl;
+    public BigDecimal totalWeight;
+    public BigDecimal moisture;
+    public BigDecimal hl;
+    public BigDecimal gl;
 }
