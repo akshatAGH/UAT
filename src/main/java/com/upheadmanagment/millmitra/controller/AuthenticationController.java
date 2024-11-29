@@ -41,7 +41,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/auth/register")
-    public ResponseEntity<Object> userRegister(@RequestBody SignUpDTO signUpDto) throws InvalidArgumentException {
+    public ResponseEntity<Object> userRegister(@RequestBody SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.register(signUpDto));
         response.setStatus(HttpStatus.CREATED.value());

@@ -29,7 +29,6 @@ public class Sauda extends BaseEntity {
 
     @Column(name = "sauda_id", unique = true, nullable = false, updatable = false)
     @GenericGenerator(name = "uuid", strategy = "org.hibernate.id.UUIDGenerator")
-//    @GeneratedValue(generator = "uuid")
     private String saudaId;
 
     @Column(name = "merchant_id")
@@ -38,10 +37,10 @@ public class Sauda extends BaseEntity {
     @Column(name = "price")
     private BigDecimal price;
 
-//    @PrePersist
-//    private void generateSaudaId() {
-//        if (this.saudaId == null) {
-//            this.saudaId = UUID.randomUUID().toString();
-//        }
-//    }
+    @PrePersist
+    private void generateSaudaId() {
+        if (this.saudaId == null) {
+            this.saudaId = UUID.randomUUID().toString();
+        }
+    }
 }

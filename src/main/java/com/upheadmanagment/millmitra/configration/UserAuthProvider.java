@@ -41,6 +41,9 @@ public class UserAuthProvider {
     @Value("${security.jwt.token.secret-key:secret-key}")
     private String secretKey;
 
+    @Value("${mill_mitra.jwt.token.expire-length}")
+    private Long validityInMilliseconds;
+
     @Autowired
     private UserRepo userRepo;
 
@@ -51,7 +54,7 @@ public class UserAuthProvider {
 
     public String createToken(String username) {
         Date now = new Date();
-        Date validity = new Date(now.getTime() + 3_600_000);
+        Date validity = new Date(now.getTime() + validityInMilliseconds);
 
         return JWT.create()
                 .withIssuer(username)
