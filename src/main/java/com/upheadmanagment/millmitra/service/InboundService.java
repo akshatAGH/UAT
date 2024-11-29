@@ -10,26 +10,25 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.InboundingRequestDTO;
-import com.upheadmanagment.millmitra.entity.ProductDetails;
+import com.upheadmanagment.millmitra.entity.InboundDetails;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.ProductDetailsRepo;
+import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Slf4j
 @Service
-public class ProductDetailsService {
+public class InboundService {
 
     @Autowired
-    private ProductDetailsRepo productDetailsRepo;
+    private InboundDetailsRepo inboundDetailsRepo;
     @Autowired
     private ShipmentRepo shipmentRepo;
     @Autowired
@@ -40,18 +39,18 @@ public class ProductDetailsService {
         if (shipment.isEmpty()) {
             throw new EntityNotFoundException("Shipment status not found");
         } else {
-            ProductDetails productDetails = ProductDetails.builder()
+            InboundDetails inboundDetails = InboundDetails.builder()
                     .ShipmentId(requestDTO.getShipmentId())
-                    .gl(requestDTO.getGl())
-                    .hl(requestDTO.getHl())
+                    .gluten(requestDTO.getGluten())
+                    .hectoLitre(requestDTO.getHectoLitre())
                     .packageAmount(requestDTO.getPackageAmount())
                     .totalWeight(requestDTO.getTotalWeight())
                     .moisture(requestDTO.getMoisture())
                     .build();
 
             try {
-                productDetails = productDetailsRepo.save(productDetails);
-                InboundingDTO inboundingDTO = modelMapper.map(productDetails, InboundingDTO.class);
+                inboundDetails = inboundDetailsRepo.save(inboundDetails);
+                InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
                 inboundingDTO.setTruckNumber(shipment.get().getTruckNumber());
                 inboundingDTO.setArrivalDate(shipment.get().getArrivalDate());
                 inboundingDTO.setTransactionId(shipment.get().getTransactionId());

@@ -9,12 +9,12 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentModelDTO;
+import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
-import com.upheadmanagment.millmitra.utils.ImageHandel;
+import com.upheadmanagment.millmitra.utils.FileUtilsService;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,16 +32,16 @@ public class ShipmentService {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
-    private ImageHandel imageHandel;
+    private FileUtilsService fileUtilsService;
 
     @Transactional
-    public ShipmentDTO saveShipment(ShipmentModelDTO requestDTO) throws AppException, InvalidArgumentException {
+    public ShipmentDTO saveShipment(ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException {
         Shipment shipment = modelMapper.map(requestDTO, Shipment.class);
 
         shipment.setArrivalDate(LocalDateTime.now());
-        shipment.setTruckImage(imageHandel.uploadFile(requestDTO.getTruckImage(), "truck"));
-        shipment.setInvoiceImage(imageHandel.uploadFile(requestDTO.getInvoiceImage(), "invoice"));
-        shipment.setDriverImage(imageHandel.uploadFile(requestDTO.getDriverImage(), "driver"));
+//        shipment.setTruckImage(requestDTO.getTruckImage());
+//        shipment.setInvoiceImage(requestDTO.getInvoiceImage());
+//        shipment.setDriverImage(requestDTO.getDriverImage());
         try {
             shipment = shipmentRepo.save(shipment);
             return modelMapper.map(shipment, ShipmentDTO.class);

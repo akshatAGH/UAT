@@ -10,15 +10,18 @@ package com.upheadmanagment.millmitra.dto;
 
 import lombok.*;
 
+import java.math.BigDecimal;
+
+@EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class InboundingRequestDTO{
+public class InboundingRequestDTO extends BaseDTO{
     public Long shipmentId;
     public Long packageAmount;
-    public Float totalWeight;
-    public Float moisture;
-    public Float hl;
-    public Float gl;
+    public BigDecimal totalWeight;
+    public BigDecimal moisture;
+    public BigDecimal hectoLitre;
+    public BigDecimal gluten;
 }

@@ -6,6 +6,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ImageLogRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -19,23 +20,26 @@ import java.io.FileOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.text.Format;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.*;
 
 @Slf4j
 @Component
-public class ImageHandel {
+public class FileUtilsService {
+    public static Set<String> ALLOWED_FILE_UPLOAD_EXTENSIONS = new HashSet<>(
+            Arrays.asList("jpg", "jpeg", "png"));
+
+    @Value("${mill_mitra.image.upload-dir}")
+    private String uploadDir;
 
     @Autowired
     private ImageLogRepo imageLogRepo;
 
-    public String uploadFile(MultipartFile file, String fieldName) throws AppException, InvalidArgumentException {
-        if (file.isEmpty() || !(file.getOriginalFilename().toLowerCase().endsWith(".png") || file.getOriginalFilename().toLowerCase().endsWith(".jpg") || file.getOriginalFilename().toLowerCase().endsWith(".jpeg"))) {
-            throw new InvalidArgumentException("Please upload a valid " + fieldName + " image file.");
+
+    public String uploadFile(MultipartFile file) throws AppException, InvalidArgumentException {
+        if (file.isEmpty() || !ALLOWED_FILE_UPLOAD_EXTENSIONS.contains(getExtension(Objects.requireNonNull(file.getOriginalFilename())))) {
+            throw new InvalidArgumentException("Please upload a valid image file.");
         }
-        Format formatter = new SimpleDateFormat("yyyy-MM-dd");
         try {
             LocalDate localDate = LocalDate.now();
             String year = String.valueOf(localDate.getYear());
@@ -43,7 +47,7 @@ public class ImageHandel {
             if (month.length() == 1) {
                 month = "0" + month;
             }
-            String fullPath = String.format("/images/%s/%s", year, month);
+            String fullPath = String.format("%s%s/%s", uploadDir, year, month);
             File directory = new File(fullPath);
             if (!directory.exists()) {
                 directory.mkdirs();
@@ -130,7 +134,6 @@ public class ImageHandel {
             throw new AppException("Error occurred while updating the file: " + fileName);
         }
     }
-
 //    public ResponseEntity<Object> deleteFile(String fileName) throws AppException {
 //        try {
 //            // Fetch existing file information
@@ -154,6 +157,7 @@ public class ImageHandel {
 //        }
 //    }
 
+
     private String generateFileName(String originalFileName) {
         String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
         String timestamp = String.valueOf(System.currentTimeMillis());
@@ -167,4 +171,11 @@ public class ImageHandel {
                 .toUriString() + "/img/get/" + fileName;
     }
 
+    public static String getExtension(String fileName) {
+        String extension = "";
+        if (fileName.contains(".")) {
+            extension = fileName.substring(fileName.lastIndexOf(".") + 1);
+        }
+        return extension.toLowerCase();
+    }
 }

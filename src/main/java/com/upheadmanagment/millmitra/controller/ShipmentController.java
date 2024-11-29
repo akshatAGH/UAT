@@ -10,7 +10,7 @@ package com.upheadmanagment.millmitra.controller;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentModelDTO;
+import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.ShipmentService;
@@ -29,7 +29,7 @@ public class ShipmentController {
     private ShipmentService shipmentService;
 
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<Object>> createShipment(@ModelAttribute ShipmentModelDTO requestDTO) throws AppException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> createShipment(@ModelAttribute ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         ShipmentDTO shipmentResponse = shipmentService.saveShipment(requestDTO);
         response.setData(shipmentResponse);
