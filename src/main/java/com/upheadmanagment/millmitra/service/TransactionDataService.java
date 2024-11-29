@@ -24,45 +24,43 @@ public class TransactionDataService {
     private ModelMapper modelMapper;
 
 
-// Create Transaction data ---------------------------------------
-    public TransactionDataDTO createTransactionDataDTO(TransactionDataDTO transactionDataDTO) throws InvalidArgumentException, AppException{
-        TransactionData transactionData=modelMapper.map(transactionDataDTO,TransactionData.class);
-        if (transactionDataRepo.transactionDataExist(transactionData.getMerchantId())){
-            throw new InvalidArgumentException("Transactiondata with ID"+transactionData.getMerchantId()+"already exist");
+    // Create Transaction data ---------------------------------------
+    public TransactionDataDTO createTransactionDataDTO(TransactionDataDTO transactionDataDTO) throws InvalidArgumentException, AppException {
+        TransactionData transactionData = modelMapper.map(transactionDataDTO, TransactionData.class);
+        if (transactionDataRepo.transactionDataExist(transactionData.getMerchantId())) {
+            throw new InvalidArgumentException("Transactiondata with ID" + transactionData.getMerchantId() + "already exist");
         }
-        try{
-            TransactionData saveTransactionData=transactionDataRepo.save(transactionData);
-            return modelMapper.map(saveTransactionData,TransactionDataDTO.class);
-        }catch (Exception e){
-            throw  new AppException("Error while creating Transaction Data");
+        try {
+            TransactionData saveTransactionData = transactionDataRepo.save(transactionData);
+            return modelMapper.map(saveTransactionData, TransactionDataDTO.class);
+        } catch (Exception e) {
+            throw new AppException("Error while creating Transaction Data");
         }
     }
 
-//    Get All TransactionData  List
-    public List<TransactionDataDTO> getTransactionData(){
-        List<TransactionData> transactionDatas=transactionDataRepo.findAll();
-        return  transactionDatas.stream().map(transactionData->modelMapper.map(transactionData,TransactionDataDTO.class)).collect(Collectors.toList());
+    //    Get All TransactionData  List
+    public List<TransactionDataDTO> getTransactionData() {
+        List<TransactionData> transactionDatas = transactionDataRepo.findAll();
+        return transactionDatas.stream().map(transactionData -> modelMapper.map(transactionData, TransactionDataDTO.class)).collect(Collectors.toList());
     }
 
-//    Update TransactionData -------------------------------
-    public TransactionDataDTO updateTransactionData (TransactionDataDTO transactionDataDTO)throws InvalidArgumentException{
-        TransactionData oldTransData=transactionDataRepo.findById(transactionDataDTO.getMerchantId()).orElseThrow(()->new InvalidArgumentException("TransactionData not found for given ID"+transactionDataDTO.getMerchantId()));
+    //    Update TransactionData -------------------------------
+    public TransactionDataDTO updateTransactionData(TransactionDataDTO transactionDataDTO) throws InvalidArgumentException {
+        TransactionData oldTransData = transactionDataRepo.findById(transactionDataDTO.getMerchantId()).orElseThrow(() -> new InvalidArgumentException("TransactionData not found for given ID" + transactionDataDTO.getMerchantId()));
         oldTransData.setMerchantId(transactionDataDTO.getMerchantId());
-        TransactionData updatedTransactionData=transactionDataRepo.save(oldTransData);
-        return modelMapper.map(updatedTransactionData,TransactionDataDTO.class);
+        TransactionData updatedTransactionData = transactionDataRepo.save(oldTransData);
+        return modelMapper.map(updatedTransactionData, TransactionDataDTO.class);
     }
 
 //    Delete Transaction data---------------------------------------
 
-        public TransactionDataDTO deletetransactionData (TransactionDataDTO transactionDataDTO)throws InvalidArgumentException{
+    public TransactionDataDTO deleteTransactionData(TransactionDataDTO transactionDataDTO) throws InvalidArgumentException {
 
-        TransactionData transactionData=transactionDataRepo.findById(transactionDataDTO.getMerchantId()).orElseThrow(()->new InvalidArgumentException("TransactionData not found for ID"+transactionDataDTO.getMerchantId()));
+        TransactionData transactionData = transactionDataRepo.findById(transactionDataDTO.getMerchantId()).orElseThrow(() -> new InvalidArgumentException("TransactionData not found for ID" + transactionDataDTO.getMerchantId()));
         transactionDataRepo.delete(transactionData);
 
-        TransactionDataDTO responseDTO=modelMapper.map(transactionData,TransactionDataDTO.class);
-        return responseDTO;
-        }
-
+        return modelMapper.map(transactionData, TransactionDataDTO.class);
+    }
 
 
 }

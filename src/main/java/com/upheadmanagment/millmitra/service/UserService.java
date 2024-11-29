@@ -13,12 +13,17 @@ import com.upheadmanagment.millmitra.dto.ChangePasswordDTO;
 import com.upheadmanagment.millmitra.dto.CredentialsDTO;
 import com.upheadmanagment.millmitra.dto.SignUpDTO;
 import com.upheadmanagment.millmitra.dto.UserDTO;
+import com.upheadmanagment.millmitra.entity.Role;
 import com.upheadmanagment.millmitra.entity.User;
+import com.upheadmanagment.millmitra.entity.UserRoles;
 import com.upheadmanagment.millmitra.enums.Gender;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.RoleRepo;
 import com.upheadmanagment.millmitra.repository.UserRepo;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.repository.UserRolesRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +45,10 @@ public class UserService {
     private ModelMapper mapper;
     @Autowired
     private UserAuthProvider authProvider;
+    @Autowired
+    private UserRolesRepo userRolesRepo;
+    @Autowired
+    private RoleRepo roleRepo;
 
     public User findByUserName(String username) throws EntityNotFoundException {
         return userRepository.findByUsername(username)
@@ -59,7 +68,7 @@ public class UserService {
     }
 
 
-    public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException {
+    public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         Optional<User> optionalUser = userRepository.findByEmail(signUpDto.getEmail());
         if (optionalUser.isPresent()) {
             throw new InvalidArgumentException("Email already exists");
@@ -70,11 +79,23 @@ public class UserService {
         user.setGender(genderConverter(signUpDto.getGender()));
         User savedUser = userRepository.save(user);
 
+        Optional<Role> userRole = roleRepo.findByRoleName(Roles.USER);
+
+        if (userRole.isPresent()) {
+            userRolesRepo.save(UserRoles.builder()
+                    .userId(savedUser.getId())
+                    .roleId(userRole.get().getId())
+                    .build());
+        } else {
+            userRepository.delete(savedUser);
+            throw new EntityNotFoundException("User Role Not Found");
+        }
+
+
         UserDTO userDTO = mapper.map(user, UserDTO.class);
         userDTO.setAccessToken(authProvider.createToken(savedUser.getUsername()));
         return userDTO;
     }
-
 
     public UserDTO changePassword(ChangePasswordDTO passwordDto) throws InvalidArgumentException, AppException {
 

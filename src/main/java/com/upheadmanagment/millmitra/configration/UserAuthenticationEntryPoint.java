@@ -33,7 +33,7 @@ public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
 	public void commence(HttpServletRequest request, HttpServletResponse response,
 			AuthenticationException authException) throws IOException, ServletException {
 		
-		System.out.println(request);
+//		System.out.println(request);
 		GlobalResponse<Object> globalResponse = new GlobalResponse<>();
 		globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
 		globalResponse.setMessage("Unauthorized Path or Token Expire");

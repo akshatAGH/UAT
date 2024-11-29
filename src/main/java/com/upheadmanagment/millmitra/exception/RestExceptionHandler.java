@@ -53,4 +53,15 @@ public class RestExceptionHandler {
         return ResponseEntity.status(HttpServletResponse.SC_NOT_FOUND)
                 .body(response);
     }
+
+    @ExceptionHandler(value = {ExecutionNotAllowException.class})
+    @ResponseBody
+    public ResponseEntity<GlobalResponse<Object>> handlerExecutionNotAllowException(ExecutionNotAllowException ex) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setStatus(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        response.setData(Map.of());
+        return ResponseEntity.status(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
+                .body(response);
+    }
 }

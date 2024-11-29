@@ -12,6 +12,10 @@ import com.upheadmanagment.millmitra.entity.Sauda;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface SaudaRepo extends JpaRepository<Sauda, Long> {
+    Optional<Sauda> findBySaudaId(String id);
+
 }

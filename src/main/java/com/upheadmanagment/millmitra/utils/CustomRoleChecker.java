@@ -1,0 +1,43 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.utils;
+
+import com.upheadmanagment.millmitra.entity.Role;
+import com.upheadmanagment.millmitra.entity.User;
+import com.upheadmanagment.millmitra.enums.Roles;
+import com.upheadmanagment.millmitra.repository.RoleRepo;
+import com.upheadmanagment.millmitra.repository.UserRolesRepo;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+
+@Slf4j
+@Component("customRoleChecker")
+public class CustomRoleChecker {
+
+    @Autowired
+    private UserRolesRepo userRolesRepo;
+    @Autowired
+    private RoleRepo roleRepo;
+
+    public boolean hasRole(String role) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
+            return false;
+        }
+        User user = (User) authentication.getPrincipal();
+        Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(role));
+        return userRole.filter(value -> userRolesRepo.existsByUserIdAndRoleId(user.getId(), value.getId())).isPresent();
+    }
+
+}
