@@ -24,16 +24,14 @@ public class RoleService {
     @Autowired
     private ModelMapper modelMapper;
 
+//Create Role----------------------
     public RoleDTO createRole(RoleDTO roleDTO) throws InvalidArgumentException, AppException {
-
         Role role=modelMapper.map(roleDTO,Role.class);
-
         try{
            role.setRoleName(Roles.valueOf(roleDTO.getRoleName().toUpperCase()));
         }catch (Exception e){
             throw  new InvalidArgumentException("Invalid role name: "+roleDTO.getRoleName());
         }
-
         if (roleRepo.roleExist(role.getRoleName())){
             throw new InvalidArgumentException("Role with name"+role.getRoleName()+"already exist");
         }
@@ -46,12 +44,14 @@ public class RoleService {
         }
     }
 
+//    Get All Roles--------------------------------
     public List<RoleDTO> getRoles(){
         List<Role>roles=roleRepo.findAll();
         return  roles.stream().map(role -> modelMapper.map(role,RoleDTO.class)).collect(Collectors.toList());
 
     }
 
+//    Update Role -----------------------
     public RoleDTO updateRole(RoleDTO roleDTO)throws  InvalidArgumentException{
         Roles rolesenum;
         try{
