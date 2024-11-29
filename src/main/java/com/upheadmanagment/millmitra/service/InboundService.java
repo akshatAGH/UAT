@@ -41,8 +41,8 @@ public class InboundService {
         } else {
             InboundDetails inboundDetails = InboundDetails.builder()
                     .ShipmentId(requestDTO.getShipmentId())
-                    .gl(requestDTO.getGl())
-                    .hl(requestDTO.getHl())
+                    .gluten(requestDTO.getGluten())
+                    .hectoLitre(requestDTO.getHectoLitre())
                     .packageAmount(requestDTO.getPackageAmount())
                     .totalWeight(requestDTO.getTotalWeight())
                     .moisture(requestDTO.getMoisture())

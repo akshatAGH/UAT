@@ -9,6 +9,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.FieldType;
+import com.upheadmanagment.millmitra.enums.OptionType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -39,15 +40,8 @@ public class Questions extends BaseEntity {
     @Column(name = "parent_element_id")
     private Long parentElementId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "parent_element_type")
-    private ElementType parentElementType;
-
     @Column(name = "question_template_id")
     private Long questionsTemplateId;
-
-    @Column(name = "active")
-    private Boolean active;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "field_type")
@@ -59,19 +53,10 @@ public class Questions extends BaseEntity {
     @Column(name = "required")
     private Boolean required;
 
-    @Column(name = "service_provider_id")
-    private Long serviceProviderId;
-
-    @Column(name = "score")
-    private Double score;
-
-    @Column(name = "file_id")
-    private Long fileId;
-
-    @Column(name = "note")
-    private Boolean note;
-
     @Column(name = "parent_question_id")
     private Long parentQuestionId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "OptionType")
+    private OptionType optionType;
 }

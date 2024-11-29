@@ -33,6 +33,6 @@ public class InboundDetails extends BaseEntity {
     public Long packageAmount;
     public BigDecimal totalWeight;
     public BigDecimal moisture;
-    public BigDecimal hl;
-    public BigDecimal gl;
+    public BigDecimal hectoLitre;
+    public BigDecimal gluten;
 }

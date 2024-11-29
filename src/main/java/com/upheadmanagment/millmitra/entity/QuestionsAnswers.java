@@ -8,7 +8,6 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.enums.OptionType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -45,17 +44,9 @@ public class QuestionsAnswers extends BaseEntity {
     @Column(name = "active")
     private Boolean active;
 
-    @Column(name = "correct")
-    private Boolean correct;
-
-    @Column(name = "score")
-    private Double score;
-
     @Column(name = "file_id")
     private Long fileId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "option_type")
-    private OptionType optionType;
-
+    @Column(name = "notes")
+    private String notes;
 }

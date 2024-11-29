@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.ElementType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,7 +19,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
-import java.lang.annotation.ElementType;
+import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -48,12 +49,8 @@ public class ElementQuestionsTemplateMapping extends BaseEntity {
     private Long questionsTemplateId;
 
     @Column(name = "version")
-    private Integer version;
-
-    @Column(name = "human_readable_version")
-    private String humanReadableVersion;
+    private String version;
 
     @Column(name = "parent_version")
-    private Integer parentVersion;
-
+    private String parentVersion;
 }

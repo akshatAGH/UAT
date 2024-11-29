@@ -15,7 +15,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
-import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
@@ -55,10 +54,6 @@ public class UserAnswers extends BaseEntity {
     @Column(name = "user_id")
     private Long userId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "element_type")
-    private ElementType elementType;
-
     @Column(name = "answer")
     private String answer;
 
@@ -71,8 +66,5 @@ public class UserAnswers extends BaseEntity {
 
     @Column(name = "question_answer_id")
     private Long questionAnswerId;
-
-    @Column(name = "active")
-    private Boolean active;
 
 }

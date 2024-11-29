@@ -37,9 +37,6 @@ public class QuestionsTemplate extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "service_provider_id")
-    private Long serviceProviderId;
-
     @Column(name = "template_name")
     private String templateName;
 
