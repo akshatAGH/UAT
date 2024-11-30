@@ -29,6 +29,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.nio.CharBuffer;
 import java.util.Optional;
@@ -79,7 +80,10 @@ public class UserService {
         user.setGender(genderConverter(signUpDto.getGender()));
         User savedUser = userRepository.save(user);
 
-        Optional<Role> userRole = roleRepo.findByRoleName(Roles.USER);
+        if (!StringUtils.hasLength(signUpDto.getRole()))
+            throw new InvalidArgumentException("Role is required");
+
+        Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(signUpDto.getRole()));
 
         if (userRole.isPresent()) {
             userRolesRepo.save(UserRoles.builder()
@@ -90,7 +94,6 @@ public class UserService {
             userRepository.delete(savedUser);
             throw new EntityNotFoundException("User Role Not Found");
         }
-
 
         UserDTO userDTO = mapper.map(user, UserDTO.class);
         userDTO.setAccessToken(authProvider.createToken(savedUser.getUsername()));
