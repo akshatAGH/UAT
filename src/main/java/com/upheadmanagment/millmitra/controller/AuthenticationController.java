@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.dto.SignUpDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.security.HasRole;
 import com.upheadmanagment.millmitra.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -40,7 +41,8 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/auth/register")
+    @HasRole("ADMIN")
+    @PostMapping("/user/register")
     public ResponseEntity<Object> userRegister(@RequestBody SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.register(signUpDto));
