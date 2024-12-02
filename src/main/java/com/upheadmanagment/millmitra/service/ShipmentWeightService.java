@@ -73,7 +73,7 @@ public class ShipmentWeightService {
         ShipmentWeight shipmentWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getShipmentId()).orElseThrow(() -> new InvalidArgumentException("ShipmentWeight not found for ID" + shipmentWeightDTO.getShipmentId()));
         shipmentWeightRepo.delete(shipmentWeight);
 
-        return modelMapper.map(shipmentWeight, ShipmentWeightDTO.class);
+        return modelMapper.map(shipmentWeight, ShipmentWeightDTO.class) ;
     }
 
 }
