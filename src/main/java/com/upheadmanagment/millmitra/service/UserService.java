@@ -70,9 +70,10 @@ public class UserService {
 
 
     public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
-        Optional<User> optionalUser = userRepository.findByEmail(signUpDto.getEmail());
-        if (optionalUser.isPresent()) {
-            throw new InvalidArgumentException("Email already exists");
+        // Check if phone number already exists using JPA existsBy
+        boolean phoneExists = userRepository.existsByPhoneNumber(signUpDto.getPhoneNo());
+        if (phoneExists) {
+            throw new InvalidArgumentException("Phone No already exists");
         }
         User user = mapper.map(signUpDto, User.class);
         user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
@@ -80,8 +81,11 @@ public class UserService {
         user.setGender(genderConverter(signUpDto.getGender()));
         User savedUser = userRepository.save(user);
 
-        if (!StringUtils.hasLength(signUpDto.getRole()))
+        // Validate role
+        if (!StringUtils.hasLength(signUpDto.getRole())) {
+            userRepository.delete(savedUser); // Cleanup if role is invalid
             throw new InvalidArgumentException("Role is required");
+        }
 
         Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(signUpDto.getRole()));
 
@@ -124,6 +128,23 @@ public class UserService {
         }
     }
 
+    public UserDTO forgetPassword(ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException,AppException{
+        User checkUser=userRepository.findByUsername(changePasswordDTO.getUsername()).orElseThrow(()->new jakarta.persistence.EntityNotFoundException("User not found"));
+
+        if (!changePasswordDTO.getNewPassword().equals(changePasswordDTO.getConfirmPassword())){
+            throw  new InvalidArgumentException("Password MisMatch");
+        }
+
+        try{
+            checkUser.setPassword(passwordEncoder.encode(CharBuffer.wrap(changePasswordDTO.getNewPassword())));
+            User updatedUser=userRepository.save(checkUser);
+            return  mapper.map(updatedUser, UserDTO.class);
+        }catch (Exception e){
+            throw  new AppException("Password reset failed");
+        }
+    }
+
+
     public UserDTO resetPassword(ChangePasswordDTO changePasswordDto) throws AppException, InvalidArgumentException, EntityNotFoundException {
         User user = userRepository.findByUsername(changePasswordDto.getUsername())
                 .orElseThrow(() -> new EntityNotFoundException("Unknown user"));
@@ -159,4 +180,6 @@ public class UserService {
             return Gender.OTHER;
         }
     }
+
+
 }

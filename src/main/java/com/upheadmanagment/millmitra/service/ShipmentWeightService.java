@@ -67,7 +67,6 @@ public class ShipmentWeightService {
         }
     }
 
-
     public ShipmentWeightDTO deleteShipmentWeightData(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException {
 
         ShipmentWeight shipmentWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getShipmentId()).orElseThrow(() -> new InvalidArgumentException("ShipmentWeight not found for ID" + shipmentWeightDTO.getShipmentId()));
