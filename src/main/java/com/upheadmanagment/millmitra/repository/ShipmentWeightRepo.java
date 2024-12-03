@@ -14,5 +14,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ShipmentWeightRepo extends JpaRepository<ShipmentWeight, Long> {
-    boolean ShipmentWeighrtExist(Long shipmentId);
+    boolean existsByShipmentId(Long shipmentId);
 }

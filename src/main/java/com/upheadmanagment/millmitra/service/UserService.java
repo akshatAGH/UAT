@@ -71,7 +71,7 @@ public class UserService {
 
     public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         // Check if phone number already exists using JPA existsBy
-        boolean phoneExists = userRepository.existsByPhoneNumber(signUpDto.getPhoneNo());
+        boolean phoneExists = userRepository.existsByPhoneNo(signUpDto.getPhoneNo());
         if (phoneExists) {
             throw new InvalidArgumentException("Phone No already exists");
         }

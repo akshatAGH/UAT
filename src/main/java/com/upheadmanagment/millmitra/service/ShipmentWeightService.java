@@ -29,7 +29,7 @@ public class ShipmentWeightService {
         ShipmentWeight shipmentWeight = modelMapper.map(shipmentWeightDTO, ShipmentWeight.class);
 
         // Check if a shipment with the same shipment ID and type already exists
-        if (shipmentWeightRepo.ShipmentWeighrtExist (shipmentWeight.getShipmentId())) {
+        if (shipmentWeightRepo.existsByShipmentId(shipmentWeight.getShipmentId())) {
             throw new InvalidArgumentException("ShipmentWeight with ID " + shipmentWeight.getShipmentId() + " already exists.");
         }
         try {
