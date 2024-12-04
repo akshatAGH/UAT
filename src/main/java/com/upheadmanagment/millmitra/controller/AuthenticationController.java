@@ -15,7 +15,7 @@ import com.upheadmanagment.millmitra.dto.SignUpDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.security.HasRole;
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

@@ -8,15 +8,19 @@
 
 package com.upheadmanagment.millmitra.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import com.upheadmanagment.millmitra.annotation.RequireField;
+import lombok.*;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class MerchantDTO extends BaseDTO{
+public class MerchantDTO extends BaseDTO {
+    @RequireField(message = "Name is required")
     private String name;
+    private String contactNumber;
+    @RequireField(message = "Whatsapp number is required")
+    private String whatsappNumber;
+    @RequireField(message = "State is required")
+    private String state;
 }

@@ -10,15 +10,13 @@ package com.upheadmanagment.millmitra.controller;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.security.HasRole;
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.exception.AppException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 
 @RestController

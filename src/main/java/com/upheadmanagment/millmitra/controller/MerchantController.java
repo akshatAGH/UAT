@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.MerchantDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.service.MerchantService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,7 +35,7 @@ public class MerchantController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createMerchant(@RequestBody MerchantDTO merchantDTO) throws AppException {
+    public ResponseEntity<Object> createMerchant(@RequestBody @Valid MerchantDTO merchantDTO) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(merchantService.createMerchant(merchantDTO));

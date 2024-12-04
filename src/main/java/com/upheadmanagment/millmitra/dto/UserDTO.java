@@ -21,7 +21,7 @@ public class UserDTO extends BaseDTO {
     private String email;
     private String firstName;
     private String lastName;
-    //    private String gender;
+    private String role;
     //    private String password;
     //    private Instant createdAt;
     //    private Instant updatedAt;

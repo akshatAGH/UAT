@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.security;
 
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.exception.ExecutionNotAllowException;
 import com.upheadmanagment.millmitra.utils.CustomRoleChecker;
 import org.aspectj.lang.annotation.Aspect;
