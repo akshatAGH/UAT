@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.upheadmanagment.millmitra.annotation.RequireField;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,6 +19,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @Data
 public class ChangePasswordDTO {
+    @RequireField(message = "Username is required")
     private String username;
     private String oldPassword;
     private String newPassword;

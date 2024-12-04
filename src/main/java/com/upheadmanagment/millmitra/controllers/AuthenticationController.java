@@ -6,7 +6,7 @@
  *
  */
 
-package com.upheadmanagment.millmitra.controller;
+package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.ChangePasswordDTO;
 import com.upheadmanagment.millmitra.dto.CredentialsDTO;
@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,7 +44,7 @@ public class AuthenticationController {
 
     @HasRole("ADMIN")
     @PostMapping("/user/register")
-    public ResponseEntity<Object> userRegister(@RequestBody SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> userRegister(@RequestBody @Valid SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.register(signUpDto));
         response.setStatus(HttpStatus.CREATED.value());
@@ -72,7 +73,7 @@ public class AuthenticationController {
 
     @HasRole
     @PostMapping("/user/forget-password")
-        public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody ChangePasswordDTO changePasswordDTO ) throws InvalidArgumentException, EntityNotFoundException, AppException {
+        public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO ) throws InvalidArgumentException, EntityNotFoundException, AppException {
         GlobalResponse<Object> response=new GlobalResponse<>();
         response.setData(userService.forgetPassword(changePasswordDTO));
         response.setStatus(HttpStatus.OK.value());

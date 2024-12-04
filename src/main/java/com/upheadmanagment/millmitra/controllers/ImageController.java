@@ -6,7 +6,7 @@
  *
  */
 
-package com.upheadmanagment.millmitra.controller;
+package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;

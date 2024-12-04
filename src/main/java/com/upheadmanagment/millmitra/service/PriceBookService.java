@@ -17,6 +17,8 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class PriceBookService {
     @Autowired
@@ -41,5 +43,9 @@ public class PriceBookService {
             priceBook.setPrice(priceBookDTO.getPrice());
             return priceBookRepo.save(priceBook);
         }).orElseThrow(() -> new InvalidArgumentException("Price book not found")), PriceBookDTO.class);
+    }
+
+    public List<PriceBookDTO> getAll() {
+        return priceBookRepo.findAll().stream().map(priceBook -> mapper.map(priceBook, PriceBookDTO.class)).toList();
     }
 }

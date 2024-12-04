@@ -39,10 +39,6 @@ public class SecurityConfig {
                 .sessionManagement(
                         sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests((auths) -> auths.requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/auth/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**",      // OpenAPI spec
-                                "/swagger-ui/**",       // Swagger UI resources
-                                "/swagger-ui.html"  // Swagger UI HTML
-                        ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/img/**").permitAll()
                         .anyRequest()
                         .authenticated());

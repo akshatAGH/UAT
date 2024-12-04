@@ -1,4 +1,4 @@
-package com.upheadmanagment.millmitra.controller;
+package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.RoleDTO;
