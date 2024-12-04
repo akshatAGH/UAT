@@ -51,12 +51,24 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
+
     @PostMapping("/user/change-password")
     public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.changePassword(passwordDto));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Password changed successfully");
+        return ResponseEntity.ok(response);
+    }
+
+
+    @HasRole
+    @PostMapping("/user/forget-password")
+        public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody ChangePasswordDTO changePasswordDTO ) throws InvalidArgumentException, EntityNotFoundException, AppException {
+        GlobalResponse<Object> response=new GlobalResponse<>();
+        response.setData(userService.forgetPassword(changePasswordDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Password reset successfully");
         return ResponseEntity.ok(response);
     }
 }
