@@ -6,7 +6,7 @@
  *
  */
 
-package com.upheadmanagment.millmitra.security;
+package com.upheadmanagment.millmitra.annotation;
 
 import java.lang.annotation.*;
 

@@ -17,10 +17,13 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -106,5 +109,25 @@ public class GlobalExceptionHandler {
         globalResponse.setMessage("A server error occurred. Please contact support.");
         globalResponse.setData(Map.of("details", ex.getMessage()));
         return globalResponse;
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<GlobalResponse<Object>> handleMissingHeaderException(
+            MissingRequestHeaderException ex) {
+        GlobalResponse<Object> errorResponse = new GlobalResponse<>();
+        errorResponse.setStatus(HttpStatus.BAD_REQUEST.value());
+        errorResponse.setData(Map.of());
+        errorResponse.setMessage("Required header " + ex.getHeaderName() + " is not present.");
+        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<GlobalResponse<Object>> handleMissingParameterException(
+            MissingServletRequestParameterException ex) {
+        GlobalResponse<Object> errorResponse = new GlobalResponse<>();
+        errorResponse.setStatus(HttpStatus.BAD_REQUEST.value());
+        errorResponse.setData(Map.of());
+        errorResponse.setMessage("Required request parameter " + ex.getParameterName() + " is not present.");
+        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 }

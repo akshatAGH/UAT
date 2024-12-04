@@ -63,6 +63,7 @@ public class UserService {
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
             UserDTO userDTO = mapper.map(user, UserDTO.class);
             userDTO.setAccessToken(authProvider.createToken(user.getUsername()));
+            userDTO.setRole(collectRoleBase(user));
             return userDTO;
         }
         throw new InvalidArgumentException("Invalid password");
@@ -181,5 +182,11 @@ public class UserService {
         }
     }
 
+    private String collectRoleBase(User user){
+        return userRolesRepo.findByUserId(user.getId())
+                .flatMap(userRoles -> roleRepo.findById(userRoles.getRoleId())
+                        .map(role -> role.getRoleName().name()))
+                .orElse(null);
 
+    }
 }
