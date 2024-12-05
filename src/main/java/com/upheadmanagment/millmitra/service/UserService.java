@@ -157,6 +157,31 @@ public class UserService {
         }
     }
 
+    public UserDTO editUserDetails(SignUpDTO signUpDTO)throws  EntityNotFoundException, InvalidArgumentException{
+        User user=userRepository.findById(signUpDTO.id).orElseThrow(()->new jakarta.persistence.EntityNotFoundException("User Not Found"));
+
+        user.setPhoneNo(signUpDTO.getPhoneNo());
+        user.setEmail(signUpDTO.getEmail());
+        user.setFirstName(signUpDTO.getFirstName());
+        user.setLastName(signUpDTO.getLastName());
+        user.setGender(genderConverter(signUpDTO.getGender()));
+
+        // Role validation
+        if (StringUtils.hasLength(signUpDTO.getRole())) {
+            Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(signUpDTO.getRole()));
+            if (userRole.isPresent()) {
+                // Update role in `UserRoles` table
+                userRolesRepo.findByUserId(user.getId())
+                        .ifPresent(userRoleEntity -> userRoleEntity.setRoleId(userRole.get().getId()));
+            } else {
+                throw new InvalidArgumentException("Invalid role specified");
+            }
+        }
+        User updatedUser = userRepository.save(user);
+        return  mapper.map(updatedUser, UserDTO.class);
+    }
+
+
     //    helper methods
     private String usernameGenerator(SignUpDTO signUpDto) {
         int randomNum = (int) (Math.random() * 99999);

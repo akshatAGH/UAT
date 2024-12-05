@@ -62,6 +62,14 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/user/editUser")
+    public  ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(userService.editUserDetails(signUpDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("User Edited successfully");
+        return ResponseEntity.ok(response);
+    }
 
     @HasRole
     @PostMapping("/user/forget-password")
