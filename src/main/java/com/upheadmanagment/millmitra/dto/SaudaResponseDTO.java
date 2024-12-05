@@ -9,7 +9,9 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.annotation.RequireField;
+import com.upheadmanagment.millmitra.enums.MassageStatus;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -21,16 +23,22 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(value = JsonInclude.Include.ALWAYS)
-public class SaudaResponseDTO extends BaseDTO{
+public class SaudaResponseDTO extends BaseDTO {
     private Long saudaBookId;
     private Long merchantId;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
+
     private String state;
     private BigDecimal quantity;
     private String merchantStatus;
     private String approveStatus;
+    private BigDecimal basePrice;
     private BigDecimal merchantRequestPrice;
     private BigDecimal officerNegotiatedPrice;
     private LocalDateTime responseTimeStamps;
     private Long responseBy;
+    private boolean inNegotiationProcess;
+    private MassageStatus sendMassageStatus;
 }

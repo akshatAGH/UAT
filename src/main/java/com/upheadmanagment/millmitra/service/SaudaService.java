@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
 import com.upheadmanagment.millmitra.entity.Merchant;
 import com.upheadmanagment.millmitra.entity.SaudaBook;
 import com.upheadmanagment.millmitra.entity.SaudaResponse;
+import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -58,14 +60,15 @@ public class SaudaService {
                 .state(saudaBookDTO.getState())
                 .build();
 
-        notificationService.sendNotification(NotificationRequestType.valueOf(saudaBookDTO.getRequestType()), saudaBookDTO.getMerchantIds());
         try {
-            saudaBookRepo.save(saudaBook);
-            return modelMapper.map(saudaBook, SaudaBookDTO.class);
+            saudaBook = saudaBookRepo.save(saudaBook);
         } catch (Exception e) {
             log.error("Error in creating Sauda", e);
             throw new AppException("Error in creating Sauda");
         }
+
+        notificationService.sendNotification(NotificationRequestType.valueOf(saudaBookDTO.getRequestType()), saudaBookDTO.getMerchantIds(), saudaBook);
+        return modelMapper.map(saudaBook, SaudaBookDTO.class);
     }
 
     public List<SaudaBookDTO> getAllSauda() throws AppException {
@@ -97,16 +100,22 @@ public class SaudaService {
                 : (
                 saudaResponseDTO.getMerchantRequestPrice().compareTo(saudaBook.getPrice()) < 0 // if merchant price is less than book price
                         ? ResponseStatus.ACCEPT
-                        : ResponseStatus.NEGOTIATE
+                        : ResponseStatus.REQUEST
         ));
         saudaResponse.setMerchantRequestPrice(saudaResponseDTO.getMerchantRequestPrice());
         saudaResponse.setApproveStatus(ResponseStatus.PENDING);
+        if (!saudaResponse.getSendMassageStatus().equals(MassageStatus.NONE))
+            saudaResponse.setSendMassageStatus(MassageStatus.REPLY);
         saudaResponseRepo.save(saudaResponse);
         return modelMapper.map(saudaBook, SaudaBookDTO.class);
     }
 
     public List<SaudaResponseDTO> getAllRequest(Long saudaBookId) {
-        return saudaResponseRepo.findAllBySaudaBookId(saudaBookId).stream().map(saudaResponse -> modelMapper.map(saudaResponse, SaudaResponseDTO.class)).toList();
+        return saudaResponseRepo.findAllBySaudaBookId(saudaBookId).stream().map(s -> {
+            SaudaResponseDTO dto = modelMapper.map(s, SaudaResponseDTO.class);
+            dto.setBasePrice(saudaBookRepo.collectBasePrice(s.getSaudaBookId()));
+            return dto;
+        }).toList();
     }
 
     public SaudaResponseDTO purchaseExecutiveProcess(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException {
@@ -119,6 +128,47 @@ public class SaudaService {
         saudaResponse.setResponseTimeStamps(LocalDateTime.now());
         saudaResponse.setResponseBy(userAuthProvider.getUser().getId());
         saudaResponseRepo.save(saudaResponse);
-        return modelMapper.map(saudaResponse, SaudaResponseDTO.class);
+        SaudaResponseDTO dto = modelMapper.map(saudaResponse, SaudaResponseDTO.class);
+        dto.setBasePrice(saudaBookRepo.collectBasePrice(saudaResponse.getSaudaBookId()));
+        return dto;
+    }
+
+    public List<SaudaResponseDTO> getAllForwardRequest() {
+        return Stream.concat(
+                        saudaResponseRepo.findAllByApproveStatus(ResponseStatus.REQUEST).stream(),
+                        saudaResponseRepo.findAllByInNegotiationProcess(true).stream()
+                )
+                .map(s -> {
+                    SaudaResponseDTO dto = modelMapper.map(s, SaudaResponseDTO.class);
+                    dto.setBasePrice(saudaBookRepo.collectBasePrice(s.getSaudaBookId()));
+                    return dto;
+                })
+                .toList();
+    }
+
+    public SaudaResponseDTO processForwardRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException {
+        SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException("Sauda response not found"));
+
+        saudaResponse.setApproveStatus(
+                saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
+                        saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name()) ? ResponseStatus.COMMIT :
+                                saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name()) ? ResponseStatus.NEGOTIATE : ResponseStatus.REQUEST);
+
+        saudaResponse.setResponseTimeStamps(LocalDateTime.now());
+        saudaResponse.setResponseBy(userAuthProvider.getUser().getId());
+
+        if (saudaResponse.getApproveStatus().equals(ResponseStatus.COMMIT) || saudaResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
+            saudaResponse.setInNegotiationProcess(false);
+        }
+        if (saudaResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
+            saudaResponse.setOfficerNegotiatedPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
+            saudaResponse.setInNegotiationProcess(true);
+        }
+
+        saudaResponseRepo.save(saudaResponse);
+        notificationService.negotiationMassageSend(saudaResponse.getMerchantId(), saudaResponse.getSaudaBookId(), saudaResponse);
+        SaudaResponseDTO dto = modelMapper.map(saudaResponse, SaudaResponseDTO.class);
+        dto.setBasePrice(saudaBookRepo.collectBasePrice(saudaResponse.getSaudaBookId()));
+        return dto;
     }
 }

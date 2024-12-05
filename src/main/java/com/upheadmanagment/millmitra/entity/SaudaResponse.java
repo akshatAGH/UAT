@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -42,4 +43,8 @@ public class SaudaResponse extends BaseEntity{
     private LocalDateTime responseTimeStamps;
     private Long responseBy;
     private boolean inNegotiationProcess;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    private MassageStatus sendMassageStatus=MassageStatus.NONE;
 }
