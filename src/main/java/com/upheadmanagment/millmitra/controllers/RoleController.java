@@ -42,7 +42,7 @@ public class RoleController {
         return ResponseEntity.ok(response);
     }
 
-    @PutMapping("update-role")
+    @PutMapping("/update-role")
     public ResponseEntity<GlobalResponse<RoleDTO>> UpdateRole(@RequestBody RoleDTO roleDTO)throws InvalidArgumentException{
         RoleDTO updatedRole=roleService.updateRole(roleDTO);
         GlobalResponse<RoleDTO> response=new GlobalResponse<>();

@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.QuestionsRequestDTO;
 import com.upheadmanagment.millmitra.service.FormDataService;
@@ -23,6 +24,7 @@ public class FormDataController {
     @Autowired
     private FormDataService formDataService;
 
+    @HasRole({"ADMIN"})
     @PostMapping("/upload")
     public ResponseEntity<Object> uploadFormData(@RequestBody QuestionsRequestDTO questionsRequestDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
