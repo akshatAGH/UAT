@@ -28,7 +28,8 @@ public class Testing {
 
 
     @GetMapping
-    @HasRole("ADMIN")
+//    @HasRole("ADMIN")
+//    @HasRole({"USER", "ADMIN"})
     public ResponseEntity<Object> Test(@RequestParam(name = "id") String id, @RequestHeader(name = "username") String username) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         LocalDateTime instant = authProvider.getUser().getUpdatedAt();

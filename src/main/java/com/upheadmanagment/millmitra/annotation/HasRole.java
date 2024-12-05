@@ -13,5 +13,5 @@ import java.lang.annotation.*;
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface HasRole {
-    String value() default "USER";
+    String[] value() default {"USER"};
 }

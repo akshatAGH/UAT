@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.PriceBookDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -25,6 +26,7 @@ public class PriceBookController {
     @Autowired
     private PriceBookService priceBookService;
 
+    @HasRole({"ADMIN"})
     @PostMapping("/create")
     public ResponseEntity<Object> createPriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -34,6 +36,7 @@ public class PriceBookController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @HasRole({"ADMIN", "PURCHASE_HEAD"})
     @PostMapping("/update")
     public ResponseEntity<Object> updatePriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

@@ -1,0 +1,36 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.upheadmanagment.millmitra.annotation.RequireField;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@EqualsAndHashCode(callSuper = true)
+@JsonInclude(value = JsonInclude.Include.ALWAYS)
+public class SaudaResponseDTO extends BaseDTO{
+    private Long saudaBookId;
+    private Long merchantId;
+    private String whatsappNumber;
+    private String state;
+    private BigDecimal quantity;
+    private String merchantStatus;
+    private String approveStatus;
+    private BigDecimal merchantRequestPrice;
+    private BigDecimal officerNegotiatedPrice;
+    private LocalDateTime responseTimeStamps;
+    private Long responseBy;
+}

@@ -13,6 +13,7 @@ import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = true)
@@ -21,26 +22,20 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "sauda")
-public class Sauda extends BaseEntity {
+@Table(name = "sauda_book")
+public class SaudaBook extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "sauda_id", unique = true, nullable = false, updatable = false)
-    @GenericGenerator(name = "uuid", strategy = "org.hibernate.id.UUIDGenerator")
-    private String saudaId;
+    private BigDecimal quantity;
 
-    @Column(name = "merchant_id")
-    private Long merchantId;
+    private Long trucks;
 
     @Column(name = "price")
     private BigDecimal price;
 
-    @PrePersist
-    private void generateSaudaId() {
-        if (this.saudaId == null) {
-            this.saudaId = UUID.randomUUID().toString();
-        }
-    }
+    private LocalDateTime deliveryDate;
+
+    private String state;
 }

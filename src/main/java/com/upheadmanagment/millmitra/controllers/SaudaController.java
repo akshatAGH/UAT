@@ -9,9 +9,13 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.SaudaDTO;
+import com.upheadmanagment.millmitra.dto.SaudaBookDTO;
+import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SaudaService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,11 +28,11 @@ public class SaudaController {
     private SaudaService saudaService;
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createSauda(@RequestBody SaudaDTO saudaDTO) throws AppException {
+    public ResponseEntity<Object> createSauda(@RequestBody SaudaBookDTO saudaBookDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage("Sauda created successfully");
-        response.setData(saudaService.createSauda(saudaDTO));
+        response.setData(saudaService.createSauda(saudaBookDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
@@ -41,14 +45,6 @@ public class SaudaController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/get/{saudaId}")
-    public ResponseEntity<Object> getBySaudaId(@PathVariable String saudaId) throws AppException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage("Sauda fetched successfully");
-        response.setData(saudaService.getBySaudaId(saudaId));
-        return ResponseEntity.ok(response);
-    }
 
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<Object> deleteSauda(@PathVariable Long id) throws AppException {
@@ -57,5 +53,33 @@ public class SaudaController {
         response.setMessage("Sauda deleted successfully");
         response.setData(saudaService.deleteSauda(id));
         return ResponseEntity.ok(response);
+    }
+
+    /* CallBack URL ( WEBHOOK) */
+    @PostMapping("/make-a-request")
+    public ResponseEntity<Object> makeARequest(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Request made successfully");
+        response.setData(saudaService.makeRequest(saudaResponseDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-all-requests")
+    public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) throws AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Requests fetched successfully");
+        response.setData(saudaService.getAllRequest(bhaavId));
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/executive-response")
+    public ResponseEntity<Object> executiveResponse(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Response process successfully");
+        response.setData(saudaService.purchaseExecutiveProcess(saudaResponseDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

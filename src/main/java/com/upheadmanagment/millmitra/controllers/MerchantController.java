@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.MerchantDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -34,6 +35,7 @@ public class MerchantController {
         return ResponseEntity.ok(response);
     }
 
+    @HasRole({"ADMIN"})
     @PostMapping("/create")
     public ResponseEntity<Object> createMerchant(@RequestBody @Valid MerchantDTO merchantDTO) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();

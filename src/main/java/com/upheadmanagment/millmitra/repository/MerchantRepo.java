@@ -12,6 +12,9 @@ import com.upheadmanagment.millmitra.entity.Merchant;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface MerchantRepo extends JpaRepository<Merchant, Long> {
+    Optional<Merchant> findByWhatsappNumber(String whatsappNumber);
 }

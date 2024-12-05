@@ -24,16 +24,26 @@ public class RoleAspect {
     @Autowired
     private CustomRoleChecker customRoleChecker;
 
-    @Pointcut("@annotation(hasRole)")
+    @Pointcut("@annotation(hasRole)")  // This pointcut captures methods annotated with @HasRole
     public void hasRolePointcut(HasRole hasRole) {
         // This pointcut captures methods annotated with @HasRole
     }
 
     // Before advice to check the role before the method executes
-    @Before("@annotation(hasRole)")
+    @Before("@annotation(hasRole)")  // Check the role before method execution
     public void checkRole(HasRole hasRole) throws ExecutionNotAllowException {
-        String requiredRole = hasRole.value();
-        if (!customRoleChecker.hasRole(requiredRole)) {
+        String[] requiredRoles = hasRole.value();  // Get the roles from the annotation
+        boolean hasPermission = false;
+
+        // Check if the user has any of the roles
+        for (String role : requiredRoles) {
+            if (customRoleChecker.hasRole(role)) {
+                hasPermission = true;
+                break;
+            }
+        }
+
+        if (!hasPermission) {
             throw new ExecutionNotAllowException("User does not have permission to execute this task");
         }
     }
