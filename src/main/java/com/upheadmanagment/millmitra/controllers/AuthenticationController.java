@@ -42,7 +42,7 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    @HasRole("ADMIN")
+    @HasRole({"ADMIN"})
     @PostMapping("/user/register")
     public ResponseEntity<Object> userRegister(@RequestBody @Valid SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -62,6 +62,7 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
+    @HasRole({"ADMIN"})
     @PostMapping("/user/editUser")
     public  ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -71,7 +72,7 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    @HasRole
+    @HasRole({"ADMIN"})
     @PostMapping("/user/forget-password")
         public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO ) throws InvalidArgumentException, EntityNotFoundException, AppException {
         GlobalResponse<Object> response=new GlobalResponse<>();
