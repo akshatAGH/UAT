@@ -8,25 +8,30 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
+import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.entity.SaudaResponse;
+import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.repository.MerchantRepo;
+import com.upheadmanagment.millmitra.repository.SaudaResponseRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Service
 public class NotificationService {
     @Autowired
     private MerchantRepo merchantRepo;
+    @Autowired
+    private SaudaResponseRepo saudaResponseRepo;
 
     @Async
-    public void sendNotification(NotificationRequestType requestType, ArrayList<Long> merchantIds) {
+    public void sendNotification(NotificationRequestType requestType, ArrayList<Long> merchantIds, SaudaBook saudaBook) {
         if (requestType == NotificationRequestType.BROADCAST) {
             merchantRepo.findAll().forEach(merchant -> log.info("Sending notification to merchant: {}, Name : {}", merchant.getId(), merchant.getName()));
         } else if (requestType == NotificationRequestType.INDIVIDUAL) {
@@ -34,5 +39,36 @@ public class NotificationService {
         } else {
             log.error("Invalid request type");
         }
+    }
+
+    @Async
+    public void negotiationMassageSend(Long merchantId, Long saudaBook, SaudaResponse saudaResponse) {
+        log.info("Sending negotiation message to merchant: {}", merchantId);
+        merchantRepo.findById(merchantId).ifPresent(merchant -> {
+            log.info("Sending notification to merchant: {}, Name : {}", merchant.getId(), merchant.getName());
+            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
+
+            saudaResponseRepo.save(saudaResponse);
+        });
+    }
+
+    @Async
+    public void sendApproveNotification(Long merchantId, SaudaResponse saudaResponse, SaudaResponseDTO saudaResponseDTO) {
+        log.info("Sending approve message to merchant: {}", merchantId);
+        merchantRepo.findById(merchantId).ifPresent(merchant -> {
+            log.info("Sending notification to merchant: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", merchant.getId(), merchant.getName(), saudaResponseDTO.getDeliveryDate());
+            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
+            saudaResponseRepo.save(saudaResponse);
+        });
+    }
+
+    @Async
+    public void sendRejectNotification(Long merchantId, SaudaResponse saudaResponse) {
+        log.info("Sending reject message to merchant: {}", merchantId);
+        merchantRepo.findById(merchantId).ifPresent(merchant -> {
+            log.info("Sending notification to merchant: {}, Name : {}, Your Request has been rejected", merchant.getId(), merchant.getName());
+            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
+            saudaResponseRepo.save(saudaResponse);
+        });
     }
 }

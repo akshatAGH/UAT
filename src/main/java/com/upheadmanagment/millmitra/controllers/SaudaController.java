@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.SaudaBookDTO;
 import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
@@ -65,6 +66,7 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @HasRole({"PURCHASE_EXECUTIVE", "ADMIN"})
     @GetMapping("/get-all-requests")
     public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -74,12 +76,33 @@ public class SaudaController {
         return ResponseEntity.ok(response);
     }
 
+    @HasRole({"PURCHASE_EXECUTIVE", "ADMIN"})
     @PostMapping("/executive-response")
     public ResponseEntity<Object> executiveResponse(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Response process successfully");
         response.setData(saudaService.purchaseExecutiveProcess(saudaResponseDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @HasRole({"PURCHASE_HEAD", "ADMIN"})
+    @GetMapping("/get-forwarded-requests")
+    public ResponseEntity<Object> getForwardedRequests() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Forwarded requests fetched successfully");
+        response.setData(saudaService.getAllForwardRequest());
+        return ResponseEntity.ok(response);
+    }
+
+    @HasRole({"PURCHASE_HEAD", "ADMIN"})
+    @PostMapping("/purchase-head-action")
+    public ResponseEntity<Object> purchaseHeadAction(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Purchase head action successfully");
+        response.setData(saudaService.processForwardRequest(saudaResponseDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

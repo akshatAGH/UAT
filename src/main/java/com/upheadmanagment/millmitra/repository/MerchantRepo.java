@@ -10,11 +10,16 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Merchant;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.Optional;
 
 @Repository
 public interface MerchantRepo extends JpaRepository<Merchant, Long> {
     Optional<Merchant> findByWhatsappNumber(String whatsappNumber);
+
+    @Query("SELECT m.name FROM Merchant m WHERE m.id = :id")
+    Optional<String> findNameById(@PathVariable(name = "id") Long id);
 }

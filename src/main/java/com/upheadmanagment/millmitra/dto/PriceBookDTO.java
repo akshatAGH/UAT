@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.annotation.RequireField;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -21,6 +22,8 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PriceBookDTO extends BaseDTO {
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long stateId;
     private String stateName;
     @RequireField(message = "Price is required")
     private BigDecimal price;

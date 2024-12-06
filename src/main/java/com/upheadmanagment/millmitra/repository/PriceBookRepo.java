@@ -14,5 +14,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PriceBookRepo extends JpaRepository<PriceBook, Long> {
-    boolean existsByStateName(String stateName);
+    boolean existsByStateId(Long stateId);
 }
