@@ -26,6 +26,8 @@ import java.time.LocalDateTime;
 public class SaudaResponseDTO extends BaseDTO {
     private Long saudaBookId;
     private Long merchantId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String merchantName;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
@@ -41,4 +43,5 @@ public class SaudaResponseDTO extends BaseDTO {
     private Long responseBy;
     private boolean inNegotiationProcess;
     private MassageStatus sendMassageStatus;
+    private LocalDateTime deliveryDate;
 }

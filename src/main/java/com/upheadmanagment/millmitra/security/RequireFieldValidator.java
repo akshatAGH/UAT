@@ -26,7 +26,7 @@ public class RequireFieldValidator implements ConstraintValidator<RequireField, 
 
     @Override
     public boolean isValid(Object value, ConstraintValidatorContext context) {
-        log.info("Validating required field : {}", value);
+//        log.info("Validating required field : {}", value);
         if (value == null || (value instanceof String && ((String) value).trim().isEmpty())) {
             throw new RequireFieldValidationException(message);
         }

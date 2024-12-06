@@ -15,10 +15,14 @@ import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Repository
 public interface SaudaBookRepo extends JpaRepository<SaudaBook, Long> {
 
     @Query("SELECT price FROM SaudaBook WHERE id = :id")
     BigDecimal collectBasePrice(@PathVariable(name = "id") Long id);
+
+    @Query("SELECT deliveryDate FROM SaudaBook WHERE id = :id")
+    LocalDateTime findDeliveryDateById(@PathVariable(name = "id") Long id);
 }

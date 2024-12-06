@@ -46,6 +46,7 @@ public class PriceBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @HasRole({"ADMIN", "PURCHASE_HEAD", "PURCHASE_EXECUTIVE"})
     @GetMapping("/all")
     public ResponseEntity<Object> getAllPriceBooks() {
         GlobalResponse<Object> response = new GlobalResponse<>();

@@ -114,6 +114,8 @@ public class SaudaService {
         return saudaResponseRepo.findAllBySaudaBookId(saudaBookId).stream().map(s -> {
             SaudaResponseDTO dto = modelMapper.map(s, SaudaResponseDTO.class);
             dto.setBasePrice(saudaBookRepo.collectBasePrice(s.getSaudaBookId()));
+            dto.setDeliveryDate(saudaBookRepo.findDeliveryDateById(s.getSaudaBookId()));
+            dto.setMerchantName(merchantRepo.findById(s.getMerchantId()).orElse(Merchant.builder().build()).getName());
             return dto;
         }).toList();
     }
@@ -130,6 +132,13 @@ public class SaudaService {
         saudaResponseRepo.save(saudaResponse);
         SaudaResponseDTO dto = modelMapper.map(saudaResponse, SaudaResponseDTO.class);
         dto.setBasePrice(saudaBookRepo.collectBasePrice(saudaResponse.getSaudaBookId()));
+        dto.setDeliveryDate(saudaBookRepo.findDeliveryDateById(saudaResponse.getSaudaBookId()));
+        dto.setMerchantName(merchantRepo.findById(saudaResponse.getMerchantId()).orElse(Merchant.builder().build()).getName());
+
+        if (saudaResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            notificationService.sendApproveNotification(saudaResponse.getMerchantId(), saudaResponse, dto); // Send success massage
+        }
+
         return dto;
     }
 
@@ -141,6 +150,8 @@ public class SaudaService {
                 .map(s -> {
                     SaudaResponseDTO dto = modelMapper.map(s, SaudaResponseDTO.class);
                     dto.setBasePrice(saudaBookRepo.collectBasePrice(s.getSaudaBookId()));
+                    dto.setDeliveryDate(saudaBookRepo.findDeliveryDateById(s.getSaudaBookId()));
+                    dto.setMerchantName(merchantRepo.findById(s.getMerchantId()).orElse(Merchant.builder().build()).getName());
                     return dto;
                 })
                 .toList();
@@ -166,9 +177,20 @@ public class SaudaService {
         }
 
         saudaResponseRepo.save(saudaResponse);
-        notificationService.negotiationMassageSend(saudaResponse.getMerchantId(), saudaResponse.getSaudaBookId(), saudaResponse);
+//        notificationService.negotiationMassageSend(saudaResponse.getMerchantId(), saudaResponse.getSaudaBookId(), saudaResponse);
         SaudaResponseDTO dto = modelMapper.map(saudaResponse, SaudaResponseDTO.class);
         dto.setBasePrice(saudaBookRepo.collectBasePrice(saudaResponse.getSaudaBookId()));
+        dto.setDeliveryDate(saudaBookRepo.findDeliveryDateById(saudaResponse.getSaudaBookId()));
+        dto.setMerchantName(merchantRepo.findById(saudaResponse.getMerchantId()).orElse(Merchant.builder().build()).getName());
+
+        if (saudaResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            notificationService.sendApproveNotification(saudaResponse.getMerchantId(), saudaResponse, dto); // Send success massage
+        } else if (saudaResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
+            notificationService.negotiationMassageSend(saudaResponse.getMerchantId(), saudaResponse.getSaudaBookId(), saudaResponse);
+        } else if (saudaResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
+            notificationService.sendRejectNotification(saudaResponse.getMerchantId(), saudaResponse); // Send reject massage
+
+        }
         return dto;
     }
 }
