@@ -21,9 +21,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 @RequiredArgsConstructor
 @Configuration
+@EnableWebMvc
 @EnableWebSecurity
 @EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
@@ -41,6 +43,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests((auths) -> auths.requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/img/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/sauda/make-a-request").permitAll()
+                        .requestMatchers(
+                                "/v3/api-docs/**",       // OpenAPI docs endpoint
+                                "/swagger-ui/**",        // Swagger UI path
+                                "/swagger-ui.html",      // Swagger UI html path
+                                "/webjars/**"            // WebJars (for Swagger UI resources)
+                        ).permitAll()
                         .anyRequest()
                         .authenticated());
         return http.build();
