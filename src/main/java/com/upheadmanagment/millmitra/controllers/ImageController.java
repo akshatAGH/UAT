@@ -11,6 +11,7 @@ package com.upheadmanagment.millmitra.controllers;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.utils.FileUtilsService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +22,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/img")
+@Tag(name = "Image APIs")
 public class ImageController {
     @Autowired
     private FileUtilsService fileUtilsService;

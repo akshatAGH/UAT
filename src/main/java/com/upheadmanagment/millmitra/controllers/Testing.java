@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.exception.AppException;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/mill-mitra/test")
+@Tag(name = "Testing APIs")
 public class Testing {
 
     @Autowired

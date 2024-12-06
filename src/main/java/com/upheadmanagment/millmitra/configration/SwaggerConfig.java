@@ -1,0 +1,38 @@
+package com.upheadmanagment.millmitra.configration;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
+import io.swagger.v3.oas.models.tags.Tag;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
+
+@Configuration
+public class SwaggerConfig {
+
+    @Bean
+    public OpenAPI myCustomConfig(){
+        return  new OpenAPI()
+                .info(
+                new Info().title("MillMitra-APIs")
+                        .description("By Runtime")
+        ).servers(List.of(new Server().url("http://localhost:8080").description("local"),new Server().url("http://localhost:8081").description("local-2")))
+                .tags(List.of(new Tag().name("Authentication APIs")))
+                .components(new Components().addSecuritySchemes(
+                        "BearerAuth", new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")
+                                .in(SecurityScheme.In.HEADER)
+                                .name("Authorization")
+                )).security(List.of(
+                        new io.swagger.v3.oas.models.security.SecurityRequirement().addList("BearerAuth")
+                ));
+
+    }
+
+}

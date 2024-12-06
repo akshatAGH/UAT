@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.PriceBookDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.PriceBookService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/price-book")
+@Tag(name = "Price-Book APIs")
 public class PriceBookController {
     @Autowired
     private PriceBookService priceBookService;
