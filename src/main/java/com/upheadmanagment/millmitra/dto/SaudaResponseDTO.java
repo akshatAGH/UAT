@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.annotation.RequireField;
@@ -39,9 +40,11 @@ public class SaudaResponseDTO extends BaseDTO {
     private BigDecimal basePrice;
     private BigDecimal merchantRequestPrice;
     private BigDecimal officerNegotiatedPrice;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime responseTimeStamps;
     private Long responseBy;
     private boolean inNegotiationProcess;
     private MassageStatus sendMassageStatus;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime deliveryDate;
 }
