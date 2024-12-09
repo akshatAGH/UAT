@@ -6,36 +6,29 @@
  *
  */
 
-package com.upheadmanagment.millmitra.entity;
+package com.upheadmanagment.millmitra.dto;
 
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
-import org.hibernate.annotations.GenericGenerator;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.UUID;
+import java.util.ArrayList;
 
 @EqualsAndHashCode(callSuper = true)
-@Entity
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "sauda_book")
-public class SaudaBook extends BaseEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    private BigDecimal quantity;
-
-    private Long trucks;
-
-    @Column(name = "price")
+public class BhaavBookDTO extends BaseDTO {
     private BigDecimal price;
-
-    private LocalDateTime deliveryDate;
-
+    private BigDecimal quantity;
+    private Long trucks;
+    private String deliveryDate;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long state;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private StateDTO stateName;
+    private boolean isActive;
+    private String requestType;
+    private ArrayList<Long> merchantIds;
 }

@@ -18,8 +18,8 @@ import java.util.Optional;
 
 @Repository
 public interface SaudaResponseRepo extends JpaRepository<SaudaResponse, Long> {
-    List<SaudaResponse> findAllBySaudaBookId(Long saudaBookId);
+    List<SaudaResponse> findAllByBhaavBookId(Long bhaavBookId);
     List<SaudaResponse> findAllByApproveStatus(ResponseStatus approveStatus);
     List<SaudaResponse> findAllByInNegotiationProcess(boolean inNegotiationProcess);
-    Optional<SaudaResponse> findBySaudaBookIdAndMerchantId(Long saudaBookId, Long merchantId);
+    Optional<SaudaResponse> findByBhaavBookIdAndMerchantId(Long bhaavBookId, Long merchantId);
 }

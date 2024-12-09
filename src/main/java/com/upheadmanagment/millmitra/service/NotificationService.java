@@ -9,7 +9,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
-import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.entity.BhaavBook;
 import com.upheadmanagment.millmitra.entity.SaudaResponse;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
@@ -31,7 +31,7 @@ public class NotificationService {
     private SaudaResponseRepo saudaResponseRepo;
 
     @Async
-    public void sendNotification(NotificationRequestType requestType, ArrayList<Long> merchantIds, SaudaBook saudaBook) {
+    public void sendNotification(NotificationRequestType requestType, ArrayList<Long> merchantIds, BhaavBook bhaavBook) {
         if (requestType == NotificationRequestType.BROADCAST) {
             merchantRepo.findAll().forEach(merchant -> log.info("Sending notification to merchant: {}, Name : {}", merchant.getId(), merchant.getName()));
         } else if (requestType == NotificationRequestType.INDIVIDUAL) {

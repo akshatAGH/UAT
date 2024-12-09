@@ -14,11 +14,13 @@ import com.upheadmanagment.millmitra.dto.PriceBookDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.PriceBookService;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -27,33 +29,35 @@ import org.springframework.web.bind.annotation.*;
 public class PriceBookController {
     @Autowired
     private PriceBookService priceBookService;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     @HasRole({"ADMIN"})
     @PostMapping("/create")
-    public ResponseEntity<Object> createPriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> createPriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException, MissingRequestHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setMessage("Price book created successfully");
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(priceBookService.save(priceBookDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @HasRole({"ADMIN", "PURCHASE_HEAD"})
     @PostMapping("/update")
-    public ResponseEntity<Object> updatePriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> updatePriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException, MissingRequestHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setMessage("Price book updated successfully");
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(priceBookService.update(priceBookDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @HasRole({"ADMIN", "PURCHASE_HEAD", "PURCHASE_EXECUTIVE"})
     @GetMapping("/all")
-    public ResponseEntity<Object> getAllPriceBooks() {
+    public ResponseEntity<Object> getAllPriceBooks() throws InvalidArgumentException, MissingRequestHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setMessage("Price books fetched successfully");
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(priceBookService.getAll());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
