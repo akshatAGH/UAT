@@ -33,7 +33,10 @@ public class SaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
 
-    private String state;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long state;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private StateDTO stateName;
     private BigDecimal quantity;
     private String merchantStatus;
     private String approveStatus;

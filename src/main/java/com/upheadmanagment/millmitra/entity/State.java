@@ -19,4 +19,5 @@ public class State extends BaseEntity{
 
     private String stateName;
 
+    private String stateNameHindi;
 }

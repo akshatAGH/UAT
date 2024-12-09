@@ -30,7 +30,7 @@ public class SaudaResponse extends BaseEntity{
 
     private Long saudaBookId;
     private Long merchantId;
-    private String state;
+    private Long state;
     private BigDecimal quantity;
 
     @Enumerated(EnumType.STRING)

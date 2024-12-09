@@ -12,4 +12,5 @@ import lombok.NoArgsConstructor;
 public class StateDTO extends BaseDTO{
 
     private  String stateName;
+    private String stateNameHindi;
 }

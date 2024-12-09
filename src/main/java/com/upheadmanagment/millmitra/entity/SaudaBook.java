@@ -37,5 +37,5 @@ public class SaudaBook extends BaseEntity {
 
     private LocalDateTime deliveryDate;
 
-    private String state;
+    private Long state;
 }

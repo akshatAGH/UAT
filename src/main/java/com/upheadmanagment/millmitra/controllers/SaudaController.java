@@ -31,7 +31,7 @@ public class SaudaController {
     private SaudaService saudaService;
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createSauda(@RequestBody SaudaBookDTO saudaBookDTO) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> createSauda(@RequestBody SaudaBookDTO saudaBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage("Sauda created successfully");
@@ -50,7 +50,7 @@ public class SaudaController {
 
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Object> deleteSauda(@PathVariable Long id) throws AppException {
+    public ResponseEntity<Object> deleteSauda(@PathVariable Long id) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Sauda deleted successfully");

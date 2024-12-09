@@ -9,9 +9,13 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.MerchantDTO;
+import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.entity.Merchant;
+import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.MerchantRepo;
+import com.upheadmanagment.millmitra.repository.StateRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,26 +30,49 @@ public class MerchantService {
     private MerchantRepo merchantRepo;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private StateRepo stateRepo;
 
-    public MerchantDTO createMerchant(MerchantDTO merchantDTO) throws AppException {
+    public MerchantDTO createMerchant(MerchantDTO merchantDTO) throws AppException, EntityNotFoundException {
+        if (!stateRepo.existsById(merchantDTO.getStateId())) {
+            throw new EntityNotFoundException("State not found");
+        }
         Merchant merchant = modelMapper.map(merchantDTO, Merchant.class);
         try {
             merchant = merchantRepo.save(merchant);
-            return modelMapper.map(merchant, MerchantDTO.class);
         } catch (Exception e) {
             log.error("Error while saving merchant", e);
             throw new AppException("Error while saving merchant");
         }
+        MerchantDTO response = modelMapper.map(merchant, MerchantDTO.class);
+        response.setStateName(modelMapper.map(stateRepo.findById(merchant.getState()).orElseThrow(() -> new EntityNotFoundException("State not found")), StateDTO.class));
+        return response;
     }
 
     public List<MerchantDTO> getAllMerchant() throws AppException {
         List<Merchant> merchant = merchantRepo.findAll();
-        return merchant.stream().map(m -> modelMapper.map(m, MerchantDTO.class)).toList();
+        return merchant.stream().map(m -> {
+                    MerchantDTO dto = modelMapper.map(m, MerchantDTO.class);
+                    dto.setStateName(modelMapper.map(stateRepo.findById(m.getState()).orElseGet(() -> {
+                        log.info("State not found for merchant: {}", m.getId());
+                        return State.builder().build();
+                    }), StateDTO.class));
+                    return dto;
+                }
+        ).toList();
     }
 
-    public MerchantDTO deleteMerchant(Long id) throws AppException {
-        Merchant merchant = merchantRepo.findById(id).orElseThrow(() -> new AppException("Merchant not found"));
+    public MerchantDTO deleteMerchant(Long id) throws AppException, EntityNotFoundException {
+        Merchant merchant = merchantRepo.findById(id)
+                .orElseThrow(() -> new AppException("Merchant not found"));
         merchantRepo.delete(merchant);
-        return modelMapper.map(merchant, MerchantDTO.class);
+        MerchantDTO response = modelMapper.map(merchant, MerchantDTO.class);
+        StateDTO stateDTO = stateRepo.findById(merchant.getState())
+                .map(state -> modelMapper.map(state, StateDTO.class))
+                .orElseThrow(() -> new EntityNotFoundException("State not found"));
+        response.setStateName(stateDTO);
+
+        return response;
     }
+
 }

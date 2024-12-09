@@ -23,7 +23,8 @@ public class Merchant extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
+    private String nameHindi;
     private String contactNumber;
     private String whatsappNumber;
-    private String state;
+    private Long state;
 }
