@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.enums.Language;
 import com.upheadmanagment.millmitra.exception.AppException;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
@@ -27,6 +28,7 @@ import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/mill-mitra/test")
+@Tag(name = "Testing APIs")
 public class Testing {
 
     @Autowired
