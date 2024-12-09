@@ -37,7 +37,7 @@ public class StateService {
 
     // 2. Create State
     public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException, MissingHeaderException {
-        if (stateRepo.existsByStateName(stateDTO.getStateName())) {
+        if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
         }
         State state = modelMapper.map(stateDTO, State.class);
