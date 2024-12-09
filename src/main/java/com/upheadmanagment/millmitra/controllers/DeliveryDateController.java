@@ -1,0 +1,64 @@
+package com.upheadmanagment.millmitra.controllers;
+
+
+import com.upheadmanagment.millmitra.dto.DeliveryDateDTO;
+import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.service.DeliveryDateService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/v1/mill-mitra/DeliveryDate")
+@Tag(name = "DeliveryDate APIs")
+public class DeliveryDateController {
+
+    @Autowired
+    DeliveryDateService deliveryDateService;
+
+    // 1. Get All DeliveryDate
+    @GetMapping("/getAll")
+    public ResponseEntity<GlobalResponse<Object>> getAllDeliveryDate() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(deliveryDateService.getAllDeliveryDate());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("DeliveryDate Fetch Successfully");
+        return ResponseEntity.ok(response);
+
+    }
+
+    @PostMapping("/createDeliveryDate")
+    public ResponseEntity<GlobalResponse<Object>> createDeliveryDate(@RequestBody DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(deliveryDateService.createDeliveryDate(deliveryDateDTO));
+        response.setStatus(HttpStatus.CREATED.value());
+        response.setMessage("DeliveryDate created Successfully");
+        return ResponseEntity.ok(response);
+
+    }
+
+    @DeleteMapping("/deleteDeliveryDate")
+    public ResponseEntity<GlobalResponse<Object>> deleteDeliveryDate(@RequestBody DeliveryDateDTO deliveryDateDTO) throws  InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(deliveryDateService.deleteDeliveryDate(deliveryDateDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("DeliveryDate Deleted Successfully");
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/editDeliveryDate")
+    public ResponseEntity<GlobalResponse<Object>> editDeliveryDateById(@RequestBody DeliveryDateDTO deliveryDateDTO) throws  AppException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(deliveryDateService.updateDeliveryDate(deliveryDateDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("DeliveryDate Edited Successfully");
+        return ResponseEntity.ok(response);
+    }
+
+}
