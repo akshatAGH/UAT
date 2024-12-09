@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.annotation.HasRole;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.service.UserService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,7 +41,7 @@ public class AuthenticationController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/auth/login")
-    public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException {
+    public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.userLogin(credentialsDto));
         response.setStatus(HttpStatus.OK.value());
@@ -50,7 +51,7 @@ public class AuthenticationController {
 
     @HasRole({"ADMIN"})
     @PostMapping("/user/register")
-    public ResponseEntity<Object> userRegister(@RequestBody @Valid SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException {
+    public ResponseEntity<Object> userRegister(@RequestBody @Valid SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.register(signUpDto));
         response.setStatus(HttpStatus.CREATED.value());
@@ -60,7 +61,7 @@ public class AuthenticationController {
 
 
     @PostMapping("/user/change-password")
-    public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.changePassword(passwordDto));
         response.setStatus(HttpStatus.OK.value());
@@ -70,7 +71,7 @@ public class AuthenticationController {
 
     @HasRole({"ADMIN"})
     @PostMapping("/user/editUser")
-    public  ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException {
+    public  ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.editUserDetails(signUpDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -80,9 +81,9 @@ public class AuthenticationController {
 
     @HasRole({"ADMIN"})
     @PostMapping("/user/forget-password")
-        public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO ) throws InvalidArgumentException, EntityNotFoundException, AppException, MissingRequestHeaderException {
+        public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO ) throws InvalidArgumentException, EntityNotFoundException, AppException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response=new GlobalResponse<>();
-        response.setData(userService.forgetPassword(changePasswordDTO));
+        response.setData(userService.resetPassword(changePasswordDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);

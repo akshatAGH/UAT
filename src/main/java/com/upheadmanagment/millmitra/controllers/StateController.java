@@ -7,6 +7,7 @@ import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.service.StateService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,7 +34,7 @@ public class StateController {
     // 1. Get All States
     @HasRole({"ADMIN"})
     @GetMapping("/getAll")
-    public ResponseEntity<GlobalResponse<Object>> getAllStates() throws InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> getAllStates() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stateService.getAllStates());
         response.setStatus(HttpStatus.OK.value());
@@ -44,7 +45,7 @@ public class StateController {
 
     @HasRole({"ADMIN"})
     @PostMapping("/createState")
-    public ResponseEntity<GlobalResponse<Object>> createState(@RequestBody StateDTO stateDTO) throws InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> createState(@RequestBody StateDTO stateDTO) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stateService.createState(stateDTO));
         response.setStatus(HttpStatus.CREATED.value());
@@ -55,7 +56,7 @@ public class StateController {
 
     @HasRole({"ADMIN"})
     @DeleteMapping("/deleteState")
-    public ResponseEntity<GlobalResponse<Object>> deleteState(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> deleteState(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stateService.deleteState(stateDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -66,7 +67,7 @@ public class StateController {
     // 4. Edit State
     @HasRole({"ADMIN"})
     @PutMapping("/editState")
-    public ResponseEntity<GlobalResponse<Object>> editStateById(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> editStateById(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stateService.editState(stateDTO));
         response.setStatus(HttpStatus.OK.value());

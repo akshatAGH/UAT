@@ -14,12 +14,16 @@ import com.upheadmanagment.millmitra.entity.Merchant;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.MerchantRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.MissingRequestHeaderException;
 
 import java.util.List;
 
@@ -32,20 +36,28 @@ public class MerchantService {
     private ModelMapper modelMapper;
     @Autowired
     private StateRepo stateRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
-    public MerchantDTO createMerchant(MerchantDTO merchantDTO) throws AppException, EntityNotFoundException {
+    public MerchantDTO createMerchant(MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         if (!stateRepo.existsById(merchantDTO.getStateId())) {
-            throw new EntityNotFoundException("State not found");
+            throw new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
         }
         Merchant merchant = modelMapper.map(merchantDTO, Merchant.class);
         try {
             merchant = merchantRepo.save(merchant);
         } catch (Exception e) {
             log.error("Error while saving merchant", e);
-            throw new AppException("Error while saving merchant");
+            throw new AppException(massagesUtil.languageProcess("MerchantService.createMerchant.AppException.message", null));
         }
         MerchantDTO response = modelMapper.map(merchant, MerchantDTO.class);
-        response.setStateName(modelMapper.map(stateRepo.findById(merchant.getState()).orElseThrow(() -> new EntityNotFoundException("State not found")), StateDTO.class));
+        response.setStateName(modelMapper.map(stateRepo.findById(merchant.getState()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        }), StateDTO.class));
         return response;
     }
 
@@ -62,14 +74,26 @@ public class MerchantService {
         ).toList();
     }
 
-    public MerchantDTO deleteMerchant(Long id) throws AppException, EntityNotFoundException {
+    public MerchantDTO deleteMerchant(Long id) throws EntityNotFoundException {
         Merchant merchant = merchantRepo.findById(id)
-                .orElseThrow(() -> new AppException("Merchant not found"));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
         merchantRepo.delete(merchant);
         MerchantDTO response = modelMapper.map(merchant, MerchantDTO.class);
         StateDTO stateDTO = stateRepo.findById(merchant.getState())
                 .map(state -> modelMapper.map(state, StateDTO.class))
-                .orElseThrow(() -> new EntityNotFoundException("State not found"));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
         response.setStateName(stateDTO);
 
         return response;

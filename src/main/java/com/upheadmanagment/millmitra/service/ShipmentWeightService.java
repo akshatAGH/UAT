@@ -3,8 +3,11 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.ShipmentWeightDTO;
 import com.upheadmanagment.millmitra.entity.ShipmentWeight;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.ShipmentWeightRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,20 +26,23 @@ public class ShipmentWeightService {
     @Autowired
     ModelMapper modelMapper;
 
+    @Autowired
+    private MassagesUtil massagesUtil;
+
 
     // Create ShipmentWeight ---------------------------------------
-    public ShipmentWeightDTO createShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException {
+    public ShipmentWeightDTO createShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException, MissingHeaderException {
         ShipmentWeight shipmentWeight = modelMapper.map(shipmentWeightDTO, ShipmentWeight.class);
 
         // Check if a shipment with the same shipment ID and type already exists
         if (shipmentWeightRepo.existsByShipmentId(shipmentWeight.getShipmentId())) {
-            throw new InvalidArgumentException("ShipmentWeight with ID " + shipmentWeight.getShipmentId() + " already exists.");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("ShipmentWeightService.createShipmentWeight.InvalidArgumentException.message", new Object[]{shipmentWeight.getShipmentId()}));
         }
         try {
             ShipmentWeight savedShipmentWeight = shipmentWeightRepo.save(shipmentWeight);
             return modelMapper.map(savedShipmentWeight, ShipmentWeightDTO.class);
         } catch (Exception e) {
-            throw new AppException("Error while creating ShipmentWeight.");
+            throw new AppException(massagesUtil.languageProcess("ShipmentWeightService.createShipmentWeight.AppException.message", null));
         }
     }
 
@@ -50,9 +56,15 @@ public class ShipmentWeightService {
 
 
     // Update ShipmentWeight ---------------------------------------
-    public ShipmentWeightDTO updateShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException {
+    public ShipmentWeightDTO updateShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException, MissingHeaderException, EntityNotFoundException {
         ShipmentWeight existingShipmentWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getId())
-                .orElseThrow(() -> new InvalidArgumentException("ShipmentWeight not found for ID " + shipmentWeightDTO.getId()));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{shipmentWeightDTO.getId()}));
+                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
 
         // Update fields
         existingShipmentWeight.setShipmentId(shipmentWeightDTO.getShipmentId());
@@ -63,16 +75,22 @@ public class ShipmentWeightService {
             ShipmentWeight updatedShipmentWeight = shipmentWeightRepo.save(existingShipmentWeight);
             return modelMapper.map(updatedShipmentWeight, ShipmentWeightDTO.class);
         } catch (Exception e) {
-            throw new AppException("Error while updating ShipmentWeight.");
+            throw new AppException(massagesUtil.languageProcess("ShipmentWeightService.updateShipmentWeight.AppException.message", null));
         }
     }
 
-    public ShipmentWeightDTO deleteShipmentWeightData(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException {
+    public ShipmentWeightDTO deleteShipmentWeightData(ShipmentWeightDTO shipmentWeightDTO) throws EntityNotFoundException {
 
-        ShipmentWeight shipmentWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getShipmentId()).orElseThrow(() -> new InvalidArgumentException("ShipmentWeight not found for ID" + shipmentWeightDTO.getShipmentId()));
+        ShipmentWeight shipmentWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getShipmentId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{shipmentWeightDTO.getShipmentId()}));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
         shipmentWeightRepo.delete(shipmentWeight);
 
-        return modelMapper.map(shipmentWeight, ShipmentWeightDTO.class) ;
+        return modelMapper.map(shipmentWeight, ShipmentWeightDTO.class);
     }
 
 }

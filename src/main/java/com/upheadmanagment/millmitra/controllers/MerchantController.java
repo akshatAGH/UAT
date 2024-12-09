@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.MerchantDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.service.MerchantService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,7 +36,7 @@ public class MerchantController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getMerchant() throws AppException, InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<Object> getMerchant() throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -45,7 +46,7 @@ public class MerchantController {
 
     @HasRole({"ADMIN"})
     @PostMapping("/create")
-    public ResponseEntity<Object> createMerchant(@RequestBody @Valid MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<Object> createMerchant(@RequestBody @Valid MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(merchantService.createMerchant(merchantDTO));

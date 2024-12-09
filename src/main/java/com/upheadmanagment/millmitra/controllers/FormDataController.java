@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.QuestionsRequestDTO;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.service.FormDataService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,7 +34,7 @@ public class FormDataController {
 
     @HasRole({"ADMIN"})
     @PostMapping("/upload")
-    public ResponseEntity<Object> uploadFormData(@RequestBody QuestionsRequestDTO questionsRequestDTO) throws InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<Object> uploadFormData(@RequestBody QuestionsRequestDTO questionsRequestDTO) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -42,7 +43,7 @@ public class FormDataController {
     }
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getFormData() throws InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<Object> getFormData() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

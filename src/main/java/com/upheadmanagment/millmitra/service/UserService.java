@@ -20,10 +20,12 @@ import com.upheadmanagment.millmitra.enums.Gender;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.RoleRepo;
 import com.upheadmanagment.millmitra.repository.UserRepo;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.UserRolesRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,27 +52,41 @@ public class UserService {
     private UserRolesRepo userRolesRepo;
     @Autowired
     private RoleRepo roleRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     public User findByUserName(String username) throws EntityNotFoundException {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new EntityNotFoundException("Unknown user"));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
     }
 
 
-    public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {
+    public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
         User user = userRepository.findByUsername(credentialsDto.getUsername())
-                .orElseThrow(() -> new EntityNotFoundException("Unknown user"));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
             UserDTO userDTO = mapper.map(user, UserDTO.class);
             userDTO.setAccessToken(authProvider.createToken(user.getUsername()));
             userDTO.setRole(collectRoleBase(user));
             return userDTO;
         }
-        throw new InvalidArgumentException("Invalid password");
+        throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
     }
 
 
-    public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
+    public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
         User user = mapper.map(signUpDto, User.class);
         user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
         user.setUsername(usernameGenerator(signUpDto));
@@ -80,7 +96,7 @@ public class UserService {
         // Validate role
         if (!StringUtils.hasLength(signUpDto.getRole())) {
             userRepository.delete(savedUser); // Cleanup if role is invalid
-            throw new InvalidArgumentException("Role is required");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.register.InvalidArgumentException.message", null));
         }
 
         Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(signUpDto.getRole()));
@@ -92,7 +108,7 @@ public class UserService {
                     .build());
         } else {
             userRepository.delete(savedUser);
-            throw new EntityNotFoundException("User Role Not Found");
+            throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
         }
 
         UserDTO userDTO = mapper.map(user, UserDTO.class);
@@ -100,17 +116,17 @@ public class UserService {
         return userDTO;
     }
 
-    public UserDTO changePassword(ChangePasswordDTO passwordDto) throws InvalidArgumentException, AppException {
+    public UserDTO changePassword(ChangePasswordDTO passwordDto) throws InvalidArgumentException, AppException, MissingHeaderException {
 
         User user = authProvider.getUser();
         if (!passwordEncoder.matches(CharBuffer.wrap(passwordDto.getOldPassword()), user.getPassword())) {
-            throw new InvalidArgumentException("Invalid password");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
         }
         if (passwordDto.getOldPassword().equals(passwordDto.getNewPassword())) {
-            throw new InvalidArgumentException("New password cannot be same as old password");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.oldAndNewCannotSame.InvalidArgumentException.message", null));
         }
         if (!passwordDto.getNewPassword().equals(passwordDto.getConfirmPassword())) {
-            throw new InvalidArgumentException("Password mismatch");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.global.passwordWrong.InvalidArgumentException.message", null));
         }
         try {
             user.setPassword(passwordEncoder.encode(CharBuffer.wrap(passwordDto.getNewPassword())));
@@ -120,45 +136,40 @@ public class UserService {
             return userDTO;
         } catch (Exception e) {
             log.error("Password change failed: ", e);
-            throw new AppException("Password change failed");
+            throw new AppException(massagesUtil.languageProcess("UserService.changePassword.AppException.message", null));
         }
     }
 
-    public UserDTO forgetPassword(ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException,AppException{
-        User checkUser=userRepository.findByUsername(changePasswordDTO.getUsername()).orElseThrow(()->new jakarta.persistence.EntityNotFoundException("User not found"));
+    public UserDTO resetPassword(ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException, MissingHeaderException {
+        User checkUser = userRepository.findByUsername(changePasswordDTO.getUsername()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
 
-        if (!changePasswordDTO.getNewPassword().equals(changePasswordDTO.getConfirmPassword())){
-            throw  new InvalidArgumentException("Password MisMatch");
+        if (!changePasswordDTO.getNewPassword().equals(changePasswordDTO.getConfirmPassword())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.global.passwordWrong.InvalidArgumentException.message", null));
         }
 
-        try{
-            checkUser.setPassword(passwordEncoder.encode(CharBuffer.wrap(changePasswordDTO.getNewPassword())));
-            User updatedUser=userRepository.save(checkUser);
-            return  mapper.map(updatedUser, UserDTO.class);
-        }catch (Exception e){
-            throw  new AppException("Password reset failed");
-        }
-    }
-
-
-    public UserDTO resetPassword(ChangePasswordDTO changePasswordDto) throws AppException, InvalidArgumentException, EntityNotFoundException {
-        User user = userRepository.findByUsername(changePasswordDto.getUsername())
-                .orElseThrow(() -> new EntityNotFoundException("Unknown user"));
-        if (!changePasswordDto.getNewPassword().equals(changePasswordDto.getConfirmPassword())) {
-            throw new InvalidArgumentException("Password mismatch");
-        }
         try {
-            user.setPassword(passwordEncoder.encode(CharBuffer.wrap(changePasswordDto.getNewPassword())));
-            User savedUser = userRepository.save(user);
-            return mapper.map(savedUser, UserDTO.class);
+            checkUser.setPassword(passwordEncoder.encode(CharBuffer.wrap(changePasswordDTO.getNewPassword())));
+            User updatedUser = userRepository.save(checkUser);
+            return mapper.map(updatedUser, UserDTO.class);
         } catch (Exception e) {
-            log.error("Password change failed: ", e);
-            throw new AppException("Password change failed");
+            throw new AppException(massagesUtil.languageProcess("UserService.forgetPassword.AppException.message", null));
         }
     }
 
-    public UserDTO editUserDetails(SignUpDTO signUpDTO)throws  EntityNotFoundException, InvalidArgumentException{
-        User user=userRepository.findById(signUpDTO.id).orElseThrow(()->new jakarta.persistence.EntityNotFoundException("User Not Found"));
+    public UserDTO editUserDetails(SignUpDTO signUpDTO) throws EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
+        User user = userRepository.findById(signUpDTO.id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
 
         user.setPhoneNo(signUpDTO.getPhoneNo());
         user.setEmail(signUpDTO.getEmail());
@@ -174,11 +185,11 @@ public class UserService {
                 userRolesRepo.findByUserId(user.getId())
                         .ifPresent(userRoleEntity -> userRoleEntity.setRoleId(userRole.get().getId()));
             } else {
-                throw new InvalidArgumentException("Invalid role specified");
+                throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.editUserDetails.InvalidArgumentException.message", null));
             }
         }
         User updatedUser = userRepository.save(user);
-        return  mapper.map(updatedUser, UserDTO.class);
+        return mapper.map(updatedUser, UserDTO.class);
     }
 
 
@@ -202,7 +213,7 @@ public class UserService {
         }
     }
 
-    private String collectRoleBase(User user){
+    private String collectRoleBase(User user) {
         return userRolesRepo.findByUserId(user.getId())
                 .flatMap(userRoles -> roleRepo.findById(userRoles.getRoleId())
                         .map(role -> role.getRoleName().name()))

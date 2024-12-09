@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.service.ShipmentService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,7 +36,7 @@ public class ShipmentController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<Object>> createShipment(@ModelAttribute ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> createShipment(@ModelAttribute ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         ShipmentDTO shipmentResponse = shipmentService.saveShipment(requestDTO);
         response.setData(shipmentResponse);

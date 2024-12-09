@@ -14,12 +14,16 @@ import com.upheadmanagment.millmitra.entity.InboundDetails;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.MissingRequestHeaderException;
 
 import java.util.Optional;
 
@@ -33,11 +37,13 @@ public class InboundService {
     private ShipmentRepo shipmentRepo;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
-    public InboundingDTO saveProductDetails(InboundingRequestDTO requestDTO) throws EntityNotFoundException, AppException {
+    public InboundingDTO saveProductDetails(InboundingRequestDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         Optional<Shipment> shipment = shipmentRepo.findById(requestDTO.getShipmentId());
         if (shipment.isEmpty()) {
-            throw new EntityNotFoundException("Shipment status not found");
+            throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.saveProductDetails.EntityNotFoundException.message", null));
         } else {
             InboundDetails inboundDetails = InboundDetails.builder()
                     .ShipmentId(requestDTO.getShipmentId())
@@ -61,7 +67,7 @@ public class InboundService {
                 return inboundingDTO;
             } catch (Exception e) {
                 log.error("Error while Onboarding of product details", e);
-                throw new AppException("Error while Onboarding of product details");
+                throw new AppException(massagesUtil.languageProcess("InboundService.saveProductDetails.AppException.message", null));
             }
         }
     }

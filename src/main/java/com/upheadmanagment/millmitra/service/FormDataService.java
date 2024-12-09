@@ -15,10 +15,14 @@ import com.upheadmanagment.millmitra.enums.ElementType;
 import com.upheadmanagment.millmitra.enums.FieldType;
 import com.upheadmanagment.millmitra.enums.OptionType;
 import com.upheadmanagment.millmitra.enums.QuestionsTemplateType;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.MissingRequestHeaderException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,11 +42,14 @@ public class FormDataService {
     @Autowired
     private QuestionsTemplateRepo questionsTemplateRepo;
 
+    @Autowired
+    private MassagesUtil massagesUtil;
+
     @Transactional
-    public QuestionsRequestDTO uploadFormData(QuestionsRequestDTO questionsRequestDTO) {
+    public QuestionsRequestDTO uploadFormData(QuestionsRequestDTO questionsRequestDTO) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         // Step 1: Validate input
         if (questionsRequestDTO == null || questionsRequestDTO.getQuestionAnswers() == null ) {
-            throw new IllegalArgumentException("Invalid input data or user ID");
+            throw new IllegalArgumentException(massagesUtil.languageProcess("formDataService.uploadFormData.illegalArgumentException.message", null));
         }
 
         // Step 2: Save the template mapping

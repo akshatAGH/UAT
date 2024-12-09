@@ -4,6 +4,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.RoleDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.service.RoleService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,7 +30,7 @@ public class RoleController {
 
 
     @PostMapping("/create-role")
-    public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, AppException, MissingRequestHeaderException {
+    public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, AppException, MissingRequestHeaderException, MissingHeaderException {
         RoleDTO createdRole = roleService.createRole(roleDTO);
         GlobalResponse<Object> response =new GlobalResponse<>();
         response.setData(createdRole);
@@ -39,7 +40,7 @@ public class RoleController {
     }
 
     @GetMapping("/get-roles")
-    public ResponseEntity<Object> getRoles() throws InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<Object> getRoles() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         List<RoleDTO> roles = roleService.getRoles();
         GlobalResponse<List<RoleDTO>> response=new GlobalResponse<>();
         response.setData(roles);
@@ -49,7 +50,7 @@ public class RoleController {
     }
 
     @PutMapping("/update-role")
-    public ResponseEntity<Object> UpdateRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, MissingRequestHeaderException {
+    public ResponseEntity<Object> UpdateRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         RoleDTO updatedRole=roleService.updateRole(roleDTO);
         GlobalResponse<RoleDTO> response=new GlobalResponse<>();
         response.setData(updatedRole);
