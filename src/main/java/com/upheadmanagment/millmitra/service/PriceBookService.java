@@ -9,6 +9,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.PriceBookDTO;
+import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.entity.PriceBook;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -47,7 +48,7 @@ public class PriceBookService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("priceBookService.save.InvalidArgumentException.message", null));
         try {
             PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(mapper.map(priceBookDTO, PriceBook.class)), PriceBookDTO.class);
-            responseDTO.setStateName(state.getStateName());
+            responseDTO.setStateName(mapper.map(state, StateDTO.class));
             return responseDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("PriceBookService.save.AppException.message", null));
@@ -65,14 +66,14 @@ public class PriceBookService {
                 throw new RuntimeException(e);
             }
         }), PriceBookDTO.class);
-        dto.setStateName(stateRepo.findById(dto.getStateId()).orElse(State.builder().build()).getStateName());
+        dto.setStateName(mapper.map(stateRepo.findById(dto.getStateId()).orElse(State.builder().build()), StateDTO.class));
         return dto;
     }
 
     public List<PriceBookDTO> getAll() {
         return priceBookRepo.findAll().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
-            priceBookDTO.setStateName(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()).getStateName());
+            priceBookDTO.setStateName(mapper.map(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()), StateDTO.class));
             return priceBookDTO;
         }).toList();
     }
