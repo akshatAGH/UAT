@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -23,7 +24,10 @@ public class SaudaBookDTO extends BaseDTO {
     private BigDecimal quantity;
     private Long trucks;
     private String deliveryDate;
-    private String state;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long state;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private StateDTO stateName;
     private String requestType;
     private ArrayList<Long> merchantIds;
 }
