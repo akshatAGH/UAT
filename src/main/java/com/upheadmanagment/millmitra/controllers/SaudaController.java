@@ -25,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @RestController
@@ -52,6 +53,15 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllBhaav(page, size));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-by-date")
+    public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date")LocalDateTime requestDate) throws InvalidArgumentException, MissingHeaderException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getAllBhaavBaseOnDate(requestDate));
         return ResponseEntity.ok(response);
     }
 

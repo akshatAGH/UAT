@@ -33,6 +33,18 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public GlobalResponse<Object> handleGenericException(Exception ex) {
+        log.error("An unexpected error occurred: ", ex);
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        globalResponse.setMessage("An unexpected error occurred.");
+        globalResponse.setData(Map.of("details", ex.getMessage()));
+        return globalResponse;
+    }
+
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public GlobalResponse<Object> handleValidationErrors(MethodArgumentNotValidException ex) {

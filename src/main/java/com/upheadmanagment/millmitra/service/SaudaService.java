@@ -36,6 +36,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -91,17 +92,19 @@ public class SaudaService {
         return responseDTO;
     }
 
-//    public List<BhaavBookDTO> getAllBhaav() throws AppException {
-//        List<BhaavBook> bhaavBook = bhaavBookRepo.findAll();
-//        return bhaavBook.stream().map(s -> {
-//            BhaavBookDTO dto = modelMapper.map(s, BhaavBookDTO.class);
-//            dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
-//                log.info("state not found id: {}", s.getState());
-//                return State.builder().build();
-//            }), StateDTO.class));
-//            return dto;
-//        }).toList();
-//    }
+    public List<BhaavBookDTO> getAllBhaavBaseOnDate(LocalDateTime dateTime) {
+        LocalDate dateOnly = dateTime.toLocalDate();
+        List<BhaavBook> bhaavBook = bhaavBookRepo.findAllByCreatedAtBetween(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay());
+
+        return bhaavBook.stream().map(s -> {
+            BhaavBookDTO dto = modelMapper.map(s, BhaavBookDTO.class);
+            dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
+                log.info("state not found id: {}", s.getState());
+                return State.builder().build();
+            }), StateDTO.class));
+            return dto;
+        }).toList();
+    }
 
     public Map<String, Object> getAllBhaav(int page, int size) {
         // Create Pageable object for pagination
@@ -174,7 +177,7 @@ public class SaudaService {
                 throw new RuntimeException(e);
             }
         });
-        if (!bhaavBook.isActive()){
+        if (!bhaavBook.isActive()) {
             notificationService.sendNonActiveMassage(saudaResponseDTO.getMerchantId());
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
         }

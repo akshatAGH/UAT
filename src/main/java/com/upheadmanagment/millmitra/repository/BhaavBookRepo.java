@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Repository
 public interface BhaavBookRepo extends JpaRepository<BhaavBook, Long> {
@@ -25,4 +26,6 @@ public interface BhaavBookRepo extends JpaRepository<BhaavBook, Long> {
 
     @Query("SELECT deliveryDate FROM BhaavBook WHERE id = :id")
     LocalDateTime findDeliveryDateById(@PathVariable(name = "id") Long id);
+
+    List<BhaavBook> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
 }
