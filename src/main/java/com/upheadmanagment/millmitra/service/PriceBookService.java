@@ -9,21 +9,21 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.PriceBookDTO;
+import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.entity.PriceBook;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class PriceBookService {
@@ -33,17 +33,25 @@ public class PriceBookService {
     private PriceBookRepo priceBookRepo;
     @Autowired
     private StateRepo stateRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
-    public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException {
-        State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> new InvalidArgumentException("State not found"));
+    public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException, MissingHeaderException {
+        State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
         if (priceBookRepo.existsByStateId(state.getId()))
-            throw new InvalidArgumentException("State present in price book");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("priceBookService.save.InvalidArgumentException.message", null));
         try {
             PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(mapper.map(priceBookDTO, PriceBook.class)), PriceBookDTO.class);
-            responseDTO.setStateName(state.getStateName());
+            responseDTO.setStateName(mapper.map(state, StateDTO.class));
             return responseDTO;
         } catch (Exception e) {
-            throw new AppException("Invalid data");
+            throw new AppException(massagesUtil.languageProcess("PriceBookService.save.AppException.message", null));
         }
     }
 
@@ -51,45 +59,22 @@ public class PriceBookService {
         PriceBookDTO dto = mapper.map(priceBookRepo.findById(priceBookDTO.getId()).map(priceBook -> {
             priceBook.setPrice(priceBookDTO.getPrice());
             return priceBookRepo.save(priceBook);
-        }).orElseThrow(() -> new InvalidArgumentException("Price book not found")), PriceBookDTO.class);
-        dto.setStateName(stateRepo.findById(dto.getStateId()).orElse(State.builder().build()).getStateName());
+        }).orElseThrow(() -> {
+            try {
+                return new InvalidArgumentException(massagesUtil.languageProcess("PriceBookService.update.InvalidArgumentException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        }), PriceBookDTO.class);
+        dto.setStateName(mapper.map(stateRepo.findById(dto.getStateId()).orElse(State.builder().build()), StateDTO.class));
         return dto;
     }
 
-//    public List<PriceBookDTO> getAll() {
-//        return priceBookRepo.findAll().stream().map(priceBook -> {
-//            PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
-//            priceBookDTO.setStateName(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()).getStateName());
-//            return priceBookDTO;
-//        }).toList();
-//    }
-
-    public Map<String, Object> getAll(int page, int size) {
-        // Create Pageable object for pagination
-        Pageable pageable = PageRequest.of(page, size);
-        Page<PriceBook> priceBookPage = priceBookRepo.findAll(pageable);
-
-        // Convert each PriceBook entity to PriceBookDTO
-        List<PriceBookDTO> priceBookDTOs = priceBookPage.getContent().stream().map(priceBook -> {
+    public List<PriceBookDTO> getAll() {
+        return priceBookRepo.findAll().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
-
-            // Map State entity to get State Name
-            priceBookDTO.setStateName(
-                    stateRepo.findById(priceBook.getStateId())
-                            .orElse(State.builder().build()) // Default empty State if not found
-                            .getStateName()
-            );
-
-            return priceBookDTO; // Return the mapped DTO
+            priceBookDTO.setStateName(mapper.map(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()), StateDTO.class));
+            return priceBookDTO;
         }).toList();
-
-        // Return response as a Map
-        return Map.of(
-                "Content", priceBookDTOs,
-                "currentPage", priceBookPage.getNumber() + 1,
-                "totalItems", priceBookPage.getTotalElements(),
-                "totalPages", priceBookPage.getTotalPages()
-        );
     }
-
 }

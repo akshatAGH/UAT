@@ -28,7 +28,7 @@ public class SaudaResponse extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long saudaBookId;
+    private Long bhaavBookId;
     private Long merchantId;
     private Long state;
     private BigDecimal quantity;

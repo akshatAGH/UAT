@@ -18,7 +18,10 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.UserRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +49,8 @@ public class UserAuthProvider {
 
     @Autowired
     private UserRepo userRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     @PostConstruct
     protected void init() {
@@ -70,7 +75,7 @@ public class UserAuthProvider {
         return new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
     }
 
-    public User getUser() throws AppException {
+    public User getUser() throws AppException, InvalidArgumentException, MissingHeaderException {
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
             assert attributes != null;
@@ -81,12 +86,18 @@ public class UserAuthProvider {
             if (elements.length == 2 && "Bearer".equals(elements[0])) {
                 JWTVerifier verifier = JWT.require(Algorithm.HMAC256(secretKey)).build();
                 DecodedJWT decoded = verifier.verify(elements[1]);
-                return userRepo.findByUsername(decoded.getIssuer()).orElseThrow(() -> new AppException("Unknown user"));
+                return userRepo.findByUsername(decoded.getIssuer()).orElseThrow(() -> {
+                    try {
+                        return new AppException(massagesUtil.languageProcess("global.exception.unknownUser.massage", null));
+                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
             } else {
-                throw new AppException("Invalid token");
+                throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.massage", null));
             }
         } catch (Exception e) {
-            throw new AppException("Invalid token");
+            throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.massage", null));
         }
     }
 

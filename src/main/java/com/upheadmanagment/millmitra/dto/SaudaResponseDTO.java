@@ -11,7 +11,6 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.upheadmanagment.millmitra.annotation.RequireField;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import lombok.*;
 
@@ -25,7 +24,7 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(value = JsonInclude.Include.ALWAYS)
 public class SaudaResponseDTO extends BaseDTO {
-    private Long saudaBookId;
+    private Long bhaavBookId;
     private Long merchantId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String merchantName;

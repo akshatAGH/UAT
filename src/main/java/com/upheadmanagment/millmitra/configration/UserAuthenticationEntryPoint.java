@@ -12,6 +12,10 @@ import java.io.IOException;
 import java.util.Map;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
@@ -27,17 +31,24 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
+	@Autowired
+	private MassagesUtil massagesUtil;
+
 	private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 	
 	@Override
 	public void commence(HttpServletRequest request, HttpServletResponse response,
-			AuthenticationException authException) throws IOException, ServletException {
+			AuthenticationException authException) throws IOException {
 		
 //		System.out.println(request);
 		GlobalResponse<Object> globalResponse = new GlobalResponse<>();
 		globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-		globalResponse.setMessage("Unauthorized Path or Token Expire");
-		globalResponse.setData(Map.of());
+        try {
+            globalResponse.setMessage(massagesUtil.languageProcess("global.unAuthorize.massage",null));
+        } catch (InvalidArgumentException | MissingHeaderException e) {
+            throw new RuntimeException(e);
+        }
+        globalResponse.setData(Map.of());
 		response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
 		response.setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
 		OBJECT_MAPPER.writeValue(response.getOutputStream(), globalResponse);

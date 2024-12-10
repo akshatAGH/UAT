@@ -6,28 +6,36 @@
  *
  */
 
-package com.upheadmanagment.millmitra.dto;
+package com.upheadmanagment.millmitra.entity;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
+@Entity
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class SaudaBookDTO extends BaseDTO {
-    private BigDecimal price;
+@Table(name = "bhaav_book")
+public class BhaavBook extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
     private BigDecimal quantity;
+
     private Long trucks;
-    private String deliveryDate;
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+
+    @Column(name = "price")
+    private BigDecimal price;
+
+    private LocalDateTime deliveryDate;
+
     private Long state;
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private StateDTO stateName;
-    private String requestType;
-    private ArrayList<Long> merchantIds;
+
+    private boolean isActive;
 }

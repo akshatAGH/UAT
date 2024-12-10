@@ -8,7 +8,7 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.entity.BhaavBook;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -18,11 +18,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Repository
-public interface SaudaBookRepo extends JpaRepository<SaudaBook, Long> {
+public interface BhaavBookRepo extends JpaRepository<BhaavBook, Long> {
 
-    @Query("SELECT price FROM SaudaBook WHERE id = :id")
+    @Query("SELECT price FROM BhaavBook WHERE id = :id")
     BigDecimal collectBasePrice(@PathVariable(name = "id") Long id);
 
-    @Query("SELECT deliveryDate FROM SaudaBook WHERE id = :id")
+    @Query("SELECT deliveryDate FROM BhaavBook WHERE id = :id")
     LocalDateTime findDeliveryDateById(@PathVariable(name = "id") Long id);
 }
