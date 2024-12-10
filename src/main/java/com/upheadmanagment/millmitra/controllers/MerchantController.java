@@ -36,11 +36,12 @@ public class MerchantController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getMerchant() throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> getMerchant(@RequestParam(defaultValue = "0",required = false) int page,
+                                              @RequestParam(defaultValue = "10",required = false) int size) throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(merchantService.getAllMerchant());
+        response.setData(merchantService.getAllMerchant(page, size));
         return ResponseEntity.ok(response);
     }
 
