@@ -99,7 +99,17 @@ public class SaudaService {
         }).toList();
     }
 
-//    public SaudaBookDTO editBhaav()
+    public BhaavBookDTO deActiveBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        bhaavBook.setActive(bhaavBookDTO.isActive());
+        return modelMapper.map(bhaavBookRepo.save(bhaavBook), BhaavBookDTO.class);
+    }
 
     public BhaavBookDTO deleteBhaav(Long id) throws AppException, EntityNotFoundException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(id).orElseThrow(() -> {
@@ -121,7 +131,7 @@ public class SaudaService {
         return responseDTO;
     }
 
-    public BhaavBookDTO makeRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException {
+    public BhaavBookDTO makeRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(saudaResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
@@ -129,6 +139,10 @@ public class SaudaService {
                 throw new RuntimeException(e);
             }
         });
+        if (!bhaavBook.isActive()){
+            notificationService.sendNonActiveMassage(saudaResponseDTO.getMerchantId());
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
+        }
         Merchant merchant = merchantRepo.findByWhatsappNumber(saudaResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));

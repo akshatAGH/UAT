@@ -35,7 +35,7 @@ public class SaudaController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createSauda(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> createSauda(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -44,7 +44,7 @@ public class SaudaController {
     }
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getAllSauda() throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> getAllSauda() throws AppException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -52,9 +52,17 @@ public class SaudaController {
         return ResponseEntity.ok(response);
     }
 
+    @PutMapping("/makeBhaavDeactivate")
+    public ResponseEntity<Object> makeBhaavDeactivate(@RequestBody BhaavBookDTO bhaavBookDTO) throws InvalidArgumentException, MissingHeaderException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.deActiveBhaav(bhaavBookDTO));
+        return ResponseEntity.ok(response);
+    }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Object> deleteSauda(@PathVariable Long id) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> deleteSauda(@PathVariable Long id) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -64,7 +72,7 @@ public class SaudaController {
 
     /* CallBack URL ( WEBHOOK) */
     @PostMapping("/make-a-request")
-    public ResponseEntity<Object> makeARequest(@RequestBody SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> makeARequest(@RequestBody SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -74,7 +82,7 @@ public class SaudaController {
 
     @HasRole({"PURCHASE_EXECUTIVE", "ADMIN"})
     @GetMapping("/get-all-requests")
-    public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) throws AppException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -84,7 +92,7 @@ public class SaudaController {
 
     @HasRole({"PURCHASE_EXECUTIVE", "ADMIN"})
     @PostMapping("/executive-response")
-    public ResponseEntity<Object> executiveResponse(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> executiveResponse(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -94,7 +102,7 @@ public class SaudaController {
 
     @HasRole({"PURCHASE_HEAD", "ADMIN"})
     @GetMapping("/get-forwarded-requests")
-    public ResponseEntity<Object> getForwardedRequests() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> getForwardedRequests() throws InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -104,7 +112,7 @@ public class SaudaController {
 
     @HasRole({"PURCHASE_HEAD", "ADMIN"})
     @PostMapping("/purchase-head-action")
-    public ResponseEntity<Object> purchaseHeadAction(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> purchaseHeadAction(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

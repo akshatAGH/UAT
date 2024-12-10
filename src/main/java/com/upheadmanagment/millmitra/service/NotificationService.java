@@ -71,4 +71,14 @@ public class NotificationService {
             saudaResponseRepo.save(saudaResponse);
         });
     }
+
+    @Async
+    public void sendNonActiveMassage(Long merchantId) {
+        log.info("Sending non active message to merchant: {}", merchantId);
+        merchantRepo.findById(merchantId).ifPresent(merchant -> {
+            log.info("Sending notification to merchant: {}, Name : {}, Your Request Bhaav is not active any more", merchant.getId(), merchant.getName());
+//            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
+//            saudaResponseRepo.save(saudaResponse);
+        });
+    }
 }
