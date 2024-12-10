@@ -64,4 +64,26 @@ public class RestExceptionHandler {
         return ResponseEntity.status(HttpServletResponse.SC_METHOD_NOT_ALLOWED)
                 .body(response);
     }
+
+    @ExceptionHandler(value = {RequireFieldValidationException.class})
+    @ResponseBody
+    public ResponseEntity<GlobalResponse<Object>> handlerRequireFieldValidationException(RequireFieldValidationException ex) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setData(Map.of());
+        return ResponseEntity.status(HttpServletResponse.SC_BAD_REQUEST)
+                .body(response);
+    }
+
+    @ExceptionHandler(value = {MissingHeaderException.class})
+    @ResponseBody
+    public ResponseEntity<GlobalResponse<Object>> handlerMissingHeaderException(MissingHeaderException ex) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setData(Map.of());
+        return ResponseEntity.status(HttpServletResponse.SC_BAD_REQUEST)
+                .body(response);
+    }
 }

@@ -1,0 +1,80 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.service;
+
+import com.upheadmanagment.millmitra.dto.PriceBookDTO;
+import com.upheadmanagment.millmitra.dto.StateDTO;
+import com.upheadmanagment.millmitra.entity.PriceBook;
+import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
+import com.upheadmanagment.millmitra.repository.PriceBookRepo;
+import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class PriceBookService {
+    @Autowired
+    private ModelMapper mapper;
+    @Autowired
+    private PriceBookRepo priceBookRepo;
+    @Autowired
+    private StateRepo stateRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
+
+    public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException, MissingHeaderException {
+        State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        if (priceBookRepo.existsByStateId(state.getId()))
+            throw new InvalidArgumentException(massagesUtil.languageProcess("priceBookService.save.InvalidArgumentException.message", null));
+        try {
+            PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(mapper.map(priceBookDTO, PriceBook.class)), PriceBookDTO.class);
+            responseDTO.setStateName(mapper.map(state, StateDTO.class));
+            return responseDTO;
+        } catch (Exception e) {
+            throw new AppException(massagesUtil.languageProcess("PriceBookService.save.AppException.message", null));
+        }
+    }
+
+    public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException {
+        PriceBookDTO dto = mapper.map(priceBookRepo.findById(priceBookDTO.getId()).map(priceBook -> {
+            priceBook.setPrice(priceBookDTO.getPrice());
+            return priceBookRepo.save(priceBook);
+        }).orElseThrow(() -> {
+            try {
+                return new InvalidArgumentException(massagesUtil.languageProcess("PriceBookService.update.InvalidArgumentException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        }), PriceBookDTO.class);
+        dto.setStateName(mapper.map(stateRepo.findById(dto.getStateId()).orElse(State.builder().build()), StateDTO.class));
+        return dto;
+    }
+
+    public List<PriceBookDTO> getAll() {
+        return priceBookRepo.findAll().stream().map(priceBook -> {
+            PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
+            priceBookDTO.setStateName(mapper.map(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()), StateDTO.class));
+            return priceBookDTO;
+        }).toList();
+    }
+}

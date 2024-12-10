@@ -39,5 +39,4 @@ public class CustomRoleChecker {
         Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(role));
         return userRole.filter(value -> userRolesRepo.existsByUserIdAndRoleId(user.getId(), value.getId())).isPresent();
     }
-
 }

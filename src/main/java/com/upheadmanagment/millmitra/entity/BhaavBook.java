@@ -10,10 +10,9 @@ package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.GenericGenerator;
 
 import java.math.BigDecimal;
-import java.util.UUID;
+import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -21,26 +20,22 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "sauda")
-public class Sauda extends BaseEntity {
+@Table(name = "bhaav_book")
+public class BhaavBook extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "sauda_id", unique = true, nullable = false, updatable = false)
-    @GenericGenerator(name = "uuid", strategy = "org.hibernate.id.UUIDGenerator")
-    private String saudaId;
+    private BigDecimal quantity;
 
-    @Column(name = "merchant_id")
-    private Long merchantId;
+    private Long trucks;
 
     @Column(name = "price")
     private BigDecimal price;
 
-    @PrePersist
-    private void generateSaudaId() {
-        if (this.saudaId == null) {
-            this.saudaId = UUID.randomUUID().toString();
-        }
-    }
+    private LocalDateTime deliveryDate;
+
+    private Long state;
+
+    private boolean isActive;
 }

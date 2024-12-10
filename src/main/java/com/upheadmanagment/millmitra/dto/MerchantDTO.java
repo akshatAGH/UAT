@@ -8,15 +8,24 @@
 
 package com.upheadmanagment.millmitra.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.annotation.RequireField;
+import lombok.*;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class MerchantDTO extends BaseDTO{
+public class MerchantDTO extends BaseDTO {
+    @RequireField(message = "Name is required")
     private String name;
+    private String nameHindi;
+    private String contactNumber;
+    @RequireField(message = "Whatsapp number is required")
+    private String whatsappNumber;
+    @RequireField(message = "State is required")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long stateId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private StateDTO stateName;
 }

@@ -1,0 +1,25 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.repository;
+
+import com.upheadmanagment.millmitra.entity.SaudaResponse;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface SaudaResponseRepo extends JpaRepository<SaudaResponse, Long> {
+    List<SaudaResponse> findAllByBhaavBookId(Long bhaavBookId);
+    List<SaudaResponse> findAllByApproveStatus(ResponseStatus approveStatus);
+    List<SaudaResponse> findAllByInNegotiationProcess(boolean inNegotiationProcess);
+    Optional<SaudaResponse> findByBhaavBookIdAndMerchantId(Long bhaavBookId, Long merchantId);
+}

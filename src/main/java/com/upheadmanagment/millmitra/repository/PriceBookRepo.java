@@ -8,14 +8,11 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.Sauda;
+import com.upheadmanagment.millmitra.entity.PriceBook;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
-
 @Repository
-public interface SaudaRepo extends JpaRepository<Sauda, Long> {
-    Optional<Sauda> findBySaudaId(String id);
-
+public interface PriceBookRepo extends JpaRepository<PriceBook, Long> {
+    boolean existsByStateId(Long stateId);
 }

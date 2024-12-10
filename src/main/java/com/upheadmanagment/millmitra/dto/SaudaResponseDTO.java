@@ -1,0 +1,52 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.dto;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.enums.MassageStatus;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@EqualsAndHashCode(callSuper = true)
+@JsonInclude(value = JsonInclude.Include.ALWAYS)
+public class SaudaResponseDTO extends BaseDTO {
+    private Long bhaavBookId;
+    private Long merchantId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String merchantName;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String whatsappNumber;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long state;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private StateDTO stateName;
+    private BigDecimal quantity;
+    private String merchantStatus;
+    private String approveStatus;
+    private BigDecimal basePrice;
+    private BigDecimal merchantRequestPrice;
+    private BigDecimal officerNegotiatedPrice;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private LocalDateTime responseTimeStamps;
+    private Long responseBy;
+    private boolean inNegotiationProcess;
+    private MassageStatus sendMassageStatus;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private LocalDateTime deliveryDate;
+}

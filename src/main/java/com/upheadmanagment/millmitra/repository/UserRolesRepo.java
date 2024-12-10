@@ -12,7 +12,10 @@ import com.upheadmanagment.millmitra.entity.UserRoles;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface UserRolesRepo extends JpaRepository<UserRoles, Long> {
     boolean existsByUserIdAndRoleId(Long userId, Long roleId);
+    Optional<UserRoles> findByUserId(Long userId);
 }

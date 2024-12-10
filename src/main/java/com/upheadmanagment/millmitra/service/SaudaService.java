@@ -8,52 +8,320 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.SaudaDTO;
-import com.upheadmanagment.millmitra.entity.Sauda;
+import com.upheadmanagment.millmitra.configration.UserAuthProvider;
+import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
+import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.StateDTO;
+import com.upheadmanagment.millmitra.entity.Merchant;
+import com.upheadmanagment.millmitra.entity.BhaavBook;
+import com.upheadmanagment.millmitra.entity.SaudaResponse;
+import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.enums.MassageStatus;
+import com.upheadmanagment.millmitra.enums.NotificationRequestType;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.repository.SaudaRepo;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.MissingHeaderException;
+import com.upheadmanagment.millmitra.repository.MerchantRepo;
+import com.upheadmanagment.millmitra.repository.BhaavBookRepo;
+import com.upheadmanagment.millmitra.repository.SaudaResponseRepo;
+import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
 public class SaudaService {
     @Autowired
-    private SaudaRepo saudaRepo;
+    private BhaavBookRepo bhaavBookRepo;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private NotificationService notificationService;
+    @Autowired
+    private SaudaResponseRepo saudaResponseRepo;
+    @Autowired
+    private MerchantRepo merchantRepo;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
+    @Autowired
+    private StateRepo stateRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
-    public SaudaDTO createSauda(SaudaDTO saudaDTO) throws AppException {
-        Sauda sauda = Sauda.builder()
-                .merchantId(saudaDTO.getMerchantId())
-                .price(saudaDTO.getPrice())
+    public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
+        if (!NotificationRequestType.isTypeExist(bhaavBookDTO.getRequestType())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.InvalidArgumentException.message", null));
+        }
+        BhaavBook bhaavBook = BhaavBook.builder()
+                .quantity(bhaavBookDTO.getQuantity())
+                .trucks(bhaavBookDTO.getTrucks())
+                .price(bhaavBookDTO.getPrice())
+                .deliveryDate(LocalDateTime.parse(bhaavBookDTO.getDeliveryDate()))
+                .state(bhaavBookDTO.getState())
+                .isActive(true)
                 .build();
         try {
-            saudaRepo.save(sauda);
-            return modelMapper.map(sauda, SaudaDTO.class);
+            bhaavBook = bhaavBookRepo.save(bhaavBook);
         } catch (Exception e) {
             log.error("Error in creating Sauda", e);
-            throw new AppException("Error in creating Sauda");
+            throw new AppException(massagesUtil.languageProcess("SaudaService.createBhaav.AppException.message", null));
         }
+        notificationService.sendNotification(NotificationRequestType.valueOf(bhaavBookDTO.getRequestType()), bhaavBookDTO.getMerchantIds(), bhaavBook);
+        BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
+        responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        }), StateDTO.class));
+        return responseDTO;
     }
 
-    public List<SaudaDTO> getAllSauda() throws AppException {
-        List<Sauda> sauda = saudaRepo.findAll();
-        return sauda.stream().map(s -> modelMapper.map(s, SaudaDTO.class)).toList();
+//    public List<BhaavBookDTO> getAllBhaav() throws AppException {
+//        List<BhaavBook> bhaavBook = bhaavBookRepo.findAll();
+//        return bhaavBook.stream().map(s -> {
+//            BhaavBookDTO dto = modelMapper.map(s, BhaavBookDTO.class);
+//            dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
+//                log.info("state not found id: {}", s.getState());
+//                return State.builder().build();
+//            }), StateDTO.class));
+//            return dto;
+//        }).toList();
+//    }
+
+    public Map<String, Object> getAllBhaav(int page, int size) {
+        // Create Pageable object for pagination
+        Pageable pageable = PageRequest.of(page, size);
+        Page<BhaavBook> saudaBookPage = bhaavBookRepo.findAll(pageable);
+
+        // Convert each SaudaBook entity to SaudaBookDTO
+        List<BhaavBookDTO> saudaBookDTOs = saudaBookPage.getContent().stream().map(saudaBook -> {
+            BhaavBookDTO dto = modelMapper.map(saudaBook, BhaavBookDTO.class);
+
+            // Map State entity to get State Name
+            dto.setStateName(modelMapper.map(
+                    stateRepo.findById(saudaBook.getState())
+                            .orElseGet(() -> {
+                                log.info("State not found for SaudaBook ID: {}", saudaBook.getState());
+                                return State.builder().build(); // Default empty state if not found
+                            }),
+                    StateDTO.class)
+            );
+
+            return dto; // Return the mapped DTO
+        }).toList();
+
+        // Return response as a Map
+        return Map.of(
+                "Content", saudaBookDTOs,
+                "currentPage", saudaBookPage.getNumber() + 1, // Increment to make it 1-based
+                "totalItems", saudaBookPage.getTotalElements(),
+                "totalPages", saudaBookPage.getTotalPages()
+        );
     }
 
-    public SaudaDTO getBySaudaId(String saudaId) throws AppException {
-        Sauda sauda = saudaRepo.findBySaudaId(saudaId).orElseThrow(() -> new AppException("Sauda not found"));
-        return modelMapper.map(sauda, SaudaDTO.class);
+    public BhaavBookDTO deActiveBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        bhaavBook.setActive(bhaavBookDTO.isActive());
+        return modelMapper.map(bhaavBookRepo.save(bhaavBook), BhaavBookDTO.class);
     }
 
-    public SaudaDTO deleteSauda(Long id) throws AppException {
-        Sauda sauda = saudaRepo.findById(id).orElseThrow(() -> new AppException("Sauda not found"));
-        saudaRepo.delete(sauda);
-        return modelMapper.map(sauda, SaudaDTO.class);
+    public BhaavBookDTO deleteBhaav(Long id) throws AppException, EntityNotFoundException {
+        BhaavBook bhaavBook = bhaavBookRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        bhaavBookRepo.delete(bhaavBook);
+        BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
+        responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        }), StateDTO.class));
+        return responseDTO;
+    }
+
+    public BhaavBookDTO makeRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
+        BhaavBook bhaavBook = bhaavBookRepo.findById(saudaResponseDTO.getBhaavBookId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        if (!bhaavBook.isActive()){
+            notificationService.sendNonActiveMassage(saudaResponseDTO.getMerchantId());
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
+        }
+        Merchant merchant = merchantRepo.findByWhatsappNumber(saudaResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        SaudaResponse saudaResponse = saudaResponseRepo.findByBhaavBookIdAndMerchantId(bhaavBook.getId(), merchant.getId()).orElse(
+                SaudaResponse.builder()
+                        .bhaavBookId(bhaavBook.getId())
+                        .merchantId(merchant.getId())
+                        .inNegotiationProcess(false)
+                        .build());
+        saudaResponse.setState(saudaResponseDTO.getState());
+        saudaResponse.setQuantity(saudaResponseDTO.getQuantity());
+        saudaResponse.setMerchantStatus(saudaResponseDTO.getMerchantStatus().equalsIgnoreCase(ResponseStatus.REJECT.name())
+                ? ResponseStatus.REJECT
+                : (
+                saudaResponseDTO.getMerchantRequestPrice().compareTo(bhaavBook.getPrice()) < 0 // if merchant price is less than book price
+                        ? ResponseStatus.ACCEPT
+                        : ResponseStatus.REQUEST
+        ));
+        saudaResponse.setMerchantRequestPrice(saudaResponseDTO.getMerchantRequestPrice());
+        saudaResponse.setApproveStatus(ResponseStatus.PENDING);
+        if (!saudaResponse.getSendMassageStatus().equals(MassageStatus.NONE))
+            saudaResponse.setSendMassageStatus(MassageStatus.REPLY);
+        saudaResponseRepo.save(saudaResponse);
+        BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
+        responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        }), StateDTO.class));
+        return responseDTO;
+    }
+
+    public List<SaudaResponseDTO> getAllRequest(Long bhaavBookId) {
+        return saudaResponseRepo.findAllByBhaavBookId(bhaavBookId).stream().map(s -> {
+            SaudaResponseDTO dto = modelMapper.map(s, SaudaResponseDTO.class);
+            dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
+            dto.setDeliveryDate(bhaavBookRepo.findDeliveryDateById(s.getBhaavBookId()));
+            dto.setMerchantName(merchantRepo.findById(s.getMerchantId()).orElse(Merchant.builder().build()).getName());
+            dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
+                log.info("state not found with id: {}", s.getState());
+                return State.builder().build();
+            }), StateDTO.class));
+            return dto;
+        }).toList();
+    }
+
+    public SaudaResponseDTO purchaseExecutiveProcess(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingHeaderException {
+        SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        saudaResponse.setApproveStatus(
+                saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
+                        saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name()) ? ResponseStatus.COMMIT :
+                                saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name()) ? ResponseStatus.REQUEST : ResponseStatus.PENDING);
+
+        saudaResponse.setResponseTimeStamps(LocalDateTime.now());
+        saudaResponse.setResponseBy(userAuthProvider.getUser().getId());
+        saudaResponseRepo.save(saudaResponse);
+        SaudaResponseDTO dto = modelMapper.map(saudaResponse, SaudaResponseDTO.class);
+        dto.setBasePrice(bhaavBookRepo.collectBasePrice(saudaResponse.getBhaavBookId()));
+        dto.setDeliveryDate(bhaavBookRepo.findDeliveryDateById(saudaResponse.getBhaavBookId()));
+        dto.setMerchantName(merchantRepo.findById(saudaResponse.getMerchantId()).orElse(Merchant.builder().build()).getName());
+        dto.setStateName(modelMapper.map(stateRepo.findById(saudaResponse.getState()).orElseGet(() -> {
+            log.info("state not found with id: {}", saudaResponse.getState());
+            return State.builder().build();
+        }), StateDTO.class));
+        if (saudaResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            notificationService.sendApproveNotification(saudaResponse.getMerchantId(), saudaResponse, dto); // Send success massage
+        }
+        return dto;
+    }
+
+    public List<SaudaResponseDTO> getAllForwardRequest() {
+        return Stream.concat(
+                        saudaResponseRepo.findAllByApproveStatus(ResponseStatus.REQUEST).stream(),
+                        saudaResponseRepo.findAllByInNegotiationProcess(true).stream()
+                )
+                .map(s -> {
+                    SaudaResponseDTO dto = modelMapper.map(s, SaudaResponseDTO.class);
+                    dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
+                    dto.setDeliveryDate(bhaavBookRepo.findDeliveryDateById(s.getBhaavBookId()));
+                    dto.setMerchantName(merchantRepo.findById(s.getMerchantId()).orElse(Merchant.builder().build()).getName());
+                    dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
+                        log.info("state not found with id: {}", s.getState());
+                        return State.builder().build();
+                    }), StateDTO.class));
+                    return dto;
+                })
+                .toList();
+    }
+
+    public SaudaResponseDTO processForwardRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingHeaderException {
+        SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        saudaResponse.setApproveStatus(
+                saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
+                        saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name()) ? ResponseStatus.COMMIT :
+                                saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name()) ? ResponseStatus.NEGOTIATE : ResponseStatus.REQUEST);
+
+        saudaResponse.setResponseTimeStamps(LocalDateTime.now());
+        saudaResponse.setResponseBy(userAuthProvider.getUser().getId());
+
+        if (saudaResponse.getApproveStatus().equals(ResponseStatus.COMMIT) || saudaResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
+            saudaResponse.setInNegotiationProcess(false);
+        }
+        if (saudaResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
+            saudaResponse.setOfficerNegotiatedPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
+            saudaResponse.setInNegotiationProcess(true);
+        }
+
+        saudaResponseRepo.save(saudaResponse);
+        SaudaResponseDTO dto = modelMapper.map(saudaResponse, SaudaResponseDTO.class);
+        dto.setBasePrice(bhaavBookRepo.collectBasePrice(saudaResponse.getBhaavBookId()));
+        dto.setDeliveryDate(bhaavBookRepo.findDeliveryDateById(saudaResponse.getBhaavBookId()));
+        dto.setMerchantName(merchantRepo.findById(saudaResponse.getMerchantId()).orElse(Merchant.builder().build()).getName());
+        dto.setStateName(modelMapper.map(stateRepo.findById(saudaResponse.getState()).orElseGet(() -> {
+            log.info("state not found with id: {}", saudaResponse.getState());
+            return State.builder().build();
+        }), StateDTO.class));
+
+        if (saudaResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            notificationService.sendApproveNotification(saudaResponse.getMerchantId(), saudaResponse, dto); // Send success massage
+        } else if (saudaResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
+            notificationService.negotiationMassageSend(saudaResponse.getMerchantId(), saudaResponse.getBhaavBookId(), saudaResponse);
+        } else if (saudaResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
+            notificationService.sendRejectNotification(saudaResponse.getMerchantId(), saudaResponse); // Send reject massage
+        }
+        return dto;
     }
 }

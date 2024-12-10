@@ -6,19 +6,25 @@
  *
  */
 
-package com.upheadmanagment.millmitra.dto;
+package com.upheadmanagment.millmitra.entity;
 
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
+@Entity
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class SaudaDTO extends BaseDTO {
-    private String saudaId;
-    private Long merchantId;
+@Table(name = "price_book")
+public class PriceBook extends BaseEntity{
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Long stateId;
     private BigDecimal price;
 }
