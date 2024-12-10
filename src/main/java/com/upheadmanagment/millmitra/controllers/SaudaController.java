@@ -46,15 +46,12 @@ public class SaudaController {
     }
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getAllSauda() throws AppException, InvalidArgumentException, MissingHeaderException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-    public ResponseEntity<GlobalResponse<Map<String, Object>>> getAllSauda(@RequestParam(defaultValue = "0", required = false) int page,
-                                                                           @RequestParam(defaultValue = "10", required = false) int size) throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
-        Map<String, Object> saudaResponse = saudaService.getAllBhaav(page, size);
-        GlobalResponse<Map<String, Object>>  response = new GlobalResponse<>();
+    public ResponseEntity<Object> getAllSauda(@RequestParam(defaultValue = "0", required = false) int page,
+                                                                           @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException,  MissingHeaderException {
+        GlobalResponse<Map<String, Object>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaResponse);;
+        response.setData(saudaService.getAllBhaav(page, size));
         return ResponseEntity.ok(response);
     }
 
