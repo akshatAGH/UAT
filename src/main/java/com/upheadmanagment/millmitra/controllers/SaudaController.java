@@ -23,6 +23,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sauda")
 @Tag(name = "Sauda APIs")
@@ -39,12 +41,23 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+//    @GetMapping("/get")
+//    public ResponseEntity<Object> getAllSauda() throws AppException {
+//        GlobalResponse<Object> response = new GlobalResponse<>();
+//        response.setStatus(HttpStatus.OK.value());
+//        response.setMessage("Sauda fetched successfully");
+//        response.setData(saudaService.getAllSauda());
+//        return ResponseEntity.ok(response);
+//    }
+
     @GetMapping("/get")
-    public ResponseEntity<Object> getAllSauda() throws AppException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
+    public ResponseEntity<GlobalResponse<Map<String, Object>>> getAllSauda(@RequestParam(defaultValue = "0", required = false) int page,
+                                                                           @RequestParam(defaultValue = "10", required = false) int size) throws AppException {
+        Map<String, Object> saudaResponse = saudaService.getAllSauda(page, size);
+        GlobalResponse<Map<String, Object>> response = new GlobalResponse<>();
+        response.setData(saudaResponse);
         response.setMessage("Sauda fetched successfully");
-        response.setData(saudaService.getAllSauda());
+        response.setStatus(HttpStatus.OK.value());
         return ResponseEntity.ok(response);
     }
 

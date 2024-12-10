@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -26,17 +27,33 @@ public class StateController {
     @Autowired
     StateService stateService;
 
+
+//    public ResponseEntity<GlobalResponse<Object>> getAllStates() {
+//        GlobalResponse<Object> response = new GlobalResponse<>();
+//        response.setData(stateService.getAllStates());
+//        response.setStatus(HttpStatus.OK.value());
+//        response.setMessage("State Fetch Successfully");
+//        return ResponseEntity.ok(response);
+//
+//    }
+
     // 1. Get All States
     @HasRole({"ADMIN"})
     @GetMapping("/getAll")
-    public ResponseEntity<GlobalResponse<Object>> getAllStates() {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(stateService.getAllStates());
+    public ResponseEntity<GlobalResponse<Map<String, Object>>> getAllStates(
+            @RequestParam(defaultValue = "0", required = false) int page,
+            @RequestParam(defaultValue = "10", required = false) int size) {
+        // Call service method that returns Map<String, Object>
+        Map<String, Object> statesResponse = stateService.getAllStates(page, size);
+        // Create the response object
+        GlobalResponse<Map<String, Object>> response = new GlobalResponse<>();
+        response.setData(statesResponse);
+        response.setMessage("States fetched successfully");
         response.setStatus(HttpStatus.OK.value());
-        response.setMessage("State Fetch Successfully");
+        // Return the response wrapped in ResponseEntity
         return ResponseEntity.ok(response);
-
     }
+
 
     @HasRole({"ADMIN"})
     @PostMapping("/createState")

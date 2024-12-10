@@ -24,9 +24,10 @@ public class DeliveryDateController {
 
     // 1. Get All DeliveryDate
     @GetMapping("/getAll")
-    public ResponseEntity<GlobalResponse<Object>> getAllDeliveryDate() {
+    public ResponseEntity<GlobalResponse<Object>> getAllDeliveryDate( @RequestParam(defaultValue = "0",required = false) int page,
+                                                                      @RequestParam(defaultValue = "10",required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(deliveryDateService.getAllDeliveryDate());
+        response.setData(deliveryDateService.getAllDeliveryDate(page, size));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("DeliveryDate Fetch Successfully");
         return ResponseEntity.ok(response);

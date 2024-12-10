@@ -30,11 +30,12 @@ public class MerchantController {
     private MerchantService merchantService;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getMerchant() throws AppException {
+    public ResponseEntity<Object> getMerchant(@RequestParam(defaultValue = "0",required = false) int page,
+                                              @RequestParam(defaultValue = "10",required = false) int size) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Merchant data fetched successfully");
-        response.setData(merchantService.getAllMerchant());
+        response.setData(merchantService.getAllMerchant(page, size));
         return ResponseEntity.ok(response);
     }
 

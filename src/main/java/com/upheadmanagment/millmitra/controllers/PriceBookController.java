@@ -50,11 +50,12 @@ public class PriceBookController {
 
     @HasRole({"ADMIN", "PURCHASE_HEAD", "PURCHASE_EXECUTIVE"})
     @GetMapping("/all")
-    public ResponseEntity<Object> getAllPriceBooks() {
+    public ResponseEntity<Object> getAllPriceBooks( @RequestParam(defaultValue = "0",required = false) int page,
+                                                    @RequestParam(defaultValue = "10",required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Price books fetched successfully");
-        response.setData(priceBookService.getAll());
+        response.setData(priceBookService.getAll(page, size));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

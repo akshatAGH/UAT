@@ -29,10 +29,14 @@ import com.upheadmanagment.millmitra.repository.StateRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -77,17 +81,49 @@ public class SaudaService {
         return responseDTO;
     }
 
-    public List<SaudaBookDTO> getAllSauda() throws AppException {
-        List<SaudaBook> saudaBook = saudaBookRepo.findAll();
-        return saudaBook.stream().map(s -> {
-            SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
-            dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
-                log.info("state not found id: {}", s.getState());
-                return State.builder().build();
-            }), StateDTO.class));
-            return dto;
+//    public List<SaudaBookDTO> getAllSauda() throws AppException {
+//        List<SaudaBook> saudaBook = saudaBookRepo.findAll();
+//        return saudaBook.stream().map(s -> {
+//            SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
+//            dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
+//                log.info("state not found id: {}", s.getState());
+//                return State.builder().build();
+//            }), StateDTO.class));
+//            return dto;
+//        }).toList();
+//    }
+
+    public Map<String, Object> getAllSauda(int page, int size) {
+        // Create Pageable object for pagination
+        Pageable pageable = PageRequest.of(page, size);
+        Page<SaudaBook> saudaBookPage = saudaBookRepo.findAll(pageable);
+
+        // Convert each SaudaBook entity to SaudaBookDTO
+        List<SaudaBookDTO> saudaBookDTOs = saudaBookPage.getContent().stream().map(saudaBook -> {
+            SaudaBookDTO dto = modelMapper.map(saudaBook, SaudaBookDTO.class);
+
+            // Map State entity to get State Name
+            dto.setStateName(modelMapper.map(
+                    stateRepo.findById(saudaBook.getState())
+                            .orElseGet(() -> {
+                                log.info("State not found for SaudaBook ID: {}", saudaBook.getState());
+                                return State.builder().build(); // Default empty state if not found
+                            }),
+                    StateDTO.class)
+            );
+
+            return dto; // Return the mapped DTO
         }).toList();
+
+        // Return response as a Map
+        return Map.of(
+                "Content", saudaBookDTOs,
+                "currentPage", saudaBookPage.getNumber() + 1, // Increment to make it 1-based
+                "totalItems", saudaBookPage.getTotalElements(),
+                "totalPages", saudaBookPage.getTotalPages()
+        );
     }
+
 
 
     public SaudaBookDTO deleteSauda(Long id) throws AppException, EntityNotFoundException {

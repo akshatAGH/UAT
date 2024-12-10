@@ -17,9 +17,13 @@ import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class PriceBookService {
@@ -52,11 +56,40 @@ public class PriceBookService {
         return dto;
     }
 
-    public List<PriceBookDTO> getAll() {
-        return priceBookRepo.findAll().stream().map(priceBook -> {
+//    public List<PriceBookDTO> getAll() {
+//        return priceBookRepo.findAll().stream().map(priceBook -> {
+//            PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
+//            priceBookDTO.setStateName(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()).getStateName());
+//            return priceBookDTO;
+//        }).toList();
+//    }
+
+    public Map<String, Object> getAll(int page, int size) {
+        // Create Pageable object for pagination
+        Pageable pageable = PageRequest.of(page, size);
+        Page<PriceBook> priceBookPage = priceBookRepo.findAll(pageable);
+
+        // Convert each PriceBook entity to PriceBookDTO
+        List<PriceBookDTO> priceBookDTOs = priceBookPage.getContent().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
-            priceBookDTO.setStateName(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()).getStateName());
-            return priceBookDTO;
+
+            // Map State entity to get State Name
+            priceBookDTO.setStateName(
+                    stateRepo.findById(priceBook.getStateId())
+                            .orElse(State.builder().build()) // Default empty State if not found
+                            .getStateName()
+            );
+
+            return priceBookDTO; // Return the mapped DTO
         }).toList();
+
+        // Return response as a Map
+        return Map.of(
+                "Content", priceBookDTOs,
+                "currentPage", priceBookPage.getNumber() + 1,
+                "totalItems", priceBookPage.getTotalElements(),
+                "totalPages", priceBookPage.getTotalPages()
+        );
     }
+
 }

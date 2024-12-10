@@ -19,9 +19,13 @@ import com.upheadmanagment.millmitra.repository.StateRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -49,18 +53,51 @@ public class MerchantService {
         return response;
     }
 
-    public List<MerchantDTO> getAllMerchant() throws AppException {
-        List<Merchant> merchant = merchantRepo.findAll();
-        return merchant.stream().map(m -> {
-                    MerchantDTO dto = modelMapper.map(m, MerchantDTO.class);
-                    dto.setStateName(modelMapper.map(stateRepo.findById(m.getState()).orElseGet(() -> {
-                        log.info("State not found for merchant: {}", m.getId());
-                        return State.builder().build();
-                    }), StateDTO.class));
-                    return dto;
-                }
-        ).toList();
+//    public List<MerchantDTO> getAllMerchant() throws AppException {
+//        List<Merchant> merchant = merchantRepo.findAll();
+//        return merchant.stream().map(m -> {
+//                    MerchantDTO dto = modelMapper.map(m, MerchantDTO.class);
+//                    dto.setStateName(modelMapper.map(stateRepo.findById(m.getState()).orElseGet(() -> {
+//                        log.info("State not found for merchant: {}", m.getId());
+//                        return State.builder().build();
+//                    }), StateDTO.class));
+//                    return dto;
+//                }
+//        ).toList();
+//    }
+
+    public Map<String, Object> getAllMerchant(int page, int size) throws AppException {
+        // Create Pageable object for pagination
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Merchant> merchantsPage = merchantRepo.findAll(pageable);
+
+        // Convert each Merchant entity to MerchantDTO with mapped StateDTO
+        List<MerchantDTO> merchantDTOs = merchantsPage.getContent().stream().map(m -> {
+            MerchantDTO dto = modelMapper.map(m, MerchantDTO.class);
+
+            // Map State entity to StateDTO
+            dto.setStateName(
+                    modelMapper.map(
+                            stateRepo.findById(m.getState()).orElseGet(() -> {
+                                log.info("State not found for merchant: {}", m.getId());
+                                return State.builder().build();
+                            }),
+                            StateDTO.class
+                    )
+            );
+
+            return dto; // Return the MerchantDTO
+        }).toList();
+
+        // Return response as a Map
+        return Map.of(
+                "Content", merchantDTOs,
+                "currentPage", merchantsPage.getNumber() + 1,
+                "totalItems", merchantsPage.getTotalElements(),
+                "totalPages", merchantsPage.getTotalPages()
+        );
     }
+
 
     public MerchantDTO deleteMerchant(Long id) throws AppException, EntityNotFoundException {
         Merchant merchant = merchantRepo.findById(id)

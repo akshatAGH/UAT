@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -34,11 +35,22 @@ public class RoleController {
         return  ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+//    @GetMapping("/get-roles")
+//    public ResponseEntity<GlobalResponse<List<RoleDTO>>> getRoles(){
+//        List<RoleDTO> roles = roleService.getRoles();
+//        GlobalResponse<List<RoleDTO>> response=new GlobalResponse<>();
+//        response.setData(roles);
+//        response.setMessage("Role Fetch Successfully");
+//        response.setStatus(HttpStatus.OK.value());
+//        return ResponseEntity.ok(response);
+//    }
+
     @GetMapping("/get-roles")
-    public ResponseEntity<GlobalResponse<List<RoleDTO>>> getRoles(){
-        List<RoleDTO> roles = roleService.getRoles();
-        GlobalResponse<List<RoleDTO>> response=new GlobalResponse<>();
-        response.setData(roles);
+    public ResponseEntity<GlobalResponse<Map<String, Object>>> getRoles(@RequestParam(defaultValue = "0",required = false) int page,
+                                                                        @RequestParam(defaultValue = "10",required = false) int size){
+        Map<String, Object> rolesResponse = roleService.getRoles(page, size);
+        GlobalResponse<Map<String, Object>> response = new GlobalResponse<>();
+        response.setData(rolesResponse);
         response.setMessage("Role Fetch Successfully");
         response.setStatus(HttpStatus.OK.value());
         return ResponseEntity.ok(response);
