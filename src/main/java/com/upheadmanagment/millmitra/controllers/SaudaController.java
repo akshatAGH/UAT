@@ -25,6 +25,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sauda")
 @Tag(name = "Sauda APIs")
@@ -46,9 +48,13 @@ public class SaudaController {
     @GetMapping("/get")
     public ResponseEntity<Object> getAllSauda() throws AppException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<Map<String, Object>>> getAllSauda(@RequestParam(defaultValue = "0", required = false) int page,
+                                                                           @RequestParam(defaultValue = "10", required = false) int size) throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+        Map<String, Object> saudaResponse = saudaService.getAllBhaav(page, size);
+        GlobalResponse<Map<String, Object>>  response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllBhaav());
+        response.setData(saudaResponse);;
         return ResponseEntity.ok(response);
     }
 
@@ -62,7 +68,7 @@ public class SaudaController {
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Object> deleteSauda(@PathVariable Long id) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
+    public ResponseEntity<Object> deleteSauda(@PathVariable Long id) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -92,7 +98,7 @@ public class SaudaController {
 
     @HasRole({"PURCHASE_EXECUTIVE", "ADMIN"})
     @PostMapping("/executive-response")
-    public ResponseEntity<Object> executiveResponse(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
+    public ResponseEntity<Object> executiveResponse(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -102,7 +108,7 @@ public class SaudaController {
 
     @HasRole({"PURCHASE_HEAD", "ADMIN"})
     @GetMapping("/get-forwarded-requests")
-    public ResponseEntity<Object> getForwardedRequests() throws InvalidArgumentException, MissingHeaderException {
+    public ResponseEntity<Object> getForwardedRequests() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

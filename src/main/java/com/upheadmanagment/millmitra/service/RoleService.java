@@ -11,9 +11,13 @@ import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -49,10 +53,29 @@ public class RoleService {
     }
 
 //    Get All Roles--------------------------------
-    public List<RoleDTO> getRoles(){
-        List<Role>roles=roleRepo.findAll();
-        return  roles.stream().map(role -> modelMapper.map(role,RoleDTO.class)).collect(Collectors.toList());
+//    public List<RoleDTO> getRoles(){
+//        List<Role>roles=roleRepo.findAll();
+//        return  roles.stream().map(role -> modelMapper.map(role,RoleDTO.class)).collect(Collectors.toList());
+//
+//    }
 
+    public Map<String, Object> getRoles(int page, int size) {
+        // Create Pageable object for pagination
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Role> rolesPage = roleRepo.findAll(pageable);
+
+        // Convert each Role entity to RoleDTO
+        List<RoleDTO> roleDTOs = rolesPage.getContent().stream()
+                .map(role -> modelMapper.map(role, RoleDTO.class))
+                .collect(Collectors.toList());
+
+        // Return response as a Map
+        return Map.of(
+                "Content", roleDTOs,
+                "currentPage", rolesPage.getNumber() + 1,
+                "totalItems", rolesPage.getTotalElements(),
+                "totalPages", rolesPage.getTotalPages()
+        );
     }
 
 //    Update Role -----------------------

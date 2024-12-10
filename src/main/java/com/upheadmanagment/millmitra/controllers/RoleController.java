@@ -16,6 +16,7 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -40,10 +41,11 @@ public class RoleController {
     }
 
     @GetMapping("/get-roles")
-    public ResponseEntity<Object> getRoles() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
-        List<RoleDTO> roles = roleService.getRoles();
-        GlobalResponse<List<RoleDTO>> response=new GlobalResponse<>();
-        response.setData(roles);
+    public ResponseEntity<GlobalResponse<Map<String, Object>>> getRoles(@RequestParam(defaultValue = "0",required = false) int page,
+                                                                       @RequestParam(defaultValue = "10",required = false) int size) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+        Map<String, Object> rolesResponse = roleService.getRoles(page, size);
+        GlobalResponse<Map<String, Object>> response=new GlobalResponse<>();
+        response.setData(rolesResponse);
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setStatus(HttpStatus.OK.value());
         return ResponseEntity.ok(response);

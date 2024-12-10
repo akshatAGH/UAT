@@ -11,9 +11,13 @@ import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -45,10 +49,28 @@ public class TransactionDataService {
     }
 
     //    Get All TransactionData  List
-    public List<TransactionDataDTO> getTransactionData() {
-        List<TransactionData> transactionData = transactionDataRepo.findAll();
-        return transactionData.stream().map(data -> modelMapper.map(data, TransactionDataDTO.class)).collect(Collectors.toList());
+//    public List<TransactionDataDTO> getTransactionData() {
+//        List<TransactionData> transactionData = transactionDataRepo.findAll();
+//        return transactionData.stream().map(data -> modelMapper.map(data, TransactionDataDTO.class)).collect(Collectors.toList());
+//    }
+
+    public Map<String, Object> getTransactionData(int page, int size) {
+        // Create Pageable object for pagination
+        Pageable pageable = PageRequest.of(page, size);
+        Page<TransactionData> transactionDataPage = transactionDataRepo.findAll(pageable);
+        // Convert each TransactionData entity to TransactionDataDTO
+        List<TransactionDataDTO> transactionDataDTOs = transactionDataPage.getContent().stream()
+                .map(transactionData -> modelMapper.map(transactionData, TransactionDataDTO.class))
+                .collect(Collectors.toList());
+        // Return response as a Map
+        return Map.of(
+                "Content", transactionDataDTOs,
+                "currentPage", transactionDataPage.getNumber() + 1, // Increment to make it 1-based
+                "totalItems", transactionDataPage.getTotalElements(),
+                "totalPages", transactionDataPage.getTotalPages()
+        );
     }
+
 
     //    Update TransactionData -------------------------------
     public TransactionDataDTO updateTransactionData(TransactionDataDTO transactionDataDTO) throws EntityNotFoundException {

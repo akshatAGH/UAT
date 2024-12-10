@@ -1,18 +1,21 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.DeliveryDateDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentWeightDTO;
 import com.upheadmanagment.millmitra.entity.DeliveryDate;
-import com.upheadmanagment.millmitra.entity.ShipmentWeight;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.DeliveryDateRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -28,7 +31,6 @@ public class DeliveryDateService {
 //    create DeliveryDate
     public DeliveryDateDTO createDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
         DeliveryDate deliveryDate = modelMapper.map(deliveryDateDTO, DeliveryDate.class);
-
 //        if (deliveryDateRepo.existsById(deliveryDate.getId())) {
 //            throw new InvalidArgumentException("DeliveryDate with ID " + deliveryDate.getId() + " already exists.");
 //        }
@@ -41,12 +43,30 @@ public class DeliveryDateService {
     }
 
     // Get All DeliveryDate ---------------------------------------
-    public List<DeliveryDateDTO> getAllDeliveryDate() {
-        List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
-        return deliveryDates.stream()
+//    public List<DeliveryDateDTO> getAllDeliveryDate() {
+//        List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
+//        return deliveryDates.stream()
+//                .map(deliveryDate -> modelMapper.map(deliveryDate, DeliveryDateDTO.class))
+//                .collect(Collectors.toList());
+//    }
+
+    public Map<String, Object> getAllDeliveryDate(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<DeliveryDate> deliveryDates = deliveryDateRepo.findAll(pageable);
+        // Convert data into DTOs
+        List<DeliveryDateDTO> deliveryDateDTOs = deliveryDates.getContent().stream()
                 .map(deliveryDate -> modelMapper.map(deliveryDate, DeliveryDateDTO.class))
                 .collect(Collectors.toList());
+        // Directly return response using Map.of()
+        return Map.of(
+                "currentPage", deliveryDates.getNumber() + 1,
+                "totalPages", deliveryDates.getTotalPages(),
+                "totalItems", deliveryDates.getTotalElements(),
+                "content", deliveryDateDTOs
+        );
     }
+
+
 
 
 

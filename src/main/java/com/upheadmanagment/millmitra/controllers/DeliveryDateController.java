@@ -29,9 +29,10 @@ public class DeliveryDateController {
 
     // 1. Get All DeliveryDate
     @GetMapping("/getAll")
-    public ResponseEntity<Object> getAllDeliveryDate() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> getAllDeliveryDate(@RequestParam(defaultValue = "0",required = false) int page,
+                                                                     @RequestParam(defaultValue = "10",required = false) int size) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(deliveryDateService.getAllDeliveryDate());
+        response.setData(deliveryDateService.getAllDeliveryDate(page, size));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
