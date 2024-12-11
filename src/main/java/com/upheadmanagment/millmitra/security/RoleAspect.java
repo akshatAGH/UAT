@@ -11,12 +11,15 @@ package com.upheadmanagment.millmitra.security;
 import com.upheadmanagment.millmitra.annotation.HasRole;
 import com.upheadmanagment.millmitra.exception.ExecutionNotAllowException;
 import com.upheadmanagment.millmitra.utils.CustomRoleChecker;
+import lombok.extern.slf4j.Slf4j;
+import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Aspect
 @Component
 public class RoleAspect {
@@ -31,7 +34,7 @@ public class RoleAspect {
 
     // Before advice to check the role before the method executes
     @Before("@annotation(hasRole)")  // Check the role before method execution
-    public void checkRole(HasRole hasRole) throws ExecutionNotAllowException {
+    public void checkRole(JoinPoint joinPoint, HasRole hasRole) throws ExecutionNotAllowException {
         String[] requiredRoles = hasRole.value();  // Get the roles from the annotation
         boolean hasPermission = false;
 
@@ -46,5 +49,9 @@ public class RoleAspect {
         if (!hasPermission) {
             throw new ExecutionNotAllowException("User does not have permission to execute this task");
         }
+
+        String className = joinPoint.getSignature().getDeclaringTypeName();
+        String methodName = joinPoint.getSignature().getName();
+//        log.info("User has permission to execute the method: {}.{}", className.substring(className.lastIndexOf('.') + 1), methodName);
     }
 }

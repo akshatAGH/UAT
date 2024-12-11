@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ /*
+  ~  * Copyright (c) Uphead Management 2024.  All rights reserved.
+  ~  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+  ~  * including photocopying, recording, or other electronic or mechanical methods.
+  ~  */
+  -->
+<configuration>
+    <appender name="upheadmanagementaFileAppender"
+              class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <Append>true</Append>
+        <File>
+            var/output/logs/upheadmanagementa/upheadmanagementa.log
+        </File>
+        <encoder
+                class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <mdc/>
+                <pattern>
+                    <pattern>
+                        {
+                        "timestamp": "%date{ISO8601}",
+                        "level": "%level",
+                        "logger": "%logger",
+                        "message": "%message",
+                        "lineNo": "%line"
+                        }
+                    </pattern>
+                </pattern>
+                <stackTrace>
+                    <throwableConverter
+                            class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                        <maxDepthPerThrowable>60</maxDepthPerThrowable>
+                        <maxLength>4048</maxLength>
+                        <shortenedClassNameLength>30</shortenedClassNameLength>
+                        <exclude>sun\.reflect\..*\.invoke.*</exclude>
+                        <exclude>org.apache.velocity</exclude>
+                        <exclude>net\.sf\.cglib\.proxy\.MethodProxy\.invoke</exclude>
+                        <exclude>net\.bull</exclude>
+                        <exclude>org\.apache\.catalina\.core</exclude>
+                        <exclude>org\.springframework\.web\.servlet</exclude>
+                        <exclude>sun\.reflect\.DelegatingMethodAccessorImpl</exclude>
+                        <exclude>org\.springframework\.cglib</exclude>
+                        <exclude>org\.springframework\.aop</exclude>
+                        <exclude>sun\.reflect\.NativeMethodAccessorImpl</exclude>
+                        <exclude>org\.apache\.tomcat\.websocket</exclude>
+                        <rootCauseFirst>true</rootCauseFirst>
+                    </throwableConverter>
+                </stackTrace>
+                <arguments>
+                </arguments>
+            </providers>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>
+                var/output/logs/upheadmanagementa/upheadmanagementa.log.%d{yyyy-MM-dd-HH}.gz
+            </fileNamePattern>
+            <maxHistory>480</maxHistory>
+        </rollingPolicy>
+    </appender>
+    <appender name="upheadmanagementaEventFileAppender"
+              class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <Append>true</Append>
+        <File>
+            var/output/logs/upheadmanagementa/upheadmanagementa-event.log
+        </File>
+        <encoder
+                class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <mdc/>
+                <pattern>
+                    <pattern>
+                        {
+                        "timestamp": "%date{ISO8601}",
+                        "level": "%level",
+                        "logger": "%logger",
+                        "message": "%message",
+                        "lineNo": "%line"
+                        }
+                    </pattern>
+                </pattern>
+                <stackTrace>
+                    <throwableConverter
+                            class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                        <maxDepthPerThrowable>60</maxDepthPerThrowable>
+                        <maxLength>4048</maxLength>
+                        <shortenedClassNameLength>30</shortenedClassNameLength>
+                        <exclude>sun\.reflect\..*\.invoke.*</exclude>
+                        <exclude>org.apache.velocity</exclude>
+                        <exclude>net\.sf\.cglib\.proxy\.MethodProxy\.invoke</exclude>
+                        <exclude>net\.bull</exclude>
+                        <exclude>org\.apache\.catalina\.core</exclude>
+                        <exclude>org\.springframework\.web\.servlet</exclude>
+                        <exclude>sun\.reflect\.DelegatingMethodAccessorImpl</exclude>
+                        <exclude>org\.springframework\.cglib</exclude>
+                        <exclude>org\.springframework\.aop</exclude>
+                        <exclude>sun\.reflect\.NativeMethodAccessorImpl</exclude>
+                        <exclude>org\.apache\.tomcat\.websocket</exclude>
+                        <rootCauseFirst>true</rootCauseFirst>
+                    </throwableConverter>
+                </stackTrace>
+                <arguments>
+                </arguments>
+            </providers>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>
+                var/output/logs/upheadmanagementa/upheadmanagementa-event.log.%d{yyyy-MM-dd-HH}.gz
+            </fileNamePattern>
+            <maxHistory>480</maxHistory>
+        </rollingPolicy>
+    </appender>
+
+    <appender name="hikariFileAppender"
+              class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <Append>true</Append>
+        <File>
+            var/output/logs/upheadmanagementa/hikari.log
+        </File>
+        <encoder
+                class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <mdc/>
+                <pattern>
+                    <pattern>
+                        {
+                        "timestamp": "%date{ISO8601}",
+                        "level": "%level",
+                        "logger": "%logger",
+                        "message": "%message",
+                        "lineNo": "%line"
+                        }
+                    </pattern>
+                </pattern>
+                <stackTrace>
+                    <throwableConverter
+                            class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                        <maxDepthPerThrowable>60</maxDepthPerThrowable>
+                        <maxLength>4048</maxLength>
+                        <shortenedClassNameLength>30</shortenedClassNameLength>
+                        <exclude>sun\.reflect\..*\.invoke.*</exclude>
+                        <exclude>org.apache.velocity</exclude>
+                        <exclude>net\.sf\.cglib\.proxy\.MethodProxy\.invoke</exclude>
+                        <exclude>net\.bull</exclude>
+                        <exclude>org\.apache\.catalina\.core</exclude>
+                        <exclude>org\.springframework\.web\.servlet</exclude>
+                        <exclude>sun\.reflect\.DelegatingMethodAccessorImpl</exclude>
+                        <exclude>org\.springframework\.cglib</exclude>
+                        <exclude>org\.springframework\.aop</exclude>
+                        <exclude>sun\.reflect\.NativeMethodAccessorImpl</exclude>
+                        <exclude>org\.apache\.tomcat\.websocket</exclude>
+                        <rootCauseFirst>true</rootCauseFirst>
+                    </throwableConverter>
+                </stackTrace>
+                <arguments>
+                </arguments>
+            </providers>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>
+                var/output/logs/upheadmanagementa/hikari.log.%d{yyyy-MM-dd-HH}.gz
+            </fileNamePattern>
+            <maxHistory>480</maxHistory>
+        </rollingPolicy>
+    </appender>
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%date{YYYY-MM-dd HH:mm:ss}|%level|%thread|%logger{10}:%line|%mdc|%msg%n</pattern>
+        </encoder>
+    </appender>
+
+
+    <root level="DEBUG">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </root>
+    <logger name="com.upheadmanagementa" level="INFO" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="org.springframework.web.multipart.MultipartException"
+            level="ERROR" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+
+    </logger>
+
+    <logger
+            name="org.springframework.http.converter.HttpMessageNotReadableException"
+            level="INFO" additivity="false">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+    </logger>
+
+    <logger
+            name="org.springframework.web.multipart.MaxUploadSizeExceededException"
+            level="INFO" additivity="false">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+
+    </logger>
+    <logger name="com.amazonaws"
+            level="ERROR" additivity="false">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+
+    </logger>
+
+
+    <logger name="org.springframework" level="WARN" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+
+    <logger name="org.apache" level="WARN" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+
+
+    <logger name="org.hibernate" level="WARN" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+
+    <logger name="tracer" level="TRACE" additivity="false">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+
+    <logger name="org.apache.kafka.clients" level="ERROR" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="io.lettuce" level="INFO" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="com.zaxxer.hikari" level="DEBUG" additivity="false">
+        <appender-ref ref="hikariFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="io.netty" level="INFO" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="com.zaxxer.hikari.pool" level="INFO" additivity="false">
+        <appender-ref ref="upheadmanagementaFileAppender"/>
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="com.upheadmanagementa.kafka" level="INFO" additivity="false">
+        <appender-ref ref="upheadmanagementaEventFileAppender"/>
+    </logger>
+
+
+
+</configuration>
