@@ -34,8 +34,6 @@ public class Testing {
     private MassagesUtil massagesUtil;
 
     @GetMapping
-//    @HasRole("ADMIN")
-//    @HasRole({"USER", "ADMIN"})
     public ResponseEntity<Object> Test(@RequestParam(name = "id") String id, @RequestHeader(name = "username") String username) throws AppException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         LocalDateTime instant = authProvider.getUser().getUpdatedAt();

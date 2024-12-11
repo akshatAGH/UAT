@@ -34,7 +34,6 @@ public class PriceBookController {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    @HasRole()
     @PostMapping("/create")
     public ResponseEntity<Object> createPriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException, MissingHeaderException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -44,7 +43,6 @@ public class PriceBookController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    @HasRole()
     @PostMapping("/update")
     public ResponseEntity<Object> updatePriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -54,7 +52,6 @@ public class PriceBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @HasRole()
     @GetMapping("/all")
     public ResponseEntity<Object> getAllPriceBooks() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();

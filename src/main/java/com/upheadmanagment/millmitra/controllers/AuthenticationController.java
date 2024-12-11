@@ -49,7 +49,6 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    @HasRole({"ADMIN"})
     @PostMapping("/user/register")
     public ResponseEntity<Object> userRegister(@RequestBody @Valid SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -69,7 +68,6 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    @HasRole({"ADMIN"})
     @PostMapping("/user/editUser")
     public  ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -79,7 +77,6 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    @HasRole({"ADMIN"})
     @PostMapping("/user/forget-password")
         public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO ) throws InvalidArgumentException, EntityNotFoundException, AppException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response=new GlobalResponse<>();
