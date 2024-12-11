@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.upheadmanagment.millmitra.enums.RecordStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;
@@ -29,10 +30,12 @@ public abstract class BaseEntity implements Serializable {
 
     @Column(name = "created_at")
     @CreationTimestamp
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     @UpdateTimestamp
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime updatedAt;
 
     @Column(name = "record_status")

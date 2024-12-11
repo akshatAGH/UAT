@@ -35,9 +35,10 @@ public class CustomRoleChecker {
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
             return false;
         }
-//        User user = (User) authentication.getPrincipal();
-//        Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(role));
-//        return userRole.filter(value -> userRolesRepo.existsByUserIdAndRoleId(user.getId(), value.getId())).isPresent();
-        return true;
+        User user = (User) authentication.getPrincipal();
+        Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(role));
+        return userRole.filter(value -> userRolesRepo.existsByUserIdAndRoleId(user.getId(), value.getId())).isPresent();
     }
+
+
 }
