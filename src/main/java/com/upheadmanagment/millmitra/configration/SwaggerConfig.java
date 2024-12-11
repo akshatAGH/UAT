@@ -19,8 +19,8 @@ public class SwaggerConfig {
         return  new OpenAPI()
                 .info(
                 new Info().title("MillMitra-APIs")
-                        .description("By Runtime")
-        ).servers(List.of(new Server().url("http://localhost:8080").description("local"),new Server().url("http://localhost:8081").description("local-2")))
+                        .description("By Uphead Strategy")
+        ).servers(List.of(new Server().url("http://localhost:8080").description("local"),new Server().url("http://74.225.148.84:8080").description("Live")))
                 .tags(List.of(new Tag().name("Authentication APIs")))
                 .components(new Components().addSecuritySchemes(
                         "BearerAuth", new SecurityScheme()
