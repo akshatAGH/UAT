@@ -45,7 +45,6 @@ public class MerchantController {
         return ResponseEntity.ok(response);
     }
 
-    @HasRole({"ADMIN"})
     @PostMapping("/create")
     public ResponseEntity<Object> createMerchant(@RequestBody @Valid MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();

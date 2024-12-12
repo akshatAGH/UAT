@@ -33,7 +33,6 @@ public class StateController {
     private MassagesUtil massagesUtil;
 
     // 1. Get All States
-    @HasRole({"ADMIN"})
     @GetMapping("/getAll")
     public ResponseEntity<GlobalResponse<Map<String, Object>>> getAllStates( @RequestParam(defaultValue = "0", required = false) int page,
                                                                              @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
@@ -46,7 +45,6 @@ public class StateController {
 
     }
 
-    @HasRole({"ADMIN"})
     @PostMapping("/createState")
     public ResponseEntity<GlobalResponse<Object>> createState(@RequestBody StateDTO stateDTO) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -57,7 +55,6 @@ public class StateController {
 
     }
 
-    @HasRole({"ADMIN"})
     @DeleteMapping("/deleteState")
     public ResponseEntity<GlobalResponse<Object>> deleteState(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -68,7 +65,6 @@ public class StateController {
     }
 
     // 4. Edit State
-    @HasRole({"ADMIN"})
     @PutMapping("/editState")
     public ResponseEntity<GlobalResponse<Object>> editStateById(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
