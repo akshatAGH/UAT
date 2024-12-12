@@ -8,7 +8,6 @@ import com.upheadmanagment.millmitra.entity.RolePermission;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.PermissionRepo;
 import com.upheadmanagment.millmitra.repository.RolePermissionRepo;
 import com.upheadmanagment.millmitra.repository.RoleRepo;
@@ -42,7 +41,7 @@ public class RoleService {
     private RolePermissionRepo rolePermissionRepo;
 
     //Create Role----------------------
-    public RoleDTO createRole(RoleDTO roleDTO) throws InvalidArgumentException, AppException, MissingHeaderException {
+    public RoleDTO createRole(RoleDTO roleDTO) throws InvalidArgumentException, AppException {
         Role role = modelMapper.map(roleDTO, Role.class);
         try {
             role.setRoleName(Roles.valueOf(roleDTO.getRoleName().toUpperCase()));
@@ -62,7 +61,7 @@ public class RoleService {
         }
     }
 
-    private List<PermissionDTO> assignPermission(Long roleId, List<Long> permissionIds) throws InvalidArgumentException, MissingHeaderException {
+    private List<PermissionDTO> assignPermission(Long roleId, List<Long> permissionIds) throws InvalidArgumentException {
         List<Permission> validPermissions = permissionRepo.findAllById(permissionIds);
         if (validPermissions.isEmpty()) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.assignPermission.InvalidArgumentException.noValidPermissions", null));
@@ -98,7 +97,7 @@ public class RoleService {
     }
 
     //    Update Role -----------------------
-    public RoleDTO updateRole(RoleDTO roleDTO) throws InvalidArgumentException, MissingHeaderException {
+    public RoleDTO updateRole(RoleDTO roleDTO) throws InvalidArgumentException {
         Roles rolesName;
         try {
             rolesName = Roles.valueOf(roleDTO.getRoleName().toUpperCase());

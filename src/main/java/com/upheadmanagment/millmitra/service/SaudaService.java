@@ -178,7 +178,7 @@ public class SaudaService {
         return responseDTO;
     }
 
-    public BhaavBookDTO makeRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
+    public BhaavBookDTO makeRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(saudaResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
@@ -243,7 +243,7 @@ public class SaudaService {
         }).toList();
     }
 
-    public SaudaResponseDTO purchaseExecutiveProcess(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingHeaderException {
+    public SaudaResponseDTO purchaseExecutiveProcess(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));
@@ -292,7 +292,7 @@ public class SaudaService {
                 .toList();
     }
 
-    public SaudaResponseDTO processForwardRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingHeaderException {
+    public SaudaResponseDTO processForwardRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));

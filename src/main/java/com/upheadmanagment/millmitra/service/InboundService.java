@@ -15,7 +15,6 @@ import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -40,7 +39,7 @@ public class InboundService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public InboundingDTO saveProductDetails(InboundingRequestDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public InboundingDTO saveProductDetails(InboundingRequestDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         Optional<Shipment> shipment = shipmentRepo.findById(requestDTO.getShipmentId());
         if (shipment.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.saveProductDetails.EntityNotFoundException.message", null));

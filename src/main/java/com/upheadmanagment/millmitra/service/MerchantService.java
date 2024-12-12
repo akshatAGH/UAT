@@ -15,7 +15,6 @@ import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.MerchantRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -43,7 +42,7 @@ public class MerchantService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public MerchantDTO createMerchant(MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public MerchantDTO createMerchant(MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException  {
         if (!stateRepo.existsById(merchantDTO.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
         }
@@ -135,5 +134,55 @@ public class MerchantService {
 
         return response;
     }
+
+
+//Update Merchant-----------------------------------------------
+
+    public MerchantDTO updateMerchant(MerchantDTO merchantDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        // Fetch the existing merchant by ID
+        Merchant existingMerchant = merchantRepo.findById(merchantDTO.id)
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException  e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+
+        // Validate if the state ID exists
+        if (!stateRepo.existsById(merchantDTO.getStateId())) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
+        }
+
+        // Map fields from the provided DTO to the existing merchant
+        existingMerchant.setName(merchantDTO.getName());
+        existingMerchant.setNameHindi(merchantDTO.getNameHindi());
+        existingMerchant.setContactNumber(merchantDTO.getContactNumber());
+        existingMerchant.setWhatsappNumber(merchantDTO.getWhatsappNumber());
+        existingMerchant.setState(merchantDTO.getStateId());
+
+        // Save the updated merchant
+        try {
+            existingMerchant = merchantRepo.save(existingMerchant);
+        } catch (Exception e) {
+            log.error("Error while updating merchant", e);
+            throw new AppException(massagesUtil.languageProcess("MerchantService.updateMerchant.AppException.message", null));
+        }
+
+        // Map the updated entity back to a DTO
+        MerchantDTO response = modelMapper.map(existingMerchant, MerchantDTO.class);
+
+        // Map the state entity to StateDTO
+        response.setStateName(modelMapper.map(stateRepo.findById(existingMerchant.getState()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException  e) {
+                throw new RuntimeException(e);
+            }
+        }), StateDTO.class));
+
+        return response;
+    }
+
 
 }

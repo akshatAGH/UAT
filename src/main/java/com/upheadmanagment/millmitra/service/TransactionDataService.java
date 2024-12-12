@@ -5,7 +5,6 @@ import com.upheadmanagment.millmitra.entity.TransactionData;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.TransactionDataRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +34,7 @@ public class TransactionDataService {
 
 
     // Create Transaction data ---------------------------------------
-    public TransactionDataDTO createTransactionDataDTO(TransactionDataDTO transactionDataDTO) throws InvalidArgumentException, AppException, MissingHeaderException {
+    public TransactionDataDTO createTransactionDataDTO(TransactionDataDTO transactionDataDTO) throws InvalidArgumentException, AppException {
         TransactionData transactionData = modelMapper.map(transactionDataDTO, TransactionData.class);
         if (transactionDataRepo.transactionDataExist(transactionData.getMerchantId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("TransactionDataService.createTransactionDataDTO.InvalidArgumentException.message", null));
