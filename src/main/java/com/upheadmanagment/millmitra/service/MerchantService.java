@@ -58,7 +58,7 @@ public class MerchantService {
         response.setStateName(modelMapper.map(stateRepo.findById(merchant.getState()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         }), StateDTO.class));
@@ -116,7 +116,7 @@ public class MerchantService {
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException  e) {
                         throw new RuntimeException(e);
                     }
                 });
@@ -127,7 +127,7 @@ public class MerchantService {
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException  e) {
                         throw new RuntimeException(e);
                     }
                 });

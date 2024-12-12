@@ -61,7 +61,7 @@ public class ShipmentWeightService {
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{shipmentWeightDTO.getId()}));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
@@ -84,7 +84,7 @@ public class ShipmentWeightService {
         ShipmentWeight shipmentWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getShipmentId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{shipmentWeightDTO.getShipmentId()}));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });

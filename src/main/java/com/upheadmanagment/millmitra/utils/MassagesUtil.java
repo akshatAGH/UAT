@@ -10,12 +10,10 @@ package com.upheadmanagment.millmitra.utils;
 
 import com.upheadmanagment.millmitra.enums.Language;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -25,21 +23,17 @@ public class MassagesUtil {
     @Autowired
     private MessageSource messageSource;
 
-    public String languageProcess(String key, Object[] params) throws InvalidArgumentException, MissingHeaderException {
+    public String languageProcess(String key, Object[] params) throws InvalidArgumentException {
         ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         assert attributes != null;
         HttpServletRequest request = attributes.getRequest();
         String processLanguage = request.getHeader("Process_language");
-        if (!StringUtils.hasLength(processLanguage)) {
-            throw new MissingHeaderException("Required header Process_language is not present.");
+        if (processLanguage.equalsIgnoreCase("en")) {
+            return messageSource.getMessage(key, params, Language.ENGLISH.getLocale());
+        } else if (processLanguage.equalsIgnoreCase("hi")) {
+            return messageSource.getMessage(key, params, Language.HINDI.getLocale());
         } else {
-            if (processLanguage.equalsIgnoreCase("en")) {
-                return messageSource.getMessage(key, params, Language.ENGLISH.getLocale());
-            } else if (processLanguage.equalsIgnoreCase("hi")) {
-                return messageSource.getMessage(key, params, Language.HINDI.getLocale());
-            } else {
-                throw new InvalidArgumentException("unsupported language model");
-            }
+            throw new InvalidArgumentException("unsupported language model");
         }
     }
 }

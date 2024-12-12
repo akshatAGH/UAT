@@ -43,7 +43,7 @@ public class Testing {
 //        response.setMessage(messageSource.languageProcess("test.message", params, Language.HINDI.getLocale()));
         try {
             response.setMessage(massagesUtil.languageProcess("MerchantService.createMerchant.AppException.message", params));
-        } catch (InvalidArgumentException | MissingHeaderException e) {
+        } catch (InvalidArgumentException  e) {
             throw new RuntimeException(e);
         }
         return ResponseEntity.ok(response);
