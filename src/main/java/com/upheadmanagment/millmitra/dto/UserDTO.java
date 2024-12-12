@@ -23,7 +23,5 @@ public class UserDTO extends BaseDTO {
     private String lastName;
     private String role;
     //    private String password;
-    //    private Instant createdAt;
-    //    private Instant updatedAt;
     private String accessToken;
 }

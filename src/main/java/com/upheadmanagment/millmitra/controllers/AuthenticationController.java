@@ -25,10 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingRequestHeaderException;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra")
@@ -39,6 +36,15 @@ public class AuthenticationController {
     private UserService userService;
     @Autowired
     private MassagesUtil massagesUtil;
+
+    @GetMapping("/user/get-all")
+    public ResponseEntity<Object> getAllUsers() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(userService.findAllUser());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
 
     @PostMapping("/auth/login")
     public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
@@ -71,7 +77,7 @@ public class AuthenticationController {
 
     @HasRole({"ADMIN"})
     @PostMapping("/user/editUser")
-    public  ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.editUserDetails(signUpDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -81,8 +87,8 @@ public class AuthenticationController {
 
     @HasRole({"ADMIN"})
     @PostMapping("/user/forget-password")
-        public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO ) throws InvalidArgumentException, EntityNotFoundException, AppException, MissingRequestHeaderException, MissingHeaderException {
-        GlobalResponse<Object> response=new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException, MissingRequestHeaderException, MissingHeaderException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.resetPassword(changePasswordDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

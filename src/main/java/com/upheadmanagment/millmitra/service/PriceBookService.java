@@ -40,7 +40,7 @@ public class PriceBookService {
         State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         });
@@ -62,7 +62,7 @@ public class PriceBookService {
         }).orElseThrow(() -> {
             try {
                 return new InvalidArgumentException(massagesUtil.languageProcess("PriceBookService.update.InvalidArgumentException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         }), PriceBookDTO.class);
