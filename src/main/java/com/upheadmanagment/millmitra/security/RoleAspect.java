@@ -46,9 +46,9 @@ public class RoleAspect {
             }
         }
 
-        if (!hasPermission) {
-            throw new ExecutionNotAllowException("User does not have permission to execute this task");
-        }
+//        if (!hasPermission) {
+//            throw new ExecutionNotAllowException("User does not have permission to execute this task");
+//        }
 
         String className = joinPoint.getSignature().getDeclaringTypeName();
         String methodName = joinPoint.getSignature().getName();

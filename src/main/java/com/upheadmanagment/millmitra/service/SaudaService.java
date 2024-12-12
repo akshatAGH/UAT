@@ -10,12 +10,10 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
+import com.upheadmanagment.millmitra.dto.MillDTO;
 import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.StateDTO;
-import com.upheadmanagment.millmitra.entity.Merchant;
-import com.upheadmanagment.millmitra.entity.BhaavBook;
-import com.upheadmanagment.millmitra.entity.SaudaResponse;
-import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
@@ -23,10 +21,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.exception.MissingHeaderException;
-import com.upheadmanagment.millmitra.repository.MerchantRepo;
-import com.upheadmanagment.millmitra.repository.BhaavBookRepo;
-import com.upheadmanagment.millmitra.repository.SaudaResponseRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -61,8 +56,10 @@ public class SaudaService {
     private StateRepo stateRepo;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private MillRepo millRepo;
 
-    public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
+    public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
         if (!NotificationRequestType.isTypeExist(bhaavBookDTO.getRequestType())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.InvalidArgumentException.message", null));
         }
@@ -73,6 +70,7 @@ public class SaudaService {
                 .deliveryDate(LocalDateTime.parse(bhaavBookDTO.getDeliveryDate()))
                 .state(bhaavBookDTO.getState())
                 .isActive(true)
+                .millIds(millRepo.findAllById(bhaavBookDTO.getMillIds()).stream().map(Mill::getId).toList())
                 .build();
         try {
             bhaavBook = bhaavBookRepo.save(bhaavBook);
@@ -85,10 +83,11 @@ public class SaudaService {
         responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         }), StateDTO.class));
+        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(mill -> modelMapper.map(mill, MillDTO.class)).toList());
         return responseDTO;
     }
 
@@ -102,15 +101,16 @@ public class SaudaService {
                 log.info("state not found id: {}", s.getState());
                 return State.builder().build();
             }), StateDTO.class));
+            dto.setMills(millRepo.findAllById(s.getMillIds()).stream().map(mill -> modelMapper.map(mill, MillDTO.class)).toList());
             return dto;
         }).toList();
     }
 
-    public Map<String, Object> getAllBhaav(int page, int size) {
-        // Create Pageable object for pagination
+    public Map<String, Object> getAllBhaav(int page, int size) throws AppException, InvalidArgumentException {
+        // Create a Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
         Page<BhaavBook> saudaBookPage = bhaavBookRepo.findAll(pageable);
-
+        userAuthProvider.getUser();
         // Convert each SaudaBook entity to SaudaBookDTO
         List<BhaavBookDTO> saudaBookDTOs = saudaBookPage.getContent().stream().map(saudaBook -> {
             BhaavBookDTO dto = modelMapper.map(saudaBook, BhaavBookDTO.class);
@@ -124,14 +124,14 @@ public class SaudaService {
                             }),
                     StateDTO.class)
             );
-
+            dto.setMills(millRepo.findAllById(saudaBook.getMillIds()).stream().map(mill -> modelMapper.map(mill, MillDTO.class)).toList());
             return dto; // Return the mapped DTO
         }).toList();
 
         // Return response as a Map
         return Map.of(
                 "Content", saudaBookDTOs,
-                "currentPage", saudaBookPage.getNumber() + 1, // Increment to make it 1-based
+                "currentPage", (saudaBookPage.getNumber() + 1),
                 "totalItems", saudaBookPage.getTotalElements(),
                 "totalPages", saudaBookPage.getTotalPages()
         );
@@ -141,19 +141,28 @@ public class SaudaService {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
         bhaavBook.setActive(bhaavBookDTO.isActive());
-        return modelMapper.map(bhaavBookRepo.save(bhaavBook), BhaavBookDTO.class);
+        BhaavBookDTO response = modelMapper.map(bhaavBookRepo.save(bhaavBook), BhaavBookDTO.class);
+        response.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        }), StateDTO.class));
+        response.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(mill -> modelMapper.map(mill, MillDTO.class)).toList());
+        return response;
     }
 
     public BhaavBookDTO deleteBhaav(Long id) throws AppException, EntityNotFoundException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
@@ -162,7 +171,7 @@ public class SaudaService {
         responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         }), StateDTO.class));
@@ -173,7 +182,7 @@ public class SaudaService {
         BhaavBook bhaavBook = bhaavBookRepo.findById(saudaResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
@@ -184,7 +193,7 @@ public class SaudaService {
         Merchant merchant = merchantRepo.findByWhatsappNumber(saudaResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });

@@ -22,6 +22,6 @@ public class UserDTO extends BaseDTO {
     private String firstName;
     private String lastName;
     private String role;
-    //    private String password;
+    private MillDTO mill;
     private String accessToken;
 }

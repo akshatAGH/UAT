@@ -75,7 +75,7 @@ public class UserAuthProvider {
         return new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
     }
 
-    public User getUser() throws AppException, InvalidArgumentException, MissingHeaderException {
+    public User getUser() throws AppException, InvalidArgumentException {
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
             assert attributes != null;
