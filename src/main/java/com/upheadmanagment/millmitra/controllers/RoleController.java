@@ -31,7 +31,7 @@ public class RoleController {
 
 
     @PostMapping("/create-role")
-    public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, AppException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, AppException, MissingHeaderException {
         RoleDTO createdRole = roleService.createRole(roleDTO);
         GlobalResponse<Object> response =new GlobalResponse<>();
         response.setData(createdRole);
@@ -41,8 +41,8 @@ public class RoleController {
     }
 
     @GetMapping("/get-roles")
-    public ResponseEntity<GlobalResponse<Map<String, Object>>> getRoles(@RequestParam(defaultValue = "0",required = false) int page,
-                                                                       @RequestParam(defaultValue = "10",required = false) int size) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> getRoles(@RequestParam(defaultValue = "0",required = false) int page,
+                                                                       @RequestParam(defaultValue = "10",required = false) int size) throws InvalidArgumentException, MissingHeaderException {
         Map<String, Object> rolesResponse = roleService.getRoles(page, size);
         GlobalResponse<Map<String, Object>> response=new GlobalResponse<>();
         response.setData(rolesResponse);

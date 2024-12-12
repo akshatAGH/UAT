@@ -89,7 +89,7 @@ public class UserAuthProvider {
                 return userRepo.findByUsername(decoded.getIssuer()).orElseThrow(() -> {
                     try {
                         return new AppException(massagesUtil.languageProcess("global.exception.unknownUser.massage", null));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException  e) {
                         throw new RuntimeException(e);
                     }
                 });

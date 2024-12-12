@@ -1,11 +1,16 @@
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.PermissionDTO;
 import com.upheadmanagment.millmitra.dto.RoleDTO;
+import com.upheadmanagment.millmitra.entity.Permission;
 import com.upheadmanagment.millmitra.entity.Role;
+import com.upheadmanagment.millmitra.entity.RolePermission;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.exception.MissingHeaderException;
+import com.upheadmanagment.millmitra.repository.PermissionRepo;
+import com.upheadmanagment.millmitra.repository.RolePermissionRepo;
 import com.upheadmanagment.millmitra.repository.RoleRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -31,33 +36,47 @@ public class RoleService {
     private ModelMapper modelMapper;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private PermissionRepo permissionRepo;
+    @Autowired
+    private RolePermissionRepo rolePermissionRepo;
 
-//Create Role----------------------
+    //Create Role----------------------
     public RoleDTO createRole(RoleDTO roleDTO) throws InvalidArgumentException, AppException, MissingHeaderException {
-        Role role=modelMapper.map(roleDTO,Role.class);
-        try{
-           role.setRoleName(Roles.valueOf(roleDTO.getRoleName().toUpperCase()));
-        }catch (Exception e){
-            throw  new InvalidArgumentException(massagesUtil.languageProcess("RoleService.global.InvalidArgumentException.message",new Object[]{roleDTO.getRoleName()}));
+        Role role = modelMapper.map(roleDTO, Role.class);
+        try {
+            role.setRoleName(Roles.valueOf(roleDTO.getRoleName().toUpperCase()));
+        } catch (Exception e) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.global.InvalidArgumentException.message", new Object[]{roleDTO.getRoleName()}));
         }
-        if (roleRepo.roleExist(role.getRoleName())){
-            throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.createRole.InvalidArgumentException.exist.message",new Object[]{roleDTO.getRoleName()}));
+        if (roleRepo.roleExist(role.getRoleName())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.createRole.InvalidArgumentException.exist.message", new Object[]{roleDTO.getRoleName()}));
         }
-
-        try{
-            Role saveRole=roleRepo.save(role);
-            return modelMapper.map(saveRole,RoleDTO.class);
-        }catch (Exception e){
-            throw new AppException(massagesUtil.languageProcess("RoleService.createRole.AppException.message",null));
+        try {
+            Role saveRole = roleRepo.save(role);
+            RoleDTO response = modelMapper.map(saveRole, RoleDTO.class);
+            response.setPermissionDTOList(assignPermission(saveRole.getId(), roleDTO.getPermissionId()));
+            return response;
+        } catch (Exception e) {
+            throw new AppException(massagesUtil.languageProcess("RoleService.createRole.AppException.message", null));
         }
     }
 
-//    Get All Roles--------------------------------
-//    public List<RoleDTO> getRoles(){
-//        List<Role>roles=roleRepo.findAll();
-//        return  roles.stream().map(role -> modelMapper.map(role,RoleDTO.class)).collect(Collectors.toList());
-//
-//    }
+    private List<PermissionDTO> assignPermission(Long roleId, List<Long> permissionIds) throws InvalidArgumentException, MissingHeaderException {
+        List<Permission> validPermissions = permissionRepo.findAllById(permissionIds);
+        if (validPermissions.isEmpty()) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.assignPermission.InvalidArgumentException.noValidPermissions", null));
+        }
+
+        RolePermission rolePermission = rolePermissionRepo.save(RolePermission.builder()
+                .roleId(roleId)
+                .permissionId(validPermissions.stream().map(Permission::getId).toList())
+                .build());
+        return validPermissions.stream()
+                .map(permission -> modelMapper.map(permission, PermissionDTO.class))
+                .collect(Collectors.toList());
+    }
+
 
     public Map<String, Object> getRoles(int page, int size) {
         // Create Pageable object for pagination
@@ -78,24 +97,24 @@ public class RoleService {
         );
     }
 
-//    Update Role -----------------------
+    //    Update Role -----------------------
     public RoleDTO updateRole(RoleDTO roleDTO) throws InvalidArgumentException, MissingHeaderException {
         Roles rolesName;
-        try{
+        try {
             rolesName = Roles.valueOf(roleDTO.getRoleName().toUpperCase());
-        }catch (IllegalArgumentException e){
-            throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.global.InvalidArgumentException.message",new Object[]{roleDTO.getRoleName()}));
+        } catch (IllegalArgumentException e) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.global.InvalidArgumentException.message", new Object[]{roleDTO.getRoleName()}));
         }
-        Role odlRole=roleRepo.findById(roleDTO.getId()).orElseThrow(()-> {
+        Role odlRole = roleRepo.findById(roleDTO.getId()).orElseThrow(() -> {
             try {
-                return new InvalidArgumentException(massagesUtil.languageProcess("RoleService.updateRole.InvalidArgumentException.message",new Object[]{roleDTO.getId()}));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+                return new InvalidArgumentException(massagesUtil.languageProcess("RoleService.updateRole.InvalidArgumentException.message", new Object[]{roleDTO.getId()}));
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         });
         odlRole.setRoleName(rolesName);
-        Role updatedRole=roleRepo.save(odlRole);
-        return  modelMapper.map(updatedRole,RoleDTO.class);
+        Role updatedRole = roleRepo.save(odlRole);
+        return modelMapper.map(updatedRole, RoleDTO.class);
     }
 
 

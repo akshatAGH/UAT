@@ -85,7 +85,7 @@ public class SaudaService {
         responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         }), StateDTO.class));
@@ -141,7 +141,7 @@ public class SaudaService {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         });
@@ -153,7 +153,7 @@ public class SaudaService {
         BhaavBook bhaavBook = bhaavBookRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         });
@@ -162,7 +162,7 @@ public class SaudaService {
         responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         }), StateDTO.class));
@@ -173,7 +173,7 @@ public class SaudaService {
         BhaavBook bhaavBook = bhaavBookRepo.findById(saudaResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         });
@@ -184,7 +184,7 @@ public class SaudaService {
         Merchant merchant = merchantRepo.findByWhatsappNumber(saudaResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         });
@@ -213,7 +213,7 @@ public class SaudaService {
         responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         }), StateDTO.class));
@@ -238,7 +238,7 @@ public class SaudaService {
         SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
@@ -287,7 +287,7 @@ public class SaudaService {
         SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });

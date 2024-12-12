@@ -60,7 +60,7 @@ public class UserService {
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
@@ -72,7 +72,7 @@ public class UserService {
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
@@ -144,7 +144,7 @@ public class UserService {
         User checkUser = userRepository.findByUsername(changePasswordDTO.getUsername()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
@@ -166,7 +166,7 @@ public class UserService {
         User user = userRepository.findById(signUpDTO.id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });

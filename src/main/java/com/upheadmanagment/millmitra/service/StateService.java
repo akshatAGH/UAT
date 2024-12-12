@@ -73,7 +73,7 @@ public class StateService {
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
@@ -87,7 +87,7 @@ public class StateService {
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
