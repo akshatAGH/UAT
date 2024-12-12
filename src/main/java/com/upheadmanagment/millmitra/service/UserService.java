@@ -187,15 +187,6 @@ public class UserService {
         user.setFirstName(signUpDTO.getFirstName());
         user.setLastName(signUpDTO.getLastName());
         user.setGender(genderConverter(signUpDTO.getGender()));
-        UserMill userMill = userMillRepo.findByUserId(user.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("UserService.editUserDetails.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
-        userMill.setMillId(signUpDTO.getMillId());
-        userMillRepo.save(userMill);
 
         // Role validation
         if (StringUtils.hasLength(signUpDTO.getRole())) {

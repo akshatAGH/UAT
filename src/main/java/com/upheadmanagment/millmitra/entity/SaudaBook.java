@@ -1,0 +1,42 @@
+/*
+ *
+ *  * Copyright (c) Uphead Management 2024.  All rights reserved.
+ *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  * including photocopying, recording, or other electronic or mechanical methods.
+ *
+ */
+
+package com.upheadmanagment.millmitra.entity;
+
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@EqualsAndHashCode(callSuper = true)
+@Entity
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@Table
+public class SaudaBook extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(unique = true)
+    private String saudaId;
+
+    private Long bhaavId;
+    private Long merchantId;
+    private Long validateBy;
+    private Long truck;
+    private BigDecimal price;
+    private LocalDateTime expectedDeliveryDate;
+    private String state;
+    @Enumerated(EnumType.STRING)
+    private SaudaStatus status;
+}
