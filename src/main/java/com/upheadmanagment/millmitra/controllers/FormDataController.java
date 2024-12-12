@@ -32,7 +32,6 @@ public class FormDataController {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    @HasRole({"ADMIN"})
     @PostMapping("/upload")
     public ResponseEntity<Object> uploadFormData(@RequestBody QuestionsRequestDTO questionsRequestDTO) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();

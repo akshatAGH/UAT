@@ -93,7 +93,6 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @HasRole({"PURCHASE_EXECUTIVE", "ADMIN"})
     @GetMapping("/get-all-requests")
     public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) throws AppException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -103,7 +102,6 @@ public class SaudaController {
         return ResponseEntity.ok(response);
     }
 
-    @HasRole({"PURCHASE_EXECUTIVE", "ADMIN"})
     @PostMapping("/executive-response")
     public ResponseEntity<Object> executiveResponse(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -113,7 +111,6 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @HasRole({"PURCHASE_HEAD", "ADMIN"})
     @GetMapping("/get-forwarded-requests")
     public ResponseEntity<Object> getForwardedRequests() throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -123,7 +120,6 @@ public class SaudaController {
         return ResponseEntity.ok(response);
     }
 
-    @HasRole({"PURCHASE_HEAD", "ADMIN"})
     @PostMapping("/purchase-head-action")
     public ResponseEntity<Object> purchaseHeadAction(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
         GlobalResponse<Object> response = new GlobalResponse<>();
