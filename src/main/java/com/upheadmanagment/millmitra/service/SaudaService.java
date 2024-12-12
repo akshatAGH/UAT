@@ -22,7 +22,6 @@ import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.MerchantRepo;
 import com.upheadmanagment.millmitra.repository.BhaavBookRepo;
 import com.upheadmanagment.millmitra.repository.SaudaResponseRepo;
@@ -62,7 +61,7 @@ public class SaudaService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
+    public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
         if (!NotificationRequestType.isTypeExist(bhaavBookDTO.getRequestType())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.InvalidArgumentException.message", null));
         }
@@ -169,7 +168,7 @@ public class SaudaService {
         return responseDTO;
     }
 
-    public BhaavBookDTO makeRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
+    public BhaavBookDTO makeRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(saudaResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
@@ -234,7 +233,7 @@ public class SaudaService {
         }).toList();
     }
 
-    public SaudaResponseDTO purchaseExecutiveProcess(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingHeaderException {
+    public SaudaResponseDTO purchaseExecutiveProcess(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));
@@ -283,7 +282,7 @@ public class SaudaService {
                 .toList();
     }
 
-    public SaudaResponseDTO processForwardRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingHeaderException {
+    public SaudaResponseDTO processForwardRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         SaudaResponse saudaResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));

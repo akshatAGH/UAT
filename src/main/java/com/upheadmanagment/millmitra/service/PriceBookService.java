@@ -15,7 +15,6 @@ import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -36,7 +35,7 @@ public class PriceBookService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException, MissingHeaderException {
+    public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));

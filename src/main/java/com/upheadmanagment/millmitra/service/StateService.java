@@ -4,7 +4,6 @@ import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +57,7 @@ public class StateService {
 
 
     // 2. Create State
-    public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException, MissingHeaderException {
+    public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException {
         if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
         }

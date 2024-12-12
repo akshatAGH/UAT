@@ -15,7 +15,6 @@ import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.MerchantRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -43,7 +42,7 @@ public class MerchantService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public MerchantDTO createMerchant(MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public MerchantDTO createMerchant(MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException  {
         if (!stateRepo.existsById(merchantDTO.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
         }
@@ -139,13 +138,13 @@ public class MerchantService {
 
 //Update Merchant-----------------------------------------------
 
-    public MerchantDTO updateMerchant(MerchantDTO merchantDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public MerchantDTO updateMerchant(MerchantDTO merchantDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         // Fetch the existing merchant by ID
         Merchant existingMerchant = merchantRepo.findById(merchantDTO.id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                    } catch (InvalidArgumentException  e) {
                         throw new RuntimeException(e);
                     }
                 });
@@ -177,7 +176,7 @@ public class MerchantService {
         response.setStateName(modelMapper.map(stateRepo.findById(existingMerchant.getState()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         }), StateDTO.class));

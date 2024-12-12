@@ -20,7 +20,6 @@ import com.upheadmanagment.millmitra.enums.Gender;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.RoleRepo;
 import com.upheadmanagment.millmitra.repository.UserRepo;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -61,7 +60,7 @@ public class UserService {
         return userRepository.findAll().stream().map(user -> mapper.map(user, UserDTO.class)).toList();
     }
 
-    public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
+    public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {
         User user = userRepository.findByUsername(credentialsDto.getUsername())
                 .orElseThrow(() -> {
                     try {
@@ -80,7 +79,7 @@ public class UserService {
     }
 
 
-    public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
+    public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         User user = mapper.map(signUpDto, User.class);
         user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
         user.setUsername(usernameGenerator(signUpDto));
@@ -110,7 +109,7 @@ public class UserService {
         return userDTO;
     }
 
-    public UserDTO changePassword(ChangePasswordDTO passwordDto) throws InvalidArgumentException, AppException, MissingHeaderException {
+    public UserDTO changePassword(ChangePasswordDTO passwordDto) throws InvalidArgumentException, AppException {
 
         User user = authProvider.getUser();
         if (!passwordEncoder.matches(CharBuffer.wrap(passwordDto.getOldPassword()), user.getPassword())) {
@@ -134,7 +133,7 @@ public class UserService {
         }
     }
 
-    public UserDTO resetPassword(ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException, MissingHeaderException {
+    public UserDTO resetPassword(ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException {
         User checkUser = userRepository.findByUsername(changePasswordDTO.getUsername()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
@@ -156,7 +155,7 @@ public class UserService {
         }
     }
 
-    public UserDTO editUserDetails(SignUpDTO signUpDTO) throws EntityNotFoundException, InvalidArgumentException, MissingHeaderException {
+    public UserDTO editUserDetails(SignUpDTO signUpDTO) throws EntityNotFoundException, InvalidArgumentException {
         User user = userRepository.findById(signUpDTO.id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));

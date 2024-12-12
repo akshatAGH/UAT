@@ -5,7 +5,6 @@ import com.upheadmanagment.millmitra.entity.ShipmentWeight;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.ShipmentWeightRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +30,7 @@ public class ShipmentWeightService {
 
 
     // Create ShipmentWeight ---------------------------------------
-    public ShipmentWeightDTO createShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException, MissingHeaderException {
+    public ShipmentWeightDTO createShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException {
         ShipmentWeight shipmentWeight = modelMapper.map(shipmentWeightDTO, ShipmentWeight.class);
 
         // Check if a shipment with the same shipment ID and type already exists
@@ -56,7 +55,7 @@ public class ShipmentWeightService {
 
 
     // Update ShipmentWeight ---------------------------------------
-    public ShipmentWeightDTO updateShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException, MissingHeaderException, EntityNotFoundException {
+    public ShipmentWeightDTO updateShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         ShipmentWeight existingShipmentWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getId())
                 .orElseThrow(() -> {
                     try {

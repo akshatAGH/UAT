@@ -5,7 +5,6 @@ import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.MillRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -34,7 +33,7 @@ public class MillService {
     private MassagesUtil massagesUtil;
 
     // Create Mill data ---------------------------------------
-    public MillDTO createMill(MillDTO millDTO) throws InvalidArgumentException, AppException, MissingHeaderException {
+    public MillDTO createMill(MillDTO millDTO) throws InvalidArgumentException, AppException {
         Mill mill = modelMapper.map(millDTO, Mill.class);
         if (millRepo.millDataExist(mill.getId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("MillService.createMillDTO.InvalidArgumentException.message", null));
@@ -69,7 +68,7 @@ public class MillService {
         Mill oldMillData = millRepo.findById(millDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         });
@@ -85,7 +84,7 @@ public class MillService {
         Mill mill = millRepo.findById(millDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | MissingHeaderException e) {
+            } catch (InvalidArgumentException  e) {
                 throw new RuntimeException(e);
             }
         });
