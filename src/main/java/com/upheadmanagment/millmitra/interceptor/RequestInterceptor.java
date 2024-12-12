@@ -23,10 +23,14 @@ public class RequestInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
-        if (StringUtils.hasLength(request.getHeader("Process_language")))
+        if (!request.getRequestURI().contains("/api/v1/mill-mitra/")) {
             return true;
-        else {
-            throw new MissingHeaderException("Required header Process_language is not present.");
+        } else {
+            if (StringUtils.hasLength(request.getHeader("Process_language")))
+                return true;
+            else {
+                throw new MissingHeaderException("Required header Process_language is not present.");
+            }
         }
     }
 }

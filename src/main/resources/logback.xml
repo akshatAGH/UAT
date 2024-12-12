@@ -166,7 +166,7 @@
     </appender>
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%date{YYYY-MM-dd HH:mm:ss}|%level|%thread|%logger{10}:%line|%mdc|%msg%n</pattern>
+            <pattern>%date{YYYY-MM-dd HH:mm:ss}\t%level\t%thread\t%logger{10}:%line\t%mdc\t%msg%n</pattern>
         </encoder>
     </appender>
 

@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.nio.CharBuffer;
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -55,17 +56,10 @@ public class UserService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public User findByUserName(String username) throws EntityNotFoundException {
-        return userRepository.findByUsername(username)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-    }
 
+    public List<UserDTO> findAllUser() {
+        return userRepository.findAll().stream().map(user -> mapper.map(user, UserDTO.class)).toList();
+    }
 
     public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException, MissingHeaderException {
         User user = userRepository.findByUsername(credentialsDto.getUsername())
