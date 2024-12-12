@@ -136,4 +136,54 @@ public class MerchantService {
         return response;
     }
 
+
+//Update Merchant-----------------------------------------------
+
+    public MerchantDTO updateMerchant(MerchantDTO merchantDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+        // Fetch the existing merchant by ID
+        Merchant existingMerchant = merchantRepo.findById(merchantDTO.id)
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException | MissingHeaderException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+
+        // Validate if the state ID exists
+        if (!stateRepo.existsById(merchantDTO.getStateId())) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("MerchantService.global.EntityNotFoundException.message", null));
+        }
+
+        // Map fields from the provided DTO to the existing merchant
+        existingMerchant.setName(merchantDTO.getName());
+        existingMerchant.setNameHindi(merchantDTO.getNameHindi());
+        existingMerchant.setContactNumber(merchantDTO.getContactNumber());
+        existingMerchant.setWhatsappNumber(merchantDTO.getWhatsappNumber());
+        existingMerchant.setState(merchantDTO.getStateId());
+
+        // Save the updated merchant
+        try {
+            existingMerchant = merchantRepo.save(existingMerchant);
+        } catch (Exception e) {
+            log.error("Error while updating merchant", e);
+            throw new AppException(massagesUtil.languageProcess("MerchantService.updateMerchant.AppException.message", null));
+        }
+
+        // Map the updated entity back to a DTO
+        MerchantDTO response = modelMapper.map(existingMerchant, MerchantDTO.class);
+
+        // Map the state entity to StateDTO
+        response.setStateName(modelMapper.map(stateRepo.findById(existingMerchant.getState()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | MissingHeaderException e) {
+                throw new RuntimeException(e);
+            }
+        }), StateDTO.class));
+
+        return response;
+    }
+
+
 }

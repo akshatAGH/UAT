@@ -53,4 +53,13 @@ public class MerchantController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+
+    @PutMapping("/update")
+    public ResponseEntity<Object> updateMerchant(@RequestBody @Valid MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(merchantService.updateMerchant(merchantDTO));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
 }
