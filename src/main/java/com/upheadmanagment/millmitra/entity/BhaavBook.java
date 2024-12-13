@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.converter.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -40,5 +41,7 @@ public class BhaavBook extends BaseEntity {
 
     private boolean isActive;
 
+    @Column(name = "mill_ids", columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
     private List<Long> millIds;
 }

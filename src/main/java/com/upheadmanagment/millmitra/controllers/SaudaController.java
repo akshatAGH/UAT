@@ -54,7 +54,7 @@ public class SaudaController {
     }
 
     @GetMapping("/get-by-date")
-    public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date")LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date")LocalDateTime requestDate) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

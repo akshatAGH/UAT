@@ -17,10 +17,10 @@ import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.SuffixFiledType;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -30,9 +30,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -58,6 +62,12 @@ public class SaudaService {
     private MassagesUtil massagesUtil;
     @Autowired
     private MillRepo millRepo;
+    @Autowired
+    private UserMillRepo userMillRepo;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
+    @Autowired
+    private SaudaIdParameterRepo saudaIdParameterRepo;
 
     public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
         if (!NotificationRequestType.isTypeExist(bhaavBookDTO.getRequestType())) {
@@ -91,9 +101,10 @@ public class SaudaService {
         return responseDTO;
     }
 
-    public List<BhaavBookDTO> getAllBhaavBaseOnDate(LocalDateTime dateTime) {
+    public List<BhaavBookDTO> getAllBhaavBaseOnDate(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
-        List<BhaavBook> bhaavBook = bhaavBookRepo.findAllByCreatedAtBetween(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay());
+        Long millId = userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId();
+        List<BhaavBook> bhaavBook = bhaavBookRepo.findAllByMillIdAndCreatedAtBetween(millId, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay());
 
         return bhaavBook.stream().map(s -> {
             BhaavBookDTO dto = modelMapper.map(s, BhaavBookDTO.class);
@@ -109,8 +120,9 @@ public class SaudaService {
     public Map<String, Object> getAllBhaav(int page, int size) throws AppException, InvalidArgumentException {
         // Create a Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
-        Page<BhaavBook> saudaBookPage = bhaavBookRepo.findAll(pageable);
-        userAuthProvider.getUser();
+        Long millId = userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId();
+        Page<BhaavBook> saudaBookPage = bhaavBookRepo.findAllByMillId(millId, pageable);
+
         // Convert each SaudaBook entity to SaudaBookDTO
         List<BhaavBookDTO> saudaBookDTOs = saudaBookPage.getContent().stream().map(saudaBook -> {
             BhaavBookDTO dto = modelMapper.map(saudaBook, BhaavBookDTO.class);
@@ -335,5 +347,108 @@ public class SaudaService {
             notificationService.sendRejectNotification(saudaResponse.getMerchantId(), saudaResponse); // Send reject massage
         }
         return dto;
+    }
+
+    //    public boolean commitSaudaGenerate(SaudaResponse saudaResponse){
+//
+//    }
+//
+    public String generateSaudaId() {
+        SaudaIdParameter saudaIdParameter = saudaIdParameterRepo.findAll().get(0);
+
+        String value;
+        if (saudaIdParameter.getRandomValue().equals(SuffixFiledType.NUMBER)) {
+            value = String.valueOf((int) (Math.random() * Math.pow(10, saudaIdParameter.getValueLength())));
+        } else if (saudaIdParameter.getRandomValue().equals(SuffixFiledType.TEXT)) {
+            value = generateRandomString(saudaIdParameter.getValueLength());
+        } else if (saudaIdParameter.getRandomValue().equals(SuffixFiledType.DATE)) {
+            value = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        } else if (saudaIdParameter.getRandomValue().equals(SuffixFiledType.DATE_TIME)) {
+            value = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        } else {
+            value = String.valueOf(LocalDateTime.now().atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli());
+        }
+
+        String suffix;
+        if (saudaIdParameter.getSuffix().equals(SuffixFiledType.DATE_TIME)) {
+            suffix = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        } else if (saudaIdParameter.getSuffix().equals(SuffixFiledType.DATE)) {
+            suffix = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        } else if (saudaIdParameter.getSuffix().equals(SuffixFiledType.NUMBER)) {
+            String sequenceValue = nextSequentialNumerical(saudaIdParameter.getLastSuffixSequence(), saudaIdParameter.getSuffixLength(), saudaIdParameter.getUpdatedAt());
+            suffix = sequenceValue.substring((int) (sequenceValue.length() + 1 - saudaIdParameter.getSuffixLength()));
+            saudaIdParameter.setLastSuffixSequence(suffix);
+            saudaIdParameterRepo.save(saudaIdParameter);
+        } else if (saudaIdParameter.getSuffix().equals(SuffixFiledType.TEXT)) {
+            suffix = nextSequentialAlphabetisation(saudaIdParameter.getLastSuffixSequence(), saudaIdParameter.getSuffixLength(), saudaIdParameter.getUpdatedAt());
+            saudaIdParameter.setLastSuffixSequence(suffix);
+            saudaIdParameterRepo.save(saudaIdParameter);
+        } else {
+            suffix = String.valueOf(LocalDateTime.now().atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli());
+        }
+
+        return saudaIdParameter.getPrefix() + saudaIdParameter.getFieldSeparator().getValue() + value + saudaIdParameter.getFieldSeparator().getValue() + suffix;
+    }
+
+    public static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
+
+    public String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
+        if (!lastUpdatedAt.toLocalDate().isEqual(LocalDate.now())) {
+            lastSuffixSequence = null;
+        }
+        if (!StringUtils.hasLength(lastSuffixSequence)) {
+            return String.format("%0" + length + "d", 0);
+        } else {
+            Long nextValue = Long.parseLong(lastSuffixSequence) + 1;
+            if (nextValue.toString().length() >= length) {
+                return nextValue.toString().substring(nextValue.toString().length() - Math.toIntExact(length));
+            } else {
+                return String.format("%0" + length + "d", nextValue);
+            }
+        }
+    }
+
+    public String nextSequentialAlphabetisation(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
+        if (!lastUpdatedAt.toLocalDate().isEqual(LocalDate.now())) {
+            lastSuffixSequence = null;
+        }
+
+        if (lastSuffixSequence == null || lastSuffixSequence.isEmpty()) {
+            return "A".repeat(Math.toIntExact(length));
+        }
+        char[] chars = lastSuffixSequence.toCharArray();
+        int i = chars.length - 1;
+        while (i >= 0) {
+            if (chars[i] < 'Z') {
+                chars[i]++;
+                break;
+            } else {
+                chars[i] = 'A';
+                i--;
+            }
+        }
+        if (i == -1) {
+            char[] newChars = new char[chars.length + 1];
+            newChars[0] = 'A';
+            System.arraycopy(chars, 0, newChars, 1, chars.length);
+            chars = newChars;
+        }
+        String result = new String(chars);
+        if (result.length() > length) {
+            return result.substring(0, Math.toIntExact(length));
+        } else if (result.length() < length) {
+            return "A".repeat((int) (length - result.length())) + result;
+        }
+        return result;
     }
 }

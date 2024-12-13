@@ -20,4 +20,7 @@ public enum Separator {
         this.separator = separator;
     }
 
+    public String getValue() {
+        return separator;
+    }
 }

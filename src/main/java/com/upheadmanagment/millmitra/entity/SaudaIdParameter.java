@@ -26,11 +26,14 @@ public class SaudaIdParameter extends  BaseEntity{
     private Long id;
 
     private String prefix;
+    @Enumerated(EnumType.STRING)
     private SuffixFiledType randomValue;
     @Enumerated(EnumType.STRING)
     private SuffixFiledType suffix;
     @Enumerated(EnumType.STRING)
-    private Separator separator;
-    private Long length;
+    private Separator fieldSeparator;
+    private Long suffixLength;
+    private Long valueLength;
     private String format;
+    private String lastSuffixSequence;
 }
