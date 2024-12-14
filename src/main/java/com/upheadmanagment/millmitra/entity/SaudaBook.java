@@ -21,7 +21,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table
+@Table(indexes = {
+        @Index(name = "sauda_id_index", columnList = "saudaId")
+})
 public class SaudaBook extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,14 +31,15 @@ public class SaudaBook extends BaseEntity {
 
     @Column(unique = true)
     private String saudaId;
-
+    private BigDecimal quantity;
+    private Long saudaResponseId;
     private Long bhaavId;
     private Long merchantId;
     private Long validateBy;
     private Long truck;
-    private BigDecimal price;
+    private Long price;
     private LocalDateTime expectedDeliveryDate;
-    private String state;
+    private Long state;
     @Enumerated(EnumType.STRING)
     private SaudaStatus status;
 }

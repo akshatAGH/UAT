@@ -16,6 +16,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -24,8 +25,11 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(value = JsonInclude.Include.ALWAYS)
 public class SaudaResponseDTO extends BaseDTO {
+
     private Long bhaavBookId;
+    private BigDecimal quantity;
     private Long merchantId;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String merchantName;
 
@@ -34,19 +38,42 @@ public class SaudaResponseDTO extends BaseDTO {
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long state;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
-    private BigDecimal quantity;
+
+    private Long trucks;
+
     private String merchantStatus;
+
     private String approveStatus;
-    private BigDecimal basePrice;
-    private BigDecimal merchantRequestPrice;
-    private BigDecimal officerNegotiatedPrice;
+
+    private Long basePrice;
+
+    private Long merchantRequestPrice;
+
+    private Long officerNegotiatedPrice;
+
+    private Long targetTruck;
+
+    private Long merchantRequestTruck;
+
+    private Long officerNegotiatedTruck;
+
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime responseTimeStamps;
+
     private Long responseBy;
+
     private boolean inNegotiationProcess;
+
     private MassageStatus sendMassageStatus;
+
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime deliveryDate;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<MillDTO> mill;
+
+    private boolean isNegotiationCommit;
 }

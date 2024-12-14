@@ -41,7 +41,7 @@ public class Testing {
     public ResponseEntity<Object> Test(@RequestParam(name = "id") String id, @RequestHeader(name = "username") String username) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         LocalDateTime instant = authProvider.getUser().getUpdatedAt();
-        response.setData(saudaService.generateSaudaId());
+//        response.setData(saudaService.generateSaudaId());
         response.setStatus(HttpStatus.OK.value());
         try {
             response.setMessage(massagesUtil.languageProcess("MerchantService.createMerchant.AppException.message", null));

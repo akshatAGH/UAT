@@ -28,12 +28,10 @@ public class BhaavBook extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private BigDecimal quantity;
-
     private Long trucks;
 
     @Column(name = "price")
-    private BigDecimal price;
+    private Long price;
 
     private LocalDateTime deliveryDate;
 

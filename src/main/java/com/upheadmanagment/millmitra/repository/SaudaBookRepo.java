@@ -9,9 +9,23 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SaudaBookRepo extends JpaRepository<SaudaBook, Long> {
+
+    @Query("SELECT saudaId FROM SaudaBook")
+    List<String> collectAllSaudaIds();
+
+    Optional<SaudaBook> findBySaudaResponseId(Long saudaResponseId);
+
+    List<SaudaBook> findAllByStatusNot(SaudaStatus status);
+
+    List<SaudaBook> findAllByBhaavId(Long bhaavId);
 }

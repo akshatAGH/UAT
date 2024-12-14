@@ -125,4 +125,31 @@ public class SaudaController {
         response.setData(saudaService.processForwardRequest(saudaResponseDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @GetMapping("/saudaReport")
+    public ResponseEntity<Object> saudaReport() throws AppException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getAllSauda());
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/sauda-direct-commit")
+    public ResponseEntity<Object> saudaDirectCommit(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.requestWithCommit(saudaResponseDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/truck-summary")
+    public ResponseEntity<Object> truckSummary(@RequestParam Long bhaavId) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.collectTargetTruckStatus(bhaavId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 @EqualsAndHashCode(callSuper = true)
