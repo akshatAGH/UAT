@@ -62,7 +62,7 @@ public class AuthenticationController {
     }
 
 
-    @PostMapping("/user/change-password")
+    @PutMapping("/user/change-password")
     public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.changePassword(passwordDto));
@@ -71,7 +71,7 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/user/editUser")
+    @PutMapping("/user/editUser")
     public ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.editUserDetails(signUpDTO));
@@ -80,7 +80,7 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/user/forget-password")
+    @PutMapping("/user/forget-password")
     public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.resetPassword(changePasswordDTO));
