@@ -61,8 +61,8 @@ public class MerchantController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/get-by-bhaavId")
-    public ResponseEntity<Object> updateMerchant(@RequestParam(name = "bhaavId", required = false) Long bhaavId) throws InvalidArgumentException {
+    @GetMapping("/get-favourite-merchant")
+    public ResponseEntity<Object> getAllFavouriteMerchant(@RequestParam(name = "bhaavId", required = false) Long bhaavId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(merchantService.getAllFavouriteMerchantWithAllowActions(bhaavId));

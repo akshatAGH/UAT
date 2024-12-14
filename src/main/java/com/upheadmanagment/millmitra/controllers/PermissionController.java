@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 
 @RestController
-@RequestMapping("api/v1/permissions")
+@RequestMapping("api/v1/mill-mitra/permissions")
 public class PermissionController {
 
     @Autowired
