@@ -15,8 +15,6 @@ import com.upheadmanagment.millmitra.dto.SignUpDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.annotation.HasRole;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.service.UserService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,7 +22,6 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -47,7 +44,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/auth/login")
-    public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.userLogin(credentialsDto));
         response.setStatus(HttpStatus.OK.value());
@@ -56,7 +53,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/user/register")
-    public ResponseEntity<Object> userRegister(@RequestBody @Valid SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> userRegister(@RequestBody @Valid SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.register(signUpDto));
         response.setStatus(HttpStatus.CREATED.value());
@@ -66,7 +63,7 @@ public class AuthenticationController {
 
 
     @PostMapping("/user/change-password")
-    public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.changePassword(passwordDto));
         response.setStatus(HttpStatus.OK.value());
@@ -75,7 +72,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/user/editUser")
-    public ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws InvalidArgumentException, EntityNotFoundException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> editUserDetails(@RequestBody SignUpDTO signUpDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.editUserDetails(signUpDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -84,7 +81,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/user/forget-password")
-    public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.resetPassword(changePasswordDTO));
         response.setStatus(HttpStatus.OK.value());

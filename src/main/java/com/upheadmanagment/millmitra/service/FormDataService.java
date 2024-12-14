@@ -16,7 +16,6 @@ import com.upheadmanagment.millmitra.enums.FieldType;
 import com.upheadmanagment.millmitra.enums.OptionType;
 import com.upheadmanagment.millmitra.enums.QuestionsTemplateType;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,7 +45,7 @@ public class FormDataService {
     private MassagesUtil massagesUtil;
 
     @Transactional
-    public QuestionsRequestDTO uploadFormData(QuestionsRequestDTO questionsRequestDTO) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public QuestionsRequestDTO uploadFormData(QuestionsRequestDTO questionsRequestDTO) throws InvalidArgumentException {
         // Step 1: Validate input
         if (questionsRequestDTO == null || questionsRequestDTO.getQuestionAnswers() == null ) {
             throw new IllegalArgumentException(massagesUtil.languageProcess("formDataService.uploadFormData.illegalArgumentException.message", null));

@@ -11,6 +11,7 @@ package com.upheadmanagment.millmitra.configration;
 import java.util.Date;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.Optional;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
@@ -29,6 +30,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -75,30 +77,16 @@ public class UserAuthProvider {
         return new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
     }
 
-    public User getUser() throws AppException, InvalidArgumentException, MissingHeaderException {
-        try {
-            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            assert attributes != null;
-            HttpServletRequest request = attributes.getRequest();
-            String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-            String[] elements = header.split(" ");
-
-            if (elements.length == 2 && "Bearer".equals(elements[0])) {
-                JWTVerifier verifier = JWT.require(Algorithm.HMAC256(secretKey)).build();
-                DecodedJWT decoded = verifier.verify(elements[1]);
-                return userRepo.findByUsername(decoded.getIssuer()).orElseThrow(() -> {
-                    try {
-                        return new AppException(massagesUtil.languageProcess("global.exception.unknownUser.massage", null));
-                    } catch (InvalidArgumentException  e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-            } else {
+    public User getUser() throws AppException, InvalidArgumentException {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.exception.unknownUser.massage", null));
+        } else {
+            try {
+                return (User) authentication.getPrincipal();
+            } catch (Exception e) {
                 throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.massage", null));
             }
-        } catch (Exception e) {
-            throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.massage", null));
         }
     }
-
 }

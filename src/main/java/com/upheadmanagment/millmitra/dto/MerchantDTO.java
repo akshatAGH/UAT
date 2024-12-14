@@ -10,7 +10,10 @@ package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.annotation.RequireField;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import lombok.*;
+
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -21,6 +24,7 @@ public class MerchantDTO extends BaseDTO {
     private String name;
     private String nameHindi;
     private String contactNumber;
+    private boolean isFavourite;
     @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
     @RequireField(message = "State is required")
@@ -28,4 +32,8 @@ public class MerchantDTO extends BaseDTO {
     private Long stateId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<ResponseStatus> allowActions;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private boolean smsSent;
 }

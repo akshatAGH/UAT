@@ -4,7 +4,6 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.RoleDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.service.RoleService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,7 +29,7 @@ public class RoleController {
 
 
     @PostMapping("/create-role")
-    public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, AppException, MissingHeaderException {
+    public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, AppException {
         RoleDTO createdRole = roleService.createRole(roleDTO);
         GlobalResponse<Object> response =new GlobalResponse<>();
         response.setData(createdRole);
@@ -42,7 +40,7 @@ public class RoleController {
 
     @GetMapping("/get-roles")
     public ResponseEntity<Object> getRoles(@RequestParam(defaultValue = "0",required = false) int page,
-                                                                       @RequestParam(defaultValue = "10",required = false) int size) throws InvalidArgumentException, MissingHeaderException {
+                                                                       @RequestParam(defaultValue = "10",required = false) int size) throws InvalidArgumentException {
         Map<String, Object> rolesResponse = roleService.getRoles(page, size);
         GlobalResponse<Map<String, Object>> response=new GlobalResponse<>();
         response.setData(rolesResponse);
@@ -52,7 +50,7 @@ public class RoleController {
     }
 
     @PutMapping("/update-role")
-    public ResponseEntity<Object> UpdateRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, MissingRequestHeaderException, MissingHeaderException {
+    public ResponseEntity<Object> UpdateRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException {
         RoleDTO updatedRole=roleService.updateRole(roleDTO);
         GlobalResponse<RoleDTO> response=new GlobalResponse<>();
         response.setData(updatedRole);

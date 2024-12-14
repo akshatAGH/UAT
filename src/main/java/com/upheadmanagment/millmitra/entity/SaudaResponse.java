@@ -30,16 +30,20 @@ public class SaudaResponse extends BaseEntity{
 
     private Long bhaavBookId;
     private Long merchantId;
-    private Long state;
     private BigDecimal quantity;
+    private Long state;
 
     @Enumerated(EnumType.STRING)
     private ResponseStatus merchantStatus;
     @Enumerated(EnumType.STRING)
     private ResponseStatus approveStatus;
 
-    private BigDecimal merchantRequestPrice;
-    private BigDecimal officerNegotiatedPrice;
+    private Long merchantRequestPrice;
+    private Long officerNegotiatedPrice;
+
+    private Long merchantRequestTruck;
+    private Long officerNegotiatedTruck;
+
     private LocalDateTime responseTimeStamps;
     private Long responseBy;
     private boolean inNegotiationProcess;
@@ -47,4 +51,6 @@ public class SaudaResponse extends BaseEntity{
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private MassageStatus sendMassageStatus=MassageStatus.NONE;
+
+    private LocalDateTime deliveryDate;
 }

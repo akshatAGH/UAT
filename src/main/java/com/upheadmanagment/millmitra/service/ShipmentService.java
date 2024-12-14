@@ -13,7 +13,6 @@ import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.utils.FileUtilsService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -39,7 +38,7 @@ public class ShipmentService {
     private MassagesUtil massagesUtil;
 
     @Transactional
-    public ShipmentDTO saveShipment(ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException, MissingHeaderException {
+    public ShipmentDTO saveShipment(ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException {
         Shipment shipment = modelMapper.map(requestDTO, Shipment.class);
 
         shipment.setArrivalDate(LocalDateTime.now());
