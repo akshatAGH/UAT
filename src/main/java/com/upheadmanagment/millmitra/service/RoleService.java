@@ -67,10 +67,13 @@ public class RoleService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.assignPermission.InvalidArgumentException.noValidPermissions", null));
         }
 
-        RolePermission rolePermission = rolePermissionRepo.save(RolePermission.builder()
-                .roleId(roleId)
-                .permissionId(validPermissions.stream().map(Permission::getId).toList())
-                .build());
+        RolePermission rolePermission = rolePermissionRepo.findByRoleId(roleId).orElse(
+                RolePermission.builder()
+                        .roleId(roleId)
+                        .build()
+        );
+        rolePermission.setPermissionId(validPermissions.stream().map(Permission::getId).toList());
+        rolePermissionRepo.save(rolePermission);
         return validPermissions.stream()
                 .map(permission -> modelMapper.map(permission, PermissionDTO.class))
                 .collect(Collectors.toList());
@@ -107,13 +110,15 @@ public class RoleService {
         Role odlRole = roleRepo.findById(roleDTO.getId()).orElseThrow(() -> {
             try {
                 return new InvalidArgumentException(massagesUtil.languageProcess("RoleService.updateRole.InvalidArgumentException.message", new Object[]{roleDTO.getId()}));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
         odlRole.setRoleName(rolesName);
         Role updatedRole = roleRepo.save(odlRole);
-        return modelMapper.map(updatedRole, RoleDTO.class);
+        RoleDTO response = modelMapper.map(updatedRole, RoleDTO.class);
+        response.setPermissionDTOList(assignPermission(odlRole.getId(), roleDTO.getPermissionId()));
+        return response;
     }
 
 

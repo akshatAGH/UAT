@@ -11,7 +11,7 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
 import com.upheadmanagment.millmitra.entity.BhaavBook;
 import com.upheadmanagment.millmitra.entity.SMSRecord;
-import com.upheadmanagment.millmitra.entity.SaudaResponse;
+import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.repository.MerchantRepo;
@@ -23,7 +23,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.List;
 
 @Slf4j
 @Service
@@ -60,47 +59,47 @@ public class NotificationService {
     }
 
     @Async
-    public void negotiationMassageSend(Long merchantId, Long saudaBook, SaudaResponse saudaResponse) {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(saudaResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(saudaResponse.getBhaavBookId()).merchantIds(new ArrayList<>()).build());
+    public void negotiationMassageSend(Long merchantId, Long saudaBook, BhaavResponse bhaavResponse) {
+        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).merchantIds(new ArrayList<>()).build());
         log.info("Sending negotiation message to merchant: {}", merchantId);
         merchantRepo.findById(merchantId).ifPresent(merchant -> {
             if (!smsRecord.getMerchantIds().contains(merchant.getId())) {
                 smsRecord.getMerchantIds().add(merchant.getId());
             }
             log.info("Sending notification to merchant: {}, Name : {}", merchant.getId(), merchant.getName());
-            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
+            bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
 
-            saudaResponseRepo.save(saudaResponse);
+            saudaResponseRepo.save(bhaavResponse);
             smsRecordRepo.save(smsRecord);
         });
     }
 
     @Async
-    public void sendApproveNotification(Long merchantId, SaudaResponse saudaResponse, SaudaResponseDTO saudaResponseDTO) {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(saudaResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(saudaResponse.getBhaavBookId()).merchantIds(new ArrayList<>()).build());
+    public void sendApproveNotification(Long merchantId, BhaavResponse bhaavResponse, SaudaResponseDTO saudaResponseDTO) {
+        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).merchantIds(new ArrayList<>()).build());
         log.info("Sending approve message to merchant: {}", merchantId);
         merchantRepo.findById(merchantId).ifPresent(merchant -> {
             if (!smsRecord.getMerchantIds().contains(merchant.getId())) {
                 smsRecord.getMerchantIds().add(merchant.getId());
             }
             log.info("Sending notification to merchant: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", merchant.getId(), merchant.getName(), saudaResponseDTO.getDeliveryDate());
-            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
-            saudaResponseRepo.save(saudaResponse);
+            bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
+            saudaResponseRepo.save(bhaavResponse);
             smsRecordRepo.save(smsRecord);
         });
     }
 
     @Async
-    public void sendRejectNotification(Long merchantId, SaudaResponse saudaResponse) {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(saudaResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(saudaResponse.getBhaavBookId()).merchantIds(new ArrayList<>()).build());
+    public void sendRejectNotification(Long merchantId, BhaavResponse bhaavResponse) {
+        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).merchantIds(new ArrayList<>()).build());
         log.info("Sending reject message to merchant: {}", merchantId);
         merchantRepo.findById(merchantId).ifPresent(merchant -> {
             if (!smsRecord.getMerchantIds().contains(merchant.getId())) {
                 smsRecord.getMerchantIds().add(merchant.getId());
             }
             log.info("Sending notification to merchant: {}, Name : {}, Your Request has been rejected", merchant.getId(), merchant.getName());
-            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
-            saudaResponseRepo.save(saudaResponse);
+            bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
+            saudaResponseRepo.save(bhaavResponse);
             smsRecordRepo.save(smsRecord);
         });
 

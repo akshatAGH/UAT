@@ -35,8 +35,8 @@ public class SaudaBookDTO extends BaseDTO{
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private UserDTO validateByUser;
 
-    private Long truck;
-    private Long price;
+    private int truck;
+    private BigDecimal price;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime expectedDeliveryDate;
 

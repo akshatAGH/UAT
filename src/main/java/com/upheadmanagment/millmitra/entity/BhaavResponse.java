@@ -22,8 +22,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "sauda_response")
-public class SaudaResponse extends BaseEntity{
+@Table(name = "bhaav_response")
+public class BhaavResponse extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -38,11 +38,11 @@ public class SaudaResponse extends BaseEntity{
     @Enumerated(EnumType.STRING)
     private ResponseStatus approveStatus;
 
-    private Long merchantRequestPrice;
-    private Long officerNegotiatedPrice;
+    private BigDecimal merchantRequestPrice;
+    private BigDecimal officerNegotiatedPrice;
 
-    private Long merchantRequestTruck;
-    private Long officerNegotiatedTruck;
+    private int merchantRequestTruck;
+    private int officerNegotiatedTruck;
 
     private LocalDateTime responseTimeStamps;
     private Long responseBy;
@@ -52,5 +52,5 @@ public class SaudaResponse extends BaseEntity{
     @Enumerated(EnumType.STRING)
     private MassageStatus sendMassageStatus=MassageStatus.NONE;
 
-    private LocalDateTime deliveryDate;
+    private LocalDateTime expectedDeliveryDate;
 }

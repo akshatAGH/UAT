@@ -11,6 +11,8 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.RolePermission;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Optional;
+
 public interface RolePermissionRepo extends JpaRepository<RolePermission, Long> {
-    RolePermission findByRoleId(Long roleId);
+    Optional<RolePermission> findByRoleId(Long roleId);
 }

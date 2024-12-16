@@ -27,5 +27,5 @@ public class PriceBookDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
     @RequireField(message = "Price is required")
-    private Long price;
+    private BigDecimal price;
 }

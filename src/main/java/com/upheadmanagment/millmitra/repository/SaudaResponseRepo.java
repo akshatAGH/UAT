@@ -8,7 +8,7 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.SaudaResponse;
+import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -17,10 +17,10 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface SaudaResponseRepo extends JpaRepository<SaudaResponse, Long> {
-    List<SaudaResponse> findAllByBhaavBookId(Long bhaavBookId);
-    List<SaudaResponse> findAllByApproveStatus(ResponseStatus approveStatus);
-    List<SaudaResponse> findAllByInNegotiationProcess(boolean inNegotiationProcess);
-    Optional<SaudaResponse> findByBhaavBookIdAndMerchantId(Long bhaavBookId, Long merchantId);
+public interface SaudaResponseRepo extends JpaRepository<BhaavResponse, Long> {
+    List<BhaavResponse> findAllByBhaavBookId(Long bhaavBookId);
+    List<BhaavResponse> findAllByApproveStatus(ResponseStatus approveStatus);
+    List<BhaavResponse> findAllByInNegotiationProcess(boolean inNegotiationProcess);
+    Optional<BhaavResponse> findByBhaavBookIdAndMerchantId(Long bhaavBookId, Long merchantId);
     List<Long> findAllMerchantIdByBhaavBookId(Long bhaavBookId);
 }

@@ -42,23 +42,23 @@ public class SaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
 
-    private Long trucks;
+    private int trucks;
 
     private String merchantStatus;
 
     private String approveStatus;
 
-    private Long basePrice;
+    private BigDecimal basePrice;
 
-    private Long merchantRequestPrice;
+    private BigDecimal merchantRequestPrice;
 
-    private Long officerNegotiatedPrice;
+    private BigDecimal officerNegotiatedPrice;
 
-    private Long targetTruck;
+    private int targetTruck;
 
-    private Long merchantRequestTruck;
+    private int merchantRequestTruck;
 
-    private Long officerNegotiatedTruck;
+    private int officerNegotiatedTruck;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime responseTimeStamps;
