@@ -36,8 +36,8 @@ public class SaudaBook extends BaseEntity {
     private Long bhaavId;
     private Long merchantId;
     private Long validateBy;
-    private Long truck;
-    private Long price;
+    private int truck;
+    private BigDecimal price;
     private LocalDateTime expectedDeliveryDate;
     private Long state;
     @Enumerated(EnumType.STRING)

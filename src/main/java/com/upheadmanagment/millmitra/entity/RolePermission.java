@@ -8,7 +8,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.converter.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -27,7 +27,7 @@ public class RolePermission extends BaseEntity{
     private Long id;
 
     private Long roleId;
-//    @Column(name = "permission_id", columnDefinition = "json") // TODO: Required to be uncommented
-//    @Convert(converter = ListToJsonConverter.class)
+    @Column(name = "permission_id", columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
     private List<Long> permissionId;
 }

@@ -12,7 +12,7 @@ import com.upheadmanagment.millmitra.dto.MerchantDTO;
 import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.entity.Merchant;
 import com.upheadmanagment.millmitra.entity.SMSRecord;
-import com.upheadmanagment.millmitra.entity.SaudaResponse;
+import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -34,7 +34,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -104,14 +103,14 @@ public class MerchantService {
 
     public List<MerchantDTO> getAllFavouriteMerchantWithAllowActions(Long bhaavId) {
         if (bhaavId != null) {
-            List<SaudaResponse> saudaResponses = saudaResponseRepo.findAllByBhaavBookId(bhaavId);
+            List<BhaavResponse> bhaavResponses = saudaResponseRepo.findAllByBhaavBookId(bhaavId);
             List<Long> smsRecords = smsRecordRepo.findByBhaavId(bhaavId).orElse(SMSRecord.builder().merchantIds(new ArrayList<>()).build()).getMerchantIds();
-            Map<Long, List<ResponseStatus>> responseMerchantIds = saudaResponses.stream()
+            Map<Long, List<ResponseStatus>> responseMerchantIds = bhaavResponses.stream()
                     .collect(Collectors.toMap(
-                            SaudaResponse::getMerchantId,
-                            saudaResponse -> saudaResponse.getMerchantStatus().equals(ResponseStatus.REQUEST) ?
+                            BhaavResponse::getMerchantId,
+                            bhaavResponse -> bhaavResponse.getMerchantStatus().equals(ResponseStatus.REQUEST) ?
                                     List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT, ResponseStatus.NEGOTIATE) :
-                                    saudaResponse.getMerchantStatus().equals(ResponseStatus.ACCEPT) ?
+                                    bhaavResponse.getMerchantStatus().equals(ResponseStatus.ACCEPT) ?
                                             List.of(ResponseStatus.ACCEPT, ResponseStatus.REJECT) :
                                             List.of(),
                             (existing, replacement) -> existing
