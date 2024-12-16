@@ -10,6 +10,8 @@ package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -23,6 +25,7 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 public class BhaavBookDTO extends BaseDTO {
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
     private int trucks;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")

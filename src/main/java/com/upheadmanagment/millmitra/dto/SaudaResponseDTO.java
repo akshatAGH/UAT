@@ -11,7 +11,9 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -47,11 +49,11 @@ public class SaudaResponseDTO extends BaseDTO {
     private String merchantStatus;
 
     private String approveStatus;
-
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal basePrice;
-
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal merchantRequestPrice;
-
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal officerNegotiatedPrice;
 
     private int targetTruck;

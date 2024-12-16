@@ -6,7 +6,7 @@
  *
  */
 
-package com.upheadmanagment.millmitra.converter;
+package com.upheadmanagment.millmitra.serializer;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
