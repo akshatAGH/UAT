@@ -27,4 +27,5 @@ public class Merchant extends BaseEntity{
     private String contactNumber;
     private String whatsappNumber;
     private Long state;
+    private boolean isFavourite;
 }

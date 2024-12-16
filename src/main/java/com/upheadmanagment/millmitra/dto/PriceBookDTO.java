@@ -9,7 +9,9 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.annotation.RequireField;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -27,5 +29,6 @@ public class PriceBookDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
     @RequireField(message = "Price is required")
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
 }

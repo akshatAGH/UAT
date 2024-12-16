@@ -27,13 +27,14 @@ public interface BhaavBookRepo extends JpaRepository<BhaavBook, Long> {
     @Query("SELECT price FROM BhaavBook WHERE id = :id")
     BigDecimal collectBasePrice(@PathVariable(name = "id") Long id);
 
-    @Query("SELECT deliveryDate FROM BhaavBook WHERE id = :id")
-    LocalDateTime findDeliveryDateById(@PathVariable(name = "id") Long id);
+    @Query("SELECT trucks FROM BhaavBook WHERE id = :id")
+    int collectTargetTruckById(@PathVariable(name = "id") Long id);
 
-    //    List<BhaavBook> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
+//    @Query("SELECT deliveryDate FROM BhaavBook WHERE id = :id")
+//    LocalDateTime findExpectedDeliveryDateById(@PathVariable(name = "id") Long id);
+
     @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON)) AND b.created_at BETWEEN :startDate AND :endDate", nativeQuery = true)
     List<BhaavBook> findAllByMillIdAndCreatedAtBetween(@Param("millId") Long millId, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
-
 
     @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
     Page<BhaavBook> findAllByMillId(@Param("millId") Long millId, Pageable pageable);

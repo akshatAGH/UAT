@@ -8,7 +8,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.converter.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -28,14 +28,12 @@ public class BhaavBook extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private BigDecimal quantity;
-
-    private Long trucks;
+    private int trucks;
 
     @Column(name = "price")
     private BigDecimal price;
 
-    private LocalDateTime deliveryDate;
+    private LocalDateTime expectedDeliveryDate;
 
     private Long state;
 

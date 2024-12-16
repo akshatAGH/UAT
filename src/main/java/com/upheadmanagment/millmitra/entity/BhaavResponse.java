@@ -22,16 +22,16 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "sauda_response")
-public class SaudaResponse extends BaseEntity{
+@Table(name = "bhaav_response")
+public class BhaavResponse extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private Long bhaavBookId;
     private Long merchantId;
-    private Long state;
     private BigDecimal quantity;
+    private Long state;
 
     @Enumerated(EnumType.STRING)
     private ResponseStatus merchantStatus;
@@ -40,6 +40,10 @@ public class SaudaResponse extends BaseEntity{
 
     private BigDecimal merchantRequestPrice;
     private BigDecimal officerNegotiatedPrice;
+
+    private int merchantRequestTruck;
+    private int officerNegotiatedTruck;
+
     private LocalDateTime responseTimeStamps;
     private Long responseBy;
     private boolean inNegotiationProcess;
@@ -47,4 +51,6 @@ public class SaudaResponse extends BaseEntity{
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private MassageStatus sendMassageStatus=MassageStatus.NONE;
+
+    private LocalDateTime expectedDeliveryDate;
 }

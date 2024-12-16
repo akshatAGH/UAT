@@ -34,8 +34,8 @@ public class MerchantController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getMerchant(@RequestParam(defaultValue = "0",required = false) int page,
-                                              @RequestParam(defaultValue = "10",required = false) int size) throws AppException, InvalidArgumentException{
+    public ResponseEntity<Object> getMerchant(@RequestParam(defaultValue = "0", required = false) int page,
+                                              @RequestParam(defaultValue = "10", required = false) int size) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -44,7 +44,7 @@ public class MerchantController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createMerchant(@RequestBody @Valid MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<Object> createMerchant(@RequestBody @Valid MerchantDTO merchantDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(merchantService.createMerchant(merchantDTO));
@@ -57,6 +57,15 @@ public class MerchantController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(merchantService.updateMerchant(merchantDTO));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-favourite-merchant")
+    public ResponseEntity<Object> getAllFavouriteMerchant(@RequestParam(name = "bhaavId", required = false) Long bhaavId) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(merchantService.getAllFavouriteMerchantWithAllowActions(bhaavId));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }

@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.PathVariable;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -22,4 +23,6 @@ public interface MerchantRepo extends JpaRepository<Merchant, Long> {
 
     @Query("SELECT m.name FROM Merchant m WHERE m.id = :id")
     Optional<String> findNameById(@PathVariable(name = "id") Long id);
+
+    List<Merchant> findAllByIsFavourite(boolean isFavourite);
 }

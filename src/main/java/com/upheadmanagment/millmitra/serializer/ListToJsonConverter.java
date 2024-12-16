@@ -6,9 +6,10 @@
  *
  */
 
-package com.upheadmanagment.millmitra.converter;
+package com.upheadmanagment.millmitra.serializer;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
@@ -33,7 +34,8 @@ public class ListToJsonConverter implements AttributeConverter<List<Long>, Strin
     @Override
     public List<Long> convertToEntityAttribute(String dbData) {
         try {
-            return objectMapper.readValue(dbData, List.class);
+            // Use TypeReference to correctly deserialize the JSON string into a List<Long>
+            return objectMapper.readValue(dbData, new TypeReference<List<Long>>() {});
         } catch (IOException e) {
             throw new RuntimeException("Failed to convert JSON string to list", e);
         }

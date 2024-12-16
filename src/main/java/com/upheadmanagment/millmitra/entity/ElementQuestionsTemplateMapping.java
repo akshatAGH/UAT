@@ -21,6 +21,11 @@ import org.hibernate.envers.RelationTargetAuditMode;
 
 import java.math.BigDecimal;
 
+
+
+
+
+
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "element_questions_template_mapping")
