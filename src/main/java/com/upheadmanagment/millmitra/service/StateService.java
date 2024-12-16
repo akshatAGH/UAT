@@ -91,6 +91,7 @@ public class StateService {
                     }
                 });
         state.setStateName(stateDTO.getStateName());
+        state.setStateNameHindi(stateDTO.getStateNameHindi());
         State updatedState = stateRepo.save(state);
         return modelMapper.map(updatedState, StateDTO.class);
     }
