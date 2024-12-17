@@ -203,7 +203,7 @@ public class UserService {
         User updatedUser = userRepository.save(user);
 
         if (millRepo.existsById(signUpDTO.getMillId())) {
-            userMillRepo.save(userMillRepo.findByUserId(signUpDTO.getMillId()).orElse(UserMill.builder()
+            userMillRepo.save(userMillRepo.findByUserId(updatedUser.getId()).orElse(UserMill.builder()
                     .userId(updatedUser.getId())
                     .millId(signUpDTO.getMillId())
                     .build()));
