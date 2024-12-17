@@ -9,6 +9,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.enums.Gender;
 import lombok.*;
 
 @EqualsAndHashCode(callSuper = true)
@@ -24,5 +25,6 @@ public class UserDTO extends BaseDTO {
     private String lastName;
     private String role;
     private MillDTO mill;
+    private Gender gender;
     private String accessToken;
 }
