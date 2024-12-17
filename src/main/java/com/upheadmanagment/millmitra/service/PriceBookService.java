@@ -23,6 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +76,8 @@ public class PriceBookService {
 
     public Map<String, Object> getAll() {
         LocalDateTime lastUpdateTime = priceBookRepo.findLastUpdateTime();
-        String formattedLastUpdateTime = lastUpdateTime.format(DateTimeFormatter.ofPattern("dd MMM yyyy, h:mm a")); // 17 Dec 2024, 1:37 pm
+        ZonedDateTime zonedDateTime = lastUpdateTime.atZone(ZoneId.of("Asia/Kolkata"));
+        String formattedLastUpdateTime = zonedDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
 
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAll().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
