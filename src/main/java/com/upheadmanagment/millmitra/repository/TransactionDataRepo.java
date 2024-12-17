@@ -16,6 +16,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface TransactionDataRepo extends JpaRepository<TransactionData, Long> {
 
-    @Query("SELECT COUNT(r) > 0 FROM TransactionData r WHERE r.merchantId = :merchantId")
-    boolean transactionDataExist (Long merchantId);
+    @Query("SELECT COUNT(r) > 0 FROM TransactionData r WHERE r.brokerId = :brokerId")
+    boolean transactionDataExist (Long brokerId);
 }

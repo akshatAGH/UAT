@@ -9,5 +9,5 @@ import java.util.List;
 
 @Repository
 public interface QuestionsRepo extends JpaRepository<Questions,Long> {
-    List<Questions> findByParentQuestionId(Long id);
+    List<Questions> findAllByParentElementIdAndQuestionsTemplateId(Long parentElementId, Long questionsTemplateId);
 }

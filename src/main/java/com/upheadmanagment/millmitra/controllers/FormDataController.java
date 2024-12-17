@@ -8,9 +8,11 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.annotation.HasRole;
+import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
+import com.upheadmanagment.millmitra.dto.FormDeleteDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.QuestionsRequestDTO;
+import com.upheadmanagment.millmitra.dto.QuestionsTemplateDTO;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.FormDataService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -31,20 +33,47 @@ public class FormDataController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/upload")
-    public ResponseEntity<Object> uploadFormData(@RequestBody QuestionsRequestDTO questionsRequestDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> uploadFormData(@RequestBody ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(formDataService.uploadFormData(questionsRequestDTO));
+        response.setData(formDataService.uploadFormData(elementTemplateDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getFormData() throws InvalidArgumentException {
+    public ResponseEntity<Object> getFormBaseOnElement(@RequestParam(name = "elementId") Long elementId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(formDataService.getFormData());
+        response.setData(formDataService.getFromById(elementId));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-all")
+    public ResponseEntity<Object> getAllFormElement() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(formDataService.getAllFormElement());
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/update")
+    public ResponseEntity<Object> updateFormElement(@RequestBody ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(formDataService.updateForm(elementTemplateDTO));
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/delete")
+    public ResponseEntity<Object> deleteFormElement(@RequestBody FormDeleteDTO formDeleteDTO) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(formDataService.deleteForm(formDeleteDTO));
         return ResponseEntity.ok(response);
     }
 }

@@ -6,9 +6,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
-import jakarta.persistence.Column;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -28,9 +25,9 @@ public class SaudaBookDTO extends BaseDTO{
     private BigDecimal quantity;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long merchantId;
+    private Long brokerId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private MerchantDTO merchant;
+    private BrokerDTO broker;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long validateBy;

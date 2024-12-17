@@ -22,7 +22,10 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class PriceBookService {
@@ -39,7 +42,7 @@ public class PriceBookService {
         State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
@@ -61,7 +64,7 @@ public class PriceBookService {
         }).orElseThrow(() -> {
             try {
                 return new InvalidArgumentException(massagesUtil.languageProcess("PriceBookService.update.InvalidArgumentException.message", null));
-            } catch (InvalidArgumentException  e) {
+            } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         }), PriceBookDTO.class);
@@ -69,11 +72,14 @@ public class PriceBookService {
         return dto;
     }
 
-    public List<PriceBookDTO> getAll() {
-        return priceBookRepo.findAll().stream().map(priceBook -> {
+    public Map<String, Object> getAll() {
+        LocalDateTime lastUpdateTime = priceBookRepo.findLastUpdateTime();
+        String formattedLastUpdateTime = lastUpdateTime.format(DateTimeFormatter.ofPattern("dd MMM yyyy, h:mm a")); // 17 Dec 2024, 1:37 pm
+
+        return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAll().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
             priceBookDTO.setStateName(mapper.map(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()), StateDTO.class));
             return priceBookDTO;
-        }).toList();
+        }).toList());
     }
 }

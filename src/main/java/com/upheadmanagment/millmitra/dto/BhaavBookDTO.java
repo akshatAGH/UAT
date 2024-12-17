@@ -36,7 +36,7 @@ public class BhaavBookDTO extends BaseDTO {
     private StateDTO stateName;
     private boolean isActive;
     private String requestType;
-    private ArrayList<Long> merchantIds;
+    private ArrayList<Long> brokerIds;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> millIds;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

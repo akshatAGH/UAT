@@ -8,30 +8,25 @@
 
 package com.upheadmanagment.millmitra.dto;
 
-import jakarta.persistence.Column;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class QuestionsRequestDTO extends BaseDTO {
-    private Long elementId;
+public class QuestionsTemplateDTO extends BaseDTO {
+
     private String templateName;
+    private Long ElementTemplateId;
     private String templateDescription;
-    private String elementType;
     private Boolean active;
     private String questionsTemplateType;
     private Boolean mandatory;
-    private String version;
-    private String parentVersion;
 
-    private List<QuestionDTO> questionAnswers;
+    private List<QuestionDTO> questions;
 
 }

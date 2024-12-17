@@ -9,10 +9,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
@@ -27,6 +24,7 @@ import org.hibernate.envers.RelationTargetAuditMode;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class QuestionsAnswers extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
@@ -43,9 +41,6 @@ public class QuestionsAnswers extends BaseEntity {
 
     @Column(name = "active")
     private Boolean active;
-
-    @Column(name = "file_id")
-    private Long fileId;
 
     @Column(name = "notes")
     private String notes;

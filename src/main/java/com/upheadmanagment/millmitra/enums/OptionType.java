@@ -9,5 +9,5 @@
 package com.upheadmanagment.millmitra.enums;
 
 public enum OptionType {
-    NONE, TEXT, BOOLEAN
+    NONE, TEXT, BOOLEAN, NUMBER, DECIMAL
 }

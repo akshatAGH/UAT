@@ -9,5 +9,5 @@ import lombok.*;
 @EqualsAndHashCode(callSuper = true)
 public class TransactionDataDTO extends BaseDTO{
 
-    private Long merchantId;
+    private Long brokerId;
 }

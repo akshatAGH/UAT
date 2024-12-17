@@ -18,7 +18,7 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 @Table(name = "merchant")
-public class Merchant extends BaseEntity{
+public class Broker extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -28,4 +28,5 @@ public class Merchant extends BaseEntity{
     private String whatsappNumber;
     private Long state;
     private boolean isFavourite;
+    private String profileImage;
 }

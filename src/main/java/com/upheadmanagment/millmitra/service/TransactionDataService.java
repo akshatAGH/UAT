@@ -36,7 +36,7 @@ public class TransactionDataService {
     // Create Transaction data ---------------------------------------
     public TransactionDataDTO createTransactionDataDTO(TransactionDataDTO transactionDataDTO) throws InvalidArgumentException, AppException {
         TransactionData transactionData = modelMapper.map(transactionDataDTO, TransactionData.class);
-        if (transactionDataRepo.transactionDataExist(transactionData.getMerchantId())) {
+        if (transactionDataRepo.transactionDataExist(transactionData.getBrokerId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("TransactionDataService.createTransactionDataDTO.InvalidArgumentException.message", null));
         }
         try {
@@ -73,14 +73,14 @@ public class TransactionDataService {
 
     //    Update TransactionData -------------------------------
     public TransactionDataDTO updateTransactionData(TransactionDataDTO transactionDataDTO) throws EntityNotFoundException {
-        TransactionData oldTransData = transactionDataRepo.findById(transactionDataDTO.getMerchantId()).orElseThrow(() -> {
+        TransactionData oldTransData = transactionDataRepo.findById(transactionDataDTO.getBrokerId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("TransactionDataService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
-        oldTransData.setMerchantId(transactionDataDTO.getMerchantId());
+        oldTransData.setBrokerId(transactionDataDTO.getBrokerId());
         TransactionData updatedTransactionData = transactionDataRepo.save(oldTransData);
         return modelMapper.map(updatedTransactionData, TransactionDataDTO.class);
     }
@@ -89,7 +89,7 @@ public class TransactionDataService {
 
     public TransactionDataDTO deleteTransactionData(TransactionDataDTO transactionDataDTO) throws EntityNotFoundException {
 
-        TransactionData transactionData = transactionDataRepo.findById(transactionDataDTO.getMerchantId()).orElseThrow(() -> {
+        TransactionData transactionData = transactionDataRepo.findById(transactionDataDTO.getBrokerId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("TransactionDataService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
