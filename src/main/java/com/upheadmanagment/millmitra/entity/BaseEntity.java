@@ -30,12 +30,12 @@ public abstract class BaseEntity implements Serializable {
 
     @Column(name = "created_at")
     @CreationTimestamp
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss",timezone = "Asia/Kolkata")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     @UpdateTimestamp
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss",timezone = "Asia/Kolkata")
     private LocalDateTime updatedAt;
 
     @Column(name = "record_status")

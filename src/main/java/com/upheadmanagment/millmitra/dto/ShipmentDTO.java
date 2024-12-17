@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @Builder
 public class ShipmentDTO extends BaseDTO{
     public String truckNumber;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss",timezone = "Asia/Kolkata")
     public LocalDateTime arrivalDate;
     public Long transactionId;
     public String driverName;
