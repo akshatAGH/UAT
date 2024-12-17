@@ -8,29 +8,30 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.QuestionsRequestDTO;
-import com.upheadmanagment.millmitra.dto.QuestionDTO;
-import com.upheadmanagment.millmitra.entity.*;
-import com.upheadmanagment.millmitra.enums.ElementType;
-import com.upheadmanagment.millmitra.enums.FieldType;
-import com.upheadmanagment.millmitra.enums.OptionType;
-import com.upheadmanagment.millmitra.enums.QuestionsTemplateType;
+import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.entity.ElementTemplate;
+import com.upheadmanagment.millmitra.entity.Questions;
+import com.upheadmanagment.millmitra.entity.QuestionsAnswers;
+import com.upheadmanagment.millmitra.entity.QuestionsTemplate;
+import com.upheadmanagment.millmitra.enums.*;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.MissingRequestHeaderException;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
+@Slf4j
 @Service
 public class FormDataService {
 
     @Autowired
-    private ElementQuestionsTemplateMappingRepo elementQuestionsTemplateMappingRepo;
+    private ElementTemplateRepo elementTemplateRepo;
 
     @Autowired
     private QuestionsAnswersRepo questionsAnswersRepo;
@@ -43,106 +44,229 @@ public class FormDataService {
 
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private ModelMapper modelMapper;
 
     @Transactional
-    public QuestionsRequestDTO uploadFormData(QuestionsRequestDTO questionsRequestDTO) throws InvalidArgumentException {
-        // Step 1: Validate input
-        if (questionsRequestDTO == null || questionsRequestDTO.getQuestionAnswers() == null ) {
-            throw new IllegalArgumentException(massagesUtil.languageProcess("formDataService.uploadFormData.illegalArgumentException.message", null));
+    public ElementTemplateDTO uploadFormData(ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException {
+        // Step 1: Generate Element Template
+        if (elementTemplateRepo.existsByFormNameAndVersionAndElementTypeAndGrainType(elementTemplateDTO.getFormName(), elementTemplateDTO.getVersion(), ElementType.valueOf(elementTemplateDTO.getElementType()), elementTemplateDTO.getGrainType())) {
+            throw new InvalidArgumentException("Please Enter a Form Name, Version and Element Type that does not exist");
         }
+        ElementTemplate elementTemplate = elementTemplateRepo.save(ElementTemplate.builder()
+                .formName(elementTemplateDTO.getFormName())
+                .version(elementTemplateDTO.getVersion())
+                .parentVersion(elementTemplateDTO.getParentVersion())
+                .elementType(ElementType.valueOf(elementTemplateDTO.getElementType()))
+                .grainType(elementTemplateDTO.getGrainType())
+                .build());
 
-        // Step 2: Save the template mapping
-        QuestionsTemplate templateMapping = new QuestionsTemplate();
-        templateMapping.setTemplateName(questionsRequestDTO.getTemplateName());
-        templateMapping.setTemplateDescription(questionsRequestDTO.getTemplateDescription());
-        templateMapping.setQuestionsTemplateType(QuestionsTemplateType.valueOf(questionsRequestDTO.getQuestionsTemplateType()));
-        templateMapping.setActive(questionsRequestDTO.getActive());
-        templateMapping.setMandatory(questionsRequestDTO.getMandatory());
-        templateMapping = questionsTemplateRepo.save(templateMapping);
+        // Step 2: Generate Questions Template
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = elementTemplateDTO.getQuestionsTemplateDTOS().stream().map(
+                questionTemplate -> {
+                    if (questionsTemplateRepo.existsByTemplateNameAndElementTemplateId(questionTemplate.getTemplateName(), elementTemplate.getId())) {
+                        try {
+                            elementTemplateRepo.delete(elementTemplate);
+                            throw new InvalidArgumentException("Please Enter a Template Name that does not exist");
+                        } catch (InvalidArgumentException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
 
-        ElementQuestionsTemplateMapping elementQuestionsTemplateMapping = new ElementQuestionsTemplateMapping();
-        elementQuestionsTemplateMapping.setElementId(questionsRequestDTO.getElementId());
-        elementQuestionsTemplateMapping.setElementType(ElementType.valueOf(questionsRequestDTO.getElementType()));
-        elementQuestionsTemplateMapping.setQuestionsTemplateId(templateMapping.getId());
-        elementQuestionsTemplateMapping.setVersion(questionsRequestDTO.getVersion());
-        elementQuestionsTemplateMapping.setParentVersion(questionsRequestDTO.getParentVersion());
-        elementQuestionsTemplateMapping = elementQuestionsTemplateMappingRepo.save(elementQuestionsTemplateMapping);
+                    QuestionsTemplate questionsTemplate = questionsTemplateRepo.save(QuestionsTemplate.builder()
+                            .templateName(questionTemplate.getTemplateName())
+                            .elementTemplateId(elementTemplate.getId())
+                            .templateDescription(questionTemplate.getTemplateDescription())
+                            .active(true)
+                            .questionsTemplateType(QuestionsTemplateType.valueOf(questionTemplate.getQuestionsTemplateType()))
+                            .mandatory(questionTemplate.getMandatory())
+                            .build());
 
-        List<QuestionDTO> questionAnswers = questionsRequestDTO.getQuestionAnswers();
-        for (QuestionDTO questionDTO : questionAnswers) {
-            // Save question-answer entity
-            Questions questions = new Questions();
-            questions.setParentQuestionId(elementQuestionsTemplateMapping.getId());
-            questions.setQuestionsTemplateId(templateMapping.getId());
-            questions.setFieldType(FieldType.valueOf(questionDTO.getFieldType()));
-            questions.setQuestion(questionDTO.getQuestion());
-            questions.setRequired(questionDTO.getRequired());
-            questions.setOptionType(OptionType.valueOf(questionDTO.getOptionType()));
-            questions = questionsRepo.save(questions);
+                    // Generate Questions
+                    List<QuestionDTO> questionDTOS = questionTemplate.getQuestions().stream().map(questionDTO -> {
+                        Questions questions = questionsRepo.save(Questions.builder()
+                                .parentElementId(elementTemplate.getId())
+                                .questionsTemplateId(questionsTemplate.getId())
+                                .fieldType(FieldType.valueOf(questionDTO.getFieldType()))
+                                .question(questionDTO.getQuestion())
+                                .required(questionDTO.getRequired())
+                                .optionType(OptionType.valueOf(questionDTO.getOptionType()))
+                                .formSuffix(FormSuffix.valueOf(questionDTO.getFormSuffix()))
+                                .placeHolder(questionDTO.getPlaceHolder())
+                                .singleRow(questionDTO.isSingleRow())
+                                .active(true)
+                                .build());
 
-            // Optionally save user-specific answers (if needed)
-            QuestionsAnswers questionsAnswers = new QuestionsAnswers();
-            questionsAnswers.setAnswer(questionDTO.getAnswer());
-            questionsAnswers.setQuestionId(questions.getId());
-            questionsAnswers.setActive(true);
-            questionsAnswers.setNotes(questionDTO.getNote());
-            questionsAnswers = questionsAnswersRepo.save(questionsAnswers);
-        }
+                        // Generate Default Answers
+                        List<QuestionsAnswersDTO> questionAnswers = questionDTO.getQuestionsAnswersDTOS().stream().map(questionsAnswersDTO -> modelMapper.map(
+                                        questionsAnswersRepo.save(QuestionsAnswers.builder()
+                                                .answer(questionsAnswersDTO.getAnswer())
+                                                .questionId(questions.getId())
+                                                .active(true)
+                                                .notes(questionsAnswersDTO.getNotes())
+                                                .build()), QuestionsAnswersDTO.class))
+                                .toList();
 
-        // Return the saved data back as confirmation (you can modify it to include saved IDs if needed)
-        questionsRequestDTO.setId(elementQuestionsTemplateMapping.getId());
-        return questionsRequestDTO;
+                        QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                        questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+                        return questionDTOResponse;
+                    }).toList();
+
+                    QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionsTemplate, QuestionsTemplateDTO.class);
+                    questionsTemplateResponseDTO.setQuestions(questionDTOS);
+                    return questionsTemplateResponseDTO;
+                }).toList();
+
+        ElementTemplateDTO elementTemplateDTOResponse = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
+        elementTemplateDTOResponse.setElementType(elementTemplate.getElementType().name()); // Explicit conversion to String cause modelmapper map wrong value
+        elementTemplateDTOResponse.setQuestionsTemplateDTOS(questionsTemplateDTOS);
+        return elementTemplateDTOResponse;
     }
 
-    public List<QuestionsRequestDTO> getFormData() {
-        // Step 1: Fetch the data
-        List<ElementQuestionsTemplateMapping> elementQuestionsTemplateMappings = elementQuestionsTemplateMappingRepo.findAll();
+    public ElementTemplateDTO getFromById(Long elementTemplateId) throws EntityNotFoundException {
+        // Step 1: Generate Element Template
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
+                .orElseThrow(() -> new EntityNotFoundException("Please Check the Element Template Id"));
 
-        // Step 2: Convert to DTO
-        List<QuestionsRequestDTO> questionsRequestDTOs = new ArrayList<>();
-        for (ElementQuestionsTemplateMapping elementQuestionsTemplateMapping : elementQuestionsTemplateMappings) {
-            QuestionsTemplate questionsTemplate = questionsTemplateRepo.findById(elementQuestionsTemplateMapping.getQuestionsTemplateId()).orElse(new QuestionsTemplate());
-            QuestionsRequestDTO questionsRequestDTO = new QuestionsRequestDTO();
-            questionsRequestDTO.setId(elementQuestionsTemplateMapping.getId());
-            questionsRequestDTO.setCreatedAt(elementQuestionsTemplateMapping.getCreatedAt());
-            questionsRequestDTO.setUpdatedAt(elementQuestionsTemplateMapping.getUpdatedAt());
-            questionsRequestDTO.setCreatedBy(elementQuestionsTemplateMapping.getCreatedBy());
-            questionsRequestDTO.setUpdatedBy(elementQuestionsTemplateMapping.getUpdatedBy());
-            questionsRequestDTO.setTemplateName(questionsTemplate.getTemplateName());
-            questionsRequestDTO.setTemplateDescription(questionsTemplate.getTemplateDescription());
-            questionsRequestDTO.setQuestionsTemplateType(questionsTemplate.getQuestionsTemplateType().name());
-            questionsRequestDTO.setActive(questionsTemplate.getActive());
-            questionsRequestDTO.setMandatory(questionsTemplate.getMandatory());
-            questionsRequestDTO.setElementId(elementQuestionsTemplateMapping.getElementId());
-            questionsRequestDTO.setElementType(elementQuestionsTemplateMapping.getElementType().name());
-            questionsRequestDTO.setVersion(elementQuestionsTemplateMapping.getVersion());
-            questionsRequestDTO.setParentVersion(elementQuestionsTemplateMapping.getParentVersion());
+        // Step 2: Get All Questions Template
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(
+                questionTemplate -> {
+                    // Get All Questions
+                    List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
+                        // Get All Default Answers
+                        List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers ->
+                                modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
+                        QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                        questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
+                        questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+                        return questionDTOResponse;
+                    }).toList();
+                    QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
+                    questionsTemplateResponseDTO.setQuestions(questionDTOS);
+                    return questionsTemplateResponseDTO;
+                }).toList();
 
-            // Fetch questions and answers
-            List<Questions> questions = questionsRepo.findByParentQuestionId(elementQuestionsTemplateMapping.getId());
-            List<QuestionDTO> questionDTOs = new ArrayList<>();
-            for (Questions question : questions) {
-                QuestionsAnswers questionsAnswers = questionsAnswersRepo.findByQuestionId(question.getId()).orElse(new QuestionsAnswers());
-                QuestionDTO questionDTO = getQuestionDTO(question, questionsAnswers);
-                questionDTOs.add(questionDTO);
-            }
-            questionsRequestDTO.setQuestionAnswers(questionDTOs);
-            questionsRequestDTOs.add(questionsRequestDTO);
+        ElementTemplateDTO elementTemplateDTOResponse = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
+        elementTemplateDTOResponse.setElementType(elementTemplate.getElementType().name()); // Explicit conversion to String cause modelmapper map wrong value
+        elementTemplateDTOResponse.setQuestionsTemplateDTOS(questionsTemplateDTOS);
+        return elementTemplateDTOResponse;
+    }
+
+    public List<ElementTemplateDTO> getAllFormElement() {
+        return elementTemplateRepo.findAll().stream().map(elementTemplate -> {
+            ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
+            elementTemplateDTO.setElementType(elementTemplate.getElementType().name());
+            return elementTemplateDTO;
+        }).toList();
+    }
+
+    public ElementTemplateDTO updateForm(ElementTemplateDTO elementTemplateDTO) throws EntityNotFoundException, InvalidArgumentException {
+        ElementTemplateDTO responseDto;
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateDTO.getId()).orElseThrow(() -> new EntityNotFoundException("Please Check the Element Template Id"));
+        if (!(elementTemplate.getFormName().equals(elementTemplateDTO.getFormName())
+                && elementTemplate.getVersion().equals(elementTemplateDTO.getVersion())
+                && elementTemplate.getElementType().equals(ElementType.valueOf(elementTemplateDTO.getElementType()))
+                && elementTemplate.getGrainType().equals(elementTemplateDTO.getGrainType()))) {
+
+            elementTemplateDTO.setParentVersion(elementTemplate.getVersion());
+            responseDto = uploadFormData(elementTemplateDTO);
+            elementTemplate.setActive(false);
+            elementTemplateRepo.save(elementTemplate);
+        } else {
+            List<QuestionsTemplateDTO> questionsTemplateDTOS = elementTemplateDTO.getQuestionsTemplateDTOS().stream().map(
+                    questionTemplate -> {
+                        QuestionsTemplate questionsTemplate = questionsTemplateRepo.findById(questionTemplate.getId()).orElse(
+                                QuestionsTemplate.builder()
+                                        .elementTemplateId(elementTemplate.getId())
+                                        .build());
+                        questionsTemplate.setTemplateName(questionTemplate.getTemplateName());
+                        questionsTemplate.setTemplateDescription(questionTemplate.getTemplateDescription());
+                        questionsTemplate.setActive(questionTemplate.getActive());
+                        questionsTemplate.setQuestionsTemplateType(QuestionsTemplateType.valueOf(questionTemplate.getQuestionsTemplateType()));
+                        questionsTemplate.setMandatory(questionTemplate.getMandatory());
+                        QuestionsTemplate finalQuestionsTemplate = questionsTemplateRepo.save(questionsTemplate);
+
+                        // Generate Questions
+                        List<QuestionDTO> questionDTOS = questionTemplate.getQuestions().stream().map(questionDTO -> {
+                            Questions questions = questionsRepo.findById(questionDTO.getId()).orElse(
+                                    Questions.builder()
+                                            .parentElementId(elementTemplate.getId())
+                                            .questionsTemplateId(finalQuestionsTemplate.getId())
+                                            .build());
+                            questions.setFieldType(FieldType.valueOf(questionDTO.getFieldType()));
+                            questions.setQuestion(questionDTO.getQuestion());
+                            questions.setRequired(questionDTO.getRequired());
+                            questions.setActive(questionDTO.getActive());
+                            questions.setOptionType(OptionType.valueOf(questionDTO.getOptionType()));
+                            Questions finalQuestions = questionsRepo.save(questions);
+
+                            // Generate Default Answers
+                            List<QuestionsAnswersDTO> questionAnswers = questionDTO.getQuestionsAnswersDTOS().stream().map(questionsAnswersDTO -> {
+                                QuestionsAnswers questionsAnswers = questionsAnswersRepo.findById(questionsAnswersDTO.getId()).orElse(QuestionsAnswers.builder().questionId(finalQuestions.getId()).build());
+                                questionsAnswers.setAnswer(questionsAnswersDTO.getAnswer());
+                                questionsAnswers.setActive(questionsAnswersDTO.getActive());
+                                questionsAnswers.setNotes(questionsAnswersDTO.getNotes());
+                                return modelMapper.map(questionsAnswersRepo.save(questionsAnswers), QuestionsAnswersDTO.class);
+                            }).toList();
+
+                            QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                            questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+                            return questionDTOResponse;
+                        }).toList();
+
+                        QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionsTemplate, QuestionsTemplateDTO.class);
+                        questionsTemplateResponseDTO.setQuestions(questionDTOS);
+                        return questionsTemplateResponseDTO;
+                    }).toList();
+
+            responseDto = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
+            responseDto.setElementType(elementTemplate.getElementType().name()); // Explicit conversion to String cause modelmapper map wrong value
+            responseDto.setQuestionsTemplateDTOS(questionsTemplateDTOS);
         }
-
-        return questionsRequestDTOs;
+        return responseDto;
     }
 
-    private static QuestionDTO getQuestionDTO(Questions question, QuestionsAnswers questionsAnswers) {
-        QuestionDTO questionDTO = new QuestionDTO();
-        questionDTO.setId(question.getId());
-        questionDTO.setQuestion(question.getQuestion());
-        questionDTO.setFieldType(question.getFieldType().name());
-        questionDTO.setRequired(question.getRequired());
-        questionDTO.setAnswer(questionsAnswers.getAnswer());
-        questionDTO.setNote(questionsAnswers.getNotes());
-        questionDTO.setOptionType(question.getOptionType().name());
-        return questionDTO;
-    }
+    public Object deleteForm(FormDeleteDTO formDeleteDTO) throws InvalidArgumentException {
+        if (formDeleteDTO.isElementDelete() & !formDeleteDTO.isTemplateDelete() & !formDeleteDTO.isQuestionDelete() & !formDeleteDTO.isOptionDelete()) {
+            elementTemplateRepo.deleteAllById(formDeleteDTO.getQueryIds());
+            List<Long> questTemplateIds = new ArrayList<>();
+            List<Long> QuestionIds = new ArrayList<>();
 
+            formDeleteDTO.getQueryIds().forEach(elementId -> {
+                questTemplateIds.addAll(questionsTemplateRepo.findAllByElementTemplateId(elementId).stream().map(questionsTemplate -> {
+                    QuestionIds.addAll(questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementId, questionsTemplate.getId()).stream().map(questions -> {
+                        questionsAnswersRepo.deleteAllById(questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(QuestionsAnswers::getId).toList());
+                        return questions.getId();
+                    }).toList());
+                    return questionsTemplate.getId();
+                }).toList());
+            });
+            questionsTemplateRepo.deleteAllById(questTemplateIds);
+            questionsRepo.deleteAllById(QuestionIds);
+        } else if (!formDeleteDTO.isElementDelete() & formDeleteDTO.isTemplateDelete() & !formDeleteDTO.isQuestionDelete() & !formDeleteDTO.isOptionDelete()) {
+            Set<Long> elementIds = new LinkedHashSet<>(questionsTemplateRepo.findAllById(formDeleteDTO.getQueryIds()).stream().map(QuestionsTemplate::getElementTemplateId).toList());
+            List<Long> QuestionIds = new ArrayList<>();
+
+            elementIds.forEach(elementId -> {
+                formDeleteDTO.getQueryIds().forEach(questionsTemplateId -> {
+                    QuestionIds.addAll(questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementId, questionsTemplateId).stream().map(questions -> {
+                        questionsAnswersRepo.deleteAllById(questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(QuestionsAnswers::getId).toList());
+                        return questions.getId();
+                    }).toList());
+                });
+            });
+            questionsTemplateRepo.deleteAllById(formDeleteDTO.getQueryIds());
+            questionsRepo.deleteAllById(QuestionIds);
+        } else if (!formDeleteDTO.isElementDelete() & !formDeleteDTO.isTemplateDelete() & formDeleteDTO.isQuestionDelete() & !formDeleteDTO.isOptionDelete()) {
+            formDeleteDTO.getQueryIds().forEach(questionId -> {
+                questionsAnswersRepo.deleteAllById(questionsAnswersRepo.findAllByQuestionId(questionId).stream().map(QuestionsAnswers::getId).toList());
+            });
+            questionsRepo.deleteAllById(formDeleteDTO.getQueryIds());
+        } else if (!formDeleteDTO.isElementDelete() & !formDeleteDTO.isTemplateDelete() & !formDeleteDTO.isQuestionDelete() & formDeleteDTO.isOptionDelete()) {
+            questionsAnswersRepo.deleteAllById(formDeleteDTO.getQueryIds());
+        } else {
+            throw new InvalidArgumentException("Please Check the Delete Request. It should allow only one delete request at a time");
+        }
+        return Map.of();
+    }
 }

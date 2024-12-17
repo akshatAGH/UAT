@@ -9,6 +9,5 @@
 package com.upheadmanagment.millmitra.enums;
 
 public enum ElementType {
-    ANALYSIS
-
+    QUALITY_CHECK, PURCHASE_ORDER
 }

@@ -30,10 +30,10 @@ public class SaudaResponseDTO extends BaseDTO {
 
     private Long bhaavBookId;
     private BigDecimal quantity;
-    private Long merchantId;
+    private Long brokerId;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private String merchantName;
+    private String brokerName;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
@@ -46,19 +46,19 @@ public class SaudaResponseDTO extends BaseDTO {
 
     private int trucks;
 
-    private String merchantStatus;
+    private String brokerStatus;
 
     private String approveStatus;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal basePrice;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal merchantRequestPrice;
+    private BigDecimal brokerRequestPrice;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal officerNegotiatedPrice;
 
     private int targetTruck;
 
-    private int merchantRequestTruck;
+    private int brokerRequestTruck;
 
     private int officerNegotiatedTruck;
 

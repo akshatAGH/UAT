@@ -8,20 +8,34 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.upheadmanagment.millmitra.enums.FieldType;
+import com.upheadmanagment.millmitra.enums.OptionType;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class QuestionDTO extends BaseDTO {
-    private String question;
-    private String answer;
-    private Boolean required;
-    private String note;
-    private String optionType;
+    private Long parentElementId;
+    private Long questionsTemplateId;
     private String fieldType;
+    private String question;
+    private Boolean required;
+    private String optionType;
+    private String formSuffix;
+    private Boolean active;
+    private boolean singleRow;
+    @JsonInclude(value = JsonInclude.Include.ALWAYS)
+    private String placeHolder;
+    private List<QuestionsAnswersDTO> questionsAnswersDTOS;
 }
+
+

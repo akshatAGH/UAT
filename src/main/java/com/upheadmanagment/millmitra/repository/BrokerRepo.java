@@ -8,7 +8,7 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.Merchant;
+import com.upheadmanagment.millmitra.entity.Broker;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -18,11 +18,13 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface MerchantRepo extends JpaRepository<Merchant, Long> {
-    Optional<Merchant> findByWhatsappNumber(String whatsappNumber);
+public interface BrokerRepo extends JpaRepository<Broker, Long> {
+    Optional<Broker> findByWhatsappNumber(String whatsappNumber);
 
-    @Query("SELECT m.name FROM Merchant m WHERE m.id = :id")
+    @Query("SELECT m.name FROM Broker m WHERE m.id = :id")
     Optional<String> findNameById(@PathVariable(name = "id") Long id);
 
-    List<Merchant> findAllByIsFavourite(boolean isFavourite);
+    List<Broker> findAllByIsFavourite(boolean isFavourite);
+
+    long count();
 }

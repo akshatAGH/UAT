@@ -29,19 +29,19 @@ public class BhaavResponse extends BaseEntity{
     private Long id;
 
     private Long bhaavBookId;
-    private Long merchantId;
+    private Long brokerId;
     private BigDecimal quantity;
     private Long state;
 
     @Enumerated(EnumType.STRING)
-    private ResponseStatus merchantStatus;
+    private ResponseStatus brokerStatus;
     @Enumerated(EnumType.STRING)
     private ResponseStatus approveStatus;
 
-    private BigDecimal merchantRequestPrice;
+    private BigDecimal brokerRequestPrice;
     private BigDecimal officerNegotiatedPrice;
 
-    private int merchantRequestTruck;
+    private int brokerRequestTruck;
     private int officerNegotiatedTruck;
 
     private LocalDateTime responseTimeStamps;

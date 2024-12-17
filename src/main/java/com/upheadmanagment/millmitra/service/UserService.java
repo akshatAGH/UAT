@@ -64,6 +64,7 @@ public class UserService {
             userDTO.setMill(userMillRepo.findByUserId(user.getId()).flatMap(userMill -> millRepo.findById(userMill.getMillId())
                             .map(mill -> mapper.map(mill, MillDTO.class)))
                     .orElse(MillDTO.builder().build()));
+            userDTO.setRole(collectRoleBase(user));
             return userDTO;
         }).toList();
     }
@@ -200,6 +201,16 @@ public class UserService {
             }
         }
         User updatedUser = userRepository.save(user);
+
+        if (millRepo.existsById(signUpDTO.getMillId())) {
+            userMillRepo.save(userMillRepo.findByUserId(signUpDTO.getMillId()).orElse(UserMill.builder()
+                    .userId(updatedUser.getId())
+                    .millId(signUpDTO.getMillId())
+                    .build()));
+        } else {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
+        }
+
         return mapper.map(updatedUser, UserDTO.class);
     }
 
