@@ -42,4 +42,5 @@ public class SaudaBook extends BaseEntity {
     private Long state;
     @Enumerated(EnumType.STRING)
     private SaudaStatus status;
+    private int truckDelivered;
 }

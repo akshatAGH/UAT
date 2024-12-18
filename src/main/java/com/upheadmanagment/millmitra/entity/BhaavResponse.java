@@ -33,6 +33,8 @@ public class BhaavResponse extends BaseEntity{
     private BigDecimal quantity;
     private Long state;
 
+    private BigDecimal priceBookBasePrice;
+
     @Enumerated(EnumType.STRING)
     private ResponseStatus brokerStatus;
     @Enumerated(EnumType.STRING)
@@ -40,6 +42,7 @@ public class BhaavResponse extends BaseEntity{
 
     private BigDecimal brokerRequestPrice;
     private BigDecimal officerNegotiatedPrice;
+    private BigDecimal latestResponsePrice;
 
     private int brokerRequestTruck;
     private int officerNegotiatedTruck;

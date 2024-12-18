@@ -26,14 +26,18 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -67,12 +71,20 @@ public class SaudaService {
     private DeliveryDateRepo deliveryDateRepo;
     @Autowired
     private UserRepo userRepo;
+    @Autowired
+    private PriceBookRepo priceBookRepo;
 
     // Create a new Bhaav
     public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
         if (!NotificationRequestType.isTypeExist(bhaavBookDTO.getRequestType())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.InvalidArgumentException.message", null));
         }
+        Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAll().stream()
+                .collect(Collectors.toMap(
+                        PriceBook::getStateId,
+                        PriceBook::getPrice
+                ));
+
         BhaavBook bhaavBook = BhaavBook.builder()
                 .trucks(bhaavBookDTO.getTrucks())
                 .price(bhaavBookDTO.getPrice())
@@ -80,6 +92,7 @@ public class SaudaService {
                 .state(bhaavBookDTO.getState())
                 .isActive(true)
                 .millIds(millRepo.findAllById(bhaavBookDTO.getMillIds()).stream().map(Mill::getId).toList())
+                .priceBook(todayPriceBook)
                 .build();
         try {
             bhaavBook = bhaavBookRepo.save(bhaavBook);
@@ -172,7 +185,7 @@ public class SaudaService {
     }
 
     // Delete a Bhaav by ID
-    public BhaavBookDTO deleteBhaav(Long id) throws  EntityNotFoundException {
+    public BhaavBookDTO deleteBhaav(Long id) throws EntityNotFoundException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
@@ -214,12 +227,15 @@ public class SaudaService {
             }
         });
 
+//        Map<Long, BigDecimal> todayPriceBook = ;
+        BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(saudaResponseDTO.getState(), bhaavBook.getPrice());
         BhaavResponse bhaavResponse = saudaResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
                 BhaavResponse.builder()
                         .bhaavBookId(bhaavBook.getId())
                         .brokerId(broker.getId())
                         .quantity(saudaResponseDTO.getQuantity())
                         .inNegotiationProcess(false)
+                        .priceBookBasePrice(priceBookBasePrice)
                         .build());
         bhaavResponse.setState(saudaResponseDTO.getState());
         bhaavResponse.setBrokerRequestTruck(saudaResponseDTO.getTrucks());
@@ -232,6 +248,7 @@ public class SaudaService {
                         : ResponseStatus.REQUEST
         ));
         bhaavResponse.setBrokerRequestPrice(saudaResponseDTO.getBrokerRequestPrice());
+        bhaavResponse.setLatestResponsePrice(saudaResponseDTO.getBrokerRequestPrice());
         bhaavResponse.setApproveStatus(ResponseStatus.PENDING);
         if (!bhaavResponse.getSendMassageStatus().equals(MassageStatus.NONE))
             bhaavResponse.setSendMassageStatus(MassageStatus.REPLY);
@@ -254,7 +271,7 @@ public class SaudaService {
             SaudaResponseDTO dto = modelMapper.map(s, SaudaResponseDTO.class);
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
             dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
-            dto.setBrokerName(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()).getName());
+            dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
             dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
                 log.info("state not exists with id: {}", s.getState());
                 return State.builder().build();
@@ -292,6 +309,7 @@ public class SaudaService {
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) { // TODO: Negotiation process
             bhaavResponse.setOfficerNegotiatedPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
+            bhaavResponse.setLatestResponsePrice(saudaResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setOfficerNegotiatedTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
             bhaavResponse.setInNegotiationProcess(true);
         }
@@ -310,7 +328,7 @@ public class SaudaService {
         SaudaResponseDTO dto = modelMapper.map(bhaavResponse, SaudaResponseDTO.class);
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
-        dto.setBrokerName(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()).getName());
+        dto.setBroker(modelMapper.map(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
         dto.setStateName(modelMapper.map(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> {
             log.info("State not found with id : {}", bhaavResponse.getState());
             return State.builder().build();
@@ -335,7 +353,7 @@ public class SaudaService {
                 .map(s -> {
                     SaudaResponseDTO dto = modelMapper.map(s, SaudaResponseDTO.class);
                     dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
-                    dto.setBrokerName(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()).getName());
+                    dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
                     dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
                     dto.setStateName(modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> {
                         log.info("State not found with id: {}", s.getState());
@@ -376,12 +394,14 @@ public class SaudaService {
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
             bhaavResponse.setOfficerNegotiatedPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
+            bhaavResponse.setLatestResponsePrice(saudaResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setOfficerNegotiatedTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
             bhaavResponse.setInNegotiationProcess(true);
         }
 
         if (saudaResponseDTO.isNegotiationCommit()) {
             bhaavResponse.setBrokerRequestPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
+            bhaavResponse.setLatestResponsePrice(saudaResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setBrokerRequestTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
             bhaavResponse.setOfficerNegotiatedTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
         }
@@ -399,7 +419,7 @@ public class SaudaService {
         SaudaResponseDTO dto = modelMapper.map(bhaavResponse, SaudaResponseDTO.class);
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
-        dto.setBrokerName(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()).getName());
+        dto.setBroker(modelMapper.map(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
         dto.setStateName(modelMapper.map(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> {
             log.info("state not found with id: {}", bhaavResponse.getState());
             return State.builder().build();
@@ -416,7 +436,8 @@ public class SaudaService {
     }
 
     // Get all commited sauda reports
-    public List<SaudaBookDTO> getAllSauda() {
+    public List<DeliveryTrackingDTO> getAllSauda() {
+        DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0);
         return saudaBookRepo.findAllByStatusNot(SaudaStatus.CLOSED).stream().map(s -> {
             SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
             dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
@@ -430,7 +451,17 @@ public class SaudaService {
             }
             dto.setValidateByUser(userDTO);
             dto.setStateDTO(modelMapper.map(stateRepo.findById(s.getState()).orElse(State.builder().build()), StateDTO.class));
-            return dto;
+            LocalDate today = LocalDate.now();
+            LocalDate expectedDeliveryDate = LocalDate.from(s.getExpectedDeliveryDate());
+            long daysDifference = ChronoUnit.DAYS.between(expectedDeliveryDate, today);
+            long warningDays = deliveryDate.getMaximumDeliveryDate() - deliveryDate.getDeliveryDate();
+            return DeliveryTrackingDTO.builder()
+                    .saudaBookDTO(dto)
+                    .trafficColor(
+                            daysDifference <= 0 ? TrafficColor.GREEN :
+                                    daysDifference <= warningDays ? TrafficColor.YELLOW : TrafficColor.RED
+                    )
+                    .build();
         }).toList();
     }
 
@@ -465,6 +496,7 @@ public class SaudaService {
         bhaavResponse.setApproveStatus(ResponseStatus.COMMIT);
         bhaavResponse.setInNegotiationProcess(false);
         bhaavResponse.setBrokerRequestPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
+        bhaavResponse.setLatestResponsePrice(saudaResponseDTO.getOfficerNegotiatedPrice());
         bhaavResponse.setBrokerRequestTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
         bhaavResponse.setQuantity(saudaResponseDTO.getQuantity());
         bhaavResponse.setBrokerStatus(ResponseStatus.ACCEPT);
@@ -485,7 +517,7 @@ public class SaudaService {
         SaudaResponseDTO dto = modelMapper.map(finalBhaavResponse, SaudaResponseDTO.class);
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(finalBhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(finalBhaavResponse.getBhaavBookId()));
-        dto.setBrokerName(brokerRepo.findById(finalBhaavResponse.getBrokerId()).orElse(Broker.builder().build()).getName());
+        dto.setBroker(modelMapper.map(brokerRepo.findById(finalBhaavResponse.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
         dto.setStateName(modelMapper.map(stateRepo.findById(finalBhaavResponse.getState()).orElseGet(() -> {
             log.info("State id invalid : {}", finalBhaavResponse.getState());
             return State.builder().build();

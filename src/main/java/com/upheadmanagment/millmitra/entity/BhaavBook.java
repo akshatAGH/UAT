@@ -9,12 +9,14 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -42,4 +44,8 @@ public class BhaavBook extends BaseEntity {
     @Column(name = "mill_ids", columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)
     private List<Long> millIds;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = MapToJsonConverter.class)
+    private Map<Long,BigDecimal> priceBook;
 }

@@ -25,4 +25,6 @@ public class DeliveryDate extends BaseEntity {
 
     @Column(name = "delivery_date")
     private Long deliveryDate;
+
+    private Long maximumDeliveryDate;
 }

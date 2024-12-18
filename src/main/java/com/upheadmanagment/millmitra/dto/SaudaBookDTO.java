@@ -46,4 +46,5 @@ public class SaudaBookDTO extends BaseDTO{
     private StateDTO stateDTO;
 
     private SaudaStatus status;
+    private int truckDelivered;
 }
