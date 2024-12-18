@@ -25,6 +25,7 @@ public class Broker extends BaseEntity{
     private String name;
     private String nameHindi;
     private String contactNumber;
+    @Column(unique = true)
     private String whatsappNumber;
     private Long state;
     private boolean isFavourite;

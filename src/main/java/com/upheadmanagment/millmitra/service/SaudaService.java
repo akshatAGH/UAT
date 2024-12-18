@@ -268,7 +268,7 @@ public class SaudaService {
         DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0); // TODO: fetch delivery date using mill id
         BhaavResponse bhaavResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
             try {
-                throw new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));
+                throw new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException | EntityNotFoundException e) {
                 throw new RuntimeException(e);
             }
@@ -277,7 +277,8 @@ public class SaudaService {
         bhaavResponse.setApproveStatus(
                 saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
                         saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name()) ? ResponseStatus.COMMIT :
-                                saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name()) ? ResponseStatus.REQUEST : ResponseStatus.PENDING);
+                                saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name()) ? ResponseStatus.REQUEST :
+                                        saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name()) ? ResponseStatus.NEGOTIATE : ResponseStatus.PENDING);
 
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
         bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
@@ -287,6 +288,12 @@ public class SaudaService {
             bhaavResponse.setBrokerRequestPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setBrokerRequestTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
             bhaavResponse.setOfficerNegotiatedTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
+        }
+
+        if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) { // TODO: Negotiation process
+            bhaavResponse.setOfficerNegotiatedPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
+            bhaavResponse.setOfficerNegotiatedTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
+            bhaavResponse.setInNegotiationProcess(true);
         }
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
@@ -308,8 +315,13 @@ public class SaudaService {
             log.info("State not found with id : {}", bhaavResponse.getState());
             return State.builder().build();
         }), StateDTO.class));
+
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             notificationService.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
+        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
+            notificationService.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse);
+        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
+            notificationService.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
         }
         return dto;
     }
@@ -343,7 +355,7 @@ public class SaudaService {
         DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0); // TODO: fetch delivery date using mill id
         BhaavResponse bhaavResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
             try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.saudaResponse.EntityNotFoundException.message", null));
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
@@ -361,6 +373,7 @@ public class SaudaService {
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT) || bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
             bhaavResponse.setInNegotiationProcess(false);
         }
+
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
             bhaavResponse.setOfficerNegotiatedPrice(saudaResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setOfficerNegotiatedTruck(saudaResponseDTO.getOfficerNegotiatedTruck());
