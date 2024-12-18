@@ -65,7 +65,7 @@ public class SaudaResponseDTO extends BaseDTO {
 
     private int officerNegotiatedTruck;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss",timezone = "Asia/Kolkata")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime responseTimeStamps;
 
     private Long responseBy;
@@ -74,7 +74,7 @@ public class SaudaResponseDTO extends BaseDTO {
 
     private MassageStatus sendMassageStatus;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss",timezone = "Asia/Kolkata")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime deliveryDate;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

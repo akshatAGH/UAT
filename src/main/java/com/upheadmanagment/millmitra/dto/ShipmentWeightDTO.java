@@ -16,6 +16,6 @@ public class ShipmentWeightDTO extends BaseDTO{
 
     private Long shipmentId;
     private WeightType shipmentWeightType;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss",timezone = "Asia/Kolkata")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime weightTime;
 }
