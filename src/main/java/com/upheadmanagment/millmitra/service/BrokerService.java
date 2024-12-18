@@ -9,6 +9,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.SMSRecord;
@@ -101,8 +102,8 @@ public class BrokerService {
         );
     }
 
-    public Map<String, Object> getAllFavouriteBrokerWithAllowActions(Long bhaavId) {
-        if (bhaavId != null) {
+    public Map<String, Object> getAllFavouriteBrokerWithAllowActions(Long bhaavId, boolean isFavourite) {
+        if (bhaavId != null && isFavourite) {
             List<BhaavResponse> bhaavResponses = saudaResponseRepo.findAllByBhaavBookId(bhaavId);
             List<Long> smsRecords = smsRecordRepo.findByBhaavId(bhaavId).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).build()).getBrokerIds();
             Map<Long, List<ResponseStatus>> responseBrokerIds = bhaavResponses.stream()
@@ -137,6 +138,48 @@ public class BrokerService {
                                                 : List.of(ResponseStatus.COMMIT)
                                 );
                                 brokerDTO.setSmsSent(smsRecords.contains(broker.getId()));
+                                return brokerDTO;
+                            }
+                    ).toList()
+            );
+        } else if (bhaavId != null) {
+            List<BhaavResponse> bhaavResponses = saudaResponseRepo.findAllByBhaavBookId(bhaavId);
+            Map<Long, List<ResponseStatus>> responseBrokerIds = bhaavResponses.stream()
+                    .collect(Collectors.toMap(
+                            BhaavResponse::getBrokerId,
+                            bhaavResponse -> bhaavResponse.getBrokerStatus().equals(ResponseStatus.REQUEST) ?
+                                    List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT, ResponseStatus.NEGOTIATE) :
+                                    bhaavResponse.getBrokerStatus().equals(ResponseStatus.ACCEPT) ?
+                                            List.of(ResponseStatus.ACCEPT, ResponseStatus.REJECT) :
+                                            List.of(),
+                            (existing, replacement) -> existing
+                    ));
+
+            return Map.of(
+                    "totalBroker", brokerRepo.count(),
+                    "favouriteBroker", brokerRepo.findAll().stream().map(
+                            broker -> {
+                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+
+                                brokerDTO.setStateName(
+                                        modelMapper.map(
+                                                stateRepo.findById(broker.getState()).orElseGet(() -> {
+                                                    log.info("State not found for broker: {}", broker.getId());
+                                                    return State.builder().build();
+                                                }),
+                                                StateDTO.class
+                                        )
+                                );
+                                brokerDTO.setAllowActions(
+                                        responseBrokerIds.containsKey(broker.getId())
+                                                ? responseBrokerIds.get(broker.getId())
+                                                : List.of(ResponseStatus.COMMIT)
+                                );
+                                brokerDTO.setSmsSent(false);
+                                brokerDTO.setSaudaResponse(modelMapper.map(
+                                        saudaResponseRepo.findByBhaavBookIdAndBrokerId(bhaavId, broker.getId()).orElse(BhaavResponse.builder().build()),
+                                        SaudaResponseDTO.class
+                                ));
                                 return brokerDTO;
                             }
                     ).toList()
