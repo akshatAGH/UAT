@@ -37,4 +37,5 @@ public class BrokerDTO extends BaseDTO {
     private List<ResponseStatus> allowActions;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean smsSent;
+    private SaudaResponseDTO saudaResponse;
 }
