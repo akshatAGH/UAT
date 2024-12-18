@@ -33,7 +33,7 @@ public class SaudaResponseDTO extends BaseDTO {
     private Long brokerId;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private String brokerName;
+    private BrokerDTO broker;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
@@ -56,6 +56,8 @@ public class SaudaResponseDTO extends BaseDTO {
     private BigDecimal brokerRequestPrice;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal officerNegotiatedPrice;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal latestResponsePrice;
 
     private int targetTruck;
 

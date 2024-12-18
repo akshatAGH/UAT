@@ -1,10 +1,19 @@
+
+/*
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.DeliveryDateDTO;
-import com.upheadmanagment.millmitra.entity.DeliveryDate;
+import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.TrafficColor;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.DeliveryDateRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +21,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,16 +36,24 @@ public class DeliveryDateService {
 
     @Autowired
     DeliveryDateRepo deliveryDateRepo;
-
     @Autowired
     ModelMapper modelMapper;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
+    @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private UserRepo userRepo;
+    @Autowired
+    private StateRepo stateRepo;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private UserMillRepo userMillRepo;
 
-//    create DeliveryDate
+    //    create DeliveryDate
     public DeliveryDateDTO createDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
         DeliveryDate deliveryDate = modelMapper.map(deliveryDateDTO, DeliveryDate.class);
-//        if (deliveryDateRepo.existsById(deliveryDate.getId())) {
-//            throw new InvalidArgumentException("DeliveryDate with ID " + deliveryDate.getId() + " already exists.");
-//        }
         try {
             DeliveryDate savedDeliveryDate = deliveryDateRepo.save(deliveryDate);
             return modelMapper.map(savedDeliveryDate, DeliveryDateDTO.class);
@@ -42,33 +62,42 @@ public class DeliveryDateService {
         }
     }
 
-    // Get All DeliveryDate ---------------------------------------
-//    public List<DeliveryDateDTO> getAllDeliveryDate() {
-//        List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
-//        return deliveryDates.stream()
-//                .map(deliveryDate -> modelMapper.map(deliveryDate, DeliveryDateDTO.class))
-//                .collect(Collectors.toList());
-//    }
-
     public Map<String, Object> getAllDeliveryDate(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<DeliveryDate> deliveryDates = deliveryDateRepo.findAll(pageable);
+        List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
         // Convert data into DTOs
-        List<DeliveryDateDTO> deliveryDateDTOs = deliveryDates.getContent().stream()
+        List<DeliveryDateDTO> deliveryDateDTOs = deliveryDates.stream()
                 .map(deliveryDate -> modelMapper.map(deliveryDate, DeliveryDateDTO.class))
-                .collect(Collectors.toList());
-        // Directly return response using Map.of()
+                .toList();
+
+        List<DeliveryTrackingDTO> saudaTracking = saudaBookRepo.findAllByStatusNot(SaudaStatus.CLOSED).stream().map(s -> {
+            SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
+            dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
+            UserDTO userDTO;
+            try {
+                userDTO = modelMapper.map(userRepo.findById(s.getValidateBy()), UserDTO.class);
+                userDTO.setMill(modelMapper.map(millRepo.findById(userMillRepo.findByUserId(userDTO.getId()).orElse(UserMill.builder().build()).getMillId()).orElse(Mill.builder().build()), MillDTO.class));
+            } catch (Exception e) {
+                log.error("Error in getting user", e);
+                userDTO = UserDTO.builder().build();
+            }
+            dto.setValidateByUser(userDTO);
+            dto.setStateDTO(modelMapper.map(stateRepo.findById(s.getState()).orElse(State.builder().build()), StateDTO.class));
+            LocalDate today = LocalDate.now();
+            LocalDate expectedDeliveryDate = LocalDate.from(s.getExpectedDeliveryDate());
+            long daysDifference = ChronoUnit.DAYS.between(expectedDeliveryDate, today);
+            long warningDays = deliveryDates.get(0).getMaximumDeliveryDate() - deliveryDates.get(0).getDeliveryDate();
+            return DeliveryTrackingDTO.builder()
+                    .saudaBookDTO(dto)
+                    .trafficColor(daysDifference <= 0 ? TrafficColor.GREEN :
+                            daysDifference <= warningDays ? TrafficColor.YELLOW : TrafficColor.RED)
+                    .build();
+        }).toList();
         return Map.of(
-                "currentPage", deliveryDates.getNumber() + 1,
-                "totalPages", deliveryDates.getTotalPages(),
-                "totalItems", deliveryDates.getTotalElements(),
-                "content", deliveryDateDTOs
+                "content", deliveryDateDTOs,
+                "saudaTracking", saudaTracking
         );
     }
-
-
-
-
 
     // Update DeliveryDate ---------------------------------------
     public DeliveryDateDTO updateDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
@@ -77,6 +106,7 @@ public class DeliveryDateService {
 
         // Update fields
         existingDeliveryDate.setDeliveryDate(deliveryDateDTO.getDeliveryDate());
+        existingDeliveryDate.setMaximumDeliveryDate(deliveryDateDTO.getMaximumDeliveryDate());
 
         try {
             DeliveryDate updatedDeliveryDate = deliveryDateRepo.save(existingDeliveryDate);
@@ -86,15 +116,13 @@ public class DeliveryDateService {
         }
     }
 
-//Delete DeliveryDate
+    //Delete DeliveryDate
     public DeliveryDateDTO deleteDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException {
 
         DeliveryDate deliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId()).orElseThrow(() -> new InvalidArgumentException("DeliveryDate not found for ID" + deliveryDateDTO.getId()));
         deliveryDateRepo.delete(deliveryDate);
 
-        return modelMapper.map(deliveryDate, DeliveryDateDTO.class) ;
+        return modelMapper.map(deliveryDate, DeliveryDateDTO.class);
     }
-
-
 
 }

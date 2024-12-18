@@ -112,7 +112,7 @@ public class BrokerService {
                             bhaavResponse -> bhaavResponse.getBrokerStatus().equals(ResponseStatus.REQUEST) ?
                                     List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT, ResponseStatus.NEGOTIATE) :
                                     bhaavResponse.getBrokerStatus().equals(ResponseStatus.ACCEPT) ?
-                                            List.of(ResponseStatus.ACCEPT, ResponseStatus.REJECT) :
+                                            List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT) :
                                             List.of(),
                             (existing, replacement) -> existing
                     ));
@@ -150,7 +150,7 @@ public class BrokerService {
                             bhaavResponse -> bhaavResponse.getBrokerStatus().equals(ResponseStatus.REQUEST) ?
                                     List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT, ResponseStatus.NEGOTIATE) :
                                     bhaavResponse.getBrokerStatus().equals(ResponseStatus.ACCEPT) ?
-                                            List.of(ResponseStatus.ACCEPT, ResponseStatus.REJECT) :
+                                            List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT) :
                                             List.of(),
                             (existing, replacement) -> existing
                     ));
