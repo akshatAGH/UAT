@@ -37,7 +37,7 @@ public class SaudaBookDTO extends BaseDTO{
     private int truck;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss",timezone = "Asia/Kolkata")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
