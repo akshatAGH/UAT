@@ -119,7 +119,7 @@ public class BrokerService {
 
             return Map.of(
                     "totalBroker", brokerRepo.count(),
-                    "favouriteBroker", brokerRepo.findAllByIsFavourite(true).stream().map(
+                    "favouriteBroker", brokerRepo.findAll().stream().map(
                             broker -> {
                                 BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
 
