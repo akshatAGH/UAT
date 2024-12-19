@@ -34,6 +34,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -93,7 +94,7 @@ public class SaudaService {
                 .expectedDeliveryDate(bhaavBookDTO.getExpectedDeliveryDate())
                 .state(bhaavBookDTO.getState())
                 .isActive(true)
-                .millIds(millRepo.findAllById(bhaavBookDTO.getMillIds()).stream().map(Mill::getId).toList())
+                .millIds(Collections.singletonList(userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId()))
                 .priceBook(todayPriceBook)
                 .build();
         try {
@@ -438,9 +439,10 @@ public class SaudaService {
     }
 
     // Get all commited sauda reports
-    public List<DeliveryTrackingDTO> getAllSauda() {
+    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime dateTime) {
+        LocalDate dateOnly = dateTime.toLocalDate();
         DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0);
-        return saudaBookRepo.findAllByStatusNot(SaudaStatus.CLOSED).stream().map(s -> {
+        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNot(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), SaudaStatus.CLOSED).stream().map(s -> {
             SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
             dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
             UserDTO userDTO;
