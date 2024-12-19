@@ -152,4 +152,22 @@ public class SaudaController {
         response.setData(saudaService.collectTargetTruckStatus(bhaavId));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @PostMapping("/send-sms")
+    public ResponseEntity<Object> sendSMSToUnReceivedUser(@RequestBody BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.sendSMSToUnReceivedUser(bhaavBookDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-success-sms-count")
+    public ResponseEntity<Object> getSuccessSMSCount(@RequestParam(name = "bhaavId") Long bhaavId) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.collectGetSMSCount(bhaavId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

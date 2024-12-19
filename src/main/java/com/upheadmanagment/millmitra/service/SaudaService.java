@@ -33,9 +33,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -73,6 +73,8 @@ public class SaudaService {
     private UserRepo userRepo;
     @Autowired
     private PriceBookRepo priceBookRepo;
+    @Autowired
+    private SMSRecordRepo smsRecordRepo;
 
     // Create a new Bhaav
     public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
@@ -549,6 +551,30 @@ public class SaudaService {
         );
     }
 
+    public Map<String, Object> sendSMSToUnReceivedUser(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
+        List<Long> receivedMassagesIds = smsRecordRepo.findByBhaavId(bhaavBookDTO.getId()).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).build()).getBrokerIds();
+        List<Long> brokerIds = brokerRepo.findAll().stream().map(Broker::getId).toList();
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        if (bhaavBookDTO.getRequestType().equalsIgnoreCase(NotificationRequestType.INDIVIDUAL.name()))
+            notificationService.sendNotification(NotificationRequestType.INDIVIDUAL, bhaavBookDTO.getBrokerIds(), bhaavBook);
+        else {
+            ArrayList<Long> notReceivedBrokerIds = new ArrayList<>(brokerIds.stream().filter(id -> !receivedMassagesIds.contains(id)).toList());
+            notificationService.sendNotification(NotificationRequestType.INDIVIDUAL, notReceivedBrokerIds, bhaavBook);
+        }
+        return Map.of();
+    }
+
+    public Map<String, Object> collectGetSMSCount(Long bhaavBookId) {
+        return Map.of(
+                "smsCount", smsRecordRepo.findByBhaavId(bhaavBookId).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).build()).getBrokerIds().size()
+        );
+    }
     // Helper Methods
 
     private boolean commitSaudaGenerate(BhaavResponse bhaavResponse) {
