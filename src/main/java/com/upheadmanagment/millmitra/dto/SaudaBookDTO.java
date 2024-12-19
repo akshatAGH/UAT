@@ -6,9 +6,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
-import jakarta.persistence.Column;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -28,9 +25,9 @@ public class SaudaBookDTO extends BaseDTO{
     private BigDecimal quantity;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long merchantId;
+    private Long brokerId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private MerchantDTO merchant;
+    private BrokerDTO broker;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long validateBy;
@@ -40,7 +37,7 @@ public class SaudaBookDTO extends BaseDTO{
     private int truck;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -49,4 +46,5 @@ public class SaudaBookDTO extends BaseDTO{
     private StateDTO stateDTO;
 
     private SaudaStatus status;
+    private int truckDelivered;
 }

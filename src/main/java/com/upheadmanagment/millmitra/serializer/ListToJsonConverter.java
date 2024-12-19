@@ -18,12 +18,15 @@ import java.io.IOException;
 import java.util.List;
 
 @Converter
-public class ListToJsonConverter implements AttributeConverter<List<Long>, String> {
+public class ListToJsonConverter implements AttributeConverter<List<?>, String> {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public String convertToDatabaseColumn(List<Long> attribute) {
+    public String convertToDatabaseColumn(List<?> attribute) {
+        if (attribute == null) {
+            return null;
+        }
         try {
             return objectMapper.writeValueAsString(attribute);
         } catch (JsonProcessingException e) {
@@ -32,10 +35,12 @@ public class ListToJsonConverter implements AttributeConverter<List<Long>, Strin
     }
 
     @Override
-    public List<Long> convertToEntityAttribute(String dbData) {
+    public List<?> convertToEntityAttribute(String dbData) {
+        if (dbData == null || dbData.isEmpty()) {
+            return null;
+        }
         try {
-            // Use TypeReference to correctly deserialize the JSON string into a List<Long>
-            return objectMapper.readValue(dbData, new TypeReference<List<Long>>() {});
+            return objectMapper.readValue(dbData, new TypeReference<List<?>>() {});
         } catch (IOException e) {
             throw new RuntimeException("Failed to convert JSON string to list", e);
         }

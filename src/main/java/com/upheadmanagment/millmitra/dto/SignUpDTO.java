@@ -20,7 +20,6 @@ public class SignUpDTO extends  BaseDTO {
     public String email;
     public String firstName;
     public String lastName;
-    public String gender;
     public String password;
     public String role;
     public Long millId;

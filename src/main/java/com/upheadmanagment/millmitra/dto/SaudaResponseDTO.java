@@ -30,10 +30,10 @@ public class SaudaResponseDTO extends BaseDTO {
 
     private Long bhaavBookId;
     private BigDecimal quantity;
-    private Long merchantId;
+    private Long brokerId;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private String merchantName;
+    private BrokerDTO broker;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
@@ -44,25 +44,28 @@ public class SaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private int trucks;
 
-    private String merchantStatus;
+    private String brokerStatus;
 
     private String approveStatus;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal basePrice;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal merchantRequestPrice;
+    private BigDecimal brokerRequestPrice;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal officerNegotiatedPrice;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal latestResponsePrice;
 
     private int targetTruck;
 
-    private int merchantRequestTruck;
+    private int brokerRequestTruck;
 
     private int officerNegotiatedTruck;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime responseTimeStamps;
 
     private Long responseBy;
@@ -71,7 +74,7 @@ public class SaudaResponseDTO extends BaseDTO {
 
     private MassageStatus sendMassageStatus;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime deliveryDate;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

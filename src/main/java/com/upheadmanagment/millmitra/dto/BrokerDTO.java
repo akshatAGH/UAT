@@ -19,12 +19,13 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class MerchantDTO extends BaseDTO {
+public class BrokerDTO extends BaseDTO {
     @RequireField(message = "Name is required")
     private String name;
     private String nameHindi;
     private String contactNumber;
     private boolean isFavourite;
+    private String profileImage;
     @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
     @RequireField(message = "State is required")
@@ -36,4 +37,5 @@ public class MerchantDTO extends BaseDTO {
     private List<ResponseStatus> allowActions;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean smsSent;
+    private SaudaResponseDTO saudaResponse;
 }

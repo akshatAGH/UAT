@@ -10,8 +10,8 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.enums.Separator;
-import com.upheadmanagment.millmitra.enums.SuffixFiledType;
+import com.upheadmanagment.millmitra.enums.FormSuffix;
+import com.upheadmanagment.millmitra.enums.OptionType;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SaudaService;
@@ -23,7 +23,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/mill-mitra/test")
@@ -41,10 +40,10 @@ public class Testing {
     public ResponseEntity<Object> Test(@RequestParam(name = "id") String id, @RequestHeader(name = "username") String username) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         LocalDateTime instant = authProvider.getUser().getUpdatedAt();
-//        response.setData(saudaService.generateSaudaId());
+        response.setData(FormSuffix.valueOf(id));
         response.setStatus(HttpStatus.OK.value());
         try {
-            response.setMessage(massagesUtil.languageProcess("MerchantService.createMerchant.AppException.message", null));
+            response.setMessage(massagesUtil.languageProcess("BrokerService.createBroker.AppException.message", null));
         } catch (InvalidArgumentException  e) {
             throw new RuntimeException(e);
         }

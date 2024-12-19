@@ -10,8 +10,10 @@ package com.upheadmanagment.millmitra.enums;
 
 public enum Roles {
     ADMIN,
-    USER,
-    SECURITY_GUARD,
     PURCHASE_HEAD,
     PURCHASE_EXECUTIVE,
+    LAB_TECHNICIAN,
+    UNLOAD_SUPERVISOR,
+    SELLS_MANAGER,
+    DISPATCH_SUPERVISOR,
 }

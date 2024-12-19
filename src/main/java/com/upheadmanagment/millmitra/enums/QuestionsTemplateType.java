@@ -9,5 +9,5 @@
 package com.upheadmanagment.millmitra.enums;
 
 public enum QuestionsTemplateType {
-    PRE, POST, DEFAULT
+    PHYSICAL_TEST, LAB_TEST, MAIDA_SIEVING_TEST, REMARKS, CUSTOMER_DETAILS, PRODUCT_DETAILS, BILLING_DETAILS, DISPATCH_DETAILS, OTHERS
 }

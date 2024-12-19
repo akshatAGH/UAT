@@ -28,7 +28,7 @@ public class BhaavBookDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
     private int trucks;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long state;
@@ -36,7 +36,7 @@ public class BhaavBookDTO extends BaseDTO {
     private StateDTO stateName;
     private boolean isActive;
     private String requestType;
-    private ArrayList<Long> merchantIds;
+    private ArrayList<Long> brokerIds;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> millIds;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

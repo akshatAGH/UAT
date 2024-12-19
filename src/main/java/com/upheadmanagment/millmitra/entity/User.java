@@ -8,7 +8,6 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.enums.Gender;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -29,7 +28,5 @@ public class User extends BaseEntity {
     private String email;
     private String firstName;
     private String lastName;
-    @Enumerated(EnumType.STRING)
-    private Gender gender;
     private String password;
 }

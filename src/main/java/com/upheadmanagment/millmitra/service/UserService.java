@@ -64,6 +64,7 @@ public class UserService {
             userDTO.setMill(userMillRepo.findByUserId(user.getId()).flatMap(userMill -> millRepo.findById(userMill.getMillId())
                             .map(mill -> mapper.map(mill, MillDTO.class)))
                     .orElse(MillDTO.builder().build()));
+            userDTO.setRole(collectRoleBase(user));
             return userDTO;
         }).toList();
     }
@@ -91,7 +92,6 @@ public class UserService {
         User user = mapper.map(signUpDto, User.class);
         user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
         user.setUsername(usernameGenerator(signUpDto));
-        user.setGender(genderConverter(signUpDto.getGender()));
         User savedUser = userRepository.save(user);
 
         if (millRepo.existsById(signUpDto.getMillId())) {
@@ -123,7 +123,10 @@ public class UserService {
         }
 
         UserDTO userDTO = mapper.map(user, UserDTO.class);
-        userDTO.setAccessToken(authProvider.createToken(savedUser.getUsername()));
+        userDTO.setMill(userMillRepo.findByUserId(savedUser.getId()).flatMap(userMill -> millRepo.findById(userMill.getMillId())
+                        .map(mill -> mapper.map(mill, MillDTO.class)))
+                .orElse(MillDTO.builder().build()));
+        userDTO.setRole(collectRoleBase(savedUser));
         return userDTO;
     }
 
@@ -186,7 +189,6 @@ public class UserService {
         user.setEmail(signUpDTO.getEmail());
         user.setFirstName(signUpDTO.getFirstName());
         user.setLastName(signUpDTO.getLastName());
-        user.setGender(genderConverter(signUpDTO.getGender()));
 
         // Role validation
         if (StringUtils.hasLength(signUpDTO.getRole())) {
@@ -200,9 +202,24 @@ public class UserService {
             }
         }
         User updatedUser = userRepository.save(user);
-        return mapper.map(updatedUser, UserDTO.class);
-    }
 
+        if (millRepo.existsById(signUpDTO.getMillId())) {
+            UserMill userMill = userMillRepo.findByUserId(updatedUser.getId()).orElse(UserMill.builder()
+                    .userId(updatedUser.getId())
+                    .build());
+            userMill.setMillId(signUpDTO.getMillId());
+            userMillRepo.save(userMill);
+        } else {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
+        }
+
+        UserDTO responseDTO = mapper.map(updatedUser, UserDTO.class);
+        responseDTO.setMill(userMillRepo.findByUserId(updatedUser.getId()).flatMap(userMill -> millRepo.findById(userMill.getMillId())
+                        .map(mill -> mapper.map(mill, MillDTO.class)))
+                .orElse(MillDTO.builder().build()));
+        responseDTO.setRole(collectRoleBase(updatedUser));
+        return responseDTO;
+    }
 
     //    helper methods
     private String usernameGenerator(SignUpDTO signUpDto) {

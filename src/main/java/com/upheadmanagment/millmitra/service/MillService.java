@@ -72,7 +72,10 @@ public class MillService {
                 throw new RuntimeException(e);
             }
         });
-        oldMillData.setId(millDTO.getId());
+        oldMillData.setMillName(millDTO.getMillName());
+        oldMillData.setMillAddress(millDTO.getMillAddress());
+        oldMillData.setMillCity(millDTO.getMillCity());
+        oldMillData.setMillState(millDTO.getMillState());
         Mill updatedMill = millRepo.save(oldMillData);
         return modelMapper.map(updatedMill, MillDTO.class);
     }

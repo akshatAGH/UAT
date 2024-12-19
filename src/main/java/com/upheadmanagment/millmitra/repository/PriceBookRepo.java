@@ -10,9 +10,15 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.PriceBook;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
 
 @Repository
 public interface PriceBookRepo extends JpaRepository<PriceBook, Long> {
     boolean existsByStateId(Long stateId);
+
+    @Query("SELECT MAX(p.updatedAt) FROM PriceBook p")
+    LocalDateTime findLastUpdateTime();
 }

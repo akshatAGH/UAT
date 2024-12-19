@@ -30,5 +30,5 @@ public class SMSRecord extends BaseEntity {
 
     @Column(name = "merchant_id", columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)
-    private List<Long> merchantIds;
+    private List<Long> brokerIds;
 }

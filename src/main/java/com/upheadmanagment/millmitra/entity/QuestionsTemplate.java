@@ -10,10 +10,7 @@ package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.QuestionsTemplateType;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.GenericGenerator;
@@ -29,6 +26,7 @@ import org.hibernate.envers.RelationTargetAuditMode;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class QuestionsTemplate extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
@@ -39,6 +37,9 @@ public class QuestionsTemplate extends BaseEntity {
 
     @Column(name = "template_name")
     private String templateName;
+
+    @Column(name = "element_template_id")
+    private Long elementTemplateId;
 
     @Lob
     @Column(name = "template_description")
@@ -53,5 +54,4 @@ public class QuestionsTemplate extends BaseEntity {
 
     @Column(name = "mandatory")
     private Boolean mandatory;
-
 }
