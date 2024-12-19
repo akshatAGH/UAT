@@ -101,7 +101,7 @@ public class SaudaIdParameterService {
 
         // Validate SuffixFiledType values (for suffix and randomValue)
         if (!isValidSuffixFiledType(String.valueOf(saudaIdParameterDTO.getSuffix()))) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSuffix.validSuffixFiledType.message", new Object[]{saudaIdParameterDTO.getSuffix()}));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSuffix.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getSuffix()}));
         }
 
         if (!isValidSuffixFiledType(String.valueOf(saudaIdParameterDTO.getRandomValue()))) {
