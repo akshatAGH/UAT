@@ -29,6 +29,7 @@ import java.util.List;
 public class SaudaResponseDTO extends BaseDTO {
 
     private Long bhaavBookId;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal quantity;
     private Long brokerId;
 

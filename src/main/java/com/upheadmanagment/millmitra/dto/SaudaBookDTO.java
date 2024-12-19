@@ -22,6 +22,7 @@ public class SaudaBookDTO extends BaseDTO{
     private String saudaId;
     private Long saudaResponseId;
     private Long bhaavId;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal quantity;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
