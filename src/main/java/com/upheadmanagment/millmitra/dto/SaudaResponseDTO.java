@@ -58,6 +58,8 @@ public class SaudaResponseDTO extends BaseDTO {
     private BigDecimal officerNegotiatedPrice;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal latestResponsePrice;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal priceBookBasePrice;
 
     private int targetTruck;
 

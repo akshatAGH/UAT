@@ -23,6 +23,9 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -39,17 +42,13 @@ public class NotificationService {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBook.getId()).orElse(SMSRecord.builder().bhaavId(bhaavBook.getId()).brokerIds(new ArrayList<>()).build());
         if (requestType == NotificationRequestType.BROADCAST) {
             brokerRepo.findAll().forEach(broker -> {
-                        if (!smsRecord.getBrokerIds().contains(broker.getId())) {
-                            smsRecord.getBrokerIds().add(broker.getId());
-                        }
+                        smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
                         log.info("Sending notification to broker: {}, Name : {}", broker.getId(), broker.getName());
                     }
             );
         } else if (requestType == NotificationRequestType.INDIVIDUAL) {
             brokerRepo.findAllById(brokerIds).forEach(broker -> {
-                if (!smsRecord.getBrokerIds().contains(broker.getId())) {
-                    smsRecord.getBrokerIds().add(broker.getId());
-                }
+                smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
                 log.info("Sending notification to broker: {}, Name : {}", broker.getId(), broker.getName());
             });
         } else {
@@ -113,5 +112,12 @@ public class NotificationService {
 //            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
 //            saudaResponseRepo.save(saudaResponse);
         });
+    }
+
+    private List<Long> updateList(List<Long> brokerIds, Long brokerId) {
+        HashSet<Long> brokerIdSet = new HashSet<>(brokerIds); // Ensure uniqueness
+        System.out.println(brokerIdSet);
+        brokerIdSet.add(brokerId); // Add the new brokerId
+        return new ArrayList<>(brokerIdSet); // Return a mutable list
     }
 }
