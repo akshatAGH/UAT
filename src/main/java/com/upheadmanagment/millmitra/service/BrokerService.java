@@ -176,10 +176,16 @@ public class BrokerService {
                                                 : List.of(ResponseStatus.COMMIT)
                                 );
                                 brokerDTO.setSmsSent(false);
-                                brokerDTO.setSaudaResponse(modelMapper.map(
-                                        saudaResponseRepo.findByBhaavBookIdAndBrokerId(bhaavId, broker.getId()).orElse(BhaavResponse.builder().build()),
+                                SaudaResponseDTO dto = modelMapper.map(
+                                        saudaResponseRepo.findByBhaavBookIdAndBrokerId(bhaavId, broker.getId())
+                                                .orElse(BhaavResponse.builder().build()),
                                         SaudaResponseDTO.class
-                                ));
+                                );
+                                dto.setStateName(dto.getState()!= null ? modelMapper.map(
+                                        stateRepo.findById(dto.getState()).orElse(State.builder().build()),
+                                        StateDTO.class
+                                ):null);
+                                brokerDTO.setSaudaResponse(dto);
                                 return brokerDTO;
                             }
                     ).toList()
@@ -274,6 +280,5 @@ public class BrokerService {
 
         return response;
     }
-
 
 }
