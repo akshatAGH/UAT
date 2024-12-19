@@ -46,7 +46,7 @@ public class MapToJsonConverter implements AttributeConverter<Map<Long, BigDecim
             // Convert keys from String to Long
             return tempMap.entrySet().stream()
                     .collect(Collectors.toMap(
-                            e -> Long.parseLong(e.getKey()), // Convert String keys to Long
+                            e -> Long.parseLong(e.getKey()),
                             Map.Entry::getValue
                     ));
         } catch (IOException e) {
