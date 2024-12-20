@@ -45,16 +45,16 @@ public class SaudaIdParameterService {
     public SaudaIdParameterDTO createSaudaIdParameter(SaudaIdParameterDTO saudaIdParameterDTO) throws AppException, InvalidArgumentException {
         // Validate Separator value
         if (!isValidSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getSeparator()}));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSeparator.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getSeparator()}));
         }
 
         // Validate SuffixFiledType values (for suffix and randomValue)
         if (!isValidSuffixFiledType(String.valueOf(saudaIdParameterDTO.getSuffix()))) {
-            throw new InvalidArgumentException("Invalid Suffix value: " + saudaIdParameterDTO.getSuffix());
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSuffix.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getSuffix()}));
         }
 
         if (!isValidSuffixFiledType(String.valueOf(saudaIdParameterDTO.getRandomValue()))) {
-            throw new InvalidArgumentException("Invalid RandomValue: " + saudaIdParameterDTO.getRandomValue());
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getRandomValue.validSuffixFiledType.message", new Object[]{saudaIdParameterDTO.getRandomValue()}));
         }
 
         // Map DTO to entity
@@ -95,17 +95,17 @@ public class SaudaIdParameterService {
         });
 
         // Validate Separator value
-        if (!isValidSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))) {
-            throw new InvalidArgumentException("Invalid Separator value: " + saudaIdParameterDTO.getSeparator());
+        if (!isValidSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))){
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSeparator.invalidSeparator.message",new Object[]{saudaIdParameterDTO.getSeparator()}));
         }
 
         // Validate SuffixFiledType values (for suffix and randomValue)
         if (!isValidSuffixFiledType(String.valueOf(saudaIdParameterDTO.getSuffix()))) {
-            throw new InvalidArgumentException("Invalid Suffix value: " + saudaIdParameterDTO.getSuffix());
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSuffix.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getSuffix()}));
         }
 
         if (!isValidSuffixFiledType(String.valueOf(saudaIdParameterDTO.getRandomValue()))) {
-            throw new InvalidArgumentException("Invalid RandomValue: " + saudaIdParameterDTO.getRandomValue());
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getRandomValue.validSuffixFiledType.message", new Object[]{saudaIdParameterDTO.getRandomValue()}));
         }
 
         // Update the entity with the new values

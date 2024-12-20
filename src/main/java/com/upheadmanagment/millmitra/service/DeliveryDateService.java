@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.enums.TrafficColor;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,9 @@ public class DeliveryDateService {
     @Autowired
     private UserMillRepo userMillRepo;
 
+    @Autowired
+    MassagesUtil massagesUtil;
+
     //    create DeliveryDate
     public DeliveryDateDTO createDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
         DeliveryDate deliveryDate = modelMapper.map(deliveryDateDTO, DeliveryDate.class);
@@ -58,7 +62,7 @@ public class DeliveryDateService {
             DeliveryDate savedDeliveryDate = deliveryDateRepo.save(deliveryDate);
             return modelMapper.map(savedDeliveryDate, DeliveryDateDTO.class);
         } catch (Exception e) {
-            throw new AppException("Error while creating DeliveryDate.");
+            throw new AppException(massagesUtil.languageProcess("DeliveryDateService.createDeliveryDate.AppException.message",null));
         }
     }
 
@@ -102,7 +106,13 @@ public class DeliveryDateService {
     // Update DeliveryDate ---------------------------------------
     public DeliveryDateDTO updateDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
         DeliveryDate existingDeliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId())
-                .orElseThrow(() -> new InvalidArgumentException("DeliveryDate not found for ID " + deliveryDateDTO.getId()));
+                .orElseThrow(() -> {
+                    try {
+                        return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message",new Object[]{deliveryDateDTO.getId()}));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
 
         // Update fields
         existingDeliveryDate.setDeliveryDate(deliveryDateDTO.getDeliveryDate());
@@ -112,14 +122,20 @@ public class DeliveryDateService {
             DeliveryDate updatedDeliveryDate = deliveryDateRepo.save(existingDeliveryDate);
             return modelMapper.map(updatedDeliveryDate, DeliveryDateDTO.class);
         } catch (Exception e) {
-            throw new AppException("Error while updating DeliveryDate.");
+            throw new AppException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.AppException.message",null));
         }
     }
 
     //Delete DeliveryDate
     public DeliveryDateDTO deleteDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException {
 
-        DeliveryDate deliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId()).orElseThrow(() -> new InvalidArgumentException("DeliveryDate not found for ID" + deliveryDateDTO.getId()));
+        DeliveryDate deliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId()).orElseThrow(() -> {
+            try {
+                return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message",new Object[]{deliveryDateDTO.getId()}));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
         deliveryDateRepo.delete(deliveryDate);
 
         return modelMapper.map(deliveryDate, DeliveryDateDTO.class);

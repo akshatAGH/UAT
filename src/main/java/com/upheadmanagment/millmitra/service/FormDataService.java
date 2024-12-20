@@ -51,7 +51,7 @@ public class FormDataService {
     public ElementTemplateDTO uploadFormData(ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException {
         // Step 1: Generate Element Template
         if (elementTemplateRepo.existsByFormNameAndVersionAndElementTypeAndGrainType(elementTemplateDTO.getFormName(), elementTemplateDTO.getVersion(), ElementType.valueOf(elementTemplateDTO.getElementType()), elementTemplateDTO.getGrainType())) {
-            throw new InvalidArgumentException("Please Enter a Form Name, Version and Element Type that does not exist");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.message",null));
         }
         ElementTemplate elementTemplate = elementTemplateRepo.save(ElementTemplate.builder()
                 .formName(elementTemplateDTO.getFormName())
@@ -67,7 +67,7 @@ public class FormDataService {
                     if (questionsTemplateRepo.existsByTemplateNameAndElementTemplateId(questionTemplate.getTemplateName(), elementTemplate.getId())) {
                         try {
                             elementTemplateRepo.delete(elementTemplate);
-                            throw new InvalidArgumentException("Please Enter a Template Name that does not exist");
+                            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.QuestionsTemplate",null));
                         } catch (InvalidArgumentException e) {
                             throw new RuntimeException(e);
                         }
@@ -126,7 +126,13 @@ public class FormDataService {
     public ElementTemplateDTO getFromById(Long elementTemplateId) throws EntityNotFoundException {
         // Step 1: Generate Element Template
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
-                .orElseThrow(() -> new EntityNotFoundException("Please Check the Element Template Id"));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message",null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
 
         // Step 2: Get All Questions Template
         List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(
@@ -162,7 +168,13 @@ public class FormDataService {
 
     public ElementTemplateDTO updateForm(ElementTemplateDTO elementTemplateDTO) throws EntityNotFoundException, InvalidArgumentException {
         ElementTemplateDTO responseDto;
-        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateDTO.getId()).orElseThrow(() -> new EntityNotFoundException("Please Check the Element Template Id"));
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message",null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
         if (!(elementTemplate.getFormName().equals(elementTemplateDTO.getFormName())
                 && elementTemplate.getVersion().equals(elementTemplateDTO.getVersion())
                 && elementTemplate.getElementType().equals(ElementType.valueOf(elementTemplateDTO.getElementType()))
@@ -265,7 +277,7 @@ public class FormDataService {
         } else if (!formDeleteDTO.isElementDelete() & !formDeleteDTO.isTemplateDelete() & !formDeleteDTO.isQuestionDelete() & formDeleteDTO.isOptionDelete()) {
             questionsAnswersRepo.deleteAllById(formDeleteDTO.getQueryIds());
         } else {
-            throw new InvalidArgumentException("Please Check the Delete Request. It should allow only one delete request at a time");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.DeleteForm.InvalidArgumentException.message",null));
         }
         return Map.of();
     }
