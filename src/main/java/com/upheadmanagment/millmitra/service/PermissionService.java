@@ -11,7 +11,9 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.PermissionDTO;
 import com.upheadmanagment.millmitra.dto.PermissionHierarchyDTO;
 import com.upheadmanagment.millmitra.entity.Permission;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.PermissionRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,8 @@ public class PermissionService {
     private ModelMapper mapper;
     @Autowired
     private PermissionRepo permissionRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     // Create Permission
     public PermissionDTO createPermission(PermissionDTO dto) {
@@ -38,7 +42,13 @@ public class PermissionService {
 
         if (dto.getParentId() != null) {
             Permission parent = permissionRepo.findById(dto.getParentId())
-                    .orElseThrow(() -> new IllegalArgumentException("Parent not found"));
+                    .orElseThrow(() -> {
+                        try {
+                            return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.parent.IllegalArgumentException.message",null));
+                        } catch (InvalidArgumentException e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
             permission.setParent(parent);
         }
         return mapper.map(permissionRepo.save(permission), PermissionDTO.class);
@@ -47,13 +57,25 @@ public class PermissionService {
     // Read Permission by ID
     public Permission getPermission(Long id) {
         return permissionRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Permission not found"));
+                .orElseThrow(() -> {
+                    try {
+                        return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message",null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
     }
 
     // Update Permission
     public Permission updatePermission(Long id, PermissionDTO dto) {
         Permission permission = permissionRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Permission not found"));
+                .orElseThrow(() -> {
+                    try {
+                        return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message",null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
 
         permission.setName(dto.getName());
         permission.setIsLeaf(dto.isLeaf());
@@ -61,7 +83,7 @@ public class PermissionService {
 
         if (dto.getParentId() != null) {
             Permission parent = permissionRepo.findById(dto.getParentId())
-                    .orElseThrow(() -> new IllegalArgumentException("Parent not found"));
+                    .orElseThrow(() -> new IllegalArgumentException("PermissionService.global.parent.IllegalArgumentException.message",null));
             permission.setParent(parent);
         } else {
             permission.setParent(null);
@@ -73,7 +95,13 @@ public class PermissionService {
     // Delete Permission
     public void deletePermission(Long id) {
         Permission permission = permissionRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Permission not found"));
+                .orElseThrow(() -> {
+                    try {
+                        return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message",null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
         permissionRepo.delete(permission);
     }
 
