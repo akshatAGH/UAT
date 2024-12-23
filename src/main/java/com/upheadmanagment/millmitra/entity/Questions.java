@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.entity;
 import com.upheadmanagment.millmitra.enums.FieldType;
 import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.OptionType;
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
@@ -17,6 +18,7 @@ import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
 import java.lang.annotation.ElementType;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -59,6 +61,11 @@ public class Questions extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private FormSuffix formSuffix;
+
+    private boolean action;
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
+    private List<Long> questionIDs;
 
     private boolean singleRow;
     private String placeHolder;

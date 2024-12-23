@@ -279,12 +279,47 @@ public class FormDataService {
         return Map.of();
     }
 
-    public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) { // Require Handel return section
+    public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> answer.setAnswerMappingId(answerMappingId)).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
     }
 
-//    public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, List<UserAnswers> userAnswers) {
-//        ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplateRepo.findById(elementTemplateId), ElementTemplateDTO.class);
-//
-//    }
+    public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, List<UserAnswers> userAnswers) throws EntityNotFoundException {
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
+                .orElseThrow(() -> new EntityNotFoundException("Element template not found"));
+
+        int AnswerDuplicateCount = 0;
+
+        ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
+
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplateId).stream().map(
+                questionTemplate -> {
+                    List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplateId, questionTemplate.getId()).stream().map(questions -> {
+                        List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream()
+                                .map(questionsAnswers -> {
+                                    QuestionsAnswersDTO questionsAnswersDTO = modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class);
+                                    userAnswers.stream()
+                                            .filter(userAnswer -> userAnswer.getQuestionId().equals(questionsAnswers.getQuestionId()))
+                                            .findFirst()
+                                            .ifPresent(userAnswer -> questionsAnswersDTO.setAnswer(userAnswer.getAnswer()));
+                                    return questionsAnswersDTO;
+                                }).toList();
+                        QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                        questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+                        return questionDTOResponse;
+                    }).toList();
+                    QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
+                    questionsTemplateResponseDTO.setQuestions(questionDTOS);
+                    return questionsTemplateResponseDTO;
+                }).toList();
+
+        Map<Long, List<QuestionsTemplateDTO>> groupedTemplates = new HashMap<>();
+        for (QuestionsTemplateDTO templateDTO : questionsTemplateDTOS) {
+            groupedTemplates.computeIfAbsent(templateDTO.getId(), k -> new ArrayList<>()).add(templateDTO);
+        }
+
+        elementTemplateDTO.setQuestionsTemplateDTOS(questionsTemplateDTOS);
+
+        return elementTemplateDTO;
+    }
+
 }
