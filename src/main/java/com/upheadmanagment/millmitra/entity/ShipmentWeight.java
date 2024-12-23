@@ -12,6 +12,7 @@ import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
@@ -32,4 +33,5 @@ public class ShipmentWeight extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private WeightType shipmentWeightType;
     private LocalDateTime weightTime;
+    private BigDecimal weight;
 }
