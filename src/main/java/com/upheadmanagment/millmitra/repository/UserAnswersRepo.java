@@ -17,4 +17,6 @@ public interface UserAnswersRepo extends JpaRepository<UserAnswers,Long> {
     List<UserAnswers> findAllByAnswerMappingId(Long answerMappingId);
 
     List<UserAnswers> findAllByAnswerMappingIdAndElementId(Long answerMappingId, Long elementId);
+
+    List<UserAnswers> findAllByQuestionIdIn(List<Long> questionIds);
 }

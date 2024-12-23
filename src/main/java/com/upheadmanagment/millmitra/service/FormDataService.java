@@ -287,6 +287,17 @@ public class FormDataService {
            }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
     }
 
+    public BigDecimal calculateAnswerSum(List<Long> questionIds) {
+        List<UserAnswers> userAnswers = userAnswersRepo.findAllByQuestionIdIn(questionIds);
+
+        return userAnswers.stream()
+                .filter(UserAnswers::isAction)
+                .map(UserAnswers::getAnswer)
+                .filter(answer -> answer != null && !answer.isEmpty())
+                .map(BigDecimal::new)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, List<UserAnswers> userAnswers) throws EntityNotFoundException {
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
                 .orElseThrow(() -> new EntityNotFoundException("Element template not found"));
@@ -296,13 +307,18 @@ public class FormDataService {
         List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplateId).stream().map(
                 questionTemplate -> {
                     List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplateId, questionTemplate.getId()).stream().map(questions -> {
+                        Map<Long, List<UserAnswers>> userAnswersMap = new HashMap<>();
+                        userAnswers.forEach(answer -> userAnswersMap.computeIfAbsent(answer.getQuestionId(), k -> new ArrayList<>()).add(answer));
+
                         List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream()
                                 .map(questionsAnswers -> {
                                     QuestionsAnswersDTO questionsAnswersDTO = modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class);
-                                    userAnswers.stream()
-                                            .filter(userAnswer -> userAnswer.getQuestionId().equals(questionsAnswers.getQuestionId()))
-                                            .findFirst()
-                                            .ifPresent(userAnswer -> questionsAnswersDTO.setAnswer(userAnswer.getAnswer()));
+                                    if (userAnswersMap.containsKey(questionsAnswers.getQuestionId())) {
+                                        List<UserAnswers> matchingAnswers = userAnswersMap.get(questionsAnswers.getQuestionId());
+                                        StringBuilder aggregatedAnswers = new StringBuilder();
+                                        matchingAnswers.forEach(userAnswer -> aggregatedAnswers.append(userAnswer.getAnswer()).append("; "));
+                                        questionsAnswersDTO.setAnswer(aggregatedAnswers.toString().trim());
+                                    }
                                     return questionsAnswersDTO;
                                 }).toList();
                         QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
@@ -323,5 +339,4 @@ public class FormDataService {
 
         return elementTemplateDTO;
     }
-
 }
