@@ -26,4 +26,5 @@ public class QualityCheckMarginValues extends BaseEntity {
     private String accessKey;
     private BigDecimal mergingValue;
     private boolean upperLimit;
+    private BigDecimal claimUnitAmount;
 }

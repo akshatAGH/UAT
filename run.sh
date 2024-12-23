@@ -1,5 +1,11 @@
 #!/bin/bash
 
+#
+# Copyright (c) Uphead Management 2024.  All rights reserved.
+# No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+# including photocopying, recording, or other electronic or mechanical methods.
+#
+
 # Set the JAR file location (adjust the path if necessary)
 JAR_FILE=target/mill_mitra-0.0.1-SNAPSHOT.jar
 
