@@ -42,7 +42,7 @@ public class SegmentationService {
     // Create Segmentation data ---------------------------------------
     public SegmentationDTO createSegmentation(SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
         Segmentation segmentation = modelMapper.map(segmentationDTO, Segmentation.class);
-        if (segmentationRepo.segmentationDataExist(segmentation.getId())) {
+        if (segmentationRepo.existsById(segmentation.getId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SegmentationService.createSegmentationDTO.InvalidArgumentException.message", null));
         }
         try {

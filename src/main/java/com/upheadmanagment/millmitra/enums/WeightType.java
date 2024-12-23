@@ -7,5 +7,5 @@
 package com.upheadmanagment.millmitra.enums;
 
 public enum WeightType {
-    BILTY_WEIGHT
+    GROSS_WEIGHT, TARE_WEIGHT, NET_WEIGHT
 }
