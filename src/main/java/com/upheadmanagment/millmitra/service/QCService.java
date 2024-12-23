@@ -35,9 +35,7 @@ public class QCService {
 
     public void saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
-        formDataService.saveUserAnswer(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId());
+        formDataService.saveUserAnswer(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
         List<UserAnswers> allUserAnswers = userAnswersRepo.findAllByAnswerMappingId(qualityCheckReport.getId());
-
     }
-
 }

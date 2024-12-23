@@ -20,4 +20,5 @@ public class UserAnswerDTO extends BaseDTO{
     private Long answerMappingId;
     private String answer;
     private boolean isAction;
+    private String accessKey;
 }

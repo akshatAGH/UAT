@@ -23,4 +23,8 @@ public class QualityCheckReportDTO extends BaseDTO{
     private Long elementId;
     private boolean claim;
     private BigDecimal claimAmount;
+
+    private BigDecimal moisture;
+    private BigDecimal hectorLiter;
+    private BigDecimal refraction;
 }
