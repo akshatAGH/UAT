@@ -11,6 +11,8 @@ package com.upheadmanagment.millmitra.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
@@ -23,17 +25,12 @@ public class QualityCheckReport extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "sauda_id")
     private String saudaId;
-
-    @Column(name = "is_quality_check_passed")
-    private Boolean isQualityCheckPassed;
-
-    @Column(name = "shipment_id")
     private Long ShipmentId;
-
-    @Column(name = "approved_by")
-    private String approvedBy;
-
+    private Long processBy;
+    private Long batchNumber;
+    private Long elementId;
+    private boolean claim;
+    private BigDecimal claimAmount;
 
 }
