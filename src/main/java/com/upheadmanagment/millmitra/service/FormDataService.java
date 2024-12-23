@@ -9,10 +9,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.entity.ElementTemplate;
-import com.upheadmanagment.millmitra.entity.Questions;
-import com.upheadmanagment.millmitra.entity.QuestionsAnswers;
-import com.upheadmanagment.millmitra.entity.QuestionsTemplate;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -46,6 +43,8 @@ public class FormDataService {
     private MassagesUtil massagesUtil;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private UserAnswersRepo userAnswersRepo;
 
     @Transactional
     public ElementTemplateDTO uploadFormData(ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException {
@@ -281,4 +280,13 @@ public class FormDataService {
         }
         return Map.of();
     }
+
+    public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId) { // Require Handel return section
+        userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> answer.setAnswerMappingId(answerMappingId)).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
+    }
+
+//    public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, List<UserAnswers> userAnswers) {
+//        ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplateRepo.findById(elementTemplateId), ElementTemplateDTO.class);
+//
+//    }
 }

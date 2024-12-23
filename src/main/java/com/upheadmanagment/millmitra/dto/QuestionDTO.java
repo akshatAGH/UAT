@@ -36,6 +36,7 @@ public class QuestionDTO extends BaseDTO {
     @JsonInclude(value = JsonInclude.Include.ALWAYS)
     private String placeHolder;
     private List<QuestionsAnswersDTO> questionsAnswersDTOS;
+    private UserAnswerDTO userAnswer;
 }
 
 
