@@ -36,7 +36,7 @@ public class QuestionDTO extends BaseDTO {
     private String placeHolder;
     private List<QuestionsAnswersDTO> questionsAnswersDTOS;
     private UserAnswerDTO userAnswer;
-    private String action;
+    private boolean action;
     private List<Long> questionIDs;
 }
 

@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Slf4j
@@ -280,14 +281,15 @@ public class FormDataService {
     }
 
     public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
-        userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> answer.setAnswerMappingId(answerMappingId)).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
+        userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
+               answer.setAnswerMappingId(answerMappingId);
+               answer.setElementId(elementId);
+           }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
     }
 
     public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, List<UserAnswers> userAnswers) throws EntityNotFoundException {
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
                 .orElseThrow(() -> new EntityNotFoundException("Element template not found"));
-
-        int AnswerDuplicateCount = 0;
 
         ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
 

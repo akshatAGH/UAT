@@ -15,4 +15,6 @@ import java.util.List;
 @Repository
 public interface UserAnswersRepo extends JpaRepository<UserAnswers,Long> {
     List<UserAnswers> findAllByAnswerMappingId(Long answerMappingId);
+
+    List<UserAnswers> findAllByAnswerMappingIdAndElementId(Long answerMappingId, Long elementId);
 }
