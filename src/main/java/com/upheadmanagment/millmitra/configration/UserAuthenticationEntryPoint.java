@@ -13,12 +13,7 @@ import java.util.Map;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.enums.Language;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
-import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpHeaders;
@@ -29,7 +24,6 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.util.StringUtils;
@@ -50,9 +44,9 @@ public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         if (StringUtils.hasLength(request.getHeader("Process_language")) && request.getHeader("Process_language").equalsIgnoreCase("hi")) {
-            globalResponse.setMessage(messageSource.getMessage("global.unAuthorize.massage", null, Language.HINDI.getLocale()));
+            globalResponse.setMessage(messageSource.getMessage("global.unAuthorize.message", null, Language.HINDI.getLocale()));
         } else {
-            globalResponse.setMessage(messageSource.getMessage("global.unAuthorize.massage", null, Language.ENGLISH.getLocale()));
+            globalResponse.setMessage(messageSource.getMessage("global.unAuthorize.message", null, Language.ENGLISH.getLocale()));
         }
         globalResponse.setData(Map.of());
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
