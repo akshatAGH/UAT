@@ -281,7 +281,7 @@ public class FormDataService {
         return Map.of();
     }
 
-    public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId) { // Require Handel return section
+    public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) { // Require Handel return section
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> answer.setAnswerMappingId(answerMappingId)).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
     }
 

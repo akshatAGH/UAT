@@ -64,4 +64,5 @@ public class Questions extends BaseEntity {
 
     private boolean singleRow;
     private String placeHolder;
+    private String accessKey;
 }

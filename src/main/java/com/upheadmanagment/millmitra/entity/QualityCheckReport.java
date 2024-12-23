@@ -8,6 +8,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.QualityCheckType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -33,4 +34,10 @@ public class QualityCheckReport extends BaseEntity{
     private boolean claim;
     private BigDecimal claimAmount;
 
+    @Enumerated(EnumType.STRING)
+    private QualityCheckType qualityCheckType;
+
+    private BigDecimal moisture;
+    private BigDecimal hectorLiter;
+    private BigDecimal refraction;
 }

@@ -8,28 +8,22 @@ package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.DynamicInsert;
-import org.hibernate.annotations.DynamicUpdate;
-import org.hibernate.envers.Audited;
-import org.hibernate.envers.RelationTargetAuditMode;
+
+import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
-@Table(name = "questions")
-@Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
-@DynamicUpdate
-@DynamicInsert
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class BaseAnswer  extends BaseEntity{
-
+@Table
+public class QualityCheckMarginValues extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long questionId;
-    private String answer;
-
+    private String accessKey;
+    private BigDecimal mergingValue;
+    private boolean upperLimit;
 }
