@@ -9,6 +9,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -20,8 +21,19 @@ import java.time.LocalDateTime;
 @Builder
 public class InboundingDTO extends BaseDTO{
     public String truckNumber;
+
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     public LocalDateTime arrivalDate;;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long brokerId;
+    public Long ShipmentId;
+    public Long saudaId;
+    public Long qcBagDetailsId;
+    public Long qcReportId;
+    public Long qcReportWeightId;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public Long transactionId;
     public String driverName;
     public String truckImage;

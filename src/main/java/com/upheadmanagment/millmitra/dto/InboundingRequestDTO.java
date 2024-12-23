@@ -18,7 +18,13 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 public class InboundingRequestDTO extends BaseDTO{
-    public Long shipmentId;
+    public Long brokerId;
+    public Long ShipmentId;
+    public Long saudaId;
+    public Long qcBagDetailsId;
+    public Long qcReportId;
+    public Long qcReportWeightId;
+
     public Long packageAmount;
     public BigDecimal totalWeight;
     public BigDecimal moisture;

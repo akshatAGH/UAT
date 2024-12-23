@@ -19,10 +19,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inbounding")
@@ -36,9 +33,28 @@ public class InboundController {
     @PostMapping("/create")
     public ResponseEntity<GlobalResponse<Object>> saveInboundDetails(@RequestBody InboundingRequestDTO requestDTO) throws AppException, EntityNotFoundException, InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
+        response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(inboundService.saveProductDetails(requestDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+
+    @GetMapping("/get")
+    public ResponseEntity<GlobalResponse<Object>> getInboundDetails() throws AppException, EntityNotFoundException, InvalidArgumentException{
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.getALlInboundDetails());
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get/{id}")
+    public ResponseEntity<GlobalResponse<Object>> getInboundDetailsById(@PathVariable Long id) throws AppException, EntityNotFoundException, InvalidArgumentException{
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.getInboundDetails(id));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
 }
