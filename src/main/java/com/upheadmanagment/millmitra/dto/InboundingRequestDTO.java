@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -19,7 +20,7 @@ public class InboundingRequestDTO extends BaseDTO{
     public Long brokerId;
     public Long ShipmentId;
     public Long saudaId;
-    public Long qcBagDetailsId;
+    public Long inwardBagDetailsId;
     public Long qcReportId;
     public Long qcReportWeightId;
 
@@ -28,4 +29,5 @@ public class InboundingRequestDTO extends BaseDTO{
     public BigDecimal moisture;
     public BigDecimal hectoLitre;
     public BigDecimal gluten;
+    public SaudaStatus saudaStatus;
 }

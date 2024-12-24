@@ -28,9 +28,9 @@ public class InboundingDTO extends BaseDTO{
     public Long brokerId;
     public Long ShipmentId;
     public Long saudaId;
-    public Long qcBagDetailsId;
+    public Long inwardBagDetailsId;
     public Long qcReportId;
-    public Long qcReportWeightId;
+    public Long inwardWeightId;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public Long transactionId;
