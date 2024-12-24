@@ -32,7 +32,7 @@ public class ShipmentController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<Object>> createShipment(@ModelAttribute ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException{
+    public ResponseEntity<Object> createShipment(@ModelAttribute ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         ShipmentDTO shipmentResponse = shipmentService.saveShipment(requestDTO);
         response.setData(shipmentResponse);
