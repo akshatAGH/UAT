@@ -38,6 +38,7 @@ public class QuestionDTO extends BaseDTO {
     private UserAnswerDTO userAnswer;
     private boolean action;
     private List<Long> questionIDs;
+    private boolean edit;
 }
 
 

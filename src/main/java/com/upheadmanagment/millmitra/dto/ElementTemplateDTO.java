@@ -24,6 +24,5 @@ public class ElementTemplateDTO extends BaseDTO {
     private String parentVersion;
     private String formName;
     private boolean active;
-    private String grainType;
     private List<QuestionsTemplateDTO> questionsTemplateDTOS;
 }

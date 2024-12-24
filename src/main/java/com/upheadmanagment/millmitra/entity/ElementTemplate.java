@@ -46,6 +46,4 @@ public class ElementTemplate extends BaseEntity {
     private String formName;
 
     private boolean active;
-
-    private String grainType;
 }
