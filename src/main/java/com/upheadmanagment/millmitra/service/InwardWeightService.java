@@ -6,12 +6,12 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.ShipmentWeightDTO;
+import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.entity.InwardWeight;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.ShipmentWeightRepo;
+import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -23,79 +23,72 @@ import java.util.stream.Collectors;
 
 @Service
 @Slf4j
-public class ShipmentWeightService {
+public class InwardWeightService {
 
     @Autowired
-    ShipmentWeightRepo shipmentWeightRepo;
-
+    InwardWeightRepo inwardWeightRepo;
     @Autowired
     ModelMapper modelMapper;
-
     @Autowired
     private MassagesUtil massagesUtil;
 
-
     // Create ShipmentWeight ---------------------------------------
-    public ShipmentWeightDTO createShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException {
-        InwardWeight inwardWeight = modelMapper.map(shipmentWeightDTO, InwardWeight.class);
+    public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
+        InwardWeight inwardWeight = modelMapper.map(inwardWeightDTO, InwardWeight.class);
 
         // Check if a shipment with the same shipment ID and type already exists
-        if (shipmentWeightRepo.existsByShipmentId(inwardWeight.getShipmentId())) {
+        if (inwardWeightRepo.existsByShipmentId(inwardWeight.getShipmentId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("ShipmentWeightService.createShipmentWeight.InvalidArgumentException.message", new Object[]{inwardWeight.getShipmentId()}));
         }
         try {
-            InwardWeight savedInwardWeight = shipmentWeightRepo.save(inwardWeight);
-            return modelMapper.map(savedInwardWeight, ShipmentWeightDTO.class);
+            InwardWeight savedInwardWeight = inwardWeightRepo.save(inwardWeight);
+            return modelMapper.map(savedInwardWeight, InwardWeightDTO.class);
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("ShipmentWeightService.createShipmentWeight.AppException.message", null));
         }
     }
 
     // Get All ShipmentWeights ---------------------------------------
-    public List<ShipmentWeightDTO> getAllShipmentWeights() {
-        List<InwardWeight> inwardWeights = shipmentWeightRepo.findAll();
+    public List<InwardWeightDTO> getAllShipmentWeights() {
+        List<InwardWeight> inwardWeights = inwardWeightRepo.findAll();
         return inwardWeights.stream()
-                .map(inwardWeight -> modelMapper.map(inwardWeight, ShipmentWeightDTO.class))
+                .map(inwardWeight -> modelMapper.map(inwardWeight, InwardWeightDTO.class))
                 .collect(Collectors.toList());
     }
 
-
     // Update ShipmentWeight ---------------------------------------
-    public ShipmentWeightDTO updateShipmentWeight(ShipmentWeightDTO shipmentWeightDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
-        InwardWeight existingInwardWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getId())
+    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
+        InwardWeight existingInwardWeight = inwardWeightRepo.findById(inwardWeightDTO.getId())
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{shipmentWeightDTO.getId()}));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{inwardWeightDTO.getId()}));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
 
         // Update fields
-        existingInwardWeight.setShipmentId(shipmentWeightDTO.getShipmentId());
-        existingInwardWeight.setShipmentWeightType(shipmentWeightDTO.getShipmentWeightType());
-        existingInwardWeight.setWeightTime(shipmentWeightDTO.getWeightTime());
+        InwardWeight updatedInwardWeight = modelMapper.map(inwardWeightDTO, InwardWeight.class);
+        updatedInwardWeight.setId(existingInwardWeight.getId());
 
         try {
-            InwardWeight updatedInwardWeight = shipmentWeightRepo.save(existingInwardWeight);
-            return modelMapper.map(updatedInwardWeight, ShipmentWeightDTO.class);
+            updatedInwardWeight = inwardWeightRepo.save(updatedInwardWeight);
+            return modelMapper.map(updatedInwardWeight, InwardWeightDTO.class);
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("ShipmentWeightService.updateShipmentWeight.AppException.message", null));
         }
     }
 
-    public ShipmentWeightDTO deleteShipmentWeightData(ShipmentWeightDTO shipmentWeightDTO) throws EntityNotFoundException {
-
-        InwardWeight inwardWeight = shipmentWeightRepo.findById(shipmentWeightDTO.getShipmentId()).orElseThrow(() -> {
+    public InwardWeightDTO deleteShipmentWeightData(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException {
+        InwardWeight inwardWeight = inwardWeightRepo.findById(inwardWeightDTO.getShipmentId()).orElseThrow(() -> {
             try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{shipmentWeightDTO.getShipmentId()}));
+                return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{inwardWeightDTO.getShipmentId()}));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
-        shipmentWeightRepo.delete(inwardWeight);
-
-        return modelMapper.map(inwardWeight, ShipmentWeightDTO.class);
+        inwardWeightRepo.delete(inwardWeight);
+        return modelMapper.map(inwardWeight, InwardWeightDTO.class);
     }
 
 }

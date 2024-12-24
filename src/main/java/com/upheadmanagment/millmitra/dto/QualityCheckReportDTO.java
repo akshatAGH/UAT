@@ -6,6 +6,8 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -23,8 +25,13 @@ public class QualityCheckReportDTO extends BaseDTO{
     private Long elementId;
     private boolean claim;
     private BigDecimal claimAmount;
-
+    @JsonInclude(value = JsonInclude.Include.ALWAYS)
+    @JsonProperty(defaultValue = "0.00")
     private BigDecimal moisture;
+    @JsonInclude(value = JsonInclude.Include.ALWAYS)
+    @JsonProperty(defaultValue = "0.00")
     private BigDecimal hectorLiter;
+    @JsonInclude(value = JsonInclude.Include.ALWAYS)
+    @JsonProperty(defaultValue = "0.00")
     private BigDecimal refraction;
 }

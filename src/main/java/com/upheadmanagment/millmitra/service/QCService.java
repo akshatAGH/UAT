@@ -16,7 +16,7 @@ import com.upheadmanagment.millmitra.entity.QualityCheckReport;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.QualityCheckMarginValuesRepo;
 import com.upheadmanagment.millmitra.repository.QualityCheckReportRepo;
-import com.upheadmanagment.millmitra.repository.ShipmentWeightRepo;
+import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
 import com.upheadmanagment.millmitra.repository.UserAnswersRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -42,7 +42,7 @@ public class QCService {
     @Autowired
     private QualityCheckMarginValuesRepo qualityCheckMarginValuesRepo;
     @Autowired
-    private ShipmentWeightRepo shipmentWeightRepo;
+    private InwardWeightRepo inwardWeightRepo;
 
 
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
