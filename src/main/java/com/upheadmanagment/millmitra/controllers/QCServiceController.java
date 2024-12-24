@@ -10,10 +10,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.QCFieldValuesDTO;
 import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.FormDataService;
@@ -69,7 +69,7 @@ public class QCServiceController {
     }
 
     @GetMapping("/Quality_Check/generatePdf")
-    public ResponseEntity<byte[]> generatePdf(@RequestParam Long requestId) throws EntityNotFoundException {
+    public ResponseEntity<byte[]> generatePdf(@RequestParam Long requestId) throws EntityNotFoundException, AppException {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
         headers.setContentDispositionFormData("filename", "qc.pdf");

@@ -6,11 +6,15 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.exception.AppException;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -29,8 +33,9 @@ public class PdfGeneratorService {
     private static final float TABLE_WIDTH = 500;
     private static final float COLUMN_WIDTH = TABLE_WIDTH / 3;
     private static final float BOTTOM_MARGIN = 50;
+    private static final Logger log = LoggerFactory.getLogger(PdfGeneratorService.class);
 
-    public byte[] convertJsonToPdf(JsonNode jsonData) {
+    public byte[] convertJsonToPdf(JsonNode jsonData) throws AppException {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             PDPage page = new PDPage();
             document.addPage(page);
@@ -42,46 +47,51 @@ public class PdfGeneratorService {
                 contentStream.setFont(unicodeFont, FONT_SIZE);
                 float cursorY = MARGIN_TOP;
 
-                Map<String, Object> data = (Map<String, Object>) jsonData.get("data");
-                List<Map<String, Object>> templates = (List<Map<String, Object>>) data.get("questionsTemplateDTOS");
+                // Extract "questionsTemplateDTOS" from the JSON
+                JsonNode templatesNode = jsonData.get("questionsTemplateDTOS");
+                if (templatesNode != null && templatesNode.isArray()) {
+                    for (JsonNode templateNode : templatesNode) {
+                        String templateName = templateNode.get("templateName").asText("");
 
-                for (Map<String, Object> template : templates) {
-                    String templateName = (String) template.get("templateName");
-
-                    if (cursorY - LINE_SPACING < BOTTOM_MARGIN) {
-                        cursorY = addNewPage(document, contentStream);
-                    }
-                    cursorY = drawRow(document, contentStream, templateName, "", cursorY, unicodeFont, true);
-
-                    // Table rows
-                    List<Map<String, Object>> questions = (List<Map<String, Object>>) template.get("questions");
-                    for (Map<String, Object> question : questions) {
                         if (cursorY - LINE_SPACING < BOTTOM_MARGIN) {
                             cursorY = addNewPage(document, contentStream);
                         }
+                        cursorY = drawRow(document, contentStream, templateName, "", cursorY, unicodeFont, true);
 
-                        String questionText = (String) question.get("question");
-                        List<Map<String, Object>> answers = (List<Map<String, Object>>) question.get("questionsAnswersDTOS");
+                        // Extract "questions" for each template
+                        JsonNode questionsNode = templateNode.get("questions");
+                        if (questionsNode != null && questionsNode.isArray()) {
+                            for (JsonNode questionNode : questionsNode) {
+                                if (cursorY - LINE_SPACING < BOTTOM_MARGIN) {
+                                    cursorY = addNewPage(document, contentStream);
+                                }
 
-                        String answerText = "";
-                        if (answers != null && !answers.isEmpty()) {
-                            answerText = (String) answers.get(0).get("answer");
+                                String questionText = questionNode.get("question").asText("");
+                                if (!StringUtils.hasLength(questionText)){
+                                    questionText = questionNode.get("placeHolder").asText("");
+                                }
+                                String answerText = "";
+
+                                // Extract "questionsAnswersDTOS"
+                                JsonNode answersNode = questionNode.get("questionsAnswersDTOS");
+                                if (answersNode != null && answersNode.isArray() && answersNode.size() > 0) {
+                                    answerText = answersNode.get(0).get("answer").asText("");
+                                }
+
+                                cursorY = drawRow(document, contentStream, questionText, answerText, cursorY, unicodeFont, false);
+                            }
                         }
-
-                        cursorY = drawRow(document, contentStream, questionText, answerText, cursorY, unicodeFont, false);
                     }
                 }
             }
-
             document.save(outputStream);
-
-
             return outputStream.toByteArray();
-
         } catch (Exception e) {
-            throw new RuntimeException("Error generating PDF", e);
+            log.error("Error generating PDF", e);
+            throw new AppException("Error generating PDF");
         }
     }
+
 
     private float addNewPage(PDDocument document, PDPageContentStream contentStream) throws Exception {
         contentStream.close();
