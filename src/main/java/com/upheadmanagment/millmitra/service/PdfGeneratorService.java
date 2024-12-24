@@ -5,11 +5,12 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestBody;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -29,7 +30,7 @@ public class PdfGeneratorService {
     private static final float COLUMN_WIDTH = TABLE_WIDTH / 3;
     private static final float BOTTOM_MARGIN = 50;
 
-    public ResponseEntity<byte[]> convertJsonToPdf(@RequestBody Map<String, Object> jsonData) {
+    public byte[] convertJsonToPdf(JsonNode jsonData) {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             PDPage page = new PDPage();
             document.addPage(page);
@@ -47,7 +48,6 @@ public class PdfGeneratorService {
                 for (Map<String, Object> template : templates) {
                     String templateName = (String) template.get("templateName");
 
-                    // Header row (check if new page is needed before adding header)
                     if (cursorY - LINE_SPACING < BOTTOM_MARGIN) {
                         cursorY = addNewPage(document, contentStream);
                     }
@@ -75,11 +75,8 @@ public class PdfGeneratorService {
 
             document.save(outputStream);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_PDF);
-            headers.setContentDispositionFormData("filename", "output.pdf");
 
-            return ResponseEntity.ok().headers(headers).body(outputStream.toByteArray());
+            return outputStream.toByteArray();
 
         } catch (Exception e) {
             throw new RuntimeException("Error generating PDF", e);

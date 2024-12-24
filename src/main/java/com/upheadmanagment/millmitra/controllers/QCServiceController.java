@@ -6,15 +6,24 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.QCFieldValuesDTO;
 import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.service.FormDataService;
+import com.upheadmanagment.millmitra.service.PdfGeneratorService;
 import com.upheadmanagment.millmitra.service.QCService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,6 +35,10 @@ public class QCServiceController {
     private QCService qcService;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private PdfGeneratorService pdfGeneratorService;
+    @Autowired
+    private FormDataService formDataService;
 
 
     @PostMapping("/QcParameter/create")
@@ -53,5 +66,16 @@ public class QCServiceController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(qcService.saveQualityReportAnswer(qcFieldValuesDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @GetMapping("/Quality_Check/generatePdf")
+    public ResponseEntity<byte[]> generatePdf(@RequestParam Long requestId) throws EntityNotFoundException {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDispositionFormData("filename", "qc.pdf");
+        ObjectMapper mapper = new JsonMapper();
+        mapper.registerModule(new JavaTimeModule());
+        JsonNode jsonNode = mapper.valueToTree(formDataService.getFromById(requestId));
+        return ResponseEntity.ok().headers(headers).body(pdfGeneratorService.convertJsonToPdf(jsonNode));
     }
 }
