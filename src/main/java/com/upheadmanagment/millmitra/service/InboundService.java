@@ -45,8 +45,6 @@ public class InboundService {
 
     public InboundingDTO saveProductDetails(InboundingRequestDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         Optional<Shipment> shipment = shipmentRepo.findById(requestDTO.getShipmentId());
-
-
         if (shipment.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.saveProductDetails.EntityNotFoundException.message", null));
         } else {
