@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -38,7 +39,7 @@ public class InboundingDTO extends BaseDTO{
     public String invoiceImage;
     public String driverImage;
     public Long packageAmount;
-    public Float totalWeight;
+    public SaudaStatus saudaStatus;
     public Float moisture;
     public Float hl;
     public Float gl;

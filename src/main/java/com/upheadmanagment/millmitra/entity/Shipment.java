@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 
@@ -25,11 +26,26 @@ public class Shipment extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    //truck details
     private String truckNumber;
-    private LocalDateTime arrivalDate;;
-    private Long transactionId;
-    private String driverName;
     private String truckImage;
-    private String invoiceImage;
+    private LocalDateTime arrivalDate;;
+    //driver details
+    private String driverName;
     private String driverImage;
+    //invoice details
+    private String invoiceNumber;
+    private LocalDateTime invoiceDate;
+    private String invoiceImage;
+    //supplier details
+    private String supplier;
+    //weight details
+    private BigDecimal weight;
+    private String weightUnit;
+    //Bags details
+    private Integer bags;
+
+    private BigDecimal freightAmount;
+    private Long saudaId;
+    private Long brokerId;
 }

@@ -56,7 +56,6 @@ public class InboundService {
                     .gluten(requestDTO.getGluten())
                     .hectoLitre(requestDTO.getHectoLitre())
                     .packageAmount(requestDTO.getPackageAmount())
-                    .totalWeight(requestDTO.getTotalWeight())
                     .moisture(requestDTO.getMoisture())
                     .qcBagDetailsId(requestDTO.getQcBagDetailsId())
                     .brokerId(requestDTO.getBrokerId())
@@ -70,7 +69,6 @@ public class InboundService {
                 InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
                 inboundingDTO.setTruckNumber(shipment.get().getTruckNumber());
                 inboundingDTO.setArrivalDate(shipment.get().getArrivalDate());
-                inboundingDTO.setTransactionId(shipment.get().getTransactionId());
                 inboundingDTO.setDriverName(shipment.get().getDriverName());
                 inboundingDTO.setTruckImage(shipment.get().getTruckImage());
                 inboundingDTO.setInvoiceImage(shipment.get().getInvoiceImage());
