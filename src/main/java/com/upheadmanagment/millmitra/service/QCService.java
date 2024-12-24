@@ -8,15 +8,21 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.QCFieldValuesDTO;
+import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
+import com.upheadmanagment.millmitra.dto.UserAnswerDTO;
+import com.upheadmanagment.millmitra.entity.QualityCheckMarginValues;
 import com.upheadmanagment.millmitra.entity.QualityCheckReport;
 import com.upheadmanagment.millmitra.entity.UserAnswers;
+import com.upheadmanagment.millmitra.repository.QualityCheckMarginValuesRepo;
 import com.upheadmanagment.millmitra.repository.QualityCheckReportRepo;
+import com.upheadmanagment.millmitra.repository.ShipmentWeightRepo;
 import com.upheadmanagment.millmitra.repository.UserAnswersRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Slf4j
@@ -32,10 +38,67 @@ public class QCService {
     private FormDataService formDataService;
     @Autowired
     private UserAnswersRepo userAnswersRepo;
+    @Autowired
+    private QualityCheckMarginValuesRepo qualityCheckMarginValuesRepo;
+    @Autowired
+    private ShipmentWeightRepo shipmentWeightRepo;
+
 
     public void saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) {
-        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
+        BigDecimal moisture = getClaimFieldValue("moisture", qcFieldValuesDTO.getUserAnswers());
+        BigDecimal hectorLiter = getClaimFieldValue("hectorLiter", qcFieldValuesDTO.getUserAnswers());
+        BigDecimal refraction = getClaimFieldValue("refraction", qcFieldValuesDTO.getUserAnswers());
+        boolean isMoistureClaim = qualityCheckMarginValuesRepo.findByAccessKey("moisture").map(entity -> entity.isUpperLimit()
+                ? entity.getMergingValue().compareTo(moisture) < 0
+                : entity.getMergingValue().compareTo(moisture) > 0).orElse(false);
+
+        boolean isHectorLiterClaim = qualityCheckMarginValuesRepo.findByAccessKey("hectorLiter").map(entity -> entity.isUpperLimit()
+                ? entity.getMergingValue().compareTo(hectorLiter) < 0
+                : entity.getMergingValue().compareTo(hectorLiter) > 0).orElse(false);
+
+        boolean isRefractionClaim = qualityCheckMarginValuesRepo.findByAccessKey("refraction").map(entity -> entity.isUpperLimit()
+                ? entity.getMergingValue().compareTo(refraction) < 0
+                : entity.getMergingValue().compareTo(refraction) > 0).orElse(false);
+
+        QualityCheckReport qualityCheckReport = modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class);
+        qualityCheckReport.setMoisture(moisture);
+        qualityCheckReport.setHectorLiter(hectorLiter);
+        qualityCheckReport.setRefraction(refraction);
+        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim);
+        qualityCheckReportRepo.save(qualityCheckReport);
+
         formDataService.saveUserAnswer(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
         List<UserAnswers> allUserAnswers = userAnswersRepo.findAllByAnswerMappingId(qualityCheckReport.getId());
+    }
+
+    public QualityCheckMarginValuesDTO createQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) {
+        return modelMapper.map(qualityCheckMarginValuesRepo.save(modelMapper.map(qualityCheckMarginValuesDTO, QualityCheckMarginValues.class)), QualityCheckMarginValuesDTO.class);
+    }
+
+    public List<QualityCheckMarginValuesDTO> getAllQualityCheckMarginValues() {
+        return qualityCheckMarginValuesRepo.findAll().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
+    }
+
+    private BigDecimal getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
+        BigDecimal claimAmount = BigDecimal.ZERO;
+        for (UserAnswerDTO userAnswer : userAnswerList) {
+            if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
+                try {
+                    return BigDecimal.valueOf(Double.parseDouble(userAnswer.getAnswer()));
+                } catch (NumberFormatException e) {
+                    log.error("Error while parsing claim amount", e);
+                }
+            }
+        }
+        return claimAmount;
+    }
+
+    private BigDecimal claimCalculation(BigDecimal netWeightReceived, BigDecimal deductionPercentage, BigDecimal purchaseRatePerKg) {
+        if (netWeightReceived == null || deductionPercentage == null || purchaseRatePerKg == null) {
+            throw new IllegalArgumentException("Input values cannot be null");
+        }
+        BigDecimal moistureDeduction = netWeightReceived.multiply(deductionPercentage).divide(BigDecimal.valueOf(100));
+        BigDecimal claimAmount = moistureDeduction.multiply(purchaseRatePerKg);
+        return claimAmount.setScale(2, BigDecimal.ROUND_HALF_UP);
     }
 }
