@@ -80,6 +80,7 @@ public class QCService {
         return qualityCheckMarginValuesRepo.findAll().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
     }
 
+
     private BigDecimal getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
         BigDecimal claimAmount = BigDecimal.ZERO;
         for (UserAnswerDTO userAnswer : userAnswerList) {
