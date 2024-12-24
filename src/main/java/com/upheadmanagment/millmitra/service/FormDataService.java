@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Slf4j
@@ -279,12 +280,63 @@ public class FormDataService {
         return Map.of();
     }
 
-    public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) { // Require Handel return section
-        userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> answer.setAnswerMappingId(answerMappingId)).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
+    public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
+        userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
+               answer.setAnswerMappingId(answerMappingId);
+               answer.setElementId(elementId);
+           }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
     }
 
-//    public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, List<UserAnswers> userAnswers) {
-//        ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplateRepo.findById(elementTemplateId), ElementTemplateDTO.class);
-//
-//    }
+    public BigDecimal calculateAnswerSum(List<Long> questionIds) {
+        List<UserAnswers> userAnswers = userAnswersRepo.findAllByQuestionIdIn(questionIds);
+
+        return userAnswers.stream()
+                .filter(UserAnswers::isAction)
+                .map(UserAnswers::getAnswer)
+                .filter(answer -> answer != null && !answer.isEmpty())
+                .map(BigDecimal::new)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, List<UserAnswers> userAnswers) throws EntityNotFoundException {
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
+                .orElseThrow(() -> new EntityNotFoundException("Element template not found"));
+
+        ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
+
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplateId).stream().map(
+                questionTemplate -> {
+                    List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplateId, questionTemplate.getId()).stream().map(questions -> {
+                        Map<Long, List<UserAnswers>> userAnswersMap = new HashMap<>();
+                        userAnswers.forEach(answer -> userAnswersMap.computeIfAbsent(answer.getQuestionId(), k -> new ArrayList<>()).add(answer));
+
+                        List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream()
+                                .map(questionsAnswers -> {
+                                    QuestionsAnswersDTO questionsAnswersDTO = modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class);
+                                    if (userAnswersMap.containsKey(questionsAnswers.getQuestionId())) {
+                                        List<UserAnswers> matchingAnswers = userAnswersMap.get(questionsAnswers.getQuestionId());
+                                        StringBuilder aggregatedAnswers = new StringBuilder();
+                                        matchingAnswers.forEach(userAnswer -> aggregatedAnswers.append(userAnswer.getAnswer()).append("; "));
+                                        questionsAnswersDTO.setAnswer(aggregatedAnswers.toString().trim());
+                                    }
+                                    return questionsAnswersDTO;
+                                }).toList();
+                        QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                        questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+                        return questionDTOResponse;
+                    }).toList();
+                    QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
+                    questionsTemplateResponseDTO.setQuestions(questionDTOS);
+                    return questionsTemplateResponseDTO;
+                }).toList();
+
+        Map<Long, List<QuestionsTemplateDTO>> groupedTemplates = new HashMap<>();
+        for (QuestionsTemplateDTO templateDTO : questionsTemplateDTOS) {
+            groupedTemplates.computeIfAbsent(templateDTO.getId(), k -> new ArrayList<>()).add(templateDTO);
+        }
+
+        elementTemplateDTO.setQuestionsTemplateDTOS(questionsTemplateDTOS);
+
+        return elementTemplateDTO;
+    }
 }

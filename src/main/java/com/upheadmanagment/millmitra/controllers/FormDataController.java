@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.FormDeleteDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.QuestionsTemplateDTO;
+import com.upheadmanagment.millmitra.entity.UserAnswers;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.FormDataService;
@@ -19,6 +20,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/form")
@@ -74,4 +77,35 @@ public class FormDataController {
         response.setData(formDataService.deleteForm(formDeleteDTO));
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/collect/form/{elementTemplateId}")
+    public ResponseEntity<Object> collectFormWithAnswer(
+            @PathVariable Long elementTemplateId,
+            @RequestBody(required = false) List<UserAnswers> userAnswers) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+
+        try {
+            ElementTemplateDTO collectedForm = formDataService.collectFormWithAnswer(elementTemplateId, userAnswers);
+
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            response.setData(collectedForm);
+
+            return ResponseEntity.ok(response);
+        } catch (EntityNotFoundException e) {
+            response.setStatus(HttpStatus.NOT_FOUND.value());
+            response.setMessage(e.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        } catch (InvalidArgumentException e) {
+            response.setStatus(HttpStatus.BAD_REQUEST.value());
+            response.setMessage(e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        } catch (Exception e) {
+            response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            response.setMessage("An unexpected error occurred.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+
+
 }

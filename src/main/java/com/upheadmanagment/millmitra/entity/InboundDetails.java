@@ -27,7 +27,13 @@ public class InboundDetails extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    public Long brokerId;
     public Long ShipmentId;
+    public Long saudaId;
+    public Long qcBagDetailsId;
+    public Long qcReportId;
+    public Long qcReportWeightId;
+
     public Long packageAmount;
     public BigDecimal totalWeight;
     public BigDecimal moisture;
