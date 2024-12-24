@@ -14,7 +14,6 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface ShipmentWeightRepo extends JpaRepository<InwardWeight, Long> {
+public interface InwardWeightRepo extends JpaRepository<InwardWeight, Long> {
     boolean existsByShipmentId(Long shipmentId);
-    Optional<InwardWeight> findByShipmentIdAndShipmentWeightType(Long shipmentId, WeightType shipmentWeightType);
 }
