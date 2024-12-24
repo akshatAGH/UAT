@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
@@ -18,11 +19,19 @@ import java.time.LocalDateTime;
 @Builder
 public class ShipmentDTO extends BaseDTO{
     public String truckNumber;
+    public String truckImage;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     public LocalDateTime arrivalDate;
-    public Long transactionId;
     public String driverName;
-    public String truckImage;
-    public String invoiceImage;
     public String driverImage;
+    private String invoiceNumber;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
+    private LocalDateTime invoiceDate;
+    private String supplier;
+    private BigDecimal weight;
+    private String weightUnit;
+    private Integer bags;
+    private BigDecimal freightAmount;
+    public Long transactionId;
+    public String invoiceImage;
 }

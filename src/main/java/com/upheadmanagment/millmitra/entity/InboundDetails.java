@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
@@ -30,13 +31,13 @@ public class InboundDetails extends BaseEntity {
     public Long brokerId;
     public Long ShipmentId;
     public Long saudaId;
-    public Long qcBagDetailsId;
+    public Long inwardBagDetailsId;
     public Long qcReportId;
-    public Long qcReportWeightId;
+    public Long inwardWeightId;
 
     public Long packageAmount;
-    public BigDecimal totalWeight;
     public BigDecimal moisture;
     public BigDecimal hectoLitre;
     public BigDecimal gluten;
+    public SaudaStatus saudaStatus;
 }

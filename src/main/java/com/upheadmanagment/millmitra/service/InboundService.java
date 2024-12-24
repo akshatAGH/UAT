@@ -19,7 +19,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.MissingRequestHeaderException;
 
 import java.util.List;
 import java.util.Optional;
@@ -54,13 +53,13 @@ public class InboundService {
                     .gluten(requestDTO.getGluten())
                     .hectoLitre(requestDTO.getHectoLitre())
                     .packageAmount(requestDTO.getPackageAmount())
-                    .totalWeight(requestDTO.getTotalWeight())
                     .moisture(requestDTO.getMoisture())
-                    .qcBagDetailsId(requestDTO.getQcBagDetailsId())
-                    .brokerId(requestDTO.getBrokerId())
+                    .inwardBagDetailsId(requestDTO.getInwardBagDetailsId())
+                    .brokerId(shipment.get().getBrokerId())
                     .qcReportId(requestDTO.getQcReportId())
-                    .saudaId(requestDTO.getSaudaId())
-                    .qcReportWeightId(requestDTO.getQcReportWeightId())
+                    .saudaId(shipment.get().getSaudaId())
+                    .inwardWeightId(requestDTO.getQcReportWeightId())
+                    .saudaStatus(requestDTO.getSaudaStatus())
                     .build();
 
             try {
@@ -68,7 +67,6 @@ public class InboundService {
                 InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
                 inboundingDTO.setTruckNumber(shipment.get().getTruckNumber());
                 inboundingDTO.setArrivalDate(shipment.get().getArrivalDate());
-                inboundingDTO.setTransactionId(shipment.get().getTransactionId());
                 inboundingDTO.setDriverName(shipment.get().getDriverName());
                 inboundingDTO.setTruckImage(shipment.get().getTruckImage());
                 inboundingDTO.setInvoiceImage(shipment.get().getInvoiceImage());

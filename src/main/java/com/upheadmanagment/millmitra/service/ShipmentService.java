@@ -1,15 +1,10 @@
-/*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
- * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- * including photocopying, recording, or other electronic or mechanical methods.
- */
-
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.utils.FileUtilsService;
@@ -44,8 +39,32 @@ public class ShipmentService {
             shipment = shipmentRepo.save(shipment);
             return modelMapper.map(shipment, ShipmentDTO.class);
         } catch (Exception e) {
-            log.error("Error while setting arrival date", e);
-            throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message",null));
+            log.error("Error while saving shipment", e);
+            throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message", null));
+        }
+    }
+
+    @Transactional
+    public ShipmentDTO updateShipment(Long shipmentId, ShipmentRequestDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        Shipment shipment = shipmentRepo.findById(shipmentId).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ShipmentService.updateShipment.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        modelMapper.map(requestDTO, shipment);
+        shipment.setArrivalDate(LocalDateTime.now());
+
+        try {
+            shipment = shipmentRepo.save(shipment);
+            return modelMapper.map(shipment, ShipmentDTO.class);
+        } catch (Exception e) {
+            log.error("Error while updating shipment", e);
+            throw new AppException(massagesUtil.languageProcess("ShipmentService.updateShipment.AppException.message", null));
         }
     }
 }
