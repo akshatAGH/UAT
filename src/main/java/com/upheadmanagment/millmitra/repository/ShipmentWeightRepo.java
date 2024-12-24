@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.ShipmentWeight;
+import com.upheadmanagment.millmitra.entity.InwardWeight;
 import com.upheadmanagment.millmitra.enums.WeightType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface ShipmentWeightRepo extends JpaRepository<ShipmentWeight, Long> {
+public interface ShipmentWeightRepo extends JpaRepository<InwardWeight, Long> {
     boolean existsByShipmentId(Long shipmentId);
-    Optional<ShipmentWeight> findByShipmentIdAndShipmentWeightType(Long shipmentId, WeightType shipmentWeightType);
+    Optional<InwardWeight> findByShipmentIdAndShipmentWeightType(Long shipmentId, WeightType shipmentWeightType);
 }

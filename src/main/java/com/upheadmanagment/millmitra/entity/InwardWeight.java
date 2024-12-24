@@ -21,17 +21,18 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "shipment_weight")
+@Table
 @DynamicUpdate
 @DynamicInsert
-public class ShipmentWeight extends BaseEntity {
+public class InwardWeight extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private Long shipmentId;
-    @Enumerated(EnumType.STRING)
-    private WeightType shipmentWeightType;
+    private Long SaudaId;
     private LocalDateTime weightTime;
-    private BigDecimal weight;
+    private BigDecimal grossWeight;
+    private BigDecimal tareWeight;
+    private BigDecimal netWeight;
 }
