@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.PartyDto;
 import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.entity.Broker;
@@ -38,7 +37,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class BrokerService {
+public class BrokerPartyAndSegemntationService {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
@@ -211,33 +210,6 @@ public class BrokerService {
             );
         }
     }
-
-    public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
-        Broker broker = brokerRepo.findById(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-        brokerRepo.delete(broker);
-        BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
-        StateDTO stateDTO = stateRepo.findById(broker.getState())
-                .map(state -> modelMapper.map(state, StateDTO.class))
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-        response.setStateName(stateDTO);
-
-        return response;
-    }
-
-//Update Broker-----------------------------------------------
 
     public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         Broker existingBroker = brokerRepo.findById(brokerDTO.id)
