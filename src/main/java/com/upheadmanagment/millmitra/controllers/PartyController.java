@@ -6,14 +6,12 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.dto.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.PartyDto;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.BrokerService;
-import com.upheadmanagment.millmitra.service.PartyService;
+import com.upheadmanagment.millmitra.service.BrokerPartyAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -28,7 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class PartyController {
 
     @Autowired
-    private PartyService partyService;
+    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
     @Autowired
     private MassagesUtil massagesUtil;
 
@@ -38,7 +36,7 @@ public class PartyController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(partyService.getAllParty(page, size));
+        response.setData(brokerPartyAndSegmentationService.getAllParty(page, size));
         return ResponseEntity.ok(response);
     }
 
@@ -46,7 +44,7 @@ public class PartyController {
     public ResponseEntity<Object> createBroker(@RequestBody @Valid PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(partyService.createParty(partyDto));
+        response.setData(brokerPartyAndSegmentationService.createParty(partyDto));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
@@ -55,7 +53,7 @@ public class PartyController {
     public ResponseEntity<Object> updateBroker(@RequestBody @Valid PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(partyService.updateParty(partyDto));
+        response.setData(brokerPartyAndSegmentationService.updateParty(partyDto));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }

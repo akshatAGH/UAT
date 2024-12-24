@@ -11,7 +11,7 @@ import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.SegmentationService;
+import com.upheadmanagment.millmitra.service.BrokerPartyAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -29,17 +30,16 @@ import java.util.Map;
 public class SegmentationController {
 
     @Autowired
-    SegmentationService segmentationService;
+    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
 
     @Autowired
     private MassagesUtil massagesUtil;
 
     // 1. Get All Segmentations
     @GetMapping("/getAll")
-    public ResponseEntity<GlobalResponse<Map<String, Object>>> getAllSegmentations(@RequestParam(defaultValue = "0", required = false) int page,
-                                                                                   @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
-        Map<String, Object> segmentationsResponse = segmentationService.getSegmentation(page, size);
-        GlobalResponse<Map<String, Object>> response = new GlobalResponse<>();
+    public ResponseEntity<Object> getAllSegmentations() throws InvalidArgumentException {
+        List<SegmentationDTO> segmentationsResponse = brokerPartyAndSegmentationService.getSegmentation();
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(segmentationsResponse);
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -49,7 +49,7 @@ public class SegmentationController {
     @PostMapping("/createSegmentation")
     public ResponseEntity<GlobalResponse<Object>> createSegmentation(@RequestBody SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(segmentationService.createSegmentation(segmentationDTO));
+        response.setData(brokerPartyAndSegmentationService.createSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
@@ -58,7 +58,7 @@ public class SegmentationController {
     @DeleteMapping("/deleteSegmentation")
     public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestBody SegmentationDTO segmentationDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(segmentationService.deleteSegmentation(segmentationDTO));
+        response.setData(brokerPartyAndSegmentationService.deleteSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
@@ -68,7 +68,7 @@ public class SegmentationController {
     @PutMapping("/editSegmentation")
     public ResponseEntity<GlobalResponse<Object>> editSegmentationById(@RequestBody SegmentationDTO segmentationDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(segmentationService.updateSegmentation(segmentationDTO));
+        response.setData(brokerPartyAndSegmentationService.updateSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
