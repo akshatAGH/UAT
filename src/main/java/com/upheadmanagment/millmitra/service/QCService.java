@@ -7,12 +7,13 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
+import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.QCFieldValuesDTO;
 import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
 import com.upheadmanagment.millmitra.dto.UserAnswerDTO;
 import com.upheadmanagment.millmitra.entity.QualityCheckMarginValues;
 import com.upheadmanagment.millmitra.entity.QualityCheckReport;
-import com.upheadmanagment.millmitra.entity.UserAnswers;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.QualityCheckMarginValuesRepo;
 import com.upheadmanagment.millmitra.repository.QualityCheckReportRepo;
 import com.upheadmanagment.millmitra.repository.ShipmentWeightRepo;
@@ -44,7 +45,7 @@ public class QCService {
     private ShipmentWeightRepo shipmentWeightRepo;
 
 
-    public void saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) {
+    public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
         BigDecimal moisture = getClaimFieldValue("moisture", qcFieldValuesDTO.getUserAnswers());
         BigDecimal hectorLiter = getClaimFieldValue("hectorLiter", qcFieldValuesDTO.getUserAnswers());
         BigDecimal refraction = getClaimFieldValue("refraction", qcFieldValuesDTO.getUserAnswers());
@@ -67,8 +68,8 @@ public class QCService {
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim);
         qualityCheckReportRepo.save(qualityCheckReport);
 
-        formDataService.saveUserAnswer(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
-        List<UserAnswers> allUserAnswers = userAnswersRepo.findAllByAnswerMappingId(qualityCheckReport.getId());
+        formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
+        return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
 
     public QualityCheckMarginValuesDTO createQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) {

@@ -77,35 +77,4 @@ public class FormDataController {
         response.setData(formDataService.deleteForm(formDeleteDTO));
         return ResponseEntity.ok(response);
     }
-
-    @PostMapping("/collect/form/{elementTemplateId}")
-    public ResponseEntity<Object> collectFormWithAnswer(
-            @PathVariable Long elementTemplateId,
-            @RequestBody(required = false) List<UserAnswers> userAnswers) throws InvalidArgumentException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-
-        try {
-            ElementTemplateDTO collectedForm = formDataService.collectFormWithAnswer(elementTemplateId, userAnswers);
-
-            response.setStatus(HttpStatus.OK.value());
-            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-            response.setData(collectedForm);
-
-            return ResponseEntity.ok(response);
-        } catch (EntityNotFoundException e) {
-            response.setStatus(HttpStatus.NOT_FOUND.value());
-            response.setMessage(e.getMessage());
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
-        } catch (InvalidArgumentException e) {
-            response.setStatus(HttpStatus.BAD_REQUEST.value());
-            response.setMessage(e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-        } catch (Exception e) {
-            response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            response.setMessage("An unexpected error occurred.");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
-        }
-    }
-
-
 }
