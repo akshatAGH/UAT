@@ -1,9 +1,7 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.entity;
@@ -29,7 +27,13 @@ public class InboundDetails extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    public Long brokerId;
     public Long ShipmentId;
+    public Long saudaId;
+    public Long qcBagDetailsId;
+    public Long qcReportId;
+    public Long qcReportWeightId;
+
     public Long packageAmount;
     public BigDecimal totalWeight;
     public BigDecimal moisture;

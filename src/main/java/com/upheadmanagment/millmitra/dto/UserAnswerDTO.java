@@ -6,7 +6,10 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
+
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -19,5 +22,7 @@ public class UserAnswerDTO extends BaseDTO{
     private Long elementId;
     private Long answerMappingId;
     private String answer;
-    private boolean isAction;
+    private String accessKey;
+    private boolean action;
+    private List<Long> questionIDs;
 }
