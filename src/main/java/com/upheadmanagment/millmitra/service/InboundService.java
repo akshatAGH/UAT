@@ -7,8 +7,6 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
-import com.upheadmanagment.millmitra.dto.InboundingRequestDTO;
-import com.upheadmanagment.millmitra.dto.InboundingResponseDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -42,35 +40,16 @@ public class InboundService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public InboundingDTO saveProductDetails(InboundingRequestDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+    public InboundingDTO saveProductDetails(InboundingDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         Optional<Shipment> shipment = shipmentRepo.findById(requestDTO.getShipmentId());
         if (shipment.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.saveProductDetails.EntityNotFoundException.message", null));
         } else {
-
-            InboundDetails inboundDetails = InboundDetails.builder()
-                    .ShipmentId(requestDTO.getShipmentId())
-                    .gluten(requestDTO.getGluten())
-                    .hectoLitre(requestDTO.getHectoLitre())
-                    .packageAmount(requestDTO.getPackageAmount())
-                    .moisture(requestDTO.getMoisture())
-                    .inwardBagDetailsId(requestDTO.getInwardBagDetailsId())
-                    .brokerId(shipment.get().getBrokerId())
-                    .qcReportId(requestDTO.getQcReportId())
-                    .saudaId(shipment.get().getSaudaId())
-                    .inwardWeightId(requestDTO.getQcReportWeightId())
-                    .saudaStatus(requestDTO.getSaudaStatus())
-                    .build();
+            InboundDetails inboundDetails = modelMapper.map(requestDTO, InboundDetails.class);
 
             try {
                 inboundDetails = inboundDetailsRepo.save(inboundDetails);
                 InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
-                inboundingDTO.setTruckNumber(shipment.get().getTruckNumber());
-                inboundingDTO.setArrivalDate(shipment.get().getArrivalDate());
-                inboundingDTO.setDriverName(shipment.get().getDriverName());
-                inboundingDTO.setTruckImage(shipment.get().getTruckImage());
-                inboundingDTO.setInvoiceImage(shipment.get().getInvoiceImage());
-                inboundingDTO.setDriverImage(shipment.get().getDriverImage());
                 return inboundingDTO;
             } catch (Exception e) {
                 log.error("Error while Onboarding of product details", e);
@@ -79,17 +58,19 @@ public class InboundService {
         }
     }
 
-    public List<InboundingResponseDTO> getALlInboundDetails() {
+    //TODO: make a update method for InboundDetails
+
+    public List<InboundingDTO> getALlInboundDetails() {
         List<InboundDetails> inboundDetails = inboundDetailsRepo.findAll();
-        return inboundDetails.stream().map(inboundDetails1 -> modelMapper.map(inboundDetails1, InboundingResponseDTO.class)).toList();
+        return inboundDetails.stream().map(inboundDetails1 -> modelMapper.map(inboundDetails1, InboundingDTO.class)).toList();
     }
 
-    public InboundingResponseDTO getInboundDetails(Long id) throws EntityNotFoundException, InvalidArgumentException {
+    public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException, InvalidArgumentException {
         Optional<InboundDetails> inboundDetails = inboundDetailsRepo.findById(id);
         if (inboundDetails.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null));
         } else {
-            return modelMapper.map(inboundDetails.get(), InboundingResponseDTO.class);
+            return modelMapper.map(inboundDetails.get(), InboundingDTO.class);
         }
     }
 

@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.InboundingRequestDTO;
+import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -29,7 +29,7 @@ public class InboundController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<Object>> saveInboundDetails(@RequestBody InboundingRequestDTO requestDTO) throws AppException, EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<Object> saveInboundDetails(@RequestBody InboundingDTO requestDTO) throws AppException, EntityNotFoundException, InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -38,7 +38,7 @@ public class InboundController {
     }
 
     @GetMapping("/get")
-    public ResponseEntity<GlobalResponse<Object>> getInboundDetails() throws AppException, EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<Object> getInboundDetails() throws InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -47,7 +47,7 @@ public class InboundController {
     }
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<GlobalResponse<Object>> getInboundDetailsById(@PathVariable Long id) throws AppException, EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<Object> getInboundDetailsById(@PathVariable Long id) throws  EntityNotFoundException, InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
