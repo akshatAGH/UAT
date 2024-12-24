@@ -49,7 +49,7 @@ public class FormDataService {
     public ElementTemplateDTO uploadFormData(ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException {
         // Step 1: Generate Element Template
         if (elementTemplateRepo.existsByFormNameAndVersionAndElementTypeAndGrainType(elementTemplateDTO.getFormName(), elementTemplateDTO.getVersion(), ElementType.valueOf(elementTemplateDTO.getElementType()), elementTemplateDTO.getGrainType())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.message",null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.message", null));
         }
         ElementTemplate elementTemplate = elementTemplateRepo.save(ElementTemplate.builder()
                 .formName(elementTemplateDTO.getFormName())
@@ -65,7 +65,7 @@ public class FormDataService {
                     if (questionsTemplateRepo.existsByTemplateNameAndElementTemplateId(questionTemplate.getTemplateName(), elementTemplate.getId())) {
                         try {
                             elementTemplateRepo.delete(elementTemplate);
-                            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.QuestionsTemplate",null));
+                            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.QuestionsTemplate", null));
                         } catch (InvalidArgumentException e) {
                             throw new RuntimeException(e);
                         }
@@ -126,7 +126,7 @@ public class FormDataService {
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message",null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
@@ -168,7 +168,7 @@ public class FormDataService {
         ElementTemplateDTO responseDto;
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateDTO.getId()).orElseThrow(() -> {
             try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message",null));
+                return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
@@ -275,32 +275,16 @@ public class FormDataService {
         } else if (!formDeleteDTO.isElementDelete() & !formDeleteDTO.isTemplateDelete() & !formDeleteDTO.isQuestionDelete() & formDeleteDTO.isOptionDelete()) {
             questionsAnswersRepo.deleteAllById(formDeleteDTO.getQueryIds());
         } else {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.DeleteForm.InvalidArgumentException.message",null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.DeleteForm.InvalidArgumentException.message", null));
         }
         return Map.of();
     }
 
-    public void saveUserAnswer(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
-        userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
-               answer.setAnswerMappingId(answerMappingId);
-               answer.setElementId(elementId);
-           }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
-    }
-
-    public BigDecimal calculateAnswerSum(List<Long> questionIds) {
-        List<UserAnswers> userAnswers = userAnswersRepo.findAllByQuestionIdIn(questionIds);
-
-        return userAnswers.stream()
-                .filter(UserAnswers::isAction)
-                .map(UserAnswers::getAnswer)
-                .filter(answer -> answer != null && !answer.isEmpty())
-                .map(BigDecimal::new)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, List<UserAnswers> userAnswers) throws EntityNotFoundException {
+    public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, Long answerMappingId) throws EntityNotFoundException {
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
                 .orElseThrow(() -> new EntityNotFoundException("Element template not found"));
+
+        List<UserAnswers> userAnswers = userAnswersRepo.findAllByAnswerMappingIdAndElementId(answerMappingId, elementTemplateId);
 
         ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
 
@@ -338,5 +322,23 @@ public class FormDataService {
         elementTemplateDTO.setQuestionsTemplateDTOS(questionsTemplateDTOS);
 
         return elementTemplateDTO;
+    }
+
+    public void saveUserAnswerForQC(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
+        userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
+            answer.setAnswerMappingId(answerMappingId);
+            answer.setElementId(elementId);
+            answer.setAnswer(answer.isAction() ? calculateAnswerSum(answer.getQuestionIDs()).toString() : answer.getAnswer());
+        }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
+    }
+
+    private BigDecimal calculateAnswerSum(List<Long> questionIds) {
+        List<UserAnswers> userAnswers = userAnswersRepo.findAllByQuestionIdIn(questionIds);
+
+        return userAnswers.stream()
+                .map(UserAnswers::getAnswer)
+                .filter(answer -> answer != null && !answer.isEmpty())
+                .map(BigDecimal::new)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

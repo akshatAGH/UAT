@@ -7,7 +7,9 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.QCFieldValuesDTO;
 import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.QCService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -44,4 +46,12 @@ public class QCServiceController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @PostMapping("/Quality_Check/submit")
+    public ResponseEntity<Object> saveQualityReportAnswer(@RequestBody QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.CREATED.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(qcService.saveQualityReportAnswer(qcFieldValuesDTO));
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
 }

@@ -46,4 +46,5 @@ public class UserAnswers extends BaseEntity {
 
     private String answer;
     private boolean isAction;
+    private List<Long> questionIDs;
 }
