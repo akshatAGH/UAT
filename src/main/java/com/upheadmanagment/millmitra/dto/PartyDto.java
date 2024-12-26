@@ -41,5 +41,8 @@ public class PartyDto extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean smsSent;
     private SaudaResponseDTO saudaResponse;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> brokerIds;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<BrokerDTO> brokers;
 }

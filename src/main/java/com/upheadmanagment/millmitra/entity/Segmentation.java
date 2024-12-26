@@ -27,6 +27,12 @@ public class Segmentation extends  BaseEntity{
     @Column(name = "group_name")
     private String groupName;
 
-    @Column(name = "broker_id")
-    private List<Long> brokerIds;
+    @Column
+    private List<Long> ids;
+
+    private boolean partyId;
+
+    private boolean brokerId;
+
+    private boolean favorite;
 }

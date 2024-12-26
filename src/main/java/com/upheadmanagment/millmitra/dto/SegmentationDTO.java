@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,5 +21,16 @@ import java.util.List;
 public class SegmentationDTO extends BaseDTO{
 
     private String groupName;
-    private List<Long> brokerIds;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private List<Long> ids;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private boolean partyId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private boolean brokerId;
+    private boolean favorite;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<PartyDto> party;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<BrokerDTO> broker;
 }

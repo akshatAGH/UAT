@@ -1,8 +1,10 @@
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.entity.Shipment;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -29,19 +31,33 @@ public class ShipmentService {
     private FileUtilsService fileUtilsService;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private InboundService inboundService;
 
     @Transactional
-    public ShipmentDTO saveShipment(ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException {
+    public ShipmentDTO saveShipment(ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
         Shipment shipment = modelMapper.map(requestDTO, Shipment.class);
-
         shipment.setArrivalDate(LocalDateTime.now());
         try {
             shipment = shipmentRepo.save(shipment);
-            return modelMapper.map(shipment, ShipmentDTO.class);
         } catch (Exception e) {
             log.error("Error while saving shipment", e);
             throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message", null));
         }
+        InboundingDTO inboundingDTO = InboundingDTO.builder()
+                .shipmentId(shipment.getId())
+                .brokerId(requestDTO.getBrokerId())
+                .saudaId(requestDTO.getSaudaId())
+                .saudaStatus(SaudaStatus.QC_NOT_STARTED)
+                .build();
+        try{
+            inboundService.saveProductDetails(inboundingDTO);
+        } catch (Exception e) {
+            log.error("Error while saving inbound details", e);
+            shipmentRepo.delete(shipment);
+            throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message", null));
+        }
+        return modelMapper.map(shipment, ShipmentDTO.class);
     }
 
     @Transactional

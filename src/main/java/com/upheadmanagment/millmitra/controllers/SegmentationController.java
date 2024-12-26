@@ -37,10 +37,9 @@ public class SegmentationController {
 
     // 1. Get All Segmentations
     @GetMapping("/getAll")
-    public ResponseEntity<Object> getAllSegmentations() throws InvalidArgumentException {
-        List<SegmentationDTO> segmentationsResponse = brokerPartyAndSegmentationService.getSegmentation();
+    public ResponseEntity<Object> getAllSegmentations(@RequestParam(name = "page") int page, @RequestParam(name = "size") int size) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(segmentationsResponse);
+        response.setData(brokerPartyAndSegmentationService.getSegmentation(page, size));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);

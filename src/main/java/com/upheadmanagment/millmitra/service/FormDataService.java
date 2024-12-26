@@ -256,6 +256,7 @@ public class FormDataService {
                         questions.setActive(questionDTO.getActive());
                         questions.setOptionType(OptionType.valueOf(questionDTO.getOptionType()));
 
+
                         Questions finalQuestions = questionsRepo.save(questions);
 
                         // Update answers

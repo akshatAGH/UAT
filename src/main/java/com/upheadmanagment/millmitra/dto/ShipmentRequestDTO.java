@@ -30,7 +30,6 @@ public class ShipmentRequestDTO extends BaseDTO {
     private String weightUnit;
     private Integer bags;
     private BigDecimal freightAmount;
-    public Long transactionId;
     public String invoiceImage;
 
     private Long saudaId;

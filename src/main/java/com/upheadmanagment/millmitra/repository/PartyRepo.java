@@ -20,9 +20,6 @@ import java.util.Optional;
 public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Broker> findByWhatsappNumber(String whatsappNumber);
 
-    @Query("SELECT m.name FROM Broker m WHERE m.id = :id")
-    Optional<String> findNameById(@PathVariable(name = "id") Long id);
-
     List<Party> findAllByIsFavourite(boolean isFavourite);
 
     long count();

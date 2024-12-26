@@ -23,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -47,6 +48,7 @@ public class BrokerPartyAndSegmentationService {
     @Autowired
     private SegmentationRepo segmentationRepo;
 
+    //    Broker Service
     public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         if (!stateRepo.existsById(brokerDTO.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
@@ -96,117 +98,6 @@ public class BrokerPartyAndSegmentationService {
         );
     }
 
-    public Map<String, Object> getAllFavouriteBrokerWithAllowActions(Long bhaavId, boolean isFavourite) {
-        if (bhaavId != null && isFavourite) {
-            List<BhaavResponse> bhaavResponses = saudaResponseRepo.findAllByBhaavBookId(bhaavId);
-            List<Long> smsRecords = smsRecordRepo.findByBhaavId(bhaavId).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).build()).getBrokerIds();
-            Map<Long, List<ResponseStatus>> responseBrokerIds = bhaavResponses.stream()
-                    .collect(Collectors.toMap(
-                            BhaavResponse::getBrokerId,
-                            bhaavResponse -> bhaavResponse.getBrokerStatus().equals(ResponseStatus.REQUEST) ?
-                                    List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT, ResponseStatus.NEGOTIATE) :
-                                    bhaavResponse.getBrokerStatus().equals(ResponseStatus.ACCEPT) ?
-                                            List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT) :
-                                            List.of(),
-                            (existing, replacement) -> existing
-                    ));
-
-            return Map.of(
-                    "totalBroker", brokerRepo.count(),
-                    "favouriteBroker", brokerRepo.findAll().stream().map(
-                            broker -> {
-                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-
-                                brokerDTO.setStateName(
-                                        modelMapper.map(
-                                                stateRepo.findById(broker.getState()).orElseGet(() -> {
-                                                    log.info("State not found for broker: {}", broker.getId());
-                                                    return State.builder().build();
-                                                }),
-                                                StateDTO.class
-                                        )
-                                );
-                                brokerDTO.setAllowActions(
-                                        responseBrokerIds.containsKey(broker.getId())
-                                                ? responseBrokerIds.get(broker.getId())
-                                                : List.of(ResponseStatus.COMMIT)
-                                );
-                                brokerDTO.setSmsSent(smsRecords.contains(broker.getId()));
-                                return brokerDTO;
-                            }
-                    ).toList()
-            );
-        } else if (bhaavId != null) {
-            List<BhaavResponse> bhaavResponses = saudaResponseRepo.findAllByBhaavBookId(bhaavId);
-            Map<Long, List<ResponseStatus>> responseBrokerIds = bhaavResponses.stream()
-                    .collect(Collectors.toMap(
-                            BhaavResponse::getBrokerId,
-                            bhaavResponse -> bhaavResponse.getBrokerStatus().equals(ResponseStatus.REQUEST) ?
-                                    List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT, ResponseStatus.NEGOTIATE) :
-                                    bhaavResponse.getBrokerStatus().equals(ResponseStatus.ACCEPT) ?
-                                            List.of(ResponseStatus.COMMIT, ResponseStatus.REJECT) :
-                                            List.of(),
-                            (existing, replacement) -> existing
-                    ));
-
-            return Map.of(
-                    "totalBroker", brokerRepo.count(),
-                    "favouriteBroker", brokerRepo.findAll().stream().map(
-                            broker -> {
-                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-
-                                brokerDTO.setStateName(
-                                        modelMapper.map(
-                                                stateRepo.findById(broker.getState()).orElseGet(() -> {
-                                                    log.info("State not found for broker: {}", broker.getId());
-                                                    return State.builder().build();
-                                                }),
-                                                StateDTO.class
-                                        )
-                                );
-                                brokerDTO.setAllowActions(
-                                        responseBrokerIds.containsKey(broker.getId())
-                                                ? responseBrokerIds.get(broker.getId())
-                                                : List.of(ResponseStatus.COMMIT)
-                                );
-                                brokerDTO.setSmsSent(false);
-                                SaudaResponseDTO dto = modelMapper.map(
-                                        saudaResponseRepo.findByBhaavBookIdAndBrokerId(bhaavId, broker.getId())
-                                                .orElse(BhaavResponse.builder().build()),
-                                        SaudaResponseDTO.class
-                                );
-                                dto.setStateName(dto.getState()!= null ? modelMapper.map(
-                                        stateRepo.findById(dto.getState()).orElse(State.builder().build()),
-                                        StateDTO.class
-                                ):null);
-                                brokerDTO.setSaudaResponse(dto);
-                                return brokerDTO;
-                            }
-                    ).toList()
-            );
-        } else {
-            return Map.of(
-                    "totalBroker", brokerRepo.count(),
-                    "favouriteBroker", brokerRepo.findAllByIsFavourite(true).stream().map(
-                            broker -> {
-                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-
-                                brokerDTO.setStateName(
-                                        modelMapper.map(
-                                                stateRepo.findById(broker.getState()).orElseGet(() -> {
-                                                    log.info("State not found: {}", broker.getId());
-                                                    return State.builder().build();
-                                                }),
-                                                StateDTO.class
-                                        )
-                                );
-                                return brokerDTO;
-                            }
-                    ).toList()
-            );
-        }
-    }
-
     public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         Broker existingBroker = brokerRepo.findById(brokerDTO.id)
                 .orElseThrow(() -> {
@@ -248,6 +139,37 @@ public class BrokerPartyAndSegmentationService {
         return response;
     }
 
+    private List<BrokerDTO> getAllFavoriteBroker() {
+        return brokerRepo.findAllByIsFavourite(true).stream().map(
+                m -> {
+                    BrokerDTO dto = modelMapper.map(m, BrokerDTO.class);
+                    dto.setStateName(
+                            modelMapper.map(
+                                    stateRepo.findById(m.getState()).orElseGet(() -> State.builder().build()),
+                                    StateDTO.class
+                            )
+                    );
+                    return dto;
+                }
+        ).toList();
+    }
+
+    private List<BrokerDTO> getAllBroker() {
+        return brokerRepo.findAll().stream().map(
+                m -> {
+                    BrokerDTO dto = modelMapper.map(m, BrokerDTO.class);
+                    dto.setStateName(
+                            modelMapper.map(
+                                    stateRepo.findById(m.getState()).orElseGet(() -> State.builder().build()),
+                                    StateDTO.class
+                            )
+                    );
+                    return dto;
+                }
+        ).toList();
+    }
+
+    // Party Service
     public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
         if (!stateRepo.existsById(partyDto.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
@@ -274,23 +196,33 @@ public class BrokerPartyAndSegmentationService {
         Pageable pageable = PageRequest.of(page, size);
         Page<Party> partyPage = partyRepo.findAll(pageable);
 
-        List<BrokerDTO> brokerDTOS = partyPage.getContent().stream().map(m -> {
-            BrokerDTO dto = modelMapper.map(m, BrokerDTO.class);
-
+        List<PartyDto> partyList = partyPage.getContent().stream().map(m -> {
+            PartyDto dto = modelMapper.map(m, PartyDto.class);
             dto.setStateName(
                     modelMapper.map(
-                            stateRepo.findById(m.getState()).orElseGet(() -> {
-                                log.info("State not found with broker id: {}", m.getId());
-                                return State.builder().build();
-                            }),
+                            stateRepo.findById(m.getState()).orElseGet(() -> State.builder().build()),
                             StateDTO.class
                     )
+            );
+            dto.setBrokers(
+                    brokerRepo.findAllById(m.getBrokerIds()).stream().map(
+                            broker -> {
+                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                brokerDTO.setStateName(
+                                        modelMapper.map(
+                                                stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()),
+                                                StateDTO.class
+                                        )
+                                );
+                                return brokerDTO;
+                            }
+                    ).toList()
             );
             return dto;
         }).toList();
 
         return Map.of(
-                "Content", brokerDTOS,
+                "Content", partyList,
                 "currentPage", partyPage.getNumber() + 1,
                 "totalItems", partyPage.getTotalElements(),
                 "totalPages", partyPage.getTotalPages()
@@ -338,12 +270,67 @@ public class BrokerPartyAndSegmentationService {
         return response;
     }
 
-    // Create Segmentation data ---------------------------------------
+    private List<PartyDto> getAllFavoriteParty() {
+        return partyRepo.findAllByIsFavourite(true).stream().map(
+                m -> {
+                    PartyDto dto = modelMapper.map(m, PartyDto.class);
+                    dto.setStateName(
+                            modelMapper.map(
+                                    stateRepo.findById(m.getState()).orElseGet(() -> State.builder().build()),
+                                    StateDTO.class
+                            )
+                    );
+                    dto.setBrokers(
+                            brokerRepo.findAllById(m.getBrokerIds()).stream().map(
+                                    broker -> {
+                                        BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                        brokerDTO.setStateName(
+                                                modelMapper.map(
+                                                        stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()),
+                                                        StateDTO.class
+                                                )
+                                        );
+                                        return brokerDTO;
+                                    }
+                            ).toList()
+                    );
+                    return dto;
+                }
+        ).toList();
+    }
+
+    private List<PartyDto> getAllParty() {
+        return partyRepo.findAll().stream().map(
+                m -> {
+                    PartyDto dto = modelMapper.map(m, PartyDto.class);
+                    dto.setStateName(
+                            modelMapper.map(
+                                    stateRepo.findById(m.getState()).orElseGet(() -> State.builder().build()),
+                                    StateDTO.class
+                            )
+                    );
+                    dto.setBrokers(
+                            brokerRepo.findAllById(m.getBrokerIds()).stream().map(
+                                    broker -> {
+                                        BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                        brokerDTO.setStateName(
+                                                modelMapper.map(
+                                                        stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()),
+                                                        StateDTO.class
+                                                )
+                                        );
+                                        return brokerDTO;
+                                    }
+                            ).toList()
+                    );
+                    return dto;
+                }
+        ).toList();
+    }
+
+    // Segmentation Service
     public SegmentationDTO createSegmentation(SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
         Segmentation segmentation = modelMapper.map(segmentationDTO, Segmentation.class);
-        if (segmentationRepo.existsById(segmentation.getId())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("SegmentationService.createSegmentationDTO.InvalidArgumentException.message", null));
-        }
         try {
             Segmentation savedSegmentation = segmentationRepo.save(segmentation);
             return modelMapper.map(savedSegmentation, SegmentationDTO.class);
@@ -352,7 +339,6 @@ public class BrokerPartyAndSegmentationService {
         }
     }
 
-    // Update Segmentation -------------------------------
     public SegmentationDTO updateSegmentation(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
             try {
@@ -362,12 +348,13 @@ public class BrokerPartyAndSegmentationService {
             }
         });
         oldSegmentationData.setGroupName(segmentationDTO.getGroupName());
-        oldSegmentationData.setBrokerIds(segmentationDTO.getBrokerIds());
+        oldSegmentationData.setIds(segmentationDTO.getIds());
+        oldSegmentationData.setPartyId(segmentationDTO.isPartyId());
+        oldSegmentationData.setBrokerId(segmentationDTO.isBrokerId());
         Segmentation updatedSegmentation = segmentationRepo.save(oldSegmentationData);
         return modelMapper.map(updatedSegmentation, SegmentationDTO.class);
     }
 
-    // Delete Segmentation data---------------------------------------
     public SegmentationDTO deleteSegmentation(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
 
         Segmentation segmentation = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
@@ -382,10 +369,200 @@ public class BrokerPartyAndSegmentationService {
         return modelMapper.map(segmentation, SegmentationDTO.class);
     }
 
-    public  List<SegmentationDTO> getSegmentation() {
-        List<Segmentation> segmentationPage = segmentationRepo.findAll();
-        return segmentationPage.stream()
-                .map(segmentation -> modelMapper.map(segmentation, SegmentationDTO.class))
-                .collect(Collectors.toList());
+    public Map<String, Object> getSegmentation(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Segmentation> segmentationPage = segmentationRepo.findAll(pageable);
+        List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream()
+                .map(segmentation -> {
+                    SegmentationDTO dto = modelMapper.map(segmentation, SegmentationDTO.class);
+                    if (segmentation.isPartyId()) {
+                        List<PartyDto> partyList = partyRepo.findAllById(segmentation.getIds()).stream()
+                                .map(party -> {
+                                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+                                    partyDto.setStateName(modelMapper.map(stateRepo.findById(party.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    List<BrokerDTO> brokers = brokerRepo.findAllById(party.getBrokerIds()).stream()
+                                            .map(broker -> {
+                                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                                brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                                return brokerDTO;
+                                            }).toList();
+                                    partyDto.setBrokers(brokers);
+                                    return partyDto;
+                                }).toList();
+                        dto.setParty(partyList);
+                    } else if (segmentation.isBrokerId()) {
+                        List<BrokerDTO> brokerList = brokerRepo.findAllById(segmentation.getIds()).stream()
+                                .map(broker -> {
+                                    BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                    brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    return brokerDTO;
+                                }).toList();
+                        dto.setBroker(brokerList);
+                    }
+                    return dto;
+                })
+                .toList();
+
+        return Map.of(
+                "Content", segmentationList,
+                "currentPage", segmentationPage.getNumber() + 1,
+                "totalItems", segmentationPage.getTotalElements(),
+                "totalPages", segmentationPage.getTotalPages()
+        );
+    }
+
+    private Map<String, List<SegmentationDTO>> getAllSegmentation() {
+        List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByPartyId(true).stream().map(
+                m -> {
+                    SegmentationDTO dto = modelMapper.map(m, SegmentationDTO.class);
+                    if (m.isPartyId()) {
+                        List<PartyDto> partyList = partyRepo.findAllById(m.getIds()).stream()
+                                .map(party -> {
+                                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+                                    partyDto.setStateName(modelMapper.map(stateRepo.findById(party.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    List<BrokerDTO> brokers = brokerRepo.findAllById(party.getBrokerIds()).stream()
+                                            .map(broker -> {
+                                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                                brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                                return brokerDTO;
+                                            }).toList();
+                                    partyDto.setBrokers(brokers);
+                                    return partyDto;
+                                }).toList();
+                        dto.setParty(partyList);
+                    } else if (m.isBrokerId()) {
+                        List<BrokerDTO> brokerList = brokerRepo.findAllById(m.getIds()).stream()
+                                .map(broker -> {
+                                    BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                    brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    return brokerDTO;
+                                }).toList();
+                        dto.setBroker(brokerList);
+                    }
+                    return dto;
+                }
+        ).toList();
+
+        List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByBrokerId(true).stream().map(
+                m -> {
+                    SegmentationDTO dto = modelMapper.map(m, SegmentationDTO.class);
+                    if (m.isPartyId()) {
+                        List<PartyDto> partyList = partyRepo.findAllById(m.getIds()).stream()
+                                .map(party -> {
+                                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+                                    partyDto.setStateName(modelMapper.map(stateRepo.findById(party.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    List<BrokerDTO> brokers = brokerRepo.findAllById(party.getBrokerIds()).stream()
+                                            .map(broker -> {
+                                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                                brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                                return brokerDTO;
+                                            }).toList();
+                                    partyDto.setBrokers(brokers);
+                                    return partyDto;
+                                }).toList();
+                        dto.setParty(partyList);
+                    } else if (m.isBrokerId()) {
+                        List<BrokerDTO> brokerList = brokerRepo.findAllById(m.getIds()).stream()
+                                .map(broker -> {
+                                    BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                    brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    return brokerDTO;
+                                }).toList();
+                        dto.setBroker(brokerList);
+                    }
+                    return dto;
+                }
+        ).toList();
+
+        return Map.of(
+                "partySegmentationList", partySegmentationList,
+                "brokerSegmentationList", brokerSegmentationList
+        );
+    }
+
+    private Map<String, List<SegmentationDTO>> getAllFavoriteSegmentation() {
+        List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByFavoriteAndPartyId(true, true).stream().map(
+                m -> {
+                    SegmentationDTO dto = modelMapper.map(m, SegmentationDTO.class);
+                    if (m.isPartyId()) {
+                        List<PartyDto> partyList = partyRepo.findAllById(m.getIds()).stream()
+                                .map(party -> {
+                                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+                                    partyDto.setStateName(modelMapper.map(stateRepo.findById(party.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    List<BrokerDTO> brokers = brokerRepo.findAllById(party.getBrokerIds()).stream()
+                                            .map(broker -> {
+                                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                                brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                                return brokerDTO;
+                                            }).toList();
+                                    partyDto.setBrokers(brokers);
+                                    return partyDto;
+                                }).toList();
+                        dto.setParty(partyList);
+                    } else if (m.isBrokerId()) {
+                        List<BrokerDTO> brokerList = brokerRepo.findAllById(m.getIds()).stream()
+                                .map(broker -> {
+                                    BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                    brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    return brokerDTO;
+                                }).toList();
+                        dto.setBroker(brokerList);
+                    }
+                    return dto;
+                }
+        ).toList();
+
+        List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByFavoriteAndBrokerId(true, true).stream().map(
+                m -> {
+                    SegmentationDTO dto = modelMapper.map(m, SegmentationDTO.class);
+                    if (m.isPartyId()) {
+                        List<PartyDto> partyList = partyRepo.findAllById(m.getIds()).stream()
+                                .map(party -> {
+                                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+                                    partyDto.setStateName(modelMapper.map(stateRepo.findById(party.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    List<BrokerDTO> brokers = brokerRepo.findAllById(party.getBrokerIds()).stream()
+                                            .map(broker -> {
+                                                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                                brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                                return brokerDTO;
+                                            }).toList();
+                                    partyDto.setBrokers(brokers);
+                                    return partyDto;
+                                }).toList();
+                        dto.setParty(partyList);
+                    } else if (m.isBrokerId()) {
+                        List<BrokerDTO> brokerList = brokerRepo.findAllById(m.getIds()).stream()
+                                .map(broker -> {
+                                    BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+                                    brokerDTO.setStateName(modelMapper.map(stateRepo.findById(broker.getState()).orElse(State.builder().build()), StateDTO.class));
+                                    return brokerDTO;
+                                }).toList();
+                        dto.setBroker(brokerList);
+                    }
+                    return dto;
+                }
+        ).toList();
+
+        return Map.of(
+                "partySegmentationList", partySegmentationList,
+                "brokerSegmentationList", brokerSegmentationList
+        );
+    }
+
+    // Global Function
+    public Map<String, Object> getAllFavoriteBrokerPartyAndSegmentation() {
+        return Map.of(
+                "broker", getAllFavoriteBroker(),
+                "party", getAllFavoriteParty(),
+                "segmentation", getAllFavoriteSegmentation()
+        );
+    }
+
+    public Map<String, Object> getAlleBrokerPartyAndSegmentation() {
+        return Map.of(
+                "broker", getAllBroker(),
+                "party", getAllParty(),
+                "segmentation", getAllSegmentation()
+        );
     }
 }

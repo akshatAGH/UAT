@@ -69,12 +69,12 @@ public class FormDataController {
         return ResponseEntity.ok(response);
     }
 
-    @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteFormElement(@RequestBody FormDeleteDTO formDeleteDTO) throws InvalidArgumentException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(formDataService.deleteForm(formDeleteDTO));
-        return ResponseEntity.ok(response);
-    }
+//    @DeleteMapping("/delete")
+//    public ResponseEntity<Object> deleteFormElement(@RequestBody FormDeleteDTO formDeleteDTO) throws InvalidArgumentException {
+//        GlobalResponse<Object> response = new GlobalResponse<>();
+//        response.setStatus(HttpStatus.OK.value());
+//        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+//        response.setData(formDataService.deleteForm(formDeleteDTO));
+//        return ResponseEntity.ok(response);
+//    }
 }
