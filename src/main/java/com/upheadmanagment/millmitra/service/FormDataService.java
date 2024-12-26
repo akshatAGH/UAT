@@ -87,7 +87,6 @@ public class FormDataService {
                                 .fieldType(FieldType.valueOf(questionDTO.getFieldType()))
                                 .question(questionDTO.getQuestion())
                                 .required(questionDTO.getRequired())
-                                .optionType(OptionType.valueOf(questionDTO.getOptionType()))
                                 .formSuffix(FormSuffix.valueOf(questionDTO.getFormSuffix()))
                                 .placeHolder(questionDTO.getPlaceHolder())
                                 .singleRow(questionDTO.isSingleRow())
@@ -254,8 +253,13 @@ public class FormDataService {
                         questions.setQuestion(questionDTO.getQuestion());
                         questions.setRequired(questionDTO.getRequired());
                         questions.setActive(questionDTO.getActive());
-                        questions.setOptionType(OptionType.valueOf(questionDTO.getOptionType()));
-
+                        questions.setFormSuffix(FormSuffix.valueOf(questionDTO.getFormSuffix()));
+                        questions.setPlaceHolder(questionDTO.getPlaceHolder());
+                        questions.setAction(questionDTO.isAction());
+                        questions.setQuestionIDs(questionDTO.getQuestionIDs());
+                        questions.setSingleRow(questionDTO.isSingleRow());
+                        questions.setAccessKey(questionDTO.getAccessKey());
+                        questions.setEdit(questionDTO.isEdit());
 
                         Questions finalQuestions = questionsRepo.save(questions);
 

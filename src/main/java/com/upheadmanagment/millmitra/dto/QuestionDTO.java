@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.enums.FieldType;
+import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.OptionType;
 import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
@@ -28,7 +29,6 @@ public class QuestionDTO extends BaseDTO {
     private String fieldType;
     private String question;
     private Boolean required;
-    private String optionType;
     private String formSuffix;
     private Boolean active;
     private boolean singleRow;
@@ -38,6 +38,7 @@ public class QuestionDTO extends BaseDTO {
     private UserAnswerDTO userAnswer;
     private boolean action;
     private List<Long> questionIDs;
+    private String accessKey;
     private boolean edit;
 }
 

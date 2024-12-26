@@ -52,10 +52,6 @@ public class Questions extends BaseEntity {
     @Column(name = "required")
     private Boolean required;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "OptionType")
-    private OptionType optionType;
-
     @Column(name = "active")
     private Boolean active;
 
