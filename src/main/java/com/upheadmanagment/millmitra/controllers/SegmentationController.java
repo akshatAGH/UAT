@@ -43,7 +43,7 @@ public class SegmentationController {
         response.setData(segmentationsResponse);
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return  new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/createSegmentation")
@@ -52,7 +52,7 @@ public class SegmentationController {
         response.setData(segmentationService.createSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @DeleteMapping("/deleteSegmentation")
@@ -61,7 +61,7 @@ public class SegmentationController {
         response.setData(segmentationService.deleteSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     // 4. Edit Segmentation
@@ -71,6 +71,6 @@ public class SegmentationController {
         response.setData(segmentationService.updateSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

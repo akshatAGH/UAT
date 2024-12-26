@@ -37,7 +37,7 @@ public class BrokerController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(brokerService.getAllBroker(page, size));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/create")
@@ -55,7 +55,7 @@ public class BrokerController {
         response.setStatus(HttpStatus.OK.value());
         response.setData(brokerService.updateBroker(brokerDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-favourite-broker")
@@ -64,6 +64,6 @@ public class BrokerController {
         response.setStatus(HttpStatus.OK.value());
         response.setData(brokerService.getAllFavouriteBrokerWithAllowActions(bhaavId, isFavourite));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

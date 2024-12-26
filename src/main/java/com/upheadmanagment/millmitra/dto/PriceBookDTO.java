@@ -24,9 +24,15 @@ import java.math.BigDecimal;
 public class PriceBookDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long stateId;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
+
     @RequireField(message = "Price is required")
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
+
+    @RequireField(message = "truckPrice is required")
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal truckPrice;
 }

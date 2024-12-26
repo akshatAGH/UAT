@@ -25,4 +25,5 @@ public class PriceBook extends BaseEntity{
 
     private Long stateId;
     private BigDecimal price;
+    private BigDecimal truckPrice;
 }

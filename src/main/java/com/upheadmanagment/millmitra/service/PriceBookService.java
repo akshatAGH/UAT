@@ -60,6 +60,7 @@ public class PriceBookService {
     public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException {
         PriceBookDTO dto = mapper.map(priceBookRepo.findById(priceBookDTO.getId()).map(priceBook -> {
             priceBook.setPrice(priceBookDTO.getPrice());
+            priceBook.setTruckPrice(priceBookDTO.getTruckPrice());
             return priceBookRepo.save(priceBook);
         }).orElseThrow(() -> {
             try {
