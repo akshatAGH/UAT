@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.controllers;
 
 
@@ -37,7 +43,7 @@ public class StateController {
         response.setData(statesResponse);
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
 
     }
 
@@ -47,7 +53,7 @@ public class StateController {
         response.setData(stateService.createState(stateDTO));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
 
     }
 
@@ -57,7 +63,7 @@ public class StateController {
         response.setData(stateService.deleteState(stateDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     // 4. Edit State
@@ -67,6 +73,6 @@ public class StateController {
         response.setData(stateService.editState(stateDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

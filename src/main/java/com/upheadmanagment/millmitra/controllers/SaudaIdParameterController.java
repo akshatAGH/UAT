@@ -1,12 +1,10 @@
-package com.upheadmanagment.millmitra.controllers;
-
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
+
+package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.SaudaIdParameterDTO;
@@ -52,7 +50,7 @@ public class SaudaIdParameterController {
         response.setStatus(HttpStatus.OK.value());
         response.setData(saudaIdParameterService.getAllSaudaIdParameters(page,size));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/update")
@@ -61,7 +59,7 @@ public class SaudaIdParameterController {
         response.setStatus(HttpStatus.OK.value());
         response.setData(saudaIdParameterService.updateSaudaIdParameter(saudaIdParameterDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @DeleteMapping("/delete")
@@ -70,6 +68,6 @@ public class SaudaIdParameterController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

@@ -1,0 +1,36 @@
+/*
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+@EqualsAndHashCode(callSuper = true)
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class SegmentationDTO extends BaseDTO{
+
+    private String groupName;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private List<Long> ids;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private boolean partyId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private boolean brokerId;
+    private boolean favorite;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<PartyDto> party;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<BrokerDTO> broker;
+}

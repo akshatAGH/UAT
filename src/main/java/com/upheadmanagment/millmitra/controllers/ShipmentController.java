@@ -1,17 +1,15 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.ShipmentService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -34,7 +32,7 @@ public class ShipmentController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<Object>> createShipment(@ModelAttribute ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException{
+    public ResponseEntity<Object> createShipment(@RequestBody ShipmentDTO requestDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         ShipmentDTO shipmentResponse = shipmentService.saveShipment(requestDTO);
         response.setData(shipmentResponse);

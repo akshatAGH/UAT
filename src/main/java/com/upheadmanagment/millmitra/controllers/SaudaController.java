@@ -1,9 +1,7 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.controllers;
@@ -50,7 +48,7 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllBhaav(page, size));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-by-date")
@@ -59,7 +57,7 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllBhaavBaseOnDate(requestDate));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/makeBhaavDeactivate")
@@ -68,7 +66,7 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.deActiveBhaav(bhaavBookDTO));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @DeleteMapping("/delete/{id}")
@@ -77,7 +75,7 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.deleteBhaav(id));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /* CallBack URL ( WEBHOOK) */
@@ -96,7 +94,7 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllRequest(bhaavId));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/executive-response")
@@ -114,7 +112,7 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllForwardRequest());
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/purchase-head-action")
@@ -132,7 +130,7 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllSauda(requestDate));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/sauda-direct-commit")

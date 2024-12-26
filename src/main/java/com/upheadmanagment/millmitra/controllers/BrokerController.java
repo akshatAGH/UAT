@@ -1,9 +1,7 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.controllers;
@@ -13,7 +11,7 @@ import com.upheadmanagment.millmitra.dto.BrokerDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.BrokerService;
+import com.upheadmanagment.millmitra.service.BrokerPartyAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -28,7 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class BrokerController {
 
     @Autowired
-    private BrokerService brokerService;
+    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
     @Autowired
     private MassagesUtil massagesUtil;
 
@@ -38,7 +36,7 @@ public class BrokerController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(brokerService.getAllBroker(page, size));
+        response.setData(brokerPartyAndSegmentationService.getAllBroker(page, size));
         return ResponseEntity.ok(response);
     }
 
@@ -46,7 +44,7 @@ public class BrokerController {
     public ResponseEntity<Object> createBroker(@RequestBody @Valid BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(brokerService.createBroker(brokerDTO));
+        response.setData(brokerPartyAndSegmentationService.createBroker(brokerDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
@@ -55,16 +53,7 @@ public class BrokerController {
     public ResponseEntity<Object> updateBroker(@RequestBody @Valid BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(brokerService.updateBroker(brokerDTO));
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("/get-favourite-broker")
-    public ResponseEntity<Object> getAllFavouriteBroker(@RequestParam(name = "bhaavId", required = false) Long bhaavId, @RequestParam(name = "isFavourite", required = false, defaultValue = "false") boolean isFavourite) throws InvalidArgumentException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-        response.setData(brokerService.getAllFavouriteBrokerWithAllowActions(bhaavId, isFavourite));
+        response.setData(brokerPartyAndSegmentationService.updateBroker(brokerDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }

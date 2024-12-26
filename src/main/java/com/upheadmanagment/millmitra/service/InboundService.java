@@ -1,29 +1,19 @@
-/*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
- */
-
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.InboundingDTO;
-import com.upheadmanagment.millmitra.dto.InboundingRequestDTO;
-import com.upheadmanagment.millmitra.entity.InboundDetails;
-import com.upheadmanagment.millmitra.entity.Shipment;
+import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
-import com.upheadmanagment.millmitra.repository.ShipmentRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.MissingRequestHeaderException;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -35,39 +25,186 @@ public class InboundService {
     @Autowired
     private ShipmentRepo shipmentRepo;
     @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private QualityCheckReportRepo qualityCheckReportRepo;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
+    @Autowired
     private ModelMapper modelMapper;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private InwardWeightRepo inwardWeightRepo;
 
-    public InboundingDTO saveProductDetails(InboundingRequestDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+
+    public InboundingDTO saveProductDetails(InboundingDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         Optional<Shipment> shipment = shipmentRepo.findById(requestDTO.getShipmentId());
         if (shipment.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.saveProductDetails.EntityNotFoundException.message", null));
         } else {
             InboundDetails inboundDetails = InboundDetails.builder()
-                    .ShipmentId(requestDTO.getShipmentId())
-                    .gluten(requestDTO.getGluten())
-                    .hectoLitre(requestDTO.getHectoLitre())
-                    .packageAmount(requestDTO.getPackageAmount())
-                    .totalWeight(requestDTO.getTotalWeight())
-                    .moisture(requestDTO.getMoisture())
+                    .brokerId(requestDTO.getBrokerId())
+                    .shipmentId(requestDTO.getShipmentId())
+                    .saudaId(requestDTO.getSaudaId())
+                    .inwardWeightId(requestDTO.getInwardWeightId())
+                    .initialQualityCheckReportId(requestDTO.getInitialQualityCheckReportId())
+                    .intermediateQualityCheckReportId(requestDTO.getIntermediateQualityCheckReportId())
+                    .saudaStatus(requestDTO.getSaudaStatus())
                     .build();
 
             try {
                 inboundDetails = inboundDetailsRepo.save(inboundDetails);
-                InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
-                inboundingDTO.setTruckNumber(shipment.get().getTruckNumber());
-                inboundingDTO.setArrivalDate(shipment.get().getArrivalDate());
-                inboundingDTO.setTransactionId(shipment.get().getTransactionId());
-                inboundingDTO.setDriverName(shipment.get().getDriverName());
-                inboundingDTO.setTruckImage(shipment.get().getTruckImage());
-                inboundingDTO.setInvoiceImage(shipment.get().getInvoiceImage());
-                inboundingDTO.setDriverImage(shipment.get().getDriverImage());
-                return inboundingDTO;
+                return modelMapper.map(inboundDetails, InboundingDTO.class);
             } catch (Exception e) {
                 log.error("Error while Onboarding of product details", e);
                 throw new AppException(massagesUtil.languageProcess("InboundService.saveProductDetails.AppException.message", null));
             }
         }
+    }
+
+    public InboundingDTO updateInboundDetails(Long id, InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        Broker broker = brokerRepo.findById(requestDTO.getBrokerId()).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.BrokerNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        QualityCheckReport initialQualityCheckReport = qualityCheckReportRepo.findById(requestDTO.getInitialQualityCheckReportId()).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.InitialQualityCheckReportNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        QualityCheckReport intermediateQualityCheckReport = qualityCheckReportRepo.findById(requestDTO.getIntermediateQualityCheckReportId()).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.IntermediateQualityCheckReportNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        Shipment shipment = shipmentRepo.findById(requestDTO.getShipmentId()).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.ShipmentNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        SaudaBook saudaBook = saudaBookRepo.findById(requestDTO.getSaudaId()).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.SaudaNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        InwardWeight inwardWeight = inwardWeightRepo.findById(requestDTO.getInwardWeightId()).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.InwardWeightNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        inboundDetails.setBrokerId(broker.getId());
+        inboundDetails.setShipmentId(shipment.getId());
+        inboundDetails.setSaudaId(saudaBook.getId());
+        inboundDetails.setInwardWeightId(inwardWeight.getId());
+        inboundDetails.setInitialQualityCheckReportId(initialQualityCheckReport.getId());
+        inboundDetails.setIntermediateQualityCheckReportId(intermediateQualityCheckReport.getId());
+        inboundDetails.setSaudaStatus(requestDTO.getSaudaStatus());
+
+        try {
+            inboundDetails = inboundDetailsRepo.save(inboundDetails);
+            return modelMapper.map(inboundDetails, InboundingDTO.class);
+        } catch (Exception e) {
+            log.error("Error while updating product details", e);
+            throw new InvalidArgumentException(massagesUtil.languageProcess("InboundService.updateInboundDetails.InvalidArgumentException.message", null));
+        }
+    }
+
+    public List<InboundingDTO> getALlInboundDetails() {
+        List<InboundDetails> inboundDetails = inboundDetailsRepo.findAll();
+        return inboundDetails.stream().map(inboundDetails1 -> {
+            InboundingDTO dto = modelMapper.map(inboundDetails1, InboundingDTO.class);
+            mapRelatedEntitiesToDTO(inboundDetails1, dto);
+            return dto;
+        }).toList();
+    }
+
+    public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException, InvalidArgumentException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
+        return mapRelatedEntitiesToDTO(inboundDetails, dto);
+    }
+
+    private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails, InboundingDTO dto) {
+        if (inboundDetails.getBrokerId() != null) {
+            brokerRepo.findById(inboundDetails.getBrokerId()).ifPresent(broker -> dto.setBroker(modelMapper.map(broker, BrokerDTO.class)));
+        }
+        if (inboundDetails.getShipmentId() != null) {
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
+        }
+        if (inboundDetails.getSaudaId() != null) {
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).ifPresent(sauda -> dto.setSauda(modelMapper.map(sauda, SaudaBookDTO.class)));
+        }
+        if (inboundDetails.getInitialQualityCheckReportId() != null) {
+            qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
+                dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+            });
+        } else {
+            dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+        }
+        if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+            qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
+                dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+            });
+        } else {
+            dto.setIntermediateQualityCheckReport(QualityCheckReportDTO.builder().build());
+        }
+
+        if (inboundDetails.getInwardWeightId() != null) {
+            dto.setInwardWeight(inwardWeightRepo.findById(
+                    inboundDetails.getInwardWeightId()).map(weight -> modelMapper.map(weight, InwardWeightDTO.class)).orElse(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build()));
+        } else {
+            dto.setInwardWeight(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build());
+        }
+
+//        if (inboundDetails.getUnloadingReportId() != null) {
+//            dto.setUnloadingReport();
+//        } else {
+            dto.setUnloadingReport(UnloadingReportDTO.builder().build());
+//        }
+
+        return dto;
     }
 }

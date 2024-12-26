@@ -1,17 +1,11 @@
-/*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
- */
-
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.entity.Shipment;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.utils.FileUtilsService;
@@ -36,18 +30,56 @@ public class ShipmentService {
     private FileUtilsService fileUtilsService;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private InboundService inboundService;
 
     @Transactional
-    public ShipmentDTO saveShipment(ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException {
+    public ShipmentDTO saveShipment(ShipmentDTO requestDTO) throws AppException, InvalidArgumentException {
         Shipment shipment = modelMapper.map(requestDTO, Shipment.class);
-
         shipment.setArrivalDate(LocalDateTime.now());
+        try {
+            shipment = shipmentRepo.save(shipment);
+        } catch (Exception e) {
+            log.error("Error while saving shipment", e);
+            throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message", null));
+        }
+        InboundingDTO inboundingDTO = InboundingDTO.builder()
+                .shipmentId(shipment.getId())
+                .brokerId(requestDTO.getBrokerId())
+                .saudaId(requestDTO.getSaudaId())
+                .saudaStatus(SaudaStatus.QC_NOT_STARTED)
+                .build();
+        try{
+            inboundService.saveProductDetails(inboundingDTO);
+        } catch (Exception e) {
+            log.error("Error while saving inbound details", e);
+            shipmentRepo.delete(shipment);
+            throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message", null));
+        }
+        return modelMapper.map(shipment, ShipmentDTO.class);
+    }
+
+    @Transactional
+    public ShipmentDTO updateShipment(Long shipmentId, ShipmentDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        Shipment shipment = shipmentRepo.findById(shipmentId).orElseThrow(() ->
+        {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ShipmentService.updateShipment.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        modelMapper.map(requestDTO, shipment);
+        shipment.setArrivalDate(LocalDateTime.now());
+
         try {
             shipment = shipmentRepo.save(shipment);
             return modelMapper.map(shipment, ShipmentDTO.class);
         } catch (Exception e) {
-            log.error("Error while setting arrival date", e);
-            throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message",null));
+            log.error("Error while updating shipment", e);
+            throw new AppException(massagesUtil.languageProcess("ShipmentService.updateShipment.AppException.message", null));
         }
     }
 }

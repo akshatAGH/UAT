@@ -1,9 +1,7 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.entity;
@@ -18,6 +16,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
+import java.io.Serial;
 import java.lang.annotation.ElementType;
 import java.util.List;
 
@@ -32,39 +31,20 @@ import java.util.List;
 @NoArgsConstructor
 public class UserAnswers extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "question_id")
     private Long questionId;
-
-    @Column(name = "template_id")
     private Long templateId;
-
-    @OneToMany(fetch = FetchType.LAZY)
-    @JoinColumn(name = "questions_answers", referencedColumnName = "id")
-    private List<QuestionsAnswers> questionsAnswers;
-
-    @Column(name = "element_id")
     private Long elementId;
 
-    @Column(name = "user_id")
-    private Long userId;
+    private Long answerMappingId;
 
-    @Column(name = "answer")
     private String answer;
-
-    @Column(name = "question")
-    private String question;
-
-    @Lob
-    @Column(name = "notes")
-    private String notes;
-
-    @Column(name = "question_answer_id")
-    private Long questionAnswerId;
-
+    private boolean action;
+    private List<Long> questionIDs;
 }

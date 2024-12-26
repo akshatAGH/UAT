@@ -1,15 +1,16 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.QualityCheckType;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -23,17 +24,18 @@ public class QualityCheckReport extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "sauda_id")
     private String saudaId;
-
-    @Column(name = "is_quality_check_passed")
-    private Boolean isQualityCheckPassed;
-
-    @Column(name = "shipment_id")
     private Long ShipmentId;
+    private Long processBy;
+    private Long batchNumber;
+    private Long elementId;
+    private boolean claim;
+    private BigDecimal claimAmount;
 
-    @Column(name = "approved_by")
-    private String approvedBy;
+    @Enumerated(EnumType.STRING)
+    private QualityCheckType qualityCheckType;
 
-
+    private BigDecimal moisture;
+    private BigDecimal hectorLiter;
+    private BigDecimal refraction;
 }

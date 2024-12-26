@@ -1,17 +1,14 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import lombok.*;
-
-import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -19,17 +16,35 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 public class InboundingDTO extends BaseDTO{
-    public String truckNumber;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
-    public LocalDateTime arrivalDate;;
-    public Long transactionId;
-    public String driverName;
-    public String truckImage;
-    public String invoiceImage;
-    public String driverImage;
-    public Long packageAmount;
-    public Float totalWeight;
-    public Float moisture;
-    public Float hl;
-    public Float gl;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long brokerId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long shipmentId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long saudaId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long inwardBagDetailsId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long initialQualityCheckReportId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long intermediateQualityCheckReportId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long inwardWeightId;
+
+    public SaudaStatus saudaStatus;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public BrokerDTO broker;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public ShipmentDTO shipment;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public SaudaBookDTO sauda;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public InwardWeightDTO inwardWeight;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public QualityCheckReportDTO initialQualityCheckReport;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public QualityCheckReportDTO intermediateQualityCheckReport;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public UnloadingReportDTO unloadingReport;
 }

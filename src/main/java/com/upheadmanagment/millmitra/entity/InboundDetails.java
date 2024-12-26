@@ -1,19 +1,16 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
-
-import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -29,10 +26,12 @@ public class InboundDetails extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    public Long ShipmentId;
-    public Long packageAmount;
-    public BigDecimal totalWeight;
-    public BigDecimal moisture;
-    public BigDecimal hectoLitre;
-    public BigDecimal gluten;
+    public Long brokerId;
+    public Long shipmentId;
+    public Long saudaId;
+    public Long unloadingReportId;
+    public Long initialQualityCheckReportId;
+    public Long intermediateQualityCheckReportId;
+    public Long inwardWeightId;
+    public SaudaStatus saudaStatus;
 }

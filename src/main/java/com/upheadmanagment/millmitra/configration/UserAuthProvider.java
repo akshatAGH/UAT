@@ -1,9 +1,7 @@
 /*
- *
- *  * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  * including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.configration;
@@ -11,7 +9,6 @@ package com.upheadmanagment.millmitra.configration;
 import java.util.Date;
 import java.util.Base64;
 import java.util.Collections;
-import java.util.Optional;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
@@ -20,14 +17,11 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.UserRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,8 +29,6 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 
 @RequiredArgsConstructor
@@ -80,12 +72,12 @@ public class UserAuthProvider {
     public User getUser() throws AppException, InvalidArgumentException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.exception.unknownUser.massage", null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.exception.unknownUser.message", null));
         } else {
             try {
                 return (User) authentication.getPrincipal();
             } catch (Exception e) {
-                throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.massage", null));
+                throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.message", null));
             }
         }
     }
