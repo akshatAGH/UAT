@@ -55,4 +55,13 @@ public class InboundController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PutMapping("/update/{id}")
+    public ResponseEntity<Object> updateInboundDetails(@PathVariable Long id, @RequestBody InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException{
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.updateInboundDetails(id, requestDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
 }
