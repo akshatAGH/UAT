@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -33,7 +32,7 @@ public class ShipmentController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createShipment(@ModelAttribute ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> createShipment(@RequestBody ShipmentDTO requestDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         ShipmentDTO shipmentResponse = shipmentService.saveShipment(requestDTO);
         response.setData(shipmentResponse);

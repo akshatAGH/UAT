@@ -2,7 +2,6 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentRequestDTO;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -35,7 +34,7 @@ public class ShipmentService {
     private InboundService inboundService;
 
     @Transactional
-    public ShipmentDTO saveShipment(ShipmentRequestDTO requestDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
+    public ShipmentDTO saveShipment(ShipmentDTO requestDTO) throws AppException, InvalidArgumentException {
         Shipment shipment = modelMapper.map(requestDTO, Shipment.class);
         shipment.setArrivalDate(LocalDateTime.now());
         try {
@@ -61,7 +60,7 @@ public class ShipmentService {
     }
 
     @Transactional
-    public ShipmentDTO updateShipment(Long shipmentId, ShipmentRequestDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+    public ShipmentDTO updateShipment(Long shipmentId, ShipmentDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         Shipment shipment = shipmentRepo.findById(shipmentId).orElseThrow(() ->
         {
             try {

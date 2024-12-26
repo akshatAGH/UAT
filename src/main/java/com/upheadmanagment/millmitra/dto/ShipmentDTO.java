@@ -18,20 +18,23 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 public class ShipmentDTO extends BaseDTO{
-    public String truckNumber;
-    public String truckImage;
+    private String truckImage;
+    private String truckNumber;
+
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
-    public LocalDateTime arrivalDate;
-    public String driverName;
-    public String driverImage;
+    private LocalDateTime arrivalDate;;
+    private String driverName;
+    private String driverImage;
     private String invoiceNumber;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime invoiceDate;
+    private String invoiceImage;
     private String supplier;
     private BigDecimal weight;
     private String weightUnit;
     private Integer bags;
+
     private BigDecimal freightAmount;
-    public Long transactionId;
-    public String invoiceImage;
+    private Long saudaId;
+    private Long brokerId;
 }

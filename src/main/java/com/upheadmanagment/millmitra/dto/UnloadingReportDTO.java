@@ -6,6 +6,20 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import lombok.*;
 
+@EqualsAndHashCode(callSuper = true)
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
 public class UnloadingReportDTO extends BaseDTO{
+    private String juteQuality1;
+    private String juteQuality2;
+    private String juteQuality3;
+    private String dankiDamage;
+    private String plastic;
+    private String reza;
+    private String mixedBags;
+    private String totalBags;
 }

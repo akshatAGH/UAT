@@ -12,6 +12,8 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
@@ -25,13 +27,13 @@ public class QualityCheckReportDTO extends BaseDTO{
     private Long elementId;
     private boolean claim;
     private BigDecimal claimAmount;
-    @JsonInclude(value = JsonInclude.Include.ALWAYS)
-    @JsonProperty(defaultValue = "0.00")
+
+    @JsonInclude(value = ALWAYS)
     private BigDecimal moisture;
-    @JsonInclude(value = JsonInclude.Include.ALWAYS)
-    @JsonProperty(defaultValue = "0.00")
+
+    @JsonInclude(value = ALWAYS)
     private BigDecimal hectorLiter;
-    @JsonInclude(value = JsonInclude.Include.ALWAYS)
-    @JsonProperty(defaultValue = "0.00")
+
+    @JsonInclude(value = ALWAYS)
     private BigDecimal refraction;
 }

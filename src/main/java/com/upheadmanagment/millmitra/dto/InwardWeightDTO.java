@@ -15,6 +15,8 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -25,13 +27,13 @@ public class InwardWeightDTO extends BaseDTO{
     private Long SaudaId;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime weightTime;
-    @JsonInclude(value = JsonInclude.Include.ALWAYS)
-    @JsonProperty(defaultValue = "0.00")
+
+    @JsonInclude(value = ALWAYS)
     private BigDecimal grossWeight;
-    @JsonInclude(value = JsonInclude.Include.ALWAYS)
-    @JsonProperty(defaultValue = "0.00")
+
+    @JsonInclude(value = ALWAYS)
     private BigDecimal tareWeight;
-    @JsonInclude(value = JsonInclude.Include.ALWAYS)
-    @JsonProperty(defaultValue = "0.00")
+
+    @JsonInclude(value = ALWAYS)
     private BigDecimal netWeight;
 }

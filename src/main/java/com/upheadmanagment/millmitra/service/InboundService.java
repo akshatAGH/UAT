@@ -12,6 +12,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,12 +43,19 @@ public class InboundService {
         if (shipment.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.saveProductDetails.EntityNotFoundException.message", null));
         } else {
-            InboundDetails inboundDetails = modelMapper.map(requestDTO, InboundDetails.class);
+            InboundDetails inboundDetails = InboundDetails.builder()
+                    .brokerId(requestDTO.getBrokerId())
+                    .shipmentId(requestDTO.getShipmentId())
+                    .saudaId(requestDTO.getSaudaId())
+                    .inwardWeightId(requestDTO.getInwardWeightId())
+                    .initialQualityCheckReportId(requestDTO.getInitialQualityCheckReportId())
+                    .intermediateQualityCheckReportId(requestDTO.getIntermediateQualityCheckReportId())
+                    .saudaStatus(requestDTO.getSaudaStatus())
+                    .build();
 
             try {
                 inboundDetails = inboundDetailsRepo.save(inboundDetails);
-                InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
-                return inboundingDTO;
+                return modelMapper.map(inboundDetails, InboundingDTO.class);
             } catch (Exception e) {
                 log.error("Error while Onboarding of product details", e);
                 throw new AppException(massagesUtil.languageProcess("InboundService.saveProductDetails.AppException.message", null));
@@ -156,11 +164,10 @@ public class InboundService {
         });
 
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
-        mapRelatedEntitiesToDTO(inboundDetails, dto);
-        return dto;
+        return mapRelatedEntitiesToDTO(inboundDetails, dto);
     }
 
-    private void mapRelatedEntitiesToDTO(InboundDetails inboundDetails, InboundingDTO dto) {
+    private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails, InboundingDTO dto) {
         if (inboundDetails.getBrokerId() != null) {
             brokerRepo.findById(inboundDetails.getBrokerId()).ifPresent(broker -> dto.setBroker(modelMapper.map(broker, BrokerDTO.class)));
         }
@@ -171,13 +178,34 @@ public class InboundService {
             saudaBookRepo.findById(inboundDetails.getSaudaId()).ifPresent(sauda -> dto.setSauda(modelMapper.map(sauda, SaudaBookDTO.class)));
         }
         if (inboundDetails.getInitialQualityCheckReportId() != null) {
-            qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresent(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)));
+            qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
+                dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+            });
+        } else {
+            dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
         }
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-            qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresent(report -> dto.setIntermediateQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)));
+            qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
+                dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+            });
+        } else {
+            dto.setIntermediateQualityCheckReport(QualityCheckReportDTO.builder().build());
         }
+
         if (inboundDetails.getInwardWeightId() != null) {
-            inwardWeightRepo.findById(inboundDetails.getInwardWeightId()).ifPresent(weight -> dto.setInwardWeight(modelMapper.map(weight, InwardWeightDTO.class)));
+            dto.setInwardWeight(inwardWeightRepo.findById(
+                    inboundDetails.getInwardWeightId()).map(weight -> modelMapper.map(weight, InwardWeightDTO.class)).orElse(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build()));
+        } else {
+            dto.setInwardWeight(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build());
         }
+
+//        if (inboundDetails.() != null) {
+//            dto.setInwardWeight(inwardWeightRepo.findById(
+//                    inboundDetails.getInwardWeightId()).map(weight -> modelMapper.map(weight, InwardWeightDTO.class)).orElse(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build()));
+//        } else {
+//            dto.setInwardWeight(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build());
+//        }
+
+        return dto;
     }
 }
