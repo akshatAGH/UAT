@@ -6,20 +6,32 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
+
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class UnloadingReportDTO extends BaseDTO{
+public class UnloadingReportDTO extends BaseDTO {
+
+    @JsonInclude(value = ALWAYS)
     private String juteQuality1;
+    @JsonInclude(value = ALWAYS)
     private String juteQuality2;
+    @JsonInclude(value = ALWAYS)
     private String juteQuality3;
+    @JsonInclude(value = ALWAYS)
     private String dankiDamage;
+    @JsonInclude(value = ALWAYS)
     private String plastic;
+    @JsonInclude(value = ALWAYS)
     private String reza;
+    @JsonInclude(value = ALWAYS)
     private String mixedBags;
+    @JsonInclude(value = ALWAYS)
     private String totalBags;
 }

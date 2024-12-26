@@ -199,11 +199,10 @@ public class InboundService {
             dto.setInwardWeight(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build());
         }
 
-//        if (inboundDetails.() != null) {
-//            dto.setInwardWeight(inwardWeightRepo.findById(
-//                    inboundDetails.getInwardWeightId()).map(weight -> modelMapper.map(weight, InwardWeightDTO.class)).orElse(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build()));
+//        if (inboundDetails.getUnloadingReportId() != null) {
+//            dto.setUnloadingReport();
 //        } else {
-//            dto.setInwardWeight(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build());
+            dto.setUnloadingReport(UnloadingReportDTO.builder().build());
 //        }
 
         return dto;
