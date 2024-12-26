@@ -38,7 +38,7 @@ public class AuthenticationController {
         response.setData(userService.findAllUser());
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/auth/login")
@@ -47,7 +47,7 @@ public class AuthenticationController {
         response.setData(userService.userLogin(credentialsDto));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/user/register")
@@ -56,7 +56,7 @@ public class AuthenticationController {
         response.setData(userService.register(signUpDto));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
 
@@ -66,7 +66,7 @@ public class AuthenticationController {
         response.setData(userService.changePassword(passwordDto));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/user/editUser")
@@ -75,7 +75,7 @@ public class AuthenticationController {
         response.setData(userService.editUserDetails(signUpDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/user/forget-password")
@@ -84,6 +84,6 @@ public class AuthenticationController {
         response.setData(userService.resetPassword(changePasswordDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

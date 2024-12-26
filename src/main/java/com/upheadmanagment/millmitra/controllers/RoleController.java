@@ -41,7 +41,7 @@ public class RoleController {
         response.setData(createdRole);
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return  ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @GetMapping("/get-roles")
@@ -52,7 +52,7 @@ public class RoleController {
         response.setData(rolesResponse);
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setStatus(HttpStatus.OK.value());
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/update-role")
@@ -62,7 +62,7 @@ public class RoleController {
         response.setData(updatedRole);
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return  ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
 
     }
 }

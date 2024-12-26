@@ -39,7 +39,7 @@ public class DeliveryDateController {
         response.setData(deliveryDateService.getAllDeliveryDate(page, size));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
 
     }
 
@@ -49,7 +49,7 @@ public class DeliveryDateController {
         response.setData(deliveryDateService.createDeliveryDate(deliveryDateDTO));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
 
     }
 
@@ -59,7 +59,7 @@ public class DeliveryDateController {
         response.setData(deliveryDateService.deleteDeliveryDate(deliveryDateDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/editDeliveryDate")
@@ -68,6 +68,6 @@ public class DeliveryDateController {
         response.setData(deliveryDateService.updateDeliveryDate(deliveryDateDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

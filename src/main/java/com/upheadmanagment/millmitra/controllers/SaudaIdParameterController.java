@@ -50,7 +50,7 @@ public class SaudaIdParameterController {
         response.setStatus(HttpStatus.OK.value());
         response.setData(saudaIdParameterService.getAllSaudaIdParameters(page,size));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/update")
@@ -59,7 +59,7 @@ public class SaudaIdParameterController {
         response.setStatus(HttpStatus.OK.value());
         response.setData(saudaIdParameterService.updateSaudaIdParameter(saudaIdParameterDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @DeleteMapping("/delete")
@@ -68,6 +68,6 @@ public class SaudaIdParameterController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

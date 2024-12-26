@@ -45,6 +45,6 @@ public class Testing {
         } catch (InvalidArgumentException  e) {
             throw new RuntimeException(e);
         }
-        return ResponseEntity.ok(response);
+        return  new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

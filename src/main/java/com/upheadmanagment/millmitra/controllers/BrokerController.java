@@ -57,5 +57,4 @@ public class BrokerController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
-
 }
