@@ -68,9 +68,9 @@ public class SegmentationController {
     }
 
     @DeleteMapping("/deleteSegmentation")
-    public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestBody SegmentationDTO segmentationDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(brokerPartyAndSegmentationService.deleteSegmentation(segmentationDTO));
+        response.setData(brokerPartyAndSegmentationService.deleteSegmentation(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

@@ -88,9 +88,9 @@ public class MillService {
 
 //    Delete Mill data---------------------------------------
 
-    public MillDTO deleteMill(MillDTO millDTO) throws EntityNotFoundException {
+    public MillDTO deleteMill(Long id) throws EntityNotFoundException {
 
-        Mill mill = millRepo.findById(millDTO.getId()).orElseThrow(() -> {
+        Mill mill = millRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException  e) {

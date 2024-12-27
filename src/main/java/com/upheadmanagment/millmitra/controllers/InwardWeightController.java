@@ -70,13 +70,12 @@ public class InwardWeightController {
 
     // Delete InwardWeight ---------------------------------------
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteInwardWeight(
-            @RequestBody @Valid InwardWeightDTO inwardWeightDTO
+    public ResponseEntity<Object> deleteInwardWeight( @Valid @RequestParam(name = "id",required = true) Long id
     ) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inwardWeightService.deleteShipmentWeightData(
-                inwardWeightDTO
+                id
         ));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

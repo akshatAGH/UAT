@@ -57,13 +57,14 @@ public class MillController {
     }
 
     @DeleteMapping("/deleteMill")
-    public ResponseEntity<GlobalResponse<Object>> deleteMill(@RequestBody MillDTO millDTO) throws EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<GlobalResponse<Object>> deleteMill(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(millService.deleteMill(millDTO));
+        response.setData(millService.deleteMill(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
 
     // 4. Edit State
     @PutMapping("/editMill")
