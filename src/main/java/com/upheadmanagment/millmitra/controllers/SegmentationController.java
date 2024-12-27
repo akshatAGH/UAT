@@ -37,12 +37,25 @@ public class SegmentationController {
 
     // 1. Get All Segmentations
     @GetMapping("/getAll")
-    public ResponseEntity<Object> getAllSegmentations(@RequestParam(name = "page") int page, @RequestParam(name = "size") int size) throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllSegmentations(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
+                                                      @RequestParam(name = "size", defaultValue = "0", required = false) int size) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(brokerPartyAndSegmentationService.getSegmentation(page, size));
+        if (size == 0)
+            response.setData(brokerPartyAndSegmentationService.getAllSegmentation());
+        else
+            response.setData(brokerPartyAndSegmentationService.getSegmentation(page, size));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return  new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-by-id")
+    public ResponseEntity<Object> getSegmentationById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(brokerPartyAndSegmentationService.segmentGetById(id));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/createSegmentation")

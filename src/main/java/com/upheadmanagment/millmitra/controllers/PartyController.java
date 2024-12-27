@@ -31,12 +31,25 @@ public class PartyController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getBroker(@RequestParam(defaultValue = "0", required = false) int page,
-                                            @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
+    public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
+                                            @RequestParam(name = "size", defaultValue = "0", required = false) int size,
+                                            @RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(brokerPartyAndSegmentationService.getAllParty(page, size));
+        if (size == 0)
+            response.setData(brokerPartyAndSegmentationService.getAllBroker(stateId));
+        else
+            response.setData(brokerPartyAndSegmentationService.getAllParty(page, size));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-by-id")
+    public ResponseEntity<Object> getById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(brokerPartyAndSegmentationService.partGetById(id));
         return ResponseEntity.ok(response);
     }
 
@@ -58,12 +71,4 @@ public class PartyController {
         return ResponseEntity.ok(response);
     }
 
-//    @GetMapping("/get-favourite-broker")
-//    public ResponseEntity<Object> getAllFavouriteBroker(@RequestParam(name = "bhaavId", required = false) Long bhaavId, @RequestParam(name = "isFavourite", required = false, defaultValue = "false") boolean isFavourite) throws InvalidArgumentException {
-//        GlobalResponse<Object> response = new GlobalResponse<>();
-//        response.setStatus(HttpStatus.OK.value());
-//        response.setData(brokerService.getAllFavouriteBrokerWithAllowActions(bhaavId, isFavourite));
-//        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-//        return ResponseEntity.ok(response);
-//    }
 }

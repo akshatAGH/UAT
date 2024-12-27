@@ -31,12 +31,25 @@ public class BrokerController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getBroker(@RequestParam(defaultValue = "0", required = false) int page,
-                                            @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
+    public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
+                                            @RequestParam(name = "size", defaultValue = "0", required = false) int size,
+                                            @RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(brokerPartyAndSegmentationService.getAllBroker(page, size));
+        if (size == 0)
+            response.setData(brokerPartyAndSegmentationService.getAllBroker(stateId));
+        else
+            response.setData(brokerPartyAndSegmentationService.getAllBroker(page, size));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-by-id")
+    public ResponseEntity<Object> getById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(brokerPartyAndSegmentationService.getBrokerById(id));
         return ResponseEntity.ok(response);
     }
 
