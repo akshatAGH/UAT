@@ -8,7 +8,7 @@
 
 # Start the Spring Boot application using mvn spring-boot:run
 echo "Starting the Spring Boot application using mvn spring-boot:run..."
-nohup mvn spring-boot:run > productionLog.out 2>&1 &
+nohup mvn spring-boot:run > devlopmentLog.out 2>&1 &
 
 # Get the process ID of the last background command
 PID=$!
