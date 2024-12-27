@@ -24,6 +24,7 @@ public class Party extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
+    private String address;
     private String nameHindi;
     private String contactNumber;
     @Column(unique = true)
@@ -34,4 +35,7 @@ public class Party extends BaseEntity{
     @Column(columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)
     private List<Long> brokerIds;
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
+    private List<Long> segmentIds;
 }

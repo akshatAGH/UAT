@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -28,20 +29,20 @@ public class BrokerPartyAndSegmentationController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get-All-favourite")
-    public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(brokerPartyAndSegmentationService.getAllFavoriteBrokerPartyAndSegmentation());
+        response.setData(brokerPartyAndSegmentationService.getAllFavoriteBrokerPartyAndSegmentation(stateId));
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/get-All")
-    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(brokerPartyAndSegmentationService.getAlleBrokerPartyAndSegmentation());
+        response.setData(brokerPartyAndSegmentationService.getAlleBrokerPartyAndSegmentation(stateId));
         return ResponseEntity.ok(response);
     }
 }

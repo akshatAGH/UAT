@@ -20,6 +20,7 @@ import java.util.List;
 public class BrokerDTO extends BaseDTO {
     @RequireField(message = "Name is required")
     private String name;
+    private String address;
     private String nameHindi;
     private String contactNumber;
     private boolean isFavourite;
@@ -36,4 +37,5 @@ public class BrokerDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean smsSent;
     private SaudaResponseDTO saudaResponse;
+    private List<SegmentationDTO> segments;
 }
