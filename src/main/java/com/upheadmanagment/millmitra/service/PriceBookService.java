@@ -17,6 +17,8 @@ import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.modelmapper.ModelMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +31,7 @@ import java.util.Map;
 
 @Service
 public class PriceBookService {
+    private static final Logger log = LoggerFactory.getLogger(PriceBookService.class);
     @Autowired
     private ModelMapper mapper;
     @Autowired
@@ -74,10 +77,17 @@ public class PriceBookService {
     }
 
     public Map<String, Object> getAll() {
-        LocalDateTime lastUpdateTime = priceBookRepo.findLastUpdateTime();
-        ZonedDateTime zonedDateTime = lastUpdateTime.atZone(ZoneId.of("Asia/Kolkata"));
-        String formattedLastUpdateTime = zonedDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
-
+        LocalDateTime lastUpdateTime;
+        String formattedLastUpdateTime;
+        try {
+            lastUpdateTime = priceBookRepo.findLastUpdateTime();
+            ZonedDateTime zonedDateTime = lastUpdateTime.atZone(ZoneId.of("Asia/Kolkata"));
+            formattedLastUpdateTime = zonedDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+        } catch (Exception e) {
+            log.error("Error while fetching last update time", e);
+            lastUpdateTime = LocalDateTime.now();
+            formattedLastUpdateTime = lastUpdateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+        }
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAll().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
             priceBookDTO.setStateName(mapper.map(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()), StateDTO.class));

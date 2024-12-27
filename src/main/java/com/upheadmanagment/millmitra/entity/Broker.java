@@ -6,8 +6,11 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -15,12 +18,13 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "merchant")
+@Table
 public class Broker extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
+    private String address;
     private String nameHindi;
     private String contactNumber;
     @Column(unique = true)
@@ -28,4 +32,7 @@ public class Broker extends BaseEntity{
     private Long state;
     private boolean isFavourite;
     private String profileImage;
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
+    private List<Long> segmentIds;
 }

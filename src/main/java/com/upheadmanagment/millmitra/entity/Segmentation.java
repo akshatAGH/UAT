@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -23,11 +24,17 @@ public class Segmentation extends  BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @Column(name = "group_name")
+    private String profilePic;
     private String groupName;
 
-    @Column
+    private String groupNameHindi;
+
+    private String description;
+
+    private String descriptionHindi;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
     private List<Long> ids;
 
     private boolean partyId;

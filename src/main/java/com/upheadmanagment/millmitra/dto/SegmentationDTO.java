@@ -19,8 +19,11 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class SegmentationDTO extends BaseDTO{
-
+    private String profilePic;
     private String groupName;
+    private String groupNameHindi;
+    private String description;
+    private String descriptionHindi;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> ids;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -28,6 +31,7 @@ public class SegmentationDTO extends BaseDTO{
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private boolean brokerId;
     private boolean favorite;
+
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<PartyDto> party;

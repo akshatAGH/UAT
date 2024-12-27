@@ -25,6 +25,7 @@ import java.util.List;
 public class PartyDto extends BaseDTO {
     @RequireField(message = "Name is required")
     private String name;
+    private String address;
     private String nameHindi;
     private String contactNumber;
     private boolean isFavourite;
@@ -45,4 +46,5 @@ public class PartyDto extends BaseDTO {
     private List<Long> brokerIds;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<BrokerDTO> brokers;
+    private List<SegmentationDTO> segments;
 }

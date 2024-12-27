@@ -22,5 +22,9 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     List<Party> findAllByIsFavourite(boolean isFavourite);
 
+    List<Party> findAllByIsFavouriteAndState(boolean isFavourite, Long state);
+
+    List<Party> findAllByState(Long state);
+
     long count();
 }
