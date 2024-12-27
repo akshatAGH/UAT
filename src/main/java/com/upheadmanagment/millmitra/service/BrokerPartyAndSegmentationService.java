@@ -791,9 +791,9 @@ public class BrokerPartyAndSegmentationService {
         return modelMapper.map(updatedSegmentation, SegmentationDTO.class);
     }
 
-    public SegmentationDTO deleteSegmentation(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
+    public SegmentationDTO deleteSegmentation(Long id) throws EntityNotFoundException {
 
-        Segmentation segmentation = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
+        Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {

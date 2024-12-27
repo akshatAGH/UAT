@@ -85,9 +85,9 @@ public class UnloadingReportService {
 
     //    Delete UnloadingReport data---------------------------------------
 
-    public UnloadingReportDTO deleteUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {
+    public UnloadingReportDTO deleteUnloadingReport(Long id) throws EntityNotFoundException {
 
-        UnloadingReport unloadingReport = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> {
+        UnloadingReport unloadingReport = unloadingReportRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
@@ -95,7 +95,6 @@ public class UnloadingReportService {
             }
         });
         unloadingReportRepo.delete(unloadingReport);
-
         return modelMapper.map(unloadingReport, UnloadingReportDTO.class);
     }
 

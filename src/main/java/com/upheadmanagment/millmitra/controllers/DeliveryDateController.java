@@ -54,9 +54,9 @@ public class DeliveryDateController {
     }
 
     @DeleteMapping("/deleteDeliveryDate")
-    public ResponseEntity<Object> deleteDeliveryDate(@RequestBody DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException{
+    public ResponseEntity<Object> deleteDeliveryDate(@RequestParam(name = "id",required = true) Long id) throws InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(deliveryDateService.deleteDeliveryDate(deliveryDateDTO));
+        response.setData(deliveryDateService.deleteDeliveryDate(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

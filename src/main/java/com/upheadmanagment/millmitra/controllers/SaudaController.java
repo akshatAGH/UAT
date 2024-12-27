@@ -70,7 +70,7 @@ public class SaudaController {
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Object> deleteSauda(@PathVariable Long id) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> deleteSauda(@RequestParam(name = "id",required = true) Long id) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

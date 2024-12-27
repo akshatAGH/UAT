@@ -58,9 +58,9 @@ public class StateController {
     }
 
     @DeleteMapping("/deleteState")
-    public ResponseEntity<GlobalResponse<Object>> deleteState(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<GlobalResponse<Object>> deleteState(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException{
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(stateService.deleteState(stateDTO));
+        response.setData(stateService.deleteState(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

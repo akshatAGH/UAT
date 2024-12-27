@@ -127,11 +127,11 @@ public class DeliveryDateService {
     }
 
     //Delete DeliveryDate
-    public DeliveryDateDTO deleteDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException {
+    public DeliveryDateDTO deleteDeliveryDate(Long id) throws InvalidArgumentException {
 
-        DeliveryDate deliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId()).orElseThrow(() -> {
+        DeliveryDate deliveryDate = deliveryDateRepo.findById(id).orElseThrow(() -> {
             try {
-                return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message",new Object[]{deliveryDateDTO.getId()}));
+                return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message",new Object[]{id}));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }

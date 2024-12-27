@@ -63,8 +63,8 @@ public class SaudaIdParameterController {
     }
 
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteSaudaIdParameter( @RequestBody @Valid SaudaIdParameterDTO saudaIdParameterDTO) throws EntityNotFoundException, InvalidArgumentException {
-        saudaIdParameterService.deleteSaudaIdParameter(saudaIdParameterDTO);
+    public ResponseEntity<Object> deleteSaudaIdParameter(@Valid @RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
+        saudaIdParameterService.deleteSaudaIdParameter(id);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

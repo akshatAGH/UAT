@@ -52,9 +52,9 @@ public class UnloadingReportController {
     }
 
     @DeleteMapping("/deleteUnloadingReport")
-    public ResponseEntity<GlobalResponse<Object>> deleteUnloadingReport(@RequestBody UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> deleteUnloadingReport(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(unloadingReportService.deleteUnloadingReport(unloadingReportDTO));
+        response.setData(unloadingReportService.deleteUnloadingReport(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
