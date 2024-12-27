@@ -15,7 +15,9 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,9 +31,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 public class PriceBookService {
-    private static final Logger log = LoggerFactory.getLogger(PriceBookService.class);
     @Autowired
     private ModelMapper mapper;
     @Autowired
@@ -53,7 +55,9 @@ public class PriceBookService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("priceBookService.save.InvalidArgumentException.message", null));
         try {
             PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(mapper.map(priceBookDTO, PriceBook.class)), PriceBookDTO.class);
-            responseDTO.setStateName(mapper.map(state, StateDTO.class));
+            StateDTO stateDTO = mapper.map(state, StateDTO.class);
+            stateDTO.setStateName(LanguageDetect.getFieldValue(state, "stateName"));
+            responseDTO.setStateName(stateDTO);
             return responseDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("PriceBookService.save.AppException.message", null));
@@ -63,7 +67,6 @@ public class PriceBookService {
     public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException {
         PriceBookDTO dto = mapper.map(priceBookRepo.findById(priceBookDTO.getId()).map(priceBook -> {
             priceBook.setPrice(priceBookDTO.getPrice());
-            priceBook.setTruckPrice(priceBookDTO.getTruckPrice());
             return priceBookRepo.save(priceBook);
         }).orElseThrow(() -> {
             try {
@@ -72,7 +75,9 @@ public class PriceBookService {
                 throw new RuntimeException(e);
             }
         }), PriceBookDTO.class);
-        dto.setStateName(mapper.map(stateRepo.findById(dto.getStateId()).orElse(State.builder().build()), StateDTO.class));
+        StateDTO stateDTO = mapper.map(stateRepo.findById(dto.getStateId()).orElse(State.builder().build()), StateDTO.class);
+        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
+        dto.setStateName(stateDTO);
         return dto;
     }
 
@@ -90,7 +95,9 @@ public class PriceBookService {
         }
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAll().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
-            priceBookDTO.setStateName(mapper.map(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()), StateDTO.class));
+            StateDTO stateDTO = mapper.map(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build()), StateDTO.class);
+            stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
+            priceBookDTO.setStateName(stateDTO);
             return priceBookDTO;
         }).toList());
     }

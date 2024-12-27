@@ -25,8 +25,9 @@ import java.util.List;
 public class PartyDto extends BaseDTO {
     @RequireField(message = "Name is required")
     private String name;
-    private String address;
     private String nameHindi;
+    private String address;
+    private String addressHindi;
     private String contactNumber;
     private boolean isFavourite;
     private String profileImage;

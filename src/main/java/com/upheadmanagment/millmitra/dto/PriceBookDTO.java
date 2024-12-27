@@ -31,8 +31,4 @@ public class PriceBookDTO extends BaseDTO {
     @RequireField(message = "Price is required")
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
-
-    @RequireField(message = "truckPrice is required")
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal truckPrice;
 }
