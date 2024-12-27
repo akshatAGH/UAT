@@ -48,6 +48,7 @@ public class SecurityConfig {
                         sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests((auths) -> auths.requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/img/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/media/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/sauda/make-a-request").permitAll()
                         .requestMatchers(
                                 "/v3/api-docs/**",       // OpenAPI docs endpoint

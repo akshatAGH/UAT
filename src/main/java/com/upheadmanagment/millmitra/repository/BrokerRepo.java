@@ -24,5 +24,9 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByIsFavourite(boolean isFavourite);
 
+    List<Broker> findAllByIsFavouriteAndState(boolean isFavourite, Long state);
+
+    List<Broker> findAllByState(Long state);
+
     long count();
 }

@@ -8,7 +8,7 @@
 
 # Start the Spring Boot application using mvn spring-boot:run
 echo "Starting the Spring Boot application using mvn spring-boot:run..."
-nohup mvn spring-boot:run > productionLog.out 2>&1 &
+nohup mvn spring-boot:run > developmentLog.out 2>&1 &
 
 # Get the process ID of the last background command
 PID=$!
@@ -18,7 +18,8 @@ sleep 5
 if ps -p $PID > /dev/null; then
   echo "Spring Boot application is running in the background."
   echo "Process ID: $PID"
-  echo "Logs are being written to productionLog.out"
+  echo "Logs are being written to developmentLog.out"
+  echo "tail -f developmentLog.out"
 else
   echo "Failed to start the application. Check the logs for more details: productionLog.out"
 fi
