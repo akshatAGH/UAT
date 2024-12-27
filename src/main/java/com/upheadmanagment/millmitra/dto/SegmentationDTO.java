@@ -19,7 +19,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class SegmentationDTO extends BaseDTO{
-
+    private String profilePic;
     private String groupName;
     private String groupNameHindi;
     private String description;

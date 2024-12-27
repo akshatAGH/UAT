@@ -20,6 +20,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -48,11 +50,15 @@ public class BrokerPartyAndSegmentationService {
 
     //    Broker Service
     public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (!stateRepo.existsById(brokerDTO.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
         }
         Broker broker = modelMapper.map(brokerDTO, Broker.class);
         try {
+            if (!StringUtils.hasLength(broker.getProfileImage())){
+                broker.setProfileImage(baseUrl + "/media/broker.jpeg");
+            }
             broker = brokerRepo.save(broker);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -127,6 +133,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Broker existingBroker = brokerRepo.findById(brokerDTO.id)
                 .orElseThrow(() -> {
                     try {
@@ -149,6 +156,9 @@ public class BrokerPartyAndSegmentationService {
         existingBroker.setFavourite(brokerDTO.isFavourite());
         existingBroker.setProfileImage(brokerDTO.getProfileImage());
 
+        if (!StringUtils.hasLength(existingBroker.getProfileImage())){
+            existingBroker.setProfileImage(baseUrl + "/media/broker.jpeg");
+        }
         try {
             existingBroker = brokerRepo.save(existingBroker);
         } catch (Exception e) {
@@ -350,11 +360,15 @@ public class BrokerPartyAndSegmentationService {
 
     // Party Service
     public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (!stateRepo.existsById(partyDto.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
         }
         Party party = modelMapper.map(partyDto, Party.class);
         try {
+            if (!StringUtils.hasLength(party.getProfileImage())){
+                party.setProfileImage(baseUrl + "/media/party.jpeg");
+            }
             party = partyRepo.save(party);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -439,6 +453,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Party existingParty = partyRepo.findById(partyDTO.id)
                 .orElseThrow(() -> {
                     try {
@@ -462,6 +477,9 @@ public class BrokerPartyAndSegmentationService {
         existingParty.setProfileImage(partyDTO.getProfileImage());
 
         try {
+            if (!StringUtils.hasLength(existingParty.getProfileImage())){
+                existingParty.setProfileImage(baseUrl + "/media/party.jpeg");
+            }
             existingParty = partyRepo.save(existingParty);
         } catch (Exception e) {
             log.error("Error while updating broker", e);
@@ -718,8 +736,13 @@ public class BrokerPartyAndSegmentationService {
 
     // Segmentation Service
     public SegmentationDTO createSegmentation(SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Segmentation segmentation = modelMapper.map(segmentationDTO, Segmentation.class);
         try {
+            if (!StringUtils.hasLength(segmentation.getProfilePic())){
+                segmentation.setProfilePic(baseUrl + "/media/segment.jpeg");
+            }
+
             Segmentation savedSegmentation = segmentationRepo.save(segmentation);
             if (savedSegmentation.isPartyId()) {
                 partyRepo.saveAll(partyRepo.findAllById(savedSegmentation.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), savedSegmentation.getId()))).toList());
@@ -733,6 +756,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public SegmentationDTO updateSegmentation(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
@@ -749,6 +773,9 @@ public class BrokerPartyAndSegmentationService {
             partyRepo.saveAll(partyRepo.findAllById(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
         } else if (oldSegmentationData.isBrokerId()) {
             brokerRepo.saveAll(brokerRepo.findAllById(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
+        }
+        if (!StringUtils.hasLength(oldSegmentationData.getProfilePic())){
+            oldSegmentationData.setProfilePic(baseUrl + "/media/segment.jpeg");
         }
         Segmentation updatedSegmentation = segmentationRepo.save(oldSegmentationData);
         return modelMapper.map(updatedSegmentation, SegmentationDTO.class);
