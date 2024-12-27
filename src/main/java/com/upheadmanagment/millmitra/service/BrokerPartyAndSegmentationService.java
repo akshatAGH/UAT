@@ -525,6 +525,7 @@ public class BrokerPartyAndSegmentationService {
 
         existingParty.setName(partyDTO.getName());
         existingParty.setAddress(partyDTO.getAddress());
+        existingParty.setAddressHindi(partyDTO.getAddressHindi());
         existingParty.setNameHindi(partyDTO.getNameHindi());
         existingParty.setContactNumber(partyDTO.getContactNumber());
         existingParty.setWhatsappNumber(partyDTO.getWhatsappNumber());

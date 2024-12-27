@@ -24,8 +24,9 @@ public class Party extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
-    private String address;
     private String nameHindi;
+    private String address;
+    private String addressHindi;
     private String contactNumber;
     @Column(unique = true)
     private String whatsappNumber;
