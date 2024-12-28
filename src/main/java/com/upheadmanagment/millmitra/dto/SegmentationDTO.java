@@ -26,9 +26,7 @@ public class SegmentationDTO extends BaseDTO{
     private String descriptionHindi;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> ids;
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private boolean partyId;
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private boolean brokerId;
     private boolean favorite;
 
