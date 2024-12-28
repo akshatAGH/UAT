@@ -79,7 +79,7 @@ public class SegmentationController {
 
     // 4. Edit Segmentation
     @PutMapping("/editSegmentation")
-    public ResponseEntity<GlobalResponse<Object>> editSegmentationById(@RequestBody @Valid SegmentationDTO segmentationDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> editSegmentationById(@RequestBody SegmentationDTO segmentationDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.updateSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
