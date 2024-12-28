@@ -25,10 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -117,6 +114,37 @@ public class BrokerPartyAndSegmentationService {
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         response.setStateName(stateDTO);
         return response;
+    }
+
+    public BrokerDTO addBrokerInSegments(BrokerDTO brokerDTO) throws EntityNotFoundException {
+        Broker broker = brokerRepo.findById(brokerDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        segmentationRepo.saveAll(segmentationRepo.findAllById(brokerDTO.getSegmentIds()).stream().peek(
+                segmentation -> {
+                    if (segmentation.isBrokerId())
+                        segmentation.setIds(updateList(segmentation.getIds(), broker.getId()));
+                    else
+                        brokerDTO.getSegmentIds().remove(segmentation.getId());
+                }
+        ).toList());
+
+        PartialUpdateUtil.updateIfNotNull(updateList(broker.getSegmentIds(), brokerDTO.getSegmentIds()), broker::setSegmentIds);
+        Broker finalBroker = brokerRepo.save(broker);
+
+        BrokerDTO response = modelMapper.map(finalBroker, BrokerDTO.class);
+        response.setName(LanguageDetect.getFieldValue(response, "name"));
+        response.setAddress(LanguageDetect.getFieldValue(response, "address"));
+        StateDTO stateDTO = modelMapper.map(stateRepo.findById(finalBroker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
+        response.setStateName(stateDTO);
+        return response;
+
     }
 
     public Map<String, Object> getAllBroker(int page, int size) {
@@ -545,6 +573,7 @@ public class BrokerPartyAndSegmentationService {
         PartialUpdateUtil.updateIfNotNull(partyDTO.getStateId(), existingParty::setState);
         PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isFavourite(), existingParty::setFavourite);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getProfileImage(), existingParty::setProfileImage);
+        PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(),partyDTO.getSegmentIds()), existingParty::setSegmentIds);
 
         try {
             if (!StringUtils.hasLength(existingParty.getProfileImage())) {
@@ -560,6 +589,36 @@ public class BrokerPartyAndSegmentationService {
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         StateDTO stateDTO = modelMapper.map(stateRepo.findById(existingParty.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
+        response.setStateName(stateDTO);
+        return response;
+    }
+
+    public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException{
+        Party existingParty = partyRepo.findById(partyDTO.id)
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+        segmentationRepo.saveAll(segmentationRepo.findAllById(partyDTO.getSegmentIds()).stream().peek(
+                segmentation -> {
+                    if (segmentation.isPartyId())
+                        segmentation.setIds(updateList(segmentation.getIds(), existingParty.getId()));
+                    else
+                        partyDTO.getSegmentIds().remove(segmentation.getId());
+                }
+        ).toList());
+
+        PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(),partyDTO.getSegmentIds()), existingParty::setSegmentIds);
+
+        Party finalParty = partyRepo.save(existingParty);
+        PartyDto response = modelMapper.map(finalParty, PartyDto.class);
+        response.setName(LanguageDetect.getFieldValue(response, "name"));
+        response.setAddress(LanguageDetect.getFieldValue(response, "address"));
+        StateDTO stateDTO = modelMapper.map(stateRepo.findById(finalParty.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         response.setStateName(stateDTO);
         return response;
@@ -1144,6 +1203,144 @@ public class BrokerPartyAndSegmentationService {
 
     }
 
+    public SegmentationDTO addIdsInSegment(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
+        Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        List<Long> allIds = updateList(oldSegmentationData.getIds(), segmentationDTO.getIds());
+
+        PartialUpdateUtil.updateIfNotNull(allIds, oldSegmentationData::setIds);
+
+        if (oldSegmentationData.isPartyId()) {
+            partyRepo.saveAll(partyRepo.findAllById(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
+        } else if (oldSegmentationData.isBrokerId()) {
+            brokerRepo.saveAll(brokerRepo.findAllById(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
+        }
+        Segmentation updatedSegmentation = segmentationRepo.save(oldSegmentationData);
+
+        SegmentationDTO response = modelMapper.map(updatedSegmentation, SegmentationDTO.class);
+
+        response.setGroupName(LanguageDetect.getFieldValue(response, "groupName"));
+        response.setDescription(LanguageDetect.getFieldValue(response, "description"));
+        if (response.isPartyId()) {
+            List<PartyDto> partyList = partyRepo.findAllById(response.getIds()).stream()
+                    .map(party -> {
+                        PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+                        partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
+                        partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
+                        StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
+                        partyDto.setStateName(partyState);
+                        List<BrokerDTO> brokers = brokerRepo.findAllById(party.getBrokerIds()).stream()
+                                .map(broker1 -> {
+                                    BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
+                                    brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
+                                    brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
+                                    StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                                    broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
+                                    brokerDTO.setStateName(broker1State);
+                                    return brokerDTO;
+                                }).toList();
+                        partyDto.setBrokers(brokers);
+                        return partyDto;
+                    }).toList();
+            response.setParty(partyList);
+        } else if (response.isBrokerId()) {
+            List<BrokerDTO> brokerList = brokerRepo.findAllById(response.getIds()).stream()
+                    .map(broker1 -> {
+                        BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
+                        brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
+                        brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
+                        StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
+                        brokerDTO.setStateName(broker1State);
+                        return brokerDTO;
+                    }).toList();
+            response.setBroker(brokerList);
+        }
+        return response;
+
+    }
+
+    public SegmentationDTO removeIdFromSegment(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
+        Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        List<Long> allIds = removeList(oldSegmentationData.getIds(), segmentationDTO.getIds().get(0));
+
+        PartialUpdateUtil.updateIfNotNull(allIds, oldSegmentationData::setIds);
+
+
+        if (oldSegmentationData.isPartyId()) {
+            Optional<Party> partyOptional = partyRepo.findById(segmentationDTO.getIds().get(0));
+            partyOptional.ifPresent(party -> {
+                party.setSegmentIds(removeList(party.getSegmentIds(), oldSegmentationData.getId()));
+                partyRepo.save(party);
+            });
+        } else if (oldSegmentationData.isBrokerId()) {
+            Optional<Broker> brokerOptional = brokerRepo.findById(segmentationDTO.getIds().get(0));
+            brokerOptional.ifPresent(broker -> {
+                broker.setSegmentIds(removeList(broker.getSegmentIds(), oldSegmentationData.getId()));
+                brokerRepo.save(broker);
+            });
+        }
+
+        Segmentation updatedSegmentation = segmentationRepo.save(oldSegmentationData);
+
+        SegmentationDTO response = modelMapper.map(updatedSegmentation, SegmentationDTO.class);
+
+        response.setGroupName(LanguageDetect.getFieldValue(response, "groupName"));
+        response.setDescription(LanguageDetect.getFieldValue(response, "description"));
+        if (response.isPartyId()) {
+            List<PartyDto> partyList = partyRepo.findAllById(response.getIds()).stream()
+                    .map(party -> {
+                        PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+                        partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
+                        partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
+                        StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
+                        partyDto.setStateName(partyState);
+                        List<BrokerDTO> brokers = brokerRepo.findAllById(party.getBrokerIds()).stream()
+                                .map(broker1 -> {
+                                    BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
+                                    brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
+                                    brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
+                                    StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                                    broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
+                                    brokerDTO.setStateName(broker1State);
+                                    return brokerDTO;
+                                }).toList();
+                        partyDto.setBrokers(brokers);
+                        return partyDto;
+                    }).toList();
+            response.setParty(partyList);
+        } else if (response.isBrokerId()) {
+            List<BrokerDTO> brokerList = brokerRepo.findAllById(response.getIds()).stream()
+                    .map(broker1 -> {
+                        BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
+                        brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
+                        brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
+                        StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
+                        brokerDTO.setStateName(broker1State);
+                        return brokerDTO;
+                    }).toList();
+            response.setBroker(brokerList);
+        }
+        return response;
+
+    }
+
     public SegmentationDTO deleteSegmentation(Long id) throws EntityNotFoundException {
 
         Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> {
@@ -1156,9 +1353,9 @@ public class BrokerPartyAndSegmentationService {
         segmentationRepo.delete(segmentation);
 
         if (segmentation.isPartyId()) {
-            partyRepo.findAllById(segmentation.getIds()).forEach(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId())));
+            partyRepo.saveAll(partyRepo.findAllById(segmentation.getIds()).stream().peek(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId()))).toList());
         } else if (segmentation.isBrokerId()) {
-            brokerRepo.findAllById(segmentation.getIds()).forEach(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId())));
+            brokerRepo.saveAll(brokerRepo.findAllById(segmentation.getIds()).stream().peek(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId()))).toList());
         }
 
         SegmentationDTO response = modelMapper.map(segmentation, SegmentationDTO.class);
@@ -1529,12 +1726,22 @@ public class BrokerPartyAndSegmentationService {
         return new ArrayList<>(brokerIdSet);
     }
 
-    private List<Long> removeList(List<Long> Ids, Long newId) {
+    private List<Long> updateList(List<Long> Ids, List<Long> newId) {
+        if (Ids == null) {
+            return newId;
+        }
+        HashSet<Long> brokerIdSet = new HashSet<>(Ids);
+        brokerIdSet.addAll(newId);
+        return new ArrayList<>(brokerIdSet);
+    }
+
+    private List<Long> removeList(List<Long> Ids, Long removeId) {
         if (Ids == null) {
             return new ArrayList<>();
         }
         HashSet<Long> brokerIdSet = new HashSet<>(Ids);
-        brokerIdSet.remove(newId);
+        brokerIdSet.remove(removeId);
         return new ArrayList<>(brokerIdSet);
     }
+
 }

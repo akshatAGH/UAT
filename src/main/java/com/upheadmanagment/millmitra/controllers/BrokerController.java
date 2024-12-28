@@ -70,4 +70,13 @@ public class BrokerController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
+
+    @PutMapping("/add-in-segment")
+    public ResponseEntity<Object> addInSegment(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(brokerPartyAndSegmentationService.addBrokerInSegments(brokerDTO));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
 }

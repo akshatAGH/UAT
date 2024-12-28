@@ -44,6 +44,9 @@ public class BrokerDTO extends BaseDTO {
     private SaudaResponseDTO saudaResponse;
     private List<SegmentationDTO> segments;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private List<Long> segmentIds;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<PartyDto> associatedParties;

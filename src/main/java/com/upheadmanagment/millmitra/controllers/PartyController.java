@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.dto.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.PartyDto;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -71,4 +72,12 @@ public class PartyController {
         return ResponseEntity.ok(response);
     }
 
+    @PutMapping("/add-in-segment")
+    public ResponseEntity<Object> addInSegment(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(brokerPartyAndSegmentationService.addPartyInSegments(partyDto));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
 }
