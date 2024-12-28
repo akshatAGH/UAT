@@ -204,7 +204,7 @@ public class BrokerPartyAndSegmentationService {
 
         return Map.of(
                 "Content", brokerDTOS,
-                "currentPage", brokerPage.getNumber() + 1,
+                "currentPage", brokerPage.getNumber(),
                 "totalItems", brokerPage.getTotalElements(),
                 "totalPages", brokerPage.getTotalPages()
         );
@@ -566,7 +566,7 @@ public class BrokerPartyAndSegmentationService {
         PartialUpdateUtil.updateIfNotNull(partyDTO.getStateId(), existingParty::setState);
         PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isFavourite(), existingParty::setFavourite);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getProfileImage(), existingParty::setProfileImage);
-        PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(),partyDTO.getSegmentIds()), existingParty::setSegmentIds);
+        PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
 
         try {
             if (!StringUtils.hasLength(existingParty.getProfileImage())) {
@@ -587,7 +587,7 @@ public class BrokerPartyAndSegmentationService {
         return response;
     }
 
-    public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException{
+    public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException {
         Party existingParty = partyRepo.findById(partyDTO.id)
                 .orElseThrow(() -> {
                     try {
@@ -605,7 +605,7 @@ public class BrokerPartyAndSegmentationService {
                 }
         ).toList());
 
-        PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(),partyDTO.getSegmentIds()), existingParty::setSegmentIds);
+        PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
 
         Party finalParty = partyRepo.save(existingParty);
         PartyDto response = modelMapper.map(finalParty, PartyDto.class);
@@ -691,7 +691,7 @@ public class BrokerPartyAndSegmentationService {
 
         return Map.of(
                 "Content", partyList,
-                "currentPage", partyPage.getNumber() + 1,
+                "currentPage", partyPage.getNumber(),
                 "totalItems", partyPage.getTotalElements(),
                 "totalPages", partyPage.getTotalPages()
         );
@@ -1443,7 +1443,7 @@ public class BrokerPartyAndSegmentationService {
 
         return Map.of(
                 "Content", segmentationList,
-                "currentPage", segmentationPage.getNumber() + 1,
+                "currentPage", segmentationPage.getNumber(),
                 "totalItems", segmentationPage.getTotalElements(),
                 "totalPages", segmentationPage.getTotalPages()
         );
@@ -1711,30 +1711,43 @@ public class BrokerPartyAndSegmentationService {
     }
 
     private List<Long> updateList(List<Long> Ids, Long newId) {
-        if (Ids == null) {
+        if (newId == null && Ids == null) {
+            return List.of();
+        } else if (Ids == null) {
             return List.of(newId);
+        } else {
+            HashSet<Long> brokerIdSet = new HashSet<>(Ids);
+            brokerIdSet.add(newId);
+            return new ArrayList<>(brokerIdSet);
         }
-        HashSet<Long> brokerIdSet = new HashSet<>(Ids);
-        brokerIdSet.add(newId);
-        return new ArrayList<>(brokerIdSet);
     }
 
     private List<Long> updateList(List<Long> Ids, List<Long> newId) {
-        if (Ids == null) {
+        if (newId == null && Ids == null) {
+            return List.of();
+        } else if (newId == null) {
+            return Ids;
+        } else if (Ids == null) {
             return newId;
+        } else {
+            HashSet<Long> brokerIdSet = new HashSet<>(Ids);
+            brokerIdSet.addAll(newId);
+            return new ArrayList<>(brokerIdSet);
         }
-        HashSet<Long> brokerIdSet = new HashSet<>(Ids);
-        brokerIdSet.addAll(newId);
-        return new ArrayList<>(brokerIdSet);
     }
 
     private List<Long> removeList(List<Long> Ids, Long removeId) {
-        if (Ids == null) {
+        if (removeId == null && Ids == null) {
+            return List.of();
+        } else if (Ids == null) {
             return new ArrayList<>();
+        } else if (removeId == null) {
+            return new ArrayList<>();
+        } else {
+            HashSet<Long> brokerIdSet = new HashSet<>(Ids);
+            brokerIdSet.remove(removeId);
+            return new ArrayList<>(brokerIdSet);
         }
-        HashSet<Long> brokerIdSet = new HashSet<>(Ids);
-        brokerIdSet.remove(removeId);
-        return new ArrayList<>(brokerIdSet);
     }
 
 }
