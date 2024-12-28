@@ -83,10 +83,6 @@ public class BrokerPartyAndSegmentationService {
                     }
                 });
 
-        if (!stateRepo.existsById(brokerDTO.getStateId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-        }
-
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getName(), existingBroker::setName);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getNameHindi(), existingBroker::setNameHindi);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddress(), existingBroker::setAddress);
@@ -560,9 +556,6 @@ public class BrokerPartyAndSegmentationService {
                     }
                 });
 
-        if (!stateRepo.existsById(partyDTO.getStateId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-        }
 
         PartialUpdateUtil.updateIfNotNull(partyDTO.getName(), existingParty::setName);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getNameHindi(), existingParty::setNameHindi);
