@@ -32,6 +32,25 @@ public class SaudaController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    @PostMapping("/create-draft")
+    public ResponseEntity<Object> createDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException{
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.CREATED.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.createDraft(bhaavBookDTO));
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+
+    @GetMapping("/draft/by-date")
+    public ResponseEntity<Object> getAllDraftBhaavByDateBases(@RequestParam(name = "request-date")LocalDateTime requestDate) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getAllDraft(requestDate));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PostMapping("/create")
     public ResponseEntity<Object> createSauda(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException{
         GlobalResponse<Object> response = new GlobalResponse<>();

@@ -20,9 +20,11 @@ public class Mill extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
     private String millName;
+    private String millNameHindi;
     private String millAddress;
+    private String millAddressHindi;
     private String millCity;
-    private String millState;
+    private String millCityHindi;
+    private Long millState;
 }

@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
 import com.upheadmanagment.millmitra.entity.BhaavBook;
 import com.upheadmanagment.millmitra.entity.SMSRecord;
@@ -36,7 +37,9 @@ public class NotificationService {
     private SMSRecordRepo smsRecordRepo;
 
     @Async
-    public void sendNotification(NotificationRequestType requestType, ArrayList<Long> brokerIds, BhaavBook bhaavBook) {
+    public void sendNotification(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook) {
+        NotificationRequestType requestType = NotificationRequestType.valueOf(bhaavBookDTO.getRequestType());
+        ArrayList<Long> brokerIds = new ArrayList<>(bhaavBookDTO.getBrokerIds());
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBook.getId()).orElse(SMSRecord.builder().bhaavId(bhaavBook.getId()).brokerIds(new ArrayList<>()).build());
         if (requestType == NotificationRequestType.BROADCAST) {
             brokerRepo.findAll().forEach(broker -> {
