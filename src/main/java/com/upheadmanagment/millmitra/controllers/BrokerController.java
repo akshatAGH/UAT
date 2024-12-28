@@ -63,7 +63,7 @@ public class BrokerController {
     }
 
     @PutMapping("/update")
-    public ResponseEntity<Object> updateBroker(@RequestBody @Valid BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> updateBroker(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(brokerPartyAndSegmentationService.updateBroker(brokerDTO));
