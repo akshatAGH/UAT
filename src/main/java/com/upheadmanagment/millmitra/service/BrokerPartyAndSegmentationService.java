@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,14 +90,15 @@ public class BrokerPartyAndSegmentationService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
         }
 
-        existingBroker.setName(brokerDTO.getName());
-        existingBroker.setAddress(brokerDTO.getAddress());
-        existingBroker.setNameHindi(brokerDTO.getNameHindi());
-        existingBroker.setContactNumber(brokerDTO.getContactNumber());
-        existingBroker.setWhatsappNumber(brokerDTO.getWhatsappNumber());
-        existingBroker.setState(brokerDTO.getStateId());
-        existingBroker.setFavourite(brokerDTO.isFavourite());
-        existingBroker.setProfileImage(brokerDTO.getProfileImage());
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getName(), existingBroker::setName);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getNameHindi(), existingBroker::setNameHindi);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddress(), existingBroker::setAddress);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddressHindi(), existingBroker::setAddressHindi);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getContactNumber(), existingBroker::setContactNumber);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getWhatsappNumber(), existingBroker::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateId(), existingBroker::setState);
+        PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getProfileImage(), existingBroker::setProfileImage);
 
         if (!StringUtils.hasLength(existingBroker.getProfileImage())) {
             existingBroker.setProfileImage(baseUrl + "/media/broker.jpeg");
@@ -534,15 +536,15 @@ public class BrokerPartyAndSegmentationService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
         }
 
-        existingParty.setName(partyDTO.getName());
-        existingParty.setAddress(partyDTO.getAddress());
-        existingParty.setAddressHindi(partyDTO.getAddressHindi());
-        existingParty.setNameHindi(partyDTO.getNameHindi());
-        existingParty.setContactNumber(partyDTO.getContactNumber());
-        existingParty.setWhatsappNumber(partyDTO.getWhatsappNumber());
-        existingParty.setState(partyDTO.getStateId());
-        existingParty.setFavourite(partyDTO.isFavourite());
-        existingParty.setProfileImage(partyDTO.getProfileImage());
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getName(), existingParty::setName);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getNameHindi(), existingParty::setNameHindi);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getAddress(), existingParty::setAddress);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getAddressHindi(), existingParty::setAddressHindi);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getContactNumber(), existingParty::setContactNumber);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getWhatsappNumber(), existingParty::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getStateId(), existingParty::setState);
+        PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isFavourite(), existingParty::setFavourite);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getProfileImage(), existingParty::setProfileImage);
 
         try {
             if (!StringUtils.hasLength(existingParty.getProfileImage())) {
@@ -1078,15 +1080,15 @@ public class BrokerPartyAndSegmentationService {
                 throw new RuntimeException(e);
             }
         });
-        oldSegmentationData.setGroupName(segmentationDTO.getGroupName());
-        oldSegmentationData.setGroupNameHindi(segmentationDTO.getGroupNameHindi());
-        oldSegmentationData.setDescription(segmentationDTO.getDescription());
-        oldSegmentationData.setDescriptionHindi(segmentationDTO.getDescriptionHindi());
-        oldSegmentationData.setProfilePic(segmentationDTO.getProfilePic());
-        oldSegmentationData.setIds(segmentationDTO.getIds());
-        oldSegmentationData.setPartyId(segmentationDTO.isPartyId());
-        oldSegmentationData.setBrokerId(segmentationDTO.isBrokerId());
-        oldSegmentationData.setFavorite(segmentationDTO.isFavorite());
+        PartialUpdateUtil.updateIfNotNull(segmentationDTO.getGroupName(), oldSegmentationData::setGroupName);
+        PartialUpdateUtil.updateIfNotNull(segmentationDTO.getGroupNameHindi(), oldSegmentationData::setGroupNameHindi);
+        PartialUpdateUtil.updateIfNotNull(segmentationDTO.getDescription(), oldSegmentationData::setDescription);
+        PartialUpdateUtil.updateIfNotNull(segmentationDTO.getDescriptionHindi(), oldSegmentationData::setDescriptionHindi);
+        PartialUpdateUtil.updateIfNotNull(segmentationDTO.getProfilePic(), oldSegmentationData::setProfilePic);
+        PartialUpdateUtil.updateIfNotNull(segmentationDTO.getIds(), oldSegmentationData::setIds);
+        PartialUpdateUtil.updateBooleanIfNotNull(segmentationDTO.isPartyId(), oldSegmentationData::setPartyId);
+        PartialUpdateUtil.updateBooleanIfNotNull(segmentationDTO.isBrokerId(), oldSegmentationData::setBrokerId);
+        PartialUpdateUtil.updateBooleanIfNotNull(segmentationDTO.isFavorite(), oldSegmentationData::setFavorite);
 
         if (oldSegmentationData.isPartyId()) {
             partyRepo.saveAll(partyRepo.findAllById(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
