@@ -6,11 +6,15 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.annotation.RequireField;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -39,4 +43,13 @@ public class BrokerDTO extends BaseDTO {
     private boolean smsSent;
     private SaudaResponseDTO saudaResponse;
     private List<SegmentationDTO> segments;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<PartyDto> associatedParties;
+
+    private Long totalSauda = 56L;
+
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal totalPrice= new BigDecimal(6142641);
 }
