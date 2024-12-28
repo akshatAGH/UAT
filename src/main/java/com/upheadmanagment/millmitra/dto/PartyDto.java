@@ -7,8 +7,10 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.annotation.RequireField;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.Convert;
 import lombok.AllArgsConstructor;
@@ -16,6 +18,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -48,4 +51,12 @@ public class PartyDto extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<BrokerDTO> brokers;
     private List<SegmentationDTO> segments;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private List<Long> segmentIds;
+
+
+    private Long totalSauda = 56L;
+
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal totalPrice= new BigDecimal(6142641);
 }
