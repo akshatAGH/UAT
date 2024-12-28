@@ -52,7 +52,7 @@ public class FormDataService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.message", null));
         }
         ElementTemplate elementTemplate = elementTemplateRepo.save(ElementTemplate.builder()
-                .formName(elementTemplateDTO.getFormName())
+                    .formName(elementTemplateDTO.getFormName())
                 .version(elementTemplateDTO.getVersion())
                 .parentVersion(elementTemplateDTO.getParentVersion())
                 .elementType(ElementType.valueOf(elementTemplateDTO.getElementType()))

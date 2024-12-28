@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Party;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.PathVariable;
 
@@ -27,4 +28,7 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     List<Party> findAllByState(Long state);
 
     long count();
+
+    @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON))", nativeQuery = true)
+    List<Party> findAllByBrokerId(@Param("brokerId") Long brokerId);
 }

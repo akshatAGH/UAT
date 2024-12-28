@@ -128,8 +128,8 @@ public class SaudaIdParameterService {
     }
 
     //    Delete
-    public SaudaIdParameterDTO deleteSaudaIdParameter(SaudaIdParameterDTO saudaIdParameterDTO) throws EntityNotFoundException {
-        SaudaIdParameter saudaIdParameter = saudaIdParameterRepo.findById(saudaIdParameterDTO.id).orElseThrow(() -> {
+    public SaudaIdParameterDTO deleteSaudaIdParameter(Long id) throws EntityNotFoundException {
+        SaudaIdParameter saudaIdParameter = saudaIdParameterRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaIdParameterService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {

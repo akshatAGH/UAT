@@ -79,10 +79,10 @@ public class InwardWeightService {
         }
     }
 
-    public InwardWeightDTO deleteShipmentWeightData(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException {
-        InwardWeight inwardWeight = inwardWeightRepo.findById(inwardWeightDTO.getShipmentId()).orElseThrow(() -> {
+    public InwardWeightDTO deleteShipmentWeightData(Long id) throws EntityNotFoundException {
+        InwardWeight inwardWeight = inwardWeightRepo.findById(id).orElseThrow(() -> {
             try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{inwardWeightDTO.getShipmentId()}));
+                return new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{id}));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }

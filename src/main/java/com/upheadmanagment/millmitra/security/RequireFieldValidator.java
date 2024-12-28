@@ -7,11 +7,13 @@
 package com.upheadmanagment.millmitra.security;
 
 import com.upheadmanagment.millmitra.annotation.RequireField;
-import com.upheadmanagment.millmitra.exception.RequireFieldValidationException;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 @Slf4j
 public class RequireFieldValidator implements ConstraintValidator<RequireField, Object> {
@@ -24,12 +26,38 @@ public class RequireFieldValidator implements ConstraintValidator<RequireField, 
 
     @Override
     public boolean isValid(Object value, ConstraintValidatorContext context) {
-//        log.info("Validating required field : {}", value);
-        if (value == null || (value instanceof String && ((String) value).trim().isEmpty())) {
-            throw new RequireFieldValidationException(message);
+//        log.info("Validating required field: {}", value);
+
+        if (value == null) {
+            setValidationError(context);
+            return false;
+        }
+        if (value instanceof String) {
+            if (!StringUtils.hasLength(((String) value).trim())) {
+                setValidationError(context);
+                return false;
+            }
+        } else if (value instanceof Long || value instanceof Integer) {
+            return true;
+        } else if (value instanceof BigDecimal) {
+            return true;
+        } else if (value instanceof List) {
+            return true;
+        } else if (value instanceof Boolean) {
+            return true;
+        } else {
+            log.warn("Unsupported type for validation: {}", value.getClass().getName());
         }
         return true;
     }
+
+    /**
+     * Sets the validation error message in the context.
+     *
+     * @param context the validation context
+     */
+    private void setValidationError(ConstraintValidatorContext context) {
+        context.disableDefaultConstraintViolation();
+        context.buildConstraintViolationWithTemplate(message).addConstraintViolation();
+    }
 }
-
-

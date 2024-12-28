@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.annotation.RequireField;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -24,14 +25,14 @@ public class SegmentationDTO extends BaseDTO{
     private String groupNameHindi;
     private String description;
     private String descriptionHindi;
+
+    @RequireField(message = "Please provide ids or blank list")
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> ids;
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+
     private boolean partyId;
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private boolean brokerId;
     private boolean favorite;
-
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<PartyDto> party;

@@ -1,0 +1,102 @@
+package com.upheadmanagment.millmitra.service;
+
+import com.upheadmanagment.millmitra.dto.UnloadingReportDTO;
+import com.upheadmanagment.millmitra.entity.UnloadingReport;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.UnloadingReportRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+public class UnloadingReportService {
+
+    @Autowired
+    private UnloadingReportRepo unloadingReportRepo;
+
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Autowired
+    private MassagesUtil massagesUtil;
+
+    // Create UnloadingReport data ---------------------------------------
+    public UnloadingReportDTO createUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {
+        UnloadingReport unloadingReport = modelMapper.map(unloadingReportDTO, UnloadingReport.class);
+        if (unloadingReportRepo.unloadingReportExists(unloadingReport.getId())) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("UnloadingReportService.createUnloadingReport.InvalidArgumentException.message", null));
+        }
+        try {
+            UnloadingReport savedReport = unloadingReportRepo.save(unloadingReport);
+            return modelMapper.map(savedReport, UnloadingReportDTO.class);
+        } catch (Exception e) {
+            throw new AppException(massagesUtil.languageProcess("UnloadingReportService.createUnloadingReport.AppException.message", null));
+        }
+    }
+
+    public Map<String, Object> getUnloadingReports(int page, int size) {
+        // Create Pageable object for pagination
+        Pageable pageable = PageRequest.of(page, size);
+        Page<UnloadingReport> reportPage = unloadingReportRepo.findAll(pageable);
+        // Convert each UnloadingReport entity to UnloadingReportDTO
+        List<UnloadingReportDTO> reportDTOS = reportPage.getContent().stream()
+                .map(report -> modelMapper.map(report, UnloadingReportDTO.class))
+                .collect(Collectors.toList());
+        // Return response as a Map
+        return Map.of(
+                "Content", reportDTOS,
+                "currentPage", reportPage.getNumber() + 1, // Increment to make it 1-based
+                "totalItems", reportPage.getTotalElements(),
+                "totalPages", reportPage.getTotalPages()
+        );
+    }
+
+    //    Update UnloadingReport -------------------------------
+    public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {
+        UnloadingReport oldReportData = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        oldReportData.setJuteQuality1(unloadingReportDTO.getJuteQuality1());
+        oldReportData.setJuteQuality2(unloadingReportDTO.getJuteQuality2());
+        oldReportData.setJuteQuality3(unloadingReportDTO.getJuteQuality3());
+        oldReportData.setDankiDamage(unloadingReportDTO.getDankiDamage());
+        oldReportData.setReza(unloadingReportDTO.getReza());
+        oldReportData.setMixedBags(unloadingReportDTO.getMixedBags());
+        oldReportData.setTotalBags(unloadingReportDTO.getTotalBags());
+        UnloadingReport updatedReport = unloadingReportRepo.save(oldReportData);
+        return modelMapper.map(updatedReport, UnloadingReportDTO.class);
+    }
+
+    //    Delete UnloadingReport data---------------------------------------
+
+    public UnloadingReportDTO deleteUnloadingReport(Long id) throws EntityNotFoundException {
+
+        UnloadingReport unloadingReport = unloadingReportRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        unloadingReportRepo.delete(unloadingReport);
+        return modelMapper.map(unloadingReport, UnloadingReportDTO.class);
+    }
+
+
+}

@@ -79,6 +79,7 @@ public class RestExceptionHandler {
     @ExceptionHandler(value = {RequireFieldValidationException.class})
     @ResponseBody
     public ResponseEntity<GlobalResponse<Object>> handlerRequireFieldValidationException(RequireFieldValidationException ex) {
+        log.error("RequireFieldValidationException occurred: ", ex);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setMessage(ex.getMessage());
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

@@ -244,6 +244,17 @@ public class BrokerPartyAndSegmentationService {
                         return segmentationDTO;
                     }
             ).toList());
+        dto.setAssociatedParties(partyRepo.findAllByBrokerId(id).stream().map(
+                party -> {
+                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+                    partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
+                    partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
+                    StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                    partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
+                    partyDto.setStateName(partyState);
+                    return partyDto;
+                }
+        ).toList());
         return dto;
     }
 
@@ -1131,9 +1142,9 @@ public class BrokerPartyAndSegmentationService {
 
     }
 
-    public SegmentationDTO deleteSegmentation(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
+    public SegmentationDTO deleteSegmentation(Long id) throws EntityNotFoundException {
 
-        Segmentation segmentation = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
+        Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {

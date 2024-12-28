@@ -73,8 +73,8 @@ public class StateService {
     }
 
     // 3. Delete State
-    public StateDTO deleteState(StateDTO stateDTO) throws EntityNotFoundException {
-        State state = stateRepo.findById(stateDTO.id)
+    public StateDTO deleteState(Long id) throws EntityNotFoundException {
+        State state = stateRepo.findById(id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
