@@ -64,7 +64,7 @@ public class PartyController {
     }
 
     @PutMapping("/update")
-    public ResponseEntity<Object> updateBroker(@RequestBody @Valid PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> updateBroker(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(brokerPartyAndSegmentationService.updateParty(partyDto));
