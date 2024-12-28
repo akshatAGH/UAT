@@ -1,0 +1,25 @@
+/*
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.repository;
+
+import com.upheadmanagment.millmitra.entity.DraftBhaav;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface DraftBhaavRepo extends JpaRepository<DraftBhaav, Long> {
+    List<DraftBhaav> findByApprovedFalseAndDraftFalse();
+
+    @Query(value = "SELECT * FROM draft_bhaav b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON)) AND b.created_at BETWEEN :startDate AND :endDate", nativeQuery = true)
+    List<DraftBhaav> findAllByMillIdAndCreatedAtBetween(@Param("millId") Long millId, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+}

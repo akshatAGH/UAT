@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
@@ -14,7 +15,6 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -33,10 +33,23 @@ public class BhaavBookDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
     private boolean isActive;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String requestType;
-    private ArrayList<Long> brokerIds;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<Long> brokerIds;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<Long> partyIds;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<Long> segmentIds;
+
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> millIds;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<MillDTO> mills;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean draft;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean approved;
 }
