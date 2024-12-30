@@ -92,6 +92,7 @@ public class BrokerPartyAndSegmentationService {
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateId(), existingBroker::setState);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getProfileImage(), existingBroker::setProfileImage);
+        PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isBlock(), existingBroker::setBlock);
 
         if (!StringUtils.hasLength(existingBroker.getProfileImage())) {
             existingBroker.setProfileImage(baseUrl + "/media/broker.jpeg");
@@ -286,7 +287,7 @@ public class BrokerPartyAndSegmentationService {
 
     private List<BrokerDTO> getAllFavoriteBroker(Long stateId) {
         if (stateId != null) {
-            return brokerRepo.findAllByIsFavouriteAndState(true, stateId).stream().map(
+            return brokerRepo.findAllByIsFavouriteAndStateAndBlockFalse(true, stateId).stream().map(
                     m -> {
                         BrokerDTO dto = modelMapper.map(m, BrokerDTO.class);
                         dto.setName(LanguageDetect.getFieldValue(dto, "name"));
@@ -343,7 +344,7 @@ public class BrokerPartyAndSegmentationService {
                     }
             ).toList();
         } else {
-            return brokerRepo.findAllByIsFavourite(true).stream().map(
+            return brokerRepo.findAllByIsFavouriteAndBlockFalse(true).stream().map(
                     m -> {
                         BrokerDTO dto = modelMapper.map(m, BrokerDTO.class);
                         dto.setName(LanguageDetect.getFieldValue(dto, "name"));
@@ -404,7 +405,7 @@ public class BrokerPartyAndSegmentationService {
 
     public List<BrokerDTO> getAllBroker(Long stateId) {
         if (stateId != null) {
-            return brokerRepo.findAllByState(stateId).stream().map(
+            return brokerRepo.findAllByStateAndBlockFalse(stateId).stream().map(
                     m -> {
                         BrokerDTO dto = modelMapper.map(m, BrokerDTO.class);
                         dto.setName(LanguageDetect.getFieldValue(dto, "name"));
@@ -461,7 +462,7 @@ public class BrokerPartyAndSegmentationService {
                     }
             ).toList();
         } else {
-            return brokerRepo.findAll().stream().map(
+            return brokerRepo.findAllByBlockFalse().stream().map(
                     m -> {
                         BrokerDTO dto = modelMapper.map(m, BrokerDTO.class);
                         dto.setName(LanguageDetect.getFieldValue(dto, "name"));
@@ -567,6 +568,7 @@ public class BrokerPartyAndSegmentationService {
         PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isFavourite(), existingParty::setFavourite);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getProfileImage(), existingParty::setProfileImage);
         PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
+        PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isBlock(), existingParty::setBlock);
 
         try {
             if (!StringUtils.hasLength(existingParty.getProfileImage())) {
@@ -775,7 +777,7 @@ public class BrokerPartyAndSegmentationService {
 
     private List<PartyDto> getAllFavoriteParty(Long stateId) {
         if (stateId != null) {
-            return partyRepo.findAllByIsFavouriteAndState(true, stateId).stream().map(
+            return partyRepo.findAllByIsFavouriteAndStateAndBlockFalse(true, stateId).stream().map(
                     m -> {
                         PartyDto dto = modelMapper.map(m, PartyDto.class);
                         dto.setName(LanguageDetect.getFieldValue(dto, "name"));
@@ -845,7 +847,7 @@ public class BrokerPartyAndSegmentationService {
                     }
             ).toList();
         } else {
-            return partyRepo.findAllByIsFavourite(true).stream().map(
+            return partyRepo.findAllByIsFavouriteAndBlockFalse(true).stream().map(
                     m -> {
                         PartyDto dto = modelMapper.map(m, PartyDto.class);
                         dto.setName(LanguageDetect.getFieldValue(dto, "name"));
@@ -919,7 +921,7 @@ public class BrokerPartyAndSegmentationService {
 
     public List<PartyDto> getAllParty(Long stateId) {
         if (stateId != null) {
-            return partyRepo.findAllByState(stateId).stream().map(
+            return partyRepo.findAllByStateAndBlockFalse(stateId).stream().map(
                     m -> {
                         PartyDto dto = modelMapper.map(m, PartyDto.class);
                         dto.setName(LanguageDetect.getFieldValue(dto, "name"));
@@ -989,7 +991,7 @@ public class BrokerPartyAndSegmentationService {
                     }
             ).toList();
         } else {
-            return partyRepo.findAll().stream().map(
+            return partyRepo.findAllByBlockFalse().stream().map(
                     m -> {
                         PartyDto dto = modelMapper.map(m, PartyDto.class);
                         dto.setName(LanguageDetect.getFieldValue(dto, "name"));

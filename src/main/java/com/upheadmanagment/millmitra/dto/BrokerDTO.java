@@ -55,4 +55,6 @@ public class BrokerDTO extends BaseDTO {
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal totalPrice= new BigDecimal(6142641);
+
+    private boolean block;
 }
