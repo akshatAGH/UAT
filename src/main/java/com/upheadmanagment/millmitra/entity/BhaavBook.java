@@ -37,7 +37,7 @@ public class BhaavBook extends BaseEntity {
 
     private Long state;
 
-    private boolean isActive;
+    private boolean active;
 
     @Column(name = "mill_ids", columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)
