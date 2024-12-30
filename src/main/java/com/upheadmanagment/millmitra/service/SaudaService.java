@@ -88,6 +88,7 @@ public class SaudaService {
                 ));
         draftBhaav.setPriceBook(todayPriceBook);
         draftBhaav.setMillIds(Collections.singletonList(userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId()));
+        draftBhaav.setActive(true);
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
 
         BhaavBookDTO responseDTO = modelMapper.map(savedDraft, BhaavBookDTO.class);
