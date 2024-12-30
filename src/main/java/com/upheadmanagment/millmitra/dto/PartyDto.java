@@ -47,6 +47,7 @@ public class PartyDto extends BaseDTO {
     private boolean smsSent;
     private SaudaResponseDTO saudaResponse;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @RequireField(message = "Send Broker Ids or Empty List. Null is not allowed")
     private List<Long> brokerIds;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<BrokerDTO> brokers;
