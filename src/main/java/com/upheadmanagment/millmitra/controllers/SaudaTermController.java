@@ -25,7 +25,6 @@ public class SaudaTermController {
                     "Freight", getFreightTerms()
             );
         }
-
         // Helper method to get PaymentTerm with descriptions
         private Map<String, String> getPaymentTerms() {
             return Arrays.stream(SaudaTermEnums.PaymentTerm.values())
