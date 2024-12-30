@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -115,8 +116,9 @@ public class DeliveryDateService {
                 });
 
         // Update fields
-        existingDeliveryDate.setDeliveryDate(deliveryDateDTO.getDeliveryDate());
-        existingDeliveryDate.setMaximumDeliveryDate(deliveryDateDTO.getMaximumDeliveryDate());
+        PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getDeliveryDate(), existingDeliveryDate::setDeliveryDate);
+        PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getMaximumDeliveryDate(), existingDeliveryDate::setMaximumDeliveryDate);
+
 
         try {
             DeliveryDate updatedDeliveryDate = deliveryDateRepo.save(existingDeliveryDate);
