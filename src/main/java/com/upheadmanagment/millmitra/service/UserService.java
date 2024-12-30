@@ -20,7 +20,9 @@ import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.UserRolesRepo;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,14 +60,33 @@ public class UserService {
 
     public List<UserDTO> findAllUser() {
         return userRepository.findAll().stream().map(user -> {
+            // Map User to UserDTO
             UserDTO userDTO = mapper.map(user, UserDTO.class);
+
+            // Apply LanguageDetect for dynamic multilingual field handling
+            userDTO.setFirstName(LanguageDetect.getFieldValue(userDTO, "firstName"));
+            userDTO.setLastName(LanguageDetect.getFieldValue(userDTO, "lastName"));
+            userDTO.setEmail(LanguageDetect.getFieldValue(userDTO, "email"));
+            userDTO.setPhoneNo(LanguageDetect.getFieldValue(userDTO, "phoneNo"));
+
+            // Map and process mill details
             userDTO.setMill(userMillRepo.findByUserId(user.getId()).flatMap(userMill -> millRepo.findById(userMill.getMillId())
-                            .map(mill -> mapper.map(mill, MillDTO.class)))
+                            .map(mill -> {
+                                MillDTO millDTO = mapper.map(mill, MillDTO.class);
+                                millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                                millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                                millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                                return millDTO;
+                            }))
                     .orElse(MillDTO.builder().build()));
+
+            // Set user roles
             userDTO.setRole(collectRoleBase(user));
+
             return userDTO;
         }).toList();
     }
+
 
     public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {
         User user = userRepository.findByUsername(credentialsDto.getUsername())
@@ -78,8 +99,19 @@ public class UserService {
                 });
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
             UserDTO userDTO = mapper.map(user, UserDTO.class);
+
+            // Apply LanguageDetect for dynamic multilingual field handling
+            userDTO.setFirstName(LanguageDetect.getFieldValue(userDTO, "firstName"));
+            userDTO.setLastName(LanguageDetect.getFieldValue(userDTO, "lastName"));
+            userDTO.setEmail(LanguageDetect.getFieldValue(userDTO, "email"));
+            userDTO.setPhoneNo(LanguageDetect.getFieldValue(userDTO, "phoneNo"));
+
+            // Set access token
             userDTO.setAccessToken(authProvider.createToken(user.getUsername()));
+
+            // Set user roles
             userDTO.setRole(collectRoleBase(user));
+
             return userDTO;
         }
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
@@ -122,8 +154,18 @@ public class UserService {
 
         UserDTO userDTO = mapper.map(user, UserDTO.class);
         userDTO.setMill(userMillRepo.findByUserId(savedUser.getId()).flatMap(userMill -> millRepo.findById(userMill.getMillId())
-                        .map(mill -> mapper.map(mill, MillDTO.class)))
+                        .map(mill -> {
+                            MillDTO millDTO = mapper.map(mill, MillDTO.class);
+                            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                            return millDTO;
+                        }))
                 .orElse(MillDTO.builder().build()));
+        userDTO.setFirstName(LanguageDetect.getFieldValue(userDTO, "firstName"));
+        userDTO.setLastName(LanguageDetect.getFieldValue(userDTO, "lastName"));
+        userDTO.setEmail(LanguageDetect.getFieldValue(userDTO, "email"));
+        userDTO.setPhoneNo(LanguageDetect.getFieldValue(userDTO, "phoneNo"));
         userDTO.setRole(collectRoleBase(savedUser));
         return userDTO;
     }
@@ -141,10 +183,14 @@ public class UserService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.global.passwordWrong.InvalidArgumentException.message", null));
         }
         try {
-            user.setPassword(passwordEncoder.encode(CharBuffer.wrap(passwordDto.getNewPassword())));
+            PartialUpdateUtil.updateIfNotNull(passwordEncoder.encode(CharBuffer.wrap(passwordDto.getNewPassword())), user::setPassword);
             User savedUser = userRepository.save(user);
             UserDTO userDTO = mapper.map(savedUser, UserDTO.class);
             userDTO.setAccessToken(authProvider.createToken(savedUser.getUsername()));
+            userDTO.setFirstName(LanguageDetect.getFieldValue(userDTO, "firstName"));
+            userDTO.setLastName(LanguageDetect.getFieldValue(userDTO, "lastName"));
+            userDTO.setEmail(LanguageDetect.getFieldValue(userDTO, "email"));
+            userDTO.setPhoneNo(LanguageDetect.getFieldValue(userDTO, "phoneNo"));
             return userDTO;
         } catch (Exception e) {
             log.error("Password change failed: ", e);
@@ -166,7 +212,7 @@ public class UserService {
         }
 
         try {
-            checkUser.setPassword(passwordEncoder.encode(CharBuffer.wrap(changePasswordDTO.getNewPassword())));
+            PartialUpdateUtil.updateIfNotNull(passwordEncoder.encode(CharBuffer.wrap(changePasswordDTO.getNewPassword())), checkUser::setPassword);
             User updatedUser = userRepository.save(checkUser);
             return mapper.map(updatedUser, UserDTO.class);
         } catch (Exception e) {
@@ -183,10 +229,11 @@ public class UserService {
             }
         });
 
-        user.setPhoneNo(signUpDTO.getPhoneNo());
-        user.setEmail(signUpDTO.getEmail());
-        user.setFirstName(signUpDTO.getFirstName());
-        user.setLastName(signUpDTO.getLastName());
+        // Update basic user details
+        PartialUpdateUtil.updateIfNotNull(signUpDTO.getPhoneNo(), user::setPhoneNo);
+        PartialUpdateUtil.updateIfNotNull(signUpDTO.getEmail(), user::setEmail);
+        PartialUpdateUtil.updateIfNotNull(signUpDTO.getFirstName(), user::setFirstName);
+        PartialUpdateUtil.updateIfNotNull(signUpDTO.getLastName(), user::setLastName);
 
         // Role validation
         if (StringUtils.hasLength(signUpDTO.getRole())) {
@@ -211,11 +258,30 @@ public class UserService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
         }
 
+        // Prepare the response DTO
         UserDTO responseDTO = mapper.map(updatedUser, UserDTO.class);
-        responseDTO.setMill(userMillRepo.findByUserId(updatedUser.getId()).flatMap(userMill -> millRepo.findById(userMill.getMillId())
-                        .map(mill -> mapper.map(mill, MillDTO.class)))
+
+        // Dynamically process user fields for multilingual support using LanguageDetect
+        responseDTO.setFirstName(LanguageDetect.getFieldValue(responseDTO, "firstName"));
+        responseDTO.setLastName(LanguageDetect.getFieldValue(responseDTO, "lastName"));
+        responseDTO.setEmail(LanguageDetect.getFieldValue(responseDTO, "email"));
+        responseDTO.setPhoneNo(LanguageDetect.getFieldValue(responseDTO, "phoneNo"));
+
+        // Map associated mill details
+        responseDTO.setMill(userMillRepo.findByUserId(updatedUser.getId())
+                .flatMap(userMill -> millRepo.findById(userMill.getMillId())
+                        .map(mill -> {
+                            MillDTO millDTO = mapper.map(mill, MillDTO.class);
+                            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                            return millDTO;
+                        }))
                 .orElse(MillDTO.builder().build()));
+
+        // Map associated roles
         responseDTO.setRole(collectRoleBase(updatedUser));
+
         return responseDTO;
     }
 
