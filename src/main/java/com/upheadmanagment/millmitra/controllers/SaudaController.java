@@ -41,6 +41,15 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @PutMapping("/update-draft")
+    public ResponseEntity<Object> updateDraft(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException{
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.editDraft(bhaavBookDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PostMapping("/draft-process")
     public ResponseEntity<Object> processDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();

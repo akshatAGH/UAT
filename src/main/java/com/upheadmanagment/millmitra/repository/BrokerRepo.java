@@ -8,9 +8,7 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Broker;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,14 +17,13 @@ import java.util.Optional;
 public interface BrokerRepo extends JpaRepository<Broker, Long> {
     Optional<Broker> findByWhatsappNumber(String whatsappNumber);
 
-    @Query("SELECT m.name FROM Broker m WHERE m.id = :id")
-    Optional<String> findNameById(@PathVariable(name = "id") Long id);
+    List<Broker> findAllByBlockFalse();
 
-    List<Broker> findAllByIsFavourite(boolean isFavourite);
+    List<Broker> findAllByIsFavouriteAndBlockFalse(boolean isFavourite);
 
-    List<Broker> findAllByIsFavouriteAndState(boolean isFavourite, Long state);
+    List<Broker> findAllByIsFavouriteAndStateAndBlockFalse(boolean isFavourite, Long state);
 
-    List<Broker> findAllByState(Long state);
+    List<Broker> findAllByStateAndBlockFalse(Long state);
 
     long count();
 }

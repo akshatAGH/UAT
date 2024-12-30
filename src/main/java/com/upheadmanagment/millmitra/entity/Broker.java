@@ -36,4 +36,5 @@ public class Broker extends BaseEntity{
     @Column(columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)
     private List<Long> segmentIds;
+    private boolean block;
 }

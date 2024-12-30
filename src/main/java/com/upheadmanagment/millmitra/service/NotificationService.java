@@ -13,9 +13,7 @@ import com.upheadmanagment.millmitra.entity.SMSRecord;
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
-import com.upheadmanagment.millmitra.repository.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.SMSRecordRepo;
-import com.upheadmanagment.millmitra.repository.SaudaResponseRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
@@ -35,22 +33,39 @@ public class NotificationService {
     private SaudaResponseRepo saudaResponseRepo;
     @Autowired
     private SMSRecordRepo smsRecordRepo;
+    @Autowired
+    private SegmentationRepo segmentationRepo;
+    @Autowired
+    private PartyRepo partyRepo;
 
+    // Segment Process Done
     @Async
     public void sendNotification(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook) {
         NotificationRequestType requestType = NotificationRequestType.valueOf(bhaavBookDTO.getRequestType());
         ArrayList<Long> brokerIds = new ArrayList<>(bhaavBookDTO.getBrokerIds());
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBook.getId()).orElse(SMSRecord.builder().bhaavId(bhaavBook.getId()).brokerIds(new ArrayList<>()).build());
+        ArrayList<Long> partyIds = new ArrayList<>(bhaavBookDTO.getPartyIds());
+        convertSegmentToEntity(brokerIds, partyIds, bhaavBookDTO);
+        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBook.getId()).orElse(SMSRecord.builder().bhaavId(bhaavBook.getId())
+                .brokerIds(new ArrayList<>())
+                .partiesIds(new ArrayList<>()).build());
         if (requestType == NotificationRequestType.BROADCAST) {
-            brokerRepo.findAll().forEach(broker -> {
+            brokerRepo.findAllByBlockFalse().forEach(broker -> {
                         smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-                        log.info("Sending notification to broker: {}, Name : {}", broker.getId(), broker.getName());
+                        log.info("Sending notification to broker: {}, Name : {} from sendNotification", broker.getId(), broker.getName());
                     }
             );
+            partyRepo.findAllByBlockFalse().forEach(party -> {
+                smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
+                log.info("Sending notification to party: {}, Name : {} from sendNotification", party.getId(), party.getName());
+            });
         } else if (requestType == NotificationRequestType.INDIVIDUAL) {
             brokerRepo.findAllById(brokerIds).forEach(broker -> {
                 smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
                 log.info("Sending notification to broker: {}, Name : {}", broker.getId(), broker.getName());
+            });
+            partyRepo.findAllById(partyIds).forEach(party -> {
+                smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
+                log.info("Sending notification to party: {}, Name : {}", party.getId(), party.getName());
             });
         } else {
             log.error("Invalid request type");
@@ -109,10 +124,35 @@ public class NotificationService {
         });
     }
 
+    private void convertSegmentToEntity(ArrayList<Long> brokerIds, ArrayList<Long> partyIds, BhaavBookDTO bhaavBookDTO) {
+        segmentationRepo.findAllById(bhaavBookDTO.getSegmentIds()).forEach(segmentation -> {
+            if (segmentation.isBrokerId()) {
+                updateList(brokerIds, segmentation.getIds());
+            } else {
+                updateList(partyIds, segmentation.getIds());
+            }
+        });
+    }
+
     private List<Long> updateList(List<Long> brokerIds, Long brokerId) {
         HashSet<Long> brokerIdSet = new HashSet<>(brokerIds); // Ensure uniqueness
         System.out.println(brokerIdSet);
         brokerIdSet.add(brokerId); // Add the new brokerId
         return new ArrayList<>(brokerIdSet); // Return a mutable list
+    }
+
+    private void updateList(List<Long> originalIds, List<Long> newIds) {
+        if (newIds == null && originalIds == null) {
+            return;
+        } else if (newIds == null) {
+            return;
+        } else if (originalIds == null) {
+            throw new IllegalArgumentException("Original list cannot be null when new list is provided.");
+        } else {
+            HashSet<Long> idSet = new HashSet<>(originalIds);
+            idSet.addAll(newIds);
+            originalIds.clear();
+            originalIds.addAll(idSet);
+        }
     }
 }

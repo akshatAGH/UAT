@@ -13,7 +13,6 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +37,7 @@ public class DraftBhaav extends BaseEntity {
 
     private Long state;
 
-    private boolean isActive;
+    private boolean active;
 
     @Column(name = "mill_ids", columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)
