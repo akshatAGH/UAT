@@ -105,14 +105,14 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Object> deleteSauda(@RequestParam(name = "id",required = true) Long id) throws AppException, EntityNotFoundException, InvalidArgumentException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.deleteBhaav(id));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
+//    @DeleteMapping("/delete/{id}")
+//    public ResponseEntity<Object> deleteSauda(@RequestParam(name = "id",required = true) Long id) throws AppException, EntityNotFoundException, InvalidArgumentException {
+//        GlobalResponse<Object> response = new GlobalResponse<>();
+//        response.setStatus(HttpStatus.OK.value());
+//        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+//        response.setData(saudaService.deleteBhaav(id));
+//        return new ResponseEntity<>(response, HttpStatus.OK);
+//    }
 
     /* CallBack URL ( WEBHOOK) */
     @PostMapping("/make-a-request")

@@ -8,7 +8,7 @@ package com.upheadmanagment.millmitra.enums;
 
 import lombok.Getter;
 
-public class SaudaTerm {
+public class SaudaTermEnums {
 
     public enum Weightment {
         GROSS,
@@ -32,6 +32,7 @@ public class SaudaTerm {
             this.description = description;
         }
     }
+
     public enum Packing {
         JUTE_BAGS,
         PP_BAGS

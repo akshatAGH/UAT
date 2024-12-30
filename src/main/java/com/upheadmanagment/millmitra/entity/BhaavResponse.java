@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.SaudaTermEnums;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -21,13 +22,14 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 @Table(name = "bhaav_response")
-public class BhaavResponse extends BaseEntity{
+public class BhaavResponse extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private Long bhaavBookId;
     private Long brokerId;
+    private Long partyId;
     private BigDecimal quantity;
     private Long state;
 
@@ -51,7 +53,9 @@ public class BhaavResponse extends BaseEntity{
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
-    private MassageStatus sendMassageStatus=MassageStatus.NONE;
+    private MassageStatus sendMassageStatus = MassageStatus.NONE;
 
     private LocalDateTime expectedDeliveryDate;
+
+    private Long saudaTermId;
 }

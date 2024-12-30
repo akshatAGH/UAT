@@ -6,10 +6,13 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -18,4 +21,10 @@ import lombok.NoArgsConstructor;
 public class DeliveryDateDTO extends BaseDTO {
     private Long deliveryDate;
     private Long maximumDeliveryDate;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private List<Long> millIds;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<MillDTO> mills;
 }

@@ -8,9 +8,16 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.DeliveryDate;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
 
 @Repository
 public interface DeliveryDateRepo extends JpaRepository<DeliveryDate, Long> {
     boolean existsById(Long id);
+
+    @Query(value = "SELECT * FROM delivery_date b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
+    Optional<DeliveryDate> findByMillId(@Param("millId") Long millId);
 }
