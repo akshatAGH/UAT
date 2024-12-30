@@ -14,7 +14,9 @@ import com.upheadmanagment.millmitra.enums.TrafficColor;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,7 +53,6 @@ public class DeliveryDateService {
     private MillRepo millRepo;
     @Autowired
     private UserMillRepo userMillRepo;
-
     @Autowired
     MassagesUtil massagesUtil;
 
@@ -62,45 +63,70 @@ public class DeliveryDateService {
             DeliveryDate savedDeliveryDate = deliveryDateRepo.save(deliveryDate);
             return modelMapper.map(savedDeliveryDate, DeliveryDateDTO.class);
         } catch (Exception e) {
-            throw new AppException(massagesUtil.languageProcess("DeliveryDateService.createDeliveryDate.AppException.message",null));
+            throw new AppException(massagesUtil.languageProcess("DeliveryDateService.createDeliveryDate.AppException.message", null));
         }
     }
 
-    public Map<String, Object> getAllDeliveryDate(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
+//    public Map<String, Object> getAllDeliveryDate(int page, int size) {
+//        Pageable pageable = PageRequest.of(page, size);
+//        List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
+//        // Convert data into DTOs
+//        List<DeliveryDateDTO> deliveryDateDTOs = deliveryDates.stream()
+//                .map(deliveryDate -> modelMapper.map(deliveryDate, DeliveryDateDTO.class))
+//                .toList();
+//
+//        List<DeliveryTrackingDTO> saudaTracking = saudaBookRepo.findAllByStatusNot(SaudaStatus.CLOSED).stream().map(s -> {
+//            SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
+//            dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
+//            UserDTO userDTO;
+//            try {
+//                userDTO = modelMapper.map(userRepo.findById(s.getValidateBy()), UserDTO.class);
+//                userDTO.setMill(modelMapper.map(millRepo.findById(userMillRepo.findByUserId(userDTO.getId()).orElse(UserMill.builder().build()).getMillId()).orElse(Mill.builder().build()), MillDTO.class));
+//            } catch (Exception e) {
+//                log.error("Error in getting user", e);
+//                userDTO = UserDTO.builder().build();
+//            }
+//            dto.setValidateByUser(userDTO);
+//            dto.setStateDTO(modelMapper.map(stateRepo.findById(s.getState()).orElse(State.builder().build()), StateDTO.class));
+//            LocalDate today = LocalDate.now();
+//            LocalDate expectedDeliveryDate = LocalDate.from(s.getExpectedDeliveryDate());
+//            long daysDifference = ChronoUnit.DAYS.between(expectedDeliveryDate, today);
+//            long warningDays = deliveryDates.get(0).getMaximumDeliveryDate() - deliveryDates.get(0).getDeliveryDate();
+//            return DeliveryTrackingDTO.builder()
+//                    .saudaBookDTO(dto)
+//                    .trafficColor(daysDifference <= 0 ? TrafficColor.GREEN :
+//                            daysDifference <= warningDays ? TrafficColor.YELLOW : TrafficColor.RED)
+//                    .build();
+//        }).toList();
+//        return Map.of(
+//                "content", deliveryDateDTOs,
+//                "saudaTracking", saudaTracking
+//        );
+//    }
+
+    public List<DeliveryDate> getAllDeliveryDate(int page, int size) {
         List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
         // Convert data into DTOs
         List<DeliveryDateDTO> deliveryDateDTOs = deliveryDates.stream()
-                .map(deliveryDate -> modelMapper.map(deliveryDate, DeliveryDateDTO.class))
+                .map(deliveryDate -> {
+                    DeliveryDateDTO response = modelMapper.map(deliveryDate, DeliveryDateDTO.class);
+                    response.setMills(millRepo.findAllById(deliveryDate.getMillIds()).stream()
+                            .map(mill -> {
+                                MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+                                millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                                millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                                millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                                StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                                millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
+                                millDTO.setState(millState);
+                                return millDTO;
+                            })
+                            .toList());
+                    return response;
+                })
                 .toList();
 
-        List<DeliveryTrackingDTO> saudaTracking = saudaBookRepo.findAllByStatusNot(SaudaStatus.CLOSED).stream().map(s -> {
-            SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
-            dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
-            UserDTO userDTO;
-            try {
-                userDTO = modelMapper.map(userRepo.findById(s.getValidateBy()), UserDTO.class);
-                userDTO.setMill(modelMapper.map(millRepo.findById(userMillRepo.findByUserId(userDTO.getId()).orElse(UserMill.builder().build()).getMillId()).orElse(Mill.builder().build()), MillDTO.class));
-            } catch (Exception e) {
-                log.error("Error in getting user", e);
-                userDTO = UserDTO.builder().build();
-            }
-            dto.setValidateByUser(userDTO);
-            dto.setStateDTO(modelMapper.map(stateRepo.findById(s.getState()).orElse(State.builder().build()), StateDTO.class));
-            LocalDate today = LocalDate.now();
-            LocalDate expectedDeliveryDate = LocalDate.from(s.getExpectedDeliveryDate());
-            long daysDifference = ChronoUnit.DAYS.between(expectedDeliveryDate, today);
-            long warningDays = deliveryDates.get(0).getMaximumDeliveryDate() - deliveryDates.get(0).getDeliveryDate();
-            return DeliveryTrackingDTO.builder()
-                    .saudaBookDTO(dto)
-                    .trafficColor(daysDifference <= 0 ? TrafficColor.GREEN :
-                            daysDifference <= warningDays ? TrafficColor.YELLOW : TrafficColor.RED)
-                    .build();
-        }).toList();
-        return Map.of(
-                "content", deliveryDateDTOs,
-                "saudaTracking", saudaTracking
-        );
+        return deliveryDates;
     }
 
     // Update DeliveryDate ---------------------------------------
@@ -108,21 +134,35 @@ public class DeliveryDateService {
         DeliveryDate existingDeliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId())
                 .orElseThrow(() -> {
                     try {
-                        return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message",new Object[]{deliveryDateDTO.getId()}));
+                        return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message", new Object[]{deliveryDateDTO.getId()}));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
 
         // Update fields
-        existingDeliveryDate.setDeliveryDate(deliveryDateDTO.getDeliveryDate());
-        existingDeliveryDate.setMaximumDeliveryDate(deliveryDateDTO.getMaximumDeliveryDate());
+        PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getDeliveryDate(), existingDeliveryDate::setDeliveryDate);
+        PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getMaximumDeliveryDate(), existingDeliveryDate::setMaximumDeliveryDate);
+
 
         try {
             DeliveryDate updatedDeliveryDate = deliveryDateRepo.save(existingDeliveryDate);
-            return modelMapper.map(updatedDeliveryDate, DeliveryDateDTO.class);
+            DeliveryDateDTO response = modelMapper.map(updatedDeliveryDate, DeliveryDateDTO.class);
+            response.setMills(millRepo.findAllById(updatedDeliveryDate.getMillIds()).stream()
+                    .map(mill -> {
+                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                        StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
+                        millDTO.setState(millState);
+                        return millDTO;
+                    })
+                    .toList());
+            return response;
         } catch (Exception e) {
-            throw new AppException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.AppException.message",null));
+            throw new AppException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.AppException.message", null));
         }
     }
 
@@ -131,14 +171,26 @@ public class DeliveryDateService {
 
         DeliveryDate deliveryDate = deliveryDateRepo.findById(id).orElseThrow(() -> {
             try {
-                return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message",new Object[]{id}));
+                return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message", new Object[]{id}));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
         deliveryDateRepo.delete(deliveryDate);
-
-        return modelMapper.map(deliveryDate, DeliveryDateDTO.class);
+        DeliveryDateDTO response = modelMapper.map(deliveryDate, DeliveryDateDTO.class);
+        response.setMills(millRepo.findAllById(deliveryDate.getMillIds()).stream()
+                .map(mill -> {
+                    MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+                    millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                    millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                    millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                    StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                    millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
+                    millDTO.setState(millState);
+                    return millDTO;
+                })
+                .toList());
+        return response;
     }
 
 }

@@ -11,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
+import com.upheadmanagment.millmitra.enums.SaudaTermEnums;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -23,16 +24,19 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-@JsonInclude(value = JsonInclude.Include.ALWAYS)
 public class SaudaResponseDTO extends BaseDTO {
 
     private Long bhaavBookId;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal quantity;
     private Long brokerId;
+    private Long partyId;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private BrokerDTO broker;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private PartyDto party;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
@@ -66,7 +70,7 @@ public class SaudaResponseDTO extends BaseDTO {
 
     private int officerNegotiatedTruck;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime responseTimeStamps;
 
     private Long responseBy;
@@ -75,11 +79,13 @@ public class SaudaResponseDTO extends BaseDTO {
 
     private MassageStatus sendMassageStatus;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime deliveryDate;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<MillDTO> mill;
 
     private boolean isNegotiationCommit;
+
+    private SaudaTermDTO saudaTerm;
 }

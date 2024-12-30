@@ -6,8 +6,11 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
@@ -15,14 +18,17 @@ import lombok.*;
 @Data
 @Builder
 @Entity
-@Table
+@Table(name = "delivery_date")
 public class DeliveryDate extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "delivery_date")
     private Long deliveryDate;
 
     private Long maximumDeliveryDate;
+
+    @Column(name = "mill_ids", columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
+    private List<Long> millIds;
 }
