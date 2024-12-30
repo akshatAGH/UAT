@@ -32,7 +32,7 @@ public class BhaavBookDTO extends BaseDTO {
     private Long state;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
-    private boolean isActive;
+    private Boolean active;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String requestType;
