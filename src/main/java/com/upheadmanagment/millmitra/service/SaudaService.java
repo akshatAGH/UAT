@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.servlet.http.Part;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -370,7 +371,7 @@ public class SaudaService {
 //        return responseDTO;
 //    }
 
-    // Callback URL (WEBHOOK) // TODO: PENDING
+    // Callback URL (WEBHOOK)
     public BhaavBookDTO makeRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
@@ -385,23 +386,45 @@ public class SaudaService {
             notificationService.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
         }
-        Broker broker = brokerRepo.findByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
+        BhaavResponse bhaavResponse;
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
-        BhaavResponse bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
-                BhaavResponse.builder()
-                        .bhaavBookId(bhaavBook.getId())
-                        .brokerId(broker.getId())
-                        .quantity(bhaavResponseDTO.getQuantity())
-                        .inNegotiationProcess(false)
-                        .priceBookBasePrice(priceBookBasePrice)
-                        .build());
+
+        if (brokerRepo.existsByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber())) {
+            Broker broker = brokerRepo.findByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
+                try {
+                    return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
+                } catch (InvalidArgumentException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
+                    BhaavResponse.builder()
+                            .bhaavBookId(bhaavBook.getId())
+                            .brokerId(broker.getId())
+                            .quantity(bhaavResponseDTO.getQuantity())
+                            .inNegotiationProcess(false)
+                            .priceBookBasePrice(priceBookBasePrice)
+                            .build());
+        } else if (partyRepo.existsByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber())) {
+            Party party = partyRepo.findByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
+                try {
+                    return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+                } catch (InvalidArgumentException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavBook.getId(), party.getId()).orElse(
+                    BhaavResponse.builder()
+                            .bhaavBookId(bhaavBook.getId())
+                            .partyId(party.getId())
+                            .quantity(bhaavResponseDTO.getQuantity())
+                            .inNegotiationProcess(false)
+                            .priceBookBasePrice(priceBookBasePrice)
+                            .build());
+        } else {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+        }
+
         bhaavResponse.setState(bhaavResponseDTO.getState());
         bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.getTrucks());
         bhaavResponse.setQuantity(bhaavResponseDTO.getQuantity());
