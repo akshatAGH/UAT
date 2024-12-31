@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.entity.BhaavBook;
 import com.upheadmanagment.millmitra.entity.SMSRecord;
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 @Slf4j
 @Service
@@ -88,12 +87,12 @@ public class NotificationService {
     }
 
     @Async
-    public void sendApproveNotification(Long brokerId, BhaavResponse bhaavResponse, SaudaResponseDTO saudaResponseDTO) {
+    public void sendApproveNotification(Long brokerId, BhaavResponse bhaavResponse, BhaavResponseDTO bhaavResponseDTO) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).brokerIds(new ArrayList<>()).build());
         log.info("Sending approve message to broker: {}", brokerId);
         brokerRepo.findById(brokerId).ifPresent(broker -> {
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-            log.info("Sending notification to broker: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", broker.getId(), broker.getName(), saudaResponseDTO.getDeliveryDate());
+            log.info("Sending notification to broker: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", broker.getId(), broker.getName(), bhaavResponseDTO.getDeliveryDate());
             bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
             saudaResponseRepo.save(bhaavResponse);
             smsRecordRepo.save(smsRecord);

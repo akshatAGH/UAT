@@ -20,5 +20,6 @@ public interface SaudaResponseRepo extends JpaRepository<BhaavResponse, Long> {
     List<BhaavResponse> findAllByApproveStatus(ResponseStatus approveStatus);
     List<BhaavResponse> findAllByInNegotiationProcess(boolean inNegotiationProcess);
     Optional<BhaavResponse> findByBhaavBookIdAndBrokerId(Long bhaavBookId, Long brokerId);
+    Optional<BhaavResponse> findByBhaavBookIdAndPartyId(Long bhaavBookId, Long partyId);
     List<Long> findAllBrokerIdByBhaavBookId(Long bhaavBookId);
 }
