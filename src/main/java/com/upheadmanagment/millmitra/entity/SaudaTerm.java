@@ -29,15 +29,19 @@ public class SaudaTerm extends BaseEntity {
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private SaudaTermEnums.Weightment weightment = SaudaTermEnums.Weightment.GROSS;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private SaudaTermEnums.FinalWeightment finalWeightment = SaudaTermEnums.FinalWeightment.MILL_WEIGHT;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private SaudaTermEnums.PaymentTerm paymentTerm = SaudaTermEnums.PaymentTerm.SEVEN_DAYS;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private SaudaTermEnums.Packing packing = SaudaTermEnums.Packing.JUTE_BAGS;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private SaudaTermEnums.Freight freight = SaudaTermEnums.Freight.FOR;
