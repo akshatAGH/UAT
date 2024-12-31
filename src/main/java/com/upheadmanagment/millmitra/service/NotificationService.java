@@ -74,7 +74,7 @@ public class NotificationService {
         smsRecordRepo.save(smsRecord);
     }
 
-    @Async
+    @Async // TODO: PENDING
     public void negotiationMassageSend(Long brokerId, Long saudaBook, BhaavResponse bhaavResponse) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).brokerIds(new ArrayList<>()).build());
         log.info("Sending negotiation message to broker: {}", brokerId);
@@ -88,7 +88,7 @@ public class NotificationService {
         });
     }
 
-    @Async
+    @Async // TODO: PENDING
     public void sendApproveNotification(Long brokerId, BhaavResponse bhaavResponse, BhaavResponseDTO bhaavResponseDTO) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).brokerIds(new ArrayList<>()).build());
         log.info("Sending approve message to broker: {}", brokerId);
@@ -101,7 +101,7 @@ public class NotificationService {
         });
     }
 
-    @Async
+    @Async // TODO: PENDING
     public void sendRejectNotification(Long brokerId, BhaavResponse bhaavResponse) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).brokerIds(new ArrayList<>()).build());
         log.info("Sending reject message to broker: {}", brokerId);
@@ -115,7 +115,7 @@ public class NotificationService {
 
     }
 
-    @Async
+    @Async // TODO: PENDING
     public void sendNonActiveMassage(Long brokerId) {
         log.info("Sending non active message to broker: {}", brokerId);
         brokerRepo.findById(brokerId).ifPresent(broker -> {
