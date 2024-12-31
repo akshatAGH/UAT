@@ -209,7 +209,7 @@ public class SaudaController {
     }
 
     @GetMapping("/get-all-merchant-details")
-    public ResponseEntity<Object> getAllMerchentDetails(@RequestParam(name = "bhaavId") Long bhaavId) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> getAllMerchantDetails(@RequestParam(name = "bhaavId") Long bhaavId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

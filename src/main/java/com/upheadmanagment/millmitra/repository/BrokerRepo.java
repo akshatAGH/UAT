@@ -16,6 +16,7 @@ import java.util.Optional;
 @Repository
 public interface BrokerRepo extends JpaRepository<Broker, Long> {
     Optional<Broker> findByWhatsappNumber(String whatsappNumber);
+    boolean existsByWhatsappNumber(String whatsappNumber);
 
     List<Broker> findAllByBlockFalse();
 

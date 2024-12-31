@@ -18,7 +18,8 @@ import java.util.Optional;
 
 @Repository
 public interface PartyRepo extends JpaRepository<Party, Long> {
-    Optional<Broker> findByWhatsappNumber(String whatsappNumber);
+    Optional<Party> findByWhatsappNumber(String whatsappNumber);
+    boolean existsByWhatsappNumber(String whatsappNumber);
 
     List<Party> findAllByBlockFalse();
 
