@@ -27,4 +27,7 @@ public class DeliveryDateDTO extends BaseDTO {
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<MillDTO> mills;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private boolean delete;
 }

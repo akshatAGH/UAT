@@ -30,7 +30,7 @@ public class SaudaBook extends BaseEntity {
     @Column(unique = true)
     private String saudaId;
     private BigDecimal quantity;
-    private Long saudaResponseId;
+    private Long bhaavResponseId;
     private Long bhaavId;
     private Long brokerId;
     private Long validateBy;

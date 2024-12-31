@@ -216,4 +216,13 @@ public class SaudaController {
         response.setData(saudaListActionForPartyAndBroker.getPartyAndBrokerListWithAction(bhaavId));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @DeleteMapping("/cancel-sauda")
+    public ResponseEntity<Object> cancelSauda(@RequestParam(name = "requestId") Long requestId) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.cancelSauda(requestId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }
