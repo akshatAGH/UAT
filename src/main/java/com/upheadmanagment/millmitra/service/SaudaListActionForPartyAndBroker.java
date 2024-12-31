@@ -9,8 +9,6 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
-import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -33,7 +31,7 @@ public class SaudaListActionForPartyAndBroker {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private SaudaResponseRepo saudaResponseRepo;
+    private BhaavResponseRepo bhaavResponseRepo;
     @Autowired
     private SMSRecordRepo smsRecordRepo;
     @Autowired
@@ -103,9 +101,9 @@ public class SaudaListActionForPartyAndBroker {
                             return segmentationDTO;
                         }
                 ).toList());
-            dto.setSaudaResponse(saudaResponseRepo.findByBhaavBookIdAndBrokerId(m.getId(), bhaavId).map(this::mappingToDTO)
-                    .orElse(null));
-            dto.setAllowActions(collectAllowActions(saudaResponseRepo.findByBhaavBookIdAndBrokerId(m.getId(), bhaavId).orElse(null)));
+            BhaavResponse bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavId, m.getId()).orElse(null);
+            dto.setSaudaResponse(bhaavResponse != null ? mappingToDTO(bhaavResponse) : null);
+            dto.setAllowActions(collectAllowActions(bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavId, m.getId()).orElse(null)));
             return dto;
         }).toList();
     }
@@ -176,9 +174,9 @@ public class SaudaListActionForPartyAndBroker {
                             return segmentationDTO;
                         }
                 ).toList());
-            dto.setSaudaResponse(saudaResponseRepo.findByBhaavBookIdAndPartyId(m.getId(), bhaavId).map(this::mappingToDTO)
+            dto.setSaudaResponse(bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavId, m.getId()).map(this::mappingToDTO)
                     .orElse(null));
-            dto.setAllowActions(collectAllowActions(saudaResponseRepo.findByBhaavBookIdAndBrokerId(m.getId(), bhaavId).orElse(null)));
+            dto.setAllowActions(collectAllowActions(bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavId, m.getId()).orElse(null)));
             return dto;
         }).toList();
     }

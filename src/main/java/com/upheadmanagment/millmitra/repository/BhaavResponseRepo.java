@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface SaudaResponseRepo extends JpaRepository<BhaavResponse, Long> {
+public interface BhaavResponseRepo extends JpaRepository<BhaavResponse, Long> {
     List<BhaavResponse> findAllByBhaavBookId(Long bhaavBookId);
     List<BhaavResponse> findAllByApproveStatus(ResponseStatus approveStatus);
     List<BhaavResponse> findAllByInNegotiationProcess(boolean inNegotiationProcess);

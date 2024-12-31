@@ -29,7 +29,7 @@ public class NotificationService {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
-    private SaudaResponseRepo saudaResponseRepo;
+    private BhaavResponseRepo bhaavResponseRepo;
     @Autowired
     private SMSRecordRepo smsRecordRepo;
     @Autowired
@@ -81,7 +81,7 @@ public class NotificationService {
             log.info("Sending notification to broker: {}, Name : {}", broker.getId(), broker.getName());
             bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
 
-            saudaResponseRepo.save(bhaavResponse);
+            bhaavResponseRepo.save(bhaavResponse);
             smsRecordRepo.save(smsRecord);
         });
     }
@@ -94,7 +94,7 @@ public class NotificationService {
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
             log.info("Sending notification to broker: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", broker.getId(), broker.getName(), bhaavResponseDTO.getDeliveryDate());
             bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
-            saudaResponseRepo.save(bhaavResponse);
+            bhaavResponseRepo.save(bhaavResponse);
             smsRecordRepo.save(smsRecord);
         });
     }
@@ -107,7 +107,7 @@ public class NotificationService {
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
             log.info("Sending notification to broker: {}, Name : {}, Your Request has been rejected", broker.getId(), broker.getName());
             bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
-            saudaResponseRepo.save(bhaavResponse);
+            bhaavResponseRepo.save(bhaavResponse);
             smsRecordRepo.save(smsRecord);
         });
 
