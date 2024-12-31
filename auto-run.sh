@@ -31,7 +31,7 @@ if [ -n "$PID" ]; then
 else
   echo "No process running on port $PORT."
 fi
-
+sleep 5
 # Step 3: Run the development_run.sh script
 echo "Running development_run.sh..."
 sh development_run.sh
@@ -39,7 +39,7 @@ if [ $? -ne 0 ]; then
   echo "Failed to run development_run.sh."
   exit 1
 fi
-
+sleep 5
 # Step 4: Tail the developmentLog.out file
 echo "Tailing developmentLog.out..."
 tail -f developmentLog.out
