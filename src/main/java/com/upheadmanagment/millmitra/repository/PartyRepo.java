@@ -20,8 +20,8 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Party> findByWhatsappNumber(String whatsappNumber);
     boolean existsByWhatsappNumber(String whatsappNumber);
 
-    List<Party> findAllByIdInAndState(Iterable<Long> ids, Long state);
-    List<Party> findAllByIdNotIn(Iterable<Long> ids);
+    List<Party> findAllByIdInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
+    List<Party> findAllByIdNotInAndBlockFalse(Iterable<Long> ids);
     List<Party> findAllByIdNotInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
 
     List<Party> findAllByBlockFalse();

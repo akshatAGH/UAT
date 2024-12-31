@@ -18,8 +18,8 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     Optional<Broker> findByWhatsappNumber(String whatsappNumber);
     boolean existsByWhatsappNumber(String whatsappNumber);
 
-    List<Broker> findAllByIdInAndState(Iterable<Long> ids, Long state);
-    List<Broker> findAllByIdNotIn(Iterable<Long> ids);
+    List<Broker> findAllByIdInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
+    List<Broker> findAllByIdNotInAndBlockFalse(Iterable<Long> ids);
     List<Broker> findAllByIdNotInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
 
     List<Broker> findAllByBlockFalse();

@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.servlet.http.Part;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -855,10 +856,21 @@ public class SaudaService {
         );
     }
 
-    // TODO: PENDING
     public Map<String, Object> sendSMSToUnReceivedUser(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
-        List<Long> receivedMassagesIds = smsRecordRepo.findByBhaavId(bhaavBookDTO.getId()).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).build()).getBrokerIds();
-        List<Long> brokerIds = brokerRepo.findAll().stream().map(Broker::getId).toList();
+        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBookDTO.getId()).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).partiesIds(new ArrayList<>()).build());
+        List<Long> brokerIds;
+        if (smsRecord.getBrokerIds() == null || smsRecord.getBrokerIds().isEmpty())
+            brokerIds = brokerRepo.findAllByBlockFalse().stream().map(Broker::getId).toList();
+        else
+            brokerIds = brokerRepo.findAllByIdNotInAndBlockFalse(smsRecord.getBrokerIds()).stream().map(Broker::getId).toList();
+
+        List<Long> partyIds;
+        if (smsRecord.getPartiesIds() == null || smsRecord.getPartiesIds().isEmpty())
+            partyIds = partyRepo.findAllByBlockFalse().stream().map(Party::getId).toList();
+        else
+            partyIds = partyRepo.findAllByIdNotInAndBlockFalse(smsRecord.getBrokerIds()).stream().map(Party::getId).toList();
+
+
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
@@ -866,12 +878,13 @@ public class SaudaService {
                 throw new RuntimeException(e);
             }
         });
+
         if (bhaavBookDTO.getRequestType().equalsIgnoreCase(NotificationRequestType.INDIVIDUAL.name()))
             notificationService.sendNotification(bhaavBookDTO, bhaavBook);
         else {
-            ArrayList<Long> notReceivedBrokerIds = new ArrayList<>(brokerIds.stream().filter(id -> !receivedMassagesIds.contains(id)).toList());
+            bhaavBookDTO.setBrokerIds(brokerIds);
+            bhaavBookDTO.setPartyIds(partyIds);
             bhaavBookDTO.setRequestType(NotificationRequestType.INDIVIDUAL.name());
-            bhaavBookDTO.setBrokerIds(notReceivedBrokerIds);
             notificationService.sendNotification(bhaavBookDTO, bhaavBook);
         }
         return Map.of();
