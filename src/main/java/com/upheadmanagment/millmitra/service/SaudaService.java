@@ -1042,7 +1042,11 @@ public class SaudaService {
     }
 
     private SaudaTerm updateSaudaTerm(SaudaTermDTO saudaTermDTO, Long bhaavResponseId) {
-        SaudaTerm saudaTerm = saudaTermRepo.findById(saudaTermDTO.getId()).orElse(SaudaTerm.builder().build());
+        SaudaTerm saudaTerm;
+        if (saudaTermDTO.getId() == null)
+            saudaTerm = SaudaTerm.builder().build();
+        else
+            saudaTerm = saudaTermRepo.findById(saudaTermDTO.getId()).orElse(SaudaTerm.builder().build());
         PartialUpdateUtil.updateIfNotNull(bhaavResponseId, saudaTerm::setBhaavResponseId);
         PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getWeightment(), saudaTerm::setWeightment);
         PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getFinalWeightment(), saudaTerm::setFinalWeightment);

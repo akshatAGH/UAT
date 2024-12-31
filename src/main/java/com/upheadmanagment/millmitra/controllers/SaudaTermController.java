@@ -51,7 +51,7 @@ public class SaudaTermController {
 
 
     @GetMapping("/getSaudaTerm")
-    public Map<String, Object> getAllSaudaTermEnumss() {
+    public Map<String, Object> getAllSaudaTermEnums() {
         return Map.of(
                 "PaymentTerm", getPaymentTerms(),
                 "Weightment", getWeightmentTerms(),
