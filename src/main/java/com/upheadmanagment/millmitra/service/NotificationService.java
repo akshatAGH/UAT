@@ -43,7 +43,9 @@ public class NotificationService {
         NotificationRequestType requestType = NotificationRequestType.valueOf(bhaavBookDTO.getRequestType());
         ArrayList<Long> brokerIds = new ArrayList<>(bhaavBookDTO.getBrokerIds());
         ArrayList<Long> partyIds = new ArrayList<>(bhaavBookDTO.getPartyIds());
-        convertSegmentToEntity(brokerIds, partyIds, bhaavBookDTO);
+        if (bhaavBookDTO.getSegmentIds() != null && !bhaavBookDTO.getSegmentIds().isEmpty()) {
+            convertSegmentToEntity(brokerIds, partyIds, bhaavBookDTO);
+        }
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBook.getId()).orElse(SMSRecord.builder().bhaavId(bhaavBook.getId())
                 .brokerIds(new ArrayList<>())
                 .partiesIds(new ArrayList<>()).build());
