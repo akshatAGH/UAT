@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
+import com.upheadmanagment.millmitra.utils.ListUpdate;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -167,7 +168,10 @@ public class DeliveryDateService {
         // Update fields
         PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getDeliveryDate(), existingDeliveryDate::setDeliveryDate);
         PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getMaximumDeliveryDate(), existingDeliveryDate::setMaximumDeliveryDate);
-
+        if (deliveryDateDTO.isDelete())
+            PartialUpdateUtil.updateIfNotNull(ListUpdate.removeList(existingDeliveryDate.getMillIds(), deliveryDateDTO.getMillIds()), existingDeliveryDate::setMillIds);
+        else
+            PartialUpdateUtil.updateIfNotNull(ListUpdate.updateList(existingDeliveryDate.getMillIds(), deliveryDateDTO.getMillIds()), existingDeliveryDate::setMillIds);
 
         try {
             DeliveryDate updatedDeliveryDate = deliveryDateRepo.save(existingDeliveryDate);

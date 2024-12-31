@@ -10,7 +10,6 @@ import com.upheadmanagment.millmitra.entity.SaudaBook;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -23,7 +22,7 @@ public interface SaudaBookRepo extends JpaRepository<SaudaBook, Long> {
     @Query("SELECT saudaId FROM SaudaBook")
     List<String> collectAllSaudaIds();
 
-    Optional<SaudaBook> findBySaudaResponseId(Long saudaResponseId);
+    Optional<SaudaBook> findByBhaavResponseId(Long bhaavResponseId);
 
     List<SaudaBook> findAllByCreatedAtBetweenAndStatusNot(LocalDateTime startDate, LocalDateTime endDate, SaudaStatus status);
 

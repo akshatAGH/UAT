@@ -87,4 +87,7 @@ public class BhaavResponseDTO extends BaseDTO {
     private boolean isNegotiationCommit;
 
     private SaudaTermDTO saudaTerm;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String saudaId;
 }
