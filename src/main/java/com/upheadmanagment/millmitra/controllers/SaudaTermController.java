@@ -1,10 +1,17 @@
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.SaudaTermDTO;
 import com.upheadmanagment.millmitra.enums.SaudaTermEnums;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.service.SaudaTermService;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
 import java.util.Map;
@@ -14,6 +21,29 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/v1/mill-mitra/SaudaTerm")
 @Tag(name = "SaudaTermEnums API")
 public class SaudaTermController {
+
+    @Autowired
+    SaudaTermService saudaTermService;
+
+    @Autowired
+    private MassagesUtil massagesUtil;
+
+
+    @GetMapping("/getByBhaavResponseId")
+    public ResponseEntity<GlobalResponse<SaudaTermDTO>> getByBhaavResponseId(@RequestParam(name = "bhaavResponseId", required = true) Long bhaavResponseId) throws EntityNotFoundException, InvalidArgumentException {
+        SaudaTermDTO saudaTermDTO = saudaTermService.getByBhaavResponseId(bhaavResponseId);
+
+        // Creating response object
+        GlobalResponse<SaudaTermDTO> response = new GlobalResponse<>();
+        response.setData(saudaTermDTO);
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+
+        // Returning the response
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+
 
         @GetMapping("/getSaudaTerm")
         public Map<String, Object> getAllSaudaTermEnumss() {
@@ -25,6 +55,17 @@ public class SaudaTermController {
                     "Freight", getFreightTerms()
             );
         }
+
+    @PutMapping("/editSaudaTerm")
+    public ResponseEntity<GlobalResponse<Object>> editSaudaTermById(@RequestBody SaudaTermDTO saudaTermDTO) throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(saudaTermService.updateSaudaTerm(saudaTermDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+
         // Helper method to get PaymentTerm with descriptions
         private Map<String, String> getPaymentTerms() {
             return Arrays.stream(SaudaTermEnums.PaymentTerm.values())
