@@ -20,6 +20,15 @@ import java.util.Optional;
 public interface DraftBhaavRepo extends JpaRepository<DraftBhaav, Long> {
     List<DraftBhaav> findByApprovedFalseAndDraftFalse();
 
-    @Query(value = "SELECT * FROM draft_bhaav b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON)) AND b.created_at BETWEEN :startDate AND :endDate", nativeQuery = true)
-    List<DraftBhaav> findAllByMillIdAndCreatedAtBetween(@Param("millId") Long millId, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+//    @Query(value = "SELECT * FROM draft_bhaav b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON)) AND b.created_at BETWEEN :startDate AND :endDate", nativeQuery = true)
+//    List<DraftBhaav> findAllByMillIdAndCreatedAtBetween(@Param("millId") Long millId, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+
+    @Query(value = "SELECT * FROM draft_bhaav b " +
+            "WHERE JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON)) " +
+            "AND b.created_at BETWEEN :startDate AND :endDate",
+            nativeQuery = true)
+    List<DraftBhaav> findAllByMillIdAndCreatedAtBetween(@Param("millIds") List<Long> millIds,
+                                                         @Param("startDate") LocalDateTime startDate,
+                                                         @Param("endDate") LocalDateTime endDate);
+
 }

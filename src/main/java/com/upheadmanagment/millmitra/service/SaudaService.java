@@ -33,10 +33,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -92,7 +89,7 @@ public class SaudaService {
                         PriceBook::getPrice
                 ));
         draftBhaav.setPriceBook(todayPriceBook);
-        draftBhaav.setMillIds(Collections.singletonList(userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId()));
+        draftBhaav.setMillIds(userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList());
         draftBhaav.setActive(true);
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
 
@@ -117,7 +114,7 @@ public class SaudaService {
     public BhaavBookDTO editDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElse(DraftBhaav.builder().build());
 
-        PartialUpdateUtil.updateIfNotNull(Collections.singletonList(userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId()), draftBhaav::setMillIds);
+        PartialUpdateUtil.updateIfNotNull(userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList(), draftBhaav::setMillIds);
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), draftBhaav::setActive);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getPrice(), draftBhaav::setPrice);
@@ -147,9 +144,9 @@ public class SaudaService {
 
     public List<BhaavBookDTO> getAllDraft(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
-        Long millId = userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId();
+        List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
 
-        return draftBhaavRepo.findAllByMillIdAndCreatedAtBetween(millId, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(draftBhaav -> {
+        return draftBhaavRepo.findAllByMillIdAndCreatedAtBetween(millIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(draftBhaav -> {
             BhaavBookDTO responseDTO = modelMapper.map(draftBhaav, BhaavBookDTO.class);
             StateDTO stateDTO = modelMapper.map(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
             stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
@@ -232,7 +229,7 @@ public class SaudaService {
                 .expectedDeliveryDate(bhaavBookDTO.getExpectedDeliveryDate())
                 .state(bhaavBookDTO.getState())
                 .active(true)
-                .millIds(Collections.singletonList(userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId()))
+                .millIds(userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList())
                 .priceBook(todayPriceBook)
                 .build();
         try {
@@ -264,7 +261,8 @@ public class SaudaService {
 
     public List<BhaavBookDTO> getAllBhaavBaseOnDate(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
-        Long millId = userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId();
+//        Long millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId();
+        List<Long> millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
         List<BhaavBook> bhaavBook = bhaavBookRepo.findAllByMillIdAndCreatedAtBetween(millId, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay());
 
         return bhaavBook.stream().map(s -> {
@@ -372,7 +370,7 @@ public class SaudaService {
 //        return responseDTO;
 //    }
 
-    // Callback URL (WEBHOOK)
+    // Callback URL (WEBHOOK) // TODO: PENDING
     public BhaavBookDTO makeRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(saudaResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
@@ -469,7 +467,7 @@ public class SaudaService {
             StateDTO stateDTO = modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
             stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
             dto.setStateName(stateDTO);
-            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()),SaudaTermDTO.class));
+            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
             return dto;
         }).toList();
     }
@@ -483,7 +481,7 @@ public class SaudaService {
                 throw new RuntimeException(e);
             }
         });
-        Long millId = userMillRepo.findByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId();
+        Long millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
         bhaavResponse.setApproveStatus(
                 saudaResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
@@ -509,6 +507,10 @@ public class SaudaService {
         }
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            SaudaTerm saudaTerm = updateSaudaTerm(saudaResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+            if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
+                bhaavResponse.setSaudaTermId(saudaTerm.getId());
+
             bhaavResponse.setInNegotiationProcess(false);
             if (commitSaudaGenerate(bhaavResponse)) {
                 saudaResponseRepo.save(bhaavResponse);
@@ -546,7 +548,7 @@ public class SaudaService {
         StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         dto.setStateName(stateDTO);
-        dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()),SaudaTermDTO.class));
+        dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             notificationService.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
@@ -558,8 +560,9 @@ public class SaudaService {
         return dto;
     }
 
-    // Purchase Head sauda climes information // TODO: Pending
-    public List<SaudaResponseDTO> getAllForwardRequest() {
+    // Purchase Head sauda climes information //Todo: PENDING
+    public List<SaudaResponseDTO> getAllForwardRequest() throws AppException, InvalidArgumentException {
+        List<Long> accessMills = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
         return Stream.concat(
                         saudaResponseRepo.findAllByApproveStatus(ResponseStatus.REQUEST).stream(),
                         saudaResponseRepo.findAllByInNegotiationProcess(true).stream()
@@ -570,19 +573,21 @@ public class SaudaService {
                     dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
                     dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
                     if (s.getBrokerId() != null) {
-                        BrokerDTO brokerDTO = modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class);
+                        Broker broker = brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build());
+                        BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
                         brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
                         brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                        StateDTO brokerState = modelMapper.map(stateRepo.findById(brokerDTO.getStateId()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
                         brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
                         brokerDTO.setStateName(brokerState);
 
                         dto.setBroker(brokerDTO);
                     } else if (s.getPartyId() != null) {
-                        PartyDto partyDto = modelMapper.map(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build()), PartyDto.class);
+                        Party party = partyRepo.findById(s.getPartyId()).orElse(Party.builder().build());
+                        PartyDto partyDto = modelMapper.map(party, PartyDto.class);
                         partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
                         partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-                        StateDTO partyState = modelMapper.map(stateRepo.findById(partyDto.getStateId()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
                         partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
                         partyDto.setStateName(partyState);
 
@@ -591,17 +596,22 @@ public class SaudaService {
                     StateDTO stateDTO = modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
                     stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
                     dto.setStateName(stateDTO);
-
-//                    dto.setMill(
-//                            millRepo.findAllById(
-//                                    bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()
-//                            ).stream().map(mill -> modelMapper.map(mill, MillDTO.class)).toList());
+                    dto.setMill(millRepo.findAllById(bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()).stream().map(mill -> {
+                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                        StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
+                        millDTO.setState(millState);
+                        return millDTO;
+                    }).toList());
                     return dto;
                 })
                 .toList();
     }
 
-    // Purchase Head Actions
+    // Purchase Head Actions //Todo: PENDING
     public SaudaResponseDTO processForwardRequest(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0); // TODO: fetch delivery date using mill id
         BhaavResponse bhaavResponse = saudaResponseRepo.findById(saudaResponseDTO.getId()).orElseThrow(() -> {
@@ -668,7 +678,7 @@ public class SaudaService {
         return dto;
     }
 
-    // Get all commited sauda reports
+    // Get all commited sauda reports //TODO: PENDING
     public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime dateTime) {
         LocalDate dateOnly = dateTime.toLocalDate();
         DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0);
@@ -678,7 +688,15 @@ public class SaudaService {
             UserDTO userDTO;
             try {
                 userDTO = modelMapper.map(userRepo.findById(s.getValidateBy()), UserDTO.class);
-                userDTO.setMill(modelMapper.map(millRepo.findById(userMillRepo.findByUserId(userDTO.getId()).orElse(UserMill.builder().build()).getMillId()).orElse(Mill.builder().build()), MillDTO.class));
+                userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(userDTO.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+                        mill -> {
+                            MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+                            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                            return millDTO;
+                        }
+                ).toList());
             } catch (Exception e) {
                 log.error("Error in getting user", e);
                 userDTO = UserDTO.builder().build();
@@ -701,7 +719,8 @@ public class SaudaService {
 
     // Generate sauda request & commit via phone
     public SaudaResponseDTO requestWithCommit(SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
-        DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0); // TODO: fetch delivery date using mill id
+        Long millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
+        DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
         BhaavBook bhaavBook = bhaavBookRepo.findById(saudaResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
@@ -741,6 +760,10 @@ public class SaudaService {
         BhaavResponse finalBhaavResponse = saudaResponseRepo.save(bhaavResponse);
 
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            SaudaTerm saudaTerm = updateSaudaTerm(saudaResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+            if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
+                bhaavResponse.setSaudaTermId(saudaTerm.getId());
+
             finalBhaavResponse.setInNegotiationProcess(false);
             if (!commitSaudaGenerate(finalBhaavResponse)) {
                 saudaResponseRepo.delete(finalBhaavResponse);
@@ -783,6 +806,7 @@ public class SaudaService {
         );
     }
 
+    // TODO: PENDING
     public Map<String, Object> sendSMSToUnReceivedUser(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
         List<Long> receivedMassagesIds = smsRecordRepo.findByBhaavId(bhaavBookDTO.getId()).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).build()).getBrokerIds();
         List<Long> brokerIds = brokerRepo.findAll().stream().map(Broker::getId).toList();
@@ -937,5 +961,17 @@ public class SaudaService {
             return "A".repeat((int) (length - result.length())) + result;
         }
         return result;
+    }
+
+    private SaudaTerm updateSaudaTerm(SaudaTermDTO saudaTermDTO, Long bhaavResponseId) {
+        SaudaTerm saudaTerm = saudaTermRepo.findById(saudaTermDTO.getId()).orElse(SaudaTerm.builder().build());
+        PartialUpdateUtil.updateIfNotNull(bhaavResponseId, saudaTerm::setBhaavResponseId);
+        PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getWeightment(), saudaTerm::setWeightment);
+        PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getFinalWeightment(), saudaTerm::setFinalWeightment);
+        PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getPaymentTerm(), saudaTerm::setPaymentTerm);
+        PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getPacking(), saudaTerm::setPacking);
+        PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getFreight(), saudaTerm::setFreight);
+        PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getSaudaRetention(), saudaTerm::setSaudaRetention);
+        return saudaTermRepo.save(saudaTerm);
     }
 }
