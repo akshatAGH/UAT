@@ -61,7 +61,20 @@ public class DeliveryDateService {
         DeliveryDate deliveryDate = modelMapper.map(deliveryDateDTO, DeliveryDate.class);
         try {
             DeliveryDate savedDeliveryDate = deliveryDateRepo.save(deliveryDate);
-            return modelMapper.map(savedDeliveryDate, DeliveryDateDTO.class);
+            DeliveryDateDTO responseDTO = modelMapper.map(savedDeliveryDate, DeliveryDateDTO.class);
+            responseDTO.setMills(millRepo.findAllById(savedDeliveryDate.getMillIds()).stream()
+                    .map(mill -> {
+                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                        StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
+                        millDTO.setState(millState);
+                        return millDTO;
+                    })
+                    .toList());
+            return responseDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("DeliveryDateService.createDeliveryDate.AppException.message", null));
         }
@@ -104,10 +117,11 @@ public class DeliveryDateService {
 //        );
 //    }
 
-    public List<DeliveryDate> getAllDeliveryDate(int page, int size) {
+    public List<DeliveryDateDTO> getAllDeliveryDate(int page, int size) {
         List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
         // Convert data into DTOs
-        List<DeliveryDateDTO> deliveryDateDTOs = deliveryDates.stream()
+
+        return deliveryDates.stream()
                 .map(deliveryDate -> {
                     DeliveryDateDTO response = modelMapper.map(deliveryDate, DeliveryDateDTO.class);
                     response.setMills(millRepo.findAllById(deliveryDate.getMillIds()).stream()
@@ -125,8 +139,6 @@ public class DeliveryDateService {
                     return response;
                 })
                 .toList();
-
-        return deliveryDates;
     }
 
     // Update DeliveryDate ---------------------------------------
