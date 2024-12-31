@@ -176,7 +176,7 @@ public class SaudaListActionForPartyAndBroker {
                 ).toList());
             dto.setSaudaResponse(bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavId, m.getId()).map(this::mappingToDTO)
                     .orElse(null));
-            dto.setAllowActions(collectAllowActions(bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavId, m.getId()).orElse(null)));
+            dto.setAllowActions(collectAllowActions(bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavId, m.getId()).orElse(null)));
             return dto;
         }).toList();
     }
