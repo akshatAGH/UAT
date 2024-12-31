@@ -50,17 +50,16 @@ public class SaudaTermController {
     }
 
 
-
-        @GetMapping("/getSaudaTerm")
-        public Map<String, Object> getAllSaudaTermEnumss() {
-            return Map.of(
-                    "PaymentTerm", getPaymentTerms(),
-                    "Weightment", getWeightmentTerms(),
-                    "FinalWeightment", getFinalWeightmentTerms(),
-                    "Packing", getPackingTerms(),
-                    "Freight", getFreightTerms()
-            );
-        }
+    @GetMapping("/getSaudaTerm")
+    public Map<String, Object> getAllSaudaTermEnumss() {
+        return Map.of(
+                "PaymentTerm", getPaymentTerms(),
+                "Weightment", getWeightmentTerms(),
+                "FinalWeightment", getFinalWeightmentTerms(),
+                "Packing", getPackingTerms(),
+                "Freight", getFreightTerms()
+        );
+    }
 
     @PutMapping("/editSaudaTerm")
     public ResponseEntity<GlobalResponse<Object>> editSaudaTermById(@RequestBody SaudaTermDTO saudaTermDTO) throws EntityNotFoundException, InvalidArgumentException {
@@ -72,39 +71,38 @@ public class SaudaTermController {
     }
 
 
-        // Helper method to get PaymentTerm with descriptions
-        private Map<String, String> getPaymentTerms() {
-            return Arrays.stream(SaudaTermEnums.PaymentTerm.values())
-                    .collect(Collectors.toMap(Enum::name, SaudaTermEnums.PaymentTerm::getDescription));
-        }
+    // Helper method to get PaymentTerm with descriptions
+    private Map<String, String> getPaymentTerms() {
+        return Arrays.stream(SaudaTermEnums.PaymentTerm.values())
+                .collect(Collectors.toMap(Enum::name, SaudaTermEnums.PaymentTerm::getDescription));
+    }
 
-        // Helper method to get Weightment terms
-        private String[] getWeightmentTerms() {
-            return Arrays.stream(SaudaTermEnums.Weightment.values())
-                    .map(Enum::name)
-                    .toArray(String[]::new);
-        }
+    // Helper method to get Weightment terms
+    private String[] getWeightmentTerms() {
+        return Arrays.stream(SaudaTermEnums.Weightment.values())
+                .map(Enum::name)
+                .toArray(String[]::new);
+    }
 
-        // Helper method to get FinalWeightment terms
-        private String[] getFinalWeightmentTerms() {
-            return Arrays.stream(SaudaTermEnums.FinalWeightment.values())
-                    .map(Enum::name)
-                    .toArray(String[]::new);
-        }
+    // Helper method to get FinalWeightment terms
+    private String[] getFinalWeightmentTerms() {
+        return Arrays.stream(SaudaTermEnums.FinalWeightment.values())
+                .map(Enum::name)
+                .toArray(String[]::new);
+    }
 
-        // Helper method to get Packing terms
-        private String[] getPackingTerms() {
-            return Arrays.stream(SaudaTermEnums.Packing.values())
-                    .map(Enum::name)
-                    .toArray(String[]::new);
-        }
+    // Helper method to get Packing terms
+    private String[] getPackingTerms() {
+        return Arrays.stream(SaudaTermEnums.Packing.values())
+                .map(Enum::name)
+                .toArray(String[]::new);
+    }
 
-        // Helper method to get Freight terms
-        private String[] getFreightTerms() {
-            return Arrays.stream(SaudaTermEnums.Freight.values())
-                    .map(Enum::name)
-                    .toArray(String[]::new);
-        }
-
+    // Helper method to get Freight terms
+    private String[] getFreightTerms() {
+        return Arrays.stream(SaudaTermEnums.Freight.values())
+                .map(Enum::name)
+                .toArray(String[]::new);
+    }
 
 }

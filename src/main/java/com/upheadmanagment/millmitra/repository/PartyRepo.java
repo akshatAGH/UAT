@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Party;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +19,10 @@ import java.util.Optional;
 public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Party> findByWhatsappNumber(String whatsappNumber);
     boolean existsByWhatsappNumber(String whatsappNumber);
+
+    List<Party> findAllByIdInAndState(Iterable<Long> ids, Long state);
+    List<Party> findAllByIdNotIn(Iterable<Long> ids);
+    List<Party> findAllByIdNotInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
 
     List<Party> findAllByBlockFalse();
 
