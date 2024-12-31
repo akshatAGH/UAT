@@ -11,7 +11,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
-import com.upheadmanagment.millmitra.enums.SaudaTermEnums;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -24,7 +23,7 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-public class SaudaResponseDTO extends BaseDTO {
+public class BhaavResponseDTO extends BaseDTO {
 
     private Long bhaavBookId;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)

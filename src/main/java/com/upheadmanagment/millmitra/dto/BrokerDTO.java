@@ -10,7 +10,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.annotation.RequireField;
-import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -38,10 +37,13 @@ public class BrokerDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private List<ResponseStatus> allowActions;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<String> allowActions;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean smsSent;
-    private SaudaResponseDTO saudaResponse;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BhaavResponseDTO saudaResponse;
     private List<SegmentationDTO> segments;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)

@@ -8,10 +8,11 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.SaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.service.SaudaListActionForPartyAndBroker;
 import com.upheadmanagment.millmitra.service.SaudaService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +32,8 @@ public class SaudaController {
     private SaudaService saudaService;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private SaudaListActionForPartyAndBroker saudaListActionForPartyAndBroker;
 
     @PostMapping("/create-draft")
     public ResponseEntity<Object> createDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException{
@@ -116,11 +119,11 @@ public class SaudaController {
 
     /* CallBack URL ( WEBHOOK) */
     @PostMapping("/make-a-request")
-    public ResponseEntity<Object> makeARequest(@RequestBody SaudaResponseDTO saudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> makeARequest(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.makeRequest(saudaResponseDTO));
+        response.setData(saudaService.makeRequest(bhaavResponseDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -134,11 +137,11 @@ public class SaudaController {
     }
 
     @PostMapping("/executive-response")
-    public ResponseEntity<Object> executiveResponse(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> executiveResponse(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.purchaseExecutiveProcess(saudaResponseDTO));
+        response.setData(saudaService.purchaseExecutiveProcess(bhaavResponseDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -152,11 +155,11 @@ public class SaudaController {
     }
 
     @PostMapping("/purchase-head-action")
-    public ResponseEntity<Object> purchaseHeadAction(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> purchaseHeadAction(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.processForwardRequest(saudaResponseDTO));
+        response.setData(saudaService.processForwardRequest(bhaavResponseDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -170,11 +173,11 @@ public class SaudaController {
     }
 
     @PostMapping("/sauda-direct-commit")
-    public ResponseEntity<Object> saudaDirectCommit(@RequestBody SaudaResponseDTO saudaResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> saudaDirectCommit(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.requestWithCommit(saudaResponseDTO));
+        response.setData(saudaService.requestWithCommit(bhaavResponseDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -202,6 +205,15 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.collectGetSMSCount(bhaavId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-all-merchant-details")
+    public ResponseEntity<Object> getAllMerchentDetails(@RequestParam(name = "bhaavId") Long bhaavId) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaListActionForPartyAndBroker.getPartyAndBrokerListWithAction(bhaavId));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }
