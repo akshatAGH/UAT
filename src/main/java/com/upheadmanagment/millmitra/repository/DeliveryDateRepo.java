@@ -20,4 +20,6 @@ public interface DeliveryDateRepo extends JpaRepository<DeliveryDate, Long> {
 
     @Query(value = "SELECT * FROM delivery_date b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
     Optional<DeliveryDate> findByMillId(@Param("millId") Long millId);
+
+
 }

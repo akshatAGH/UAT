@@ -48,7 +48,7 @@ public class SaudaService {
     @Autowired
     private NotificationService notificationService;
     @Autowired
-    private SaudaResponseRepo saudaResponseRepo;
+    private BhaavResponseRepo bhaavResponseRepo;
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
@@ -394,7 +394,7 @@ public class SaudaService {
         });
 
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
-        BhaavResponse bhaavResponse = saudaResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
+        BhaavResponse bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
                 BhaavResponse.builder()
                         .bhaavBookId(bhaavBook.getId())
                         .brokerId(broker.getId())
@@ -424,7 +424,7 @@ public class SaudaService {
             bhaavResponse.setSaudaTermId(saudaTerm.getId());
         }
 
-        saudaResponseRepo.save(bhaavResponse);
+        bhaavResponseRepo.save(bhaavResponse);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
             try {
@@ -438,7 +438,7 @@ public class SaudaService {
 
     // Purpose executive collect all request information
     public List<BhaavResponseDTO> getAllRequest(Long bhaavBookId) {
-        return saudaResponseRepo.findAllByBhaavBookId(bhaavBookId).stream().map(s -> {
+        return bhaavResponseRepo.findAllByBhaavBookId(bhaavBookId).stream().map(s -> {
             BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
 
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
@@ -474,7 +474,7 @@ public class SaudaService {
 
     // Purpose executive actions
     public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
-        BhaavResponse bhaavResponse = saudaResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
+        BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
             try {
                 throw new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException | EntityNotFoundException e) {
@@ -513,12 +513,12 @@ public class SaudaService {
 
             bhaavResponse.setInNegotiationProcess(false);
             if (commitSaudaGenerate(bhaavResponse)) {
-                saudaResponseRepo.save(bhaavResponse);
+                bhaavResponseRepo.save(bhaavResponse);
             } else {
                 throw new AppException(massagesUtil.languageProcess("SaudaService.processForwardRequest.AppException.message", null));
             }
         } else {
-            saudaResponseRepo.save(bhaavResponse);
+            bhaavResponseRepo.save(bhaavResponse);
         }
 
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
@@ -564,8 +564,8 @@ public class SaudaService {
     public List<BhaavResponseDTO> getAllForwardRequest() throws AppException, InvalidArgumentException {
         List<Long> accessMills = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
         return Stream.concat(
-                        saudaResponseRepo.findAllByApproveStatus(ResponseStatus.REQUEST).stream(),
-                        saudaResponseRepo.findAllByInNegotiationProcess(true).stream()
+                        bhaavResponseRepo.findAllByApproveStatus(ResponseStatus.REQUEST).stream(),
+                        bhaavResponseRepo.findAllByInNegotiationProcess(true).stream()
                 )
                 .map(s -> {
                     BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
@@ -614,7 +614,7 @@ public class SaudaService {
     // Purchase Head Actions //Todo: PENDING
     public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0); // TODO: fetch delivery date using mill id
-        BhaavResponse bhaavResponse = saudaResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
+        BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
@@ -651,12 +651,12 @@ public class SaudaService {
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             if (commitSaudaGenerate(bhaavResponse)) {
-                saudaResponseRepo.save(bhaavResponse);
+                bhaavResponseRepo.save(bhaavResponse);
             } else {
                 throw new AppException(massagesUtil.languageProcess("SaudaService.processForwardRequest.AppException.message", null));
             }
         } else {
-            saudaResponseRepo.save(bhaavResponse);
+            bhaavResponseRepo.save(bhaavResponse);
         }
 
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
@@ -741,7 +741,7 @@ public class SaudaService {
             }
         });
 
-        BhaavResponse bhaavResponse = saudaResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
+        BhaavResponse bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
                 BhaavResponse.builder()
                         .bhaavBookId(bhaavBook.getId())
                         .brokerId(broker.getId())
@@ -757,7 +757,7 @@ public class SaudaService {
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
         bhaavResponse.setState(bhaavResponseDTO.getState());
         bhaavResponse.setExpectedDeliveryDate(LocalDateTime.now().plusDays(deliveryDate.getDeliveryDate()));
-        BhaavResponse finalBhaavResponse = saudaResponseRepo.save(bhaavResponse);
+        BhaavResponse finalBhaavResponse = bhaavResponseRepo.save(bhaavResponse);
 
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
@@ -766,7 +766,7 @@ public class SaudaService {
 
             finalBhaavResponse.setInNegotiationProcess(false);
             if (!commitSaudaGenerate(finalBhaavResponse)) {
-                saudaResponseRepo.delete(finalBhaavResponse);
+                bhaavResponseRepo.delete(finalBhaavResponse);
                 throw new AppException(massagesUtil.languageProcess("SaudaService.processForwardRequest.AppException.message", null));
             }
         }

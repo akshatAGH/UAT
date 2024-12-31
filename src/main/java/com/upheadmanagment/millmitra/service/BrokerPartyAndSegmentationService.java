@@ -39,7 +39,7 @@ public class BrokerPartyAndSegmentationService {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private SaudaResponseRepo saudaResponseRepo;
+    private BhaavResponseRepo bhaavResponseRepo;
     @Autowired
     private SMSRecordRepo smsRecordRepo;
     @Autowired

@@ -58,6 +58,12 @@ public class DeliveryDateService {
 
     //    create DeliveryDate
     public DeliveryDateDTO createDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
+        List<Long> filteredMillIds = deliveryDateDTO.getMillIds().stream()
+                .filter(millId -> deliveryDateRepo.findByMillId(millId).isEmpty())
+                .toList();
+
+        deliveryDateDTO.setMillIds(filteredMillIds);
+
         DeliveryDate deliveryDate = modelMapper.map(deliveryDateDTO, DeliveryDate.class);
         try {
             DeliveryDate savedDeliveryDate = deliveryDateRepo.save(deliveryDate);
@@ -143,6 +149,12 @@ public class DeliveryDateService {
 
     // Update DeliveryDate ---------------------------------------
     public DeliveryDateDTO updateDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
+        List<Long> filteredMillIds = deliveryDateDTO.getMillIds().stream()
+                .filter(millId -> deliveryDateRepo.findByMillId(millId).isEmpty())
+                .toList();
+
+        deliveryDateDTO.setMillIds(filteredMillIds);
+
         DeliveryDate existingDeliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId())
                 .orElseThrow(() -> {
                     try {
