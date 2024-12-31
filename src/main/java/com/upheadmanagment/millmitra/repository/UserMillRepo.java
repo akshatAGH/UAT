@@ -11,11 +11,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface UserMillRepo extends JpaRepository<UserMill, Long> {
-    Optional<UserMill> findByUserId(Long userId);
+    List<UserMill> findAllByUserId(Long userId);
     List<UserMill> findByMillId(Long millId);
     boolean existsByUserIdAndMillId(Long userId, Long millId);
 }
