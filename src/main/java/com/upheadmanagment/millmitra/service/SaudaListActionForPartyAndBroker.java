@@ -45,12 +45,9 @@ public class SaudaListActionForPartyAndBroker {
     @Autowired
     private SaudaTermRepo saudaTermRepo;
 
-    public List<Object> getPartyAndBrokerListWithAction(Long bhaavId) {
+    public Map<String, Object> getPartyAndBrokerListWithAction(Long bhaavId) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavId).orElse(SMSRecord.builder().partiesIds(new ArrayList<>()).brokerIds(new ArrayList<>()).build());
-        List<Object> result = new ArrayList<>();
-        result.addAll(getAllBrokers(smsRecord.getBrokerIds(), bhaavId));
-        result.addAll(getAllParties(smsRecord.getPartiesIds(), bhaavId));
-        return result;
+        return Map.of("brokers", getAllBrokers(smsRecord.getBrokerIds(), bhaavId), "parties", getAllParties(smsRecord.getPartiesIds(), bhaavId));
     }
 
     private List<BrokerDTO> getAllBrokers(List<Long> brokerIds, Long bhaavId) {
@@ -107,7 +104,7 @@ public class SaudaListActionForPartyAndBroker {
                         }
                 ).toList());
             dto.setSaudaResponse(saudaResponseRepo.findByBhaavBookIdAndBrokerId(m.getId(), bhaavId).map(this::mappingToDTO)
-                    .orElse(BhaavResponseDTO.builder().build()));
+                    .orElse(null));
             dto.setAllowActions(collectAllowActions(saudaResponseRepo.findByBhaavBookIdAndBrokerId(m.getId(), bhaavId).orElse(null)));
             return dto;
         }).toList();
@@ -180,7 +177,7 @@ public class SaudaListActionForPartyAndBroker {
                         }
                 ).toList());
             dto.setSaudaResponse(saudaResponseRepo.findByBhaavBookIdAndPartyId(m.getId(), bhaavId).map(this::mappingToDTO)
-                    .orElse(BhaavResponseDTO.builder().build()));
+                    .orElse(null));
             dto.setAllowActions(collectAllowActions(saudaResponseRepo.findByBhaavBookIdAndBrokerId(m.getId(), bhaavId).orElse(null)));
             return dto;
         }).toList();
