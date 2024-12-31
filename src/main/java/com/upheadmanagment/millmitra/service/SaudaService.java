@@ -403,6 +403,7 @@ public class SaudaService {
                             .quantity(bhaavResponseDTO.getQuantity())
                             .inNegotiationProcess(false)
                             .priceBookBasePrice(priceBookBasePrice)
+                            .saudaTermId(null)
                             .build());
         } else if (partyRepo.existsByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber())) {
             Party party = partyRepo.findByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
@@ -419,6 +420,7 @@ public class SaudaService {
                             .quantity(bhaavResponseDTO.getQuantity())
                             .inNegotiationProcess(false)
                             .priceBookBasePrice(priceBookBasePrice)
+                            .saudaTermId(null)
                             .build());
         } else {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
@@ -442,7 +444,11 @@ public class SaudaService {
         bhaavResponse.setExpectedDeliveryDate(LocalDateTime.now().plusDays(deliveryDate.getDeliveryDate()));
 
         if (bhaavResponse.getSaudaTermId() == null) {
-            SaudaTerm saudaTerm = saudaTermRepo.save(saudaTermRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaTerm.builder().build()));
+            SaudaTerm saudaTerm;
+            if (bhaavResponse.getId() == null)
+                saudaTerm = saudaTermRepo.save(SaudaTerm.builder().build());
+            else
+                saudaTerm = saudaTermRepo.save(saudaTermRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaTerm.builder().build()));
             bhaavResponse.setSaudaTermId(saudaTerm.getId());
         }
 
@@ -742,7 +748,7 @@ public class SaudaService {
         }).toList();
     }
 
-    // Generate sauda request & commit via phone //TODO: PENDING
+    // Generate sauda request & commit via phone
     public BhaavResponseDTO requestWithCommit(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         Long millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
@@ -758,19 +764,37 @@ public class SaudaService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
         }
 
-        Broker broker = brokerRepo.findById(bhaavResponseDTO.getBrokerId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        BhaavResponse bhaavResponse;
+        if (bhaavResponseDTO.getBrokerId() != null) {
+            Broker broker = brokerRepo.findById(bhaavResponseDTO.getBrokerId()).orElseThrow(() -> {
+                try {
+                    return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
+                } catch (InvalidArgumentException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
+                    BhaavResponse.builder()
+                            .bhaavBookId(bhaavBook.getId())
+                            .brokerId(broker.getId())
+                            .build());
+        } else if (bhaavResponseDTO.getPartyId() != null) {
+            Party party = partyRepo.findById(bhaavResponseDTO.getPartyId()).orElseThrow(() -> {
+                try {
+                    return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+                } catch (InvalidArgumentException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavBook.getId(), party.getId()).orElse(
+                    BhaavResponse.builder()
+                            .bhaavBookId(bhaavBook.getId())
+                            .partyId(party.getId())
+                            .build());
+        } else {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+        }
 
-        BhaavResponse bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
-                BhaavResponse.builder()
-                        .bhaavBookId(bhaavBook.getId())
-                        .brokerId(broker.getId())
-                        .build());
         bhaavResponse.setApproveStatus(ResponseStatus.COMMIT);
         bhaavResponse.setInNegotiationProcess(false);
         bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
@@ -924,6 +948,7 @@ public class SaudaService {
             saudaBook.setBhaavResponseId(bhaavResponse.getId());
             saudaBook.setBhaavId(bhaavResponse.getBhaavBookId());
             saudaBook.setBrokerId(bhaavResponse.getBrokerId());
+            saudaBook.setPartyId(bhaavResponse.getPartyId());
             saudaBook.setState(bhaavResponse.getState());
             saudaBook.setTruck(bhaavResponse.getBrokerRequestTruck());
             saudaBook.setPrice(bhaavResponse.getBrokerRequestPrice());

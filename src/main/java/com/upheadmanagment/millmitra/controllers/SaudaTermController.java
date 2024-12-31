@@ -35,7 +35,7 @@ public class SaudaTermController {
     private MassagesUtil massagesUtil;
 
 
-    @GetMapping("/getByBhaavResponseId")
+    @GetMapping("/get-by-bhaav-response-id")
     public ResponseEntity<GlobalResponse<SaudaTermDTO>> getByBhaavResponseId(@RequestParam(name = "bhaavResponseId", required = true) Long bhaavResponseId) throws EntityNotFoundException, InvalidArgumentException {
         SaudaTermDTO saudaTermDTO = saudaTermService.getByBhaavResponseId(bhaavResponseId);
 
@@ -50,7 +50,7 @@ public class SaudaTermController {
     }
 
 
-    @GetMapping("/getSaudaTerm")
+    @GetMapping("/get-sauda-term")
     public Map<String, Object> getAllSaudaTermEnums() {
         return Map.of(
                 "PaymentTerm", getPaymentTerms(),
@@ -61,7 +61,7 @@ public class SaudaTermController {
         );
     }
 
-    @PutMapping("/editSaudaTerm")
+    @PutMapping("/edit-sauda-term")
     public ResponseEntity<GlobalResponse<Object>> editSaudaTermById(@RequestBody SaudaTermDTO saudaTermDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(saudaTermService.updateSaudaTerm(saudaTermDTO));
