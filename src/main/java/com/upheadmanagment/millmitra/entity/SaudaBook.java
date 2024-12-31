@@ -33,6 +33,7 @@ public class SaudaBook extends BaseEntity {
     private Long bhaavResponseId;
     private Long bhaavId;
     private Long brokerId;
+    private Long partyId;
     private Long validateBy;
     private int truck;
     private BigDecimal price;
