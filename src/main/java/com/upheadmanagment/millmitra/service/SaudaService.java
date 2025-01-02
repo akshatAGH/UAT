@@ -1297,7 +1297,8 @@ public class SaudaService {
         });
         saudaBookRepo.delete(saudaBook);
 
-        bhaavResponse.setApproveStatus(ResponseStatus.PENDING);
+//        bhaavResponse.setApproveStatus(ResponseStatus.PENDING);
+        bhaavResponse.setApproveStatus(ResponseStatus.REJECT);
         bhaavResponse = bhaavResponseRepo.save(bhaavResponse);
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
 
