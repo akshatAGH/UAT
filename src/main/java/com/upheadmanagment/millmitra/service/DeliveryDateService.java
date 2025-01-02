@@ -150,11 +150,6 @@ public class DeliveryDateService {
 
     // Update DeliveryDate ---------------------------------------
     public DeliveryDateDTO updateDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
-        List<Long> filteredMillIds = deliveryDateDTO.getMillIds().stream()
-                .filter(millId -> deliveryDateRepo.findByMillId(millId).isEmpty())
-                .toList();
-
-        deliveryDateDTO.setMillIds(filteredMillIds);
 
         DeliveryDate existingDeliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId())
                 .orElseThrow(() -> {
@@ -170,8 +165,15 @@ public class DeliveryDateService {
         PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getMaximumDeliveryDate(), existingDeliveryDate::setMaximumDeliveryDate);
         if (deliveryDateDTO.isDelete())
             PartialUpdateUtil.updateIfNotNull(ListUpdate.removeList(existingDeliveryDate.getMillIds(), deliveryDateDTO.getMillIds()), existingDeliveryDate::setMillIds);
-        else
+        else {
+            // Filter out mill IDs that don't exist
+            List<Long> filteredMillIds = deliveryDateDTO.getMillIds().stream()
+                    .filter(millId -> deliveryDateRepo.findByMillId(millId).isEmpty())
+                    .toList();
+
+            deliveryDateDTO.setMillIds(filteredMillIds);
             PartialUpdateUtil.updateIfNotNull(ListUpdate.updateList(existingDeliveryDate.getMillIds(), deliveryDateDTO.getMillIds()), existingDeliveryDate::setMillIds);
+        }
 
         try {
             DeliveryDate updatedDeliveryDate = deliveryDateRepo.save(existingDeliveryDate);
