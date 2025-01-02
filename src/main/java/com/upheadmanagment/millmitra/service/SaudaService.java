@@ -1128,7 +1128,7 @@ public class SaudaService {
             notificationService.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
         }
-
+        BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
         BhaavResponse bhaavResponse;
         if (bhaavResponseDTO.getBrokerId() != null) {
             Broker broker = brokerRepo.findById(bhaavResponseDTO.getBrokerId()).orElseThrow(() -> {
@@ -1142,6 +1142,7 @@ public class SaudaService {
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
                             .brokerId(broker.getId())
+                            .priceBookBasePrice(priceBookBasePrice)
                             .build());
         } else if (bhaavResponseDTO.getPartyId() != null) {
             Party party = partyRepo.findById(bhaavResponseDTO.getPartyId()).orElseThrow(() -> {
@@ -1155,6 +1156,7 @@ public class SaudaService {
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
                             .partyId(party.getId())
+                            .priceBookBasePrice(priceBookBasePrice)
                             .build());
         } else {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.entity.not.found.message", null));
