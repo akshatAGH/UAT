@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -21,5 +22,7 @@ public interface DeliveryDateRepo extends JpaRepository<DeliveryDate, Long> {
     @Query(value = "SELECT * FROM delivery_date b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
     Optional<DeliveryDate> findByMillId(@Param("millId") Long millId);
 
+    @Query(value = "SELECT * FROM delivery_date b WHERE JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON)) LIMIT 1", nativeQuery = true)
+    Optional<DeliveryDate> findAnyByMillIds(@Param("millIds") List<Long> millIds);
 
 }
