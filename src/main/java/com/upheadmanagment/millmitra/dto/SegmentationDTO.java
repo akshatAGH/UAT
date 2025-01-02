@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.annotation.RequireField;
 import lombok.AllArgsConstructor;
@@ -38,4 +39,7 @@ public class SegmentationDTO extends BaseDTO{
     private List<PartyDto> party;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<BrokerDTO> broker;
+
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
+    private boolean present;
 }
