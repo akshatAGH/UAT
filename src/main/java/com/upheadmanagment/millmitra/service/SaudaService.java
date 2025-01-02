@@ -18,7 +18,6 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import jakarta.servlet.http.Part;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +36,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -896,7 +894,7 @@ public class SaudaService {
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
         if (bhaavResponseDTO.getBrokerId()!= null){
-            return saudaBookRepo.findAllByBrokerIdStatusNot(bhaavResponseDTO.getBrokerId(), SaudaStatus.CLOSED).stream().filter(
+            return saudaBookRepo.findAllByBrokerIdAndStatusNot(bhaavResponseDTO.getBrokerId(), SaudaStatus.CLOSED).stream().filter(
                     saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
             ).map(s -> {
                 SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
