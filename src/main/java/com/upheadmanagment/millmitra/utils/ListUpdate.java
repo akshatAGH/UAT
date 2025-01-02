@@ -55,12 +55,10 @@ public class ListUpdate {
     }
 
     public static List<Long> removeList(List<Long> existingIds, List<Long> removeIds) {
-        Long removeId;
         if (removeIds.isEmpty()){
             return existingIds;
-        }else {
-            removeId = removeIds.get(0);
         }
+        Long removeId = removeIds.get(0);
         if (removeId == null && existingIds == null) {
             return List.of();
         } else if (existingIds == null) {
