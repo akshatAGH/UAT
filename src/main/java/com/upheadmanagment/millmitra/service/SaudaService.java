@@ -36,6 +36,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -526,9 +527,15 @@ public class SaudaService {
         bhaavResponse.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
 
         if (bhaavResponseDTO.isNegotiationCommit()) {
+            PartialUpdateUtil.updateIfNotNull(bhaavResponseDTO.getPartyId(), bhaavResponse::setPartyId);
+            PartialUpdateUtil.updateIfNotNull(bhaavResponseDTO.getBrokerId(), bhaavResponse::setBrokerId);
             bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
             bhaavResponse.setOfficerNegotiatedTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
+            bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
+            SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+            if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
+                bhaavResponse.setSaudaTermId(saudaTerm.getId());
         }
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) { // TODO: Negotiation process
@@ -539,6 +546,7 @@ public class SaudaService {
         }
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
             SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
             if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
                 bhaavResponse.setSaudaTermId(saudaTerm.getId());
@@ -592,13 +600,18 @@ public class SaudaService {
         return dto;
     }
 
-    // Purchase Head sauda climes information //Todo: PENDING
+    // Purchase Head sauda climes information
     public List<BhaavResponseDTO> getAllForwardRequest() throws AppException, InvalidArgumentException {
-        List<Long> accessMills = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+        Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
+                .stream()
+                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
+                .map(BhaavBook::getId)
+                .collect(Collectors.toSet());
+
         return Stream.concat(
                         bhaavResponseRepo.findAllByApproveStatus(ResponseStatus.REQUEST).stream(),
                         bhaavResponseRepo.findAllByInNegotiationProcess(true).stream()
-                )
+                ).distinct().filter(bhaavResponse -> allowBhaavIds.contains(bhaavResponse.getBhaavBookId()))
                 .map(s -> {
                     BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
                     dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
@@ -643,9 +656,8 @@ public class SaudaService {
                 .toList();
     }
 
-    // Purchase Head Actions //Todo: PENDING
+    // Purchase Head Actions
     public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
-        DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0); // TODO: fetch delivery date using mill id
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
@@ -653,6 +665,16 @@ public class SaudaService {
                 throw new RuntimeException(e);
             }
         });
+
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponse.getBhaavBookId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        DeliveryDate deliveryDate = deliveryDateRepo.findAnyByMillIds(bhaavBook.getMillIds()).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
 
         bhaavResponse.setApproveStatus(
                 bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
@@ -675,13 +697,24 @@ public class SaudaService {
         }
 
         if (bhaavResponseDTO.isNegotiationCommit()) {
+            PartialUpdateUtil.updateIfNotNull(bhaavResponseDTO.getPartyId(), bhaavResponse::setPartyId);
+            PartialUpdateUtil.updateIfNotNull(bhaavResponseDTO.getBrokerId(), bhaavResponse::setBrokerId);
             bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setLatestResponsePrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
             bhaavResponse.setOfficerNegotiatedTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
+            bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
+            SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+            if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
+                bhaavResponse.setSaudaTermId(saudaTerm.getId());
         }
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
+            SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+            if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
+                bhaavResponse.setSaudaTermId(saudaTerm.getId());
+
             if (commitSaudaGenerate(bhaavResponse)) {
                 bhaavResponseRepo.save(bhaavResponse);
             } else {
@@ -694,16 +727,36 @@ public class SaudaService {
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
-        dto.setBroker(modelMapper.map(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
-        dto.setStateName(modelMapper.map(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> {
-            log.info("state not found with id: {}", bhaavResponse.getState());
-            return State.builder().build();
-        }), StateDTO.class));
+        if (bhaavResponse.getBrokerId() != null) {
+            Broker broker = brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build());
+            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+            brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
+            brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
+            StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+            brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
+            brokerDTO.setStateName(brokerState);
+
+            dto.setBroker(brokerDTO);
+        } else if (bhaavResponse.getPartyId() != null) {
+            Party party = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build());
+            PartyDto partyDto = modelMapper.map(party, PartyDto.class);
+            partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
+            partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
+            StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+            partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
+            partyDto.setStateName(partyState);
+
+            dto.setParty(partyDto);
+        }
+        StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
+        dto.setStateName(stateDTO);
+        dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             notificationService.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
-            notificationService.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse);
+            notificationService.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse); // Send negotiation massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
             notificationService.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
         }
@@ -711,12 +764,25 @@ public class SaudaService {
     }
 
     // Get all commited sauda reports //TODO: PENDING
-    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime dateTime) {
+    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
+        Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
+                .stream()
+                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
+                .map(BhaavBook::getId)
+                .collect(Collectors.toSet());
+
         LocalDate dateOnly = dateTime.toLocalDate();
-        DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0);
-        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNot(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), SaudaStatus.CLOSED).stream().map(s -> {
+        DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
+        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNot(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), SaudaStatus.CLOSED).stream().filter(
+                saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
+        ).map(s -> {
             SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
             dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
+            List<Long> mills = bhaavBookRepo.findById(s.getBhaavId()).orElse(BhaavBook.builder().millIds(new ArrayList<>()).build()).getMillIds();
+//            if ()
+            DeliveryDate fetchAnyDeliveryDate = deliveryDateRepo.findAnyByMillIds(mills).orElse(
+                    DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
+//            deliveryDate.setId(s.getMillIds().get(0));
             UserDTO userDTO;
             try {
                 userDTO = modelMapper.map(userRepo.findById(s.getValidateBy()), UserDTO.class);
@@ -796,13 +862,28 @@ public class SaudaService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
 
-        bhaavResponse.setApproveStatus(ResponseStatus.COMMIT);
-        bhaavResponse.setInNegotiationProcess(false);
+        if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name())) {
+            bhaavResponse.setApproveStatus(ResponseStatus.REQUEST);
+            bhaavResponse.setInNegotiationProcess(true);
+        } else {
+            bhaavResponse.setApproveStatus(ResponseStatus.COMMIT);
+            bhaavResponse.setInNegotiationProcess(false);
+        }
+
+        // First, Create Default Sauda Term and add it in bhaavResponse
+        SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), null);
+        if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
+            bhaavResponse.setSaudaTermId(saudaTerm.getId());
+
         bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
         bhaavResponse.setLatestResponsePrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
         bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
         bhaavResponse.setQuantity(bhaavResponseDTO.getQuantity());
-        bhaavResponse.setBrokerStatus(ResponseStatus.ACCEPT);
+        if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name())) {
+            bhaavResponse.setBrokerStatus(ResponseStatus.REQUEST);
+        } else {
+            bhaavResponse.setBrokerStatus(ResponseStatus.ACCEPT);
+        }
         bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
         bhaavResponse.setState(bhaavResponseDTO.getState());
@@ -810,9 +891,11 @@ public class SaudaService {
         BhaavResponse finalBhaavResponse = bhaavResponseRepo.save(bhaavResponse);
 
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
-            if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
-                bhaavResponse.setSaudaTermId(saudaTerm.getId());
+            // Update Sauda Term
+            bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
+            SaudaTerm updateSaudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+            if (!Objects.equals(updateSaudaTerm.getId(), bhaavResponse.getSaudaTermId()))
+                bhaavResponse.setSaudaTermId(updateSaudaTerm.getId());
 
             finalBhaavResponse.setInNegotiationProcess(false);
             if (!commitSaudaGenerate(finalBhaavResponse)) {
