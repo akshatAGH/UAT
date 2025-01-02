@@ -44,11 +44,10 @@ public class SaudaIdParameterController {
     }
 
     @GetMapping("/getAll")
-    public ResponseEntity<Object> getAllSaudaIdParameters(@RequestParam(defaultValue = "0", required = false) int page,
-                                                          @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getAllSaudaIdParameters() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(saudaIdParameterService.getAllSaudaIdParameters(page,size));
+        response.setData(saudaIdParameterService.getAllSaudaIdParameters());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

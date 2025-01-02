@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.SaudaIdParameterDTO;
+import com.upheadmanagment.millmitra.entity.Party;
 import com.upheadmanagment.millmitra.entity.SaudaIdParameter;
 import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
@@ -15,6 +16,8 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.SaudaIdParameterRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.servlet.http.Part;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,13 +42,11 @@ public class SaudaIdParameterService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    //    Create Sauda Id Parameter----------------------------------------- // TODO:PENDING
     public SaudaIdParameterDTO createSaudaIdParameter(SaudaIdParameterDTO saudaIdParameterDTO) throws AppException, InvalidArgumentException {
         // Validate Separator value
-        if (!isValidSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))) {
+        if (!validSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSeparator.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getSeparator()}));
         }
-
         // Validate SuffixFiledType values (for suffix and randomValue)
         if (!isValidSuffixFiledType(String.valueOf(saudaIdParameterDTO.getSuffix()))) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSuffix.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getSuffix()}));
@@ -57,6 +58,7 @@ public class SaudaIdParameterService {
 
         // Map DTO to entity
         SaudaIdParameter saudaIdParameter = modelMapper.map(saudaIdParameterDTO, SaudaIdParameter.class);
+        saudaIdParameter.setFieldSeparator(Separator.valueOf(saudaIdParameterDTO.getSeparator()));
 
         try {
             // Save entity to the database
@@ -71,13 +73,10 @@ public class SaudaIdParameterService {
     }
 
     //Get All ====================================================
-    public Map<String, Object> getAllSaudaIdParameters(int page, int size) throws AppException {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<SaudaIdParameter> saudaIdParametersPage = saudaIdParameterRepo.findAll(pageable);
+    public List<SaudaIdParameterDTO> getAllSaudaIdParameters(){
+        List<SaudaIdParameter> saudaIdParametersPage = saudaIdParameterRepo.findAll();
 
-        List<SaudaIdParameterDTO> saudaIdParameterDTOs = saudaIdParametersPage.getContent().stream().map(entity -> modelMapper.map(entity, SaudaIdParameterDTO.class)).toList();
-
-        return Map.of("Content", saudaIdParameterDTOs, "currentPage", saudaIdParametersPage.getNumber() + 1, "totalItems", saudaIdParametersPage.getTotalElements(), "totalPages", saudaIdParametersPage.getTotalPages());
+        return saudaIdParametersPage.stream().map(entity -> modelMapper.map(entity, SaudaIdParameterDTO.class)).toList();
     }
 
 
@@ -93,7 +92,7 @@ public class SaudaIdParameterService {
         });
 
         // Validate Separator value
-        if (!isValidSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))){
+        if (!validSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))){
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSeparator.invalidSeparator.message",new Object[]{saudaIdParameterDTO.getSeparator()}));
         }
 
@@ -107,12 +106,12 @@ public class SaudaIdParameterService {
         }
 
         // Update the entity with the new values
-        existingSaudaIdParameter.setPrefix(saudaIdParameterDTO.getPrefix());
-        existingSaudaIdParameter.setRandomValue(saudaIdParameterDTO.getRandomValue());
-        existingSaudaIdParameter.setSuffix(saudaIdParameterDTO.getSuffix());
-        existingSaudaIdParameter.setFieldSeparator(saudaIdParameterDTO.getSeparator());
-        existingSaudaIdParameter.setSuffixLength(saudaIdParameterDTO.getSuffixLength());
-        existingSaudaIdParameter.setValueLength(saudaIdParameterDTO.getValueLength());
+        PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getPrefix(), existingSaudaIdParameter::setPrefix);
+        PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getRandomValue(), existingSaudaIdParameter::setRandomValue);
+        PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getSuffix(), existingSaudaIdParameter::setSuffix);
+        PartialUpdateUtil.updateIfNotNull(Separator.valueOf(saudaIdParameterDTO.getSeparator()), existingSaudaIdParameter::setFieldSeparator);
+        PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getSuffixLength(), existingSaudaIdParameter::setSuffixLength);
+        PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getValueLength(), existingSaudaIdParameter::setValueLength);
         existingSaudaIdParameter.setLastSuffixSequence(null);
 
         try {
@@ -141,7 +140,7 @@ public class SaudaIdParameterService {
     }
 
     // Helper method to validate Separator
-    private boolean isValidSeparator(String separatorValue) {
+    private boolean validSeparator(String separatorValue) {
         for (Separator separator : Separator.values()) {
             if (separator.name().equals(separatorValue)) {
                 return true;

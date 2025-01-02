@@ -20,7 +20,7 @@ public class SaudaIdParameterDTO extends BaseDTO{
     private String prefix;
     private SuffixFiledType randomValue;
     private SuffixFiledType suffix;
-    private Separator separator;
+    private String separator;
     private Long suffixLength;
     private Long valueLength;
 }
