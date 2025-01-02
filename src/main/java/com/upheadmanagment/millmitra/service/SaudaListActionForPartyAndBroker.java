@@ -391,7 +391,10 @@ public class SaudaListActionForPartyAndBroker {
         } else if (bhaavResponse.getBrokerStatus().equals(ResponseStatus.ACCEPT)) {
             return actions.get("request");
         } else if (bhaavResponse.getBrokerStatus().equals(ResponseStatus.REQUEST)) {
-            return actions.get("negotiate");
+            if (bhaavResponse.getBrokerRequestPrice().compareTo(bhaavResponse.getPriceBookBasePrice()) <= 0) {
+                return actions.get("request");
+            }else
+                return actions.get("negotiate");
         } else {
             return actions.get("new");
         }
