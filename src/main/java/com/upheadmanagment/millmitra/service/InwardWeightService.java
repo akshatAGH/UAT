@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,14 +69,19 @@ public class InwardWeightService {
                 });
 
         // Update fields
-        InwardWeight updatedInwardWeight = modelMapper.map(inwardWeightDTO, InwardWeight.class);
-        updatedInwardWeight.setId(existingInwardWeight.getId());
+        PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getShipmentId(), existingInwardWeight::setShipmentId);
+        PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getSaudaId(), existingInwardWeight::setSaudaId);
+        PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getWeightTime(), existingInwardWeight::setWeightTime);
+        PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getGrossWeight(), existingInwardWeight::setGrossWeight);
+        PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getTareWeight(), existingInwardWeight::setTareWeight);
+        PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getNetWeight(), existingInwardWeight::setNetWeight);
 
         try {
-            updatedInwardWeight = inwardWeightRepo.save(updatedInwardWeight);
-            return modelMapper.map(updatedInwardWeight, InwardWeightDTO.class);
+            existingInwardWeight = inwardWeightRepo.save(existingInwardWeight);
+            return modelMapper.map(existingInwardWeight, InwardWeightDTO.class);
         } catch (Exception e) {
-            throw new AppException(massagesUtil.languageProcess("ShipmentWeightService.updateShipmentWeight.AppException.message", null));
+            throw new AppException(massagesUtil.languageProcess(
+                    "ShipmentWeightService.updateShipmentWeight.AppException.message", null));
         }
     }
 
