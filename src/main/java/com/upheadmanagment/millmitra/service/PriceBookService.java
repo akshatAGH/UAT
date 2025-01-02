@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
@@ -65,20 +66,33 @@ public class PriceBookService {
     }
 
     public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException {
-        PriceBookDTO dto = mapper.map(priceBookRepo.findById(priceBookDTO.getId()).map(priceBook -> {
-            priceBook.setPrice(priceBookDTO.getPrice());
-            return priceBookRepo.save(priceBook);
-        }).orElseThrow(() -> {
+        PriceBook existingPriceBook = priceBookRepo.findById(priceBookDTO.getId()).orElseThrow(() -> {
             try {
-                return new InvalidArgumentException(massagesUtil.languageProcess("PriceBookService.update.InvalidArgumentException.message", null));
+                return new InvalidArgumentException(massagesUtil.languageProcess(
+                        "PriceBookService.update.InvalidArgumentException.message", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
-        }), PriceBookDTO.class);
-        StateDTO stateDTO = mapper.map(stateRepo.findById(dto.getStateId()).orElse(State.builder().build()), StateDTO.class);
-        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-        dto.setStateName(stateDTO);
-        return dto;
+        });
+
+        PartialUpdateUtil.updateIfNotNull(priceBookDTO.getPrice(), existingPriceBook::setPrice);
+
+        try {
+            existingPriceBook = priceBookRepo.save(existingPriceBook);
+            PriceBookDTO responseDTO = mapper.map(existingPriceBook, PriceBookDTO.class);
+
+            StateDTO stateDTO = mapper.map(
+                    stateRepo.findById(responseDTO.getStateId()).orElse(State.builder().build()),
+                    StateDTO.class
+            );
+            stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
+            responseDTO.setStateName(stateDTO);
+
+            return responseDTO;
+        } catch (Exception e) {
+            throw new AppException(massagesUtil.languageProcess(
+                    "PriceBookService.update.AppException.message", null));
+        }
     }
 
     public Map<String, Object> getAll() {
