@@ -9,30 +9,19 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
-import com.upheadmanagment.millmitra.enums.SaudaStatus;
-import com.upheadmanagment.millmitra.enums.TrafficColor;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
-import com.upheadmanagment.millmitra.utils.ListUpdate;
+import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.DeleteMapping;
 
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -164,7 +153,7 @@ public class DeliveryDateService {
         PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getDeliveryDate(), existingDeliveryDate::setDeliveryDate);
         PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getMaximumDeliveryDate(), existingDeliveryDate::setMaximumDeliveryDate);
         if (deliveryDateDTO.isDelete())
-            PartialUpdateUtil.updateIfNotNull(ListUpdate.removeList(existingDeliveryDate.getMillIds(), deliveryDateDTO.getMillIds()), existingDeliveryDate::setMillIds);
+            PartialUpdateUtil.updateIfNotNull(ListUtils.removeList(existingDeliveryDate.getMillIds(), deliveryDateDTO.getMillIds()), existingDeliveryDate::setMillIds);
         else {
             // Filter out mill IDs that don't exist
             List<Long> filteredMillIds = deliveryDateDTO.getMillIds().stream()
@@ -172,7 +161,7 @@ public class DeliveryDateService {
                     .toList();
 
             deliveryDateDTO.setMillIds(filteredMillIds);
-            PartialUpdateUtil.updateIfNotNull(ListUpdate.updateList(existingDeliveryDate.getMillIds(), deliveryDateDTO.getMillIds()), existingDeliveryDate::setMillIds);
+            PartialUpdateUtil.updateIfNotNull(ListUtils.updateList(existingDeliveryDate.getMillIds(), deliveryDateDTO.getMillIds()), existingDeliveryDate::setMillIds);
         }
 
         try {

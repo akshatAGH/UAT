@@ -27,7 +27,12 @@ public class SaudaBookDTO extends BaseDTO{
 
     private String saudaId;
     private Long bhaavResponseId;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long bhaavId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BhaavBookDTO bhaav;
+
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal quantity;
 
@@ -37,9 +42,14 @@ public class SaudaBookDTO extends BaseDTO{
     private BrokerDTO broker;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long partyId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private PartyDto party;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long validateBy;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private UserDTO validateByUser;
+    private UserDTO validateUser;
 
     private int truck;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
@@ -48,9 +58,9 @@ public class SaudaBookDTO extends BaseDTO{
     private LocalDateTime expectedDeliveryDate;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private String state;
+    private Long stateId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private StateDTO stateDTO;
+    private StateDTO state;
 
     private SaudaStatus status;
     private int truckDelivered;

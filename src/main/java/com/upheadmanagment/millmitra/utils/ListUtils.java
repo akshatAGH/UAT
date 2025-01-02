@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 
 @Component
-public class ListUpdate {
+public class ListUtils {
     public static List<Long> updateList(List<Long> existingIds, Long newId) {
         if (newId == null && existingIds == null) {
             return List.of();
@@ -72,4 +72,17 @@ public class ListUpdate {
         }
     }
 
+    public static boolean isContain(List<Long> orginalList, List<Long> checkingList) {
+        if (orginalList == null) {
+            return false;
+        } else if (checkingList == null) {
+            return true;
+        }
+        for (Long id : checkingList) {
+            if (orginalList.contains(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

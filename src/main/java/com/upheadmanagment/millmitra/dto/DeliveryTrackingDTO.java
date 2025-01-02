@@ -11,12 +11,11 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-@EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class DeliveryTrackingDTO extends BaseDTO{
+public class DeliveryTrackingDTO{
     private SaudaBookDTO saudaBookDTO;
     private TrafficColor trafficColor;
 }

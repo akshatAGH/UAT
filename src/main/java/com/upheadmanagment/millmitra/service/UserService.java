@@ -282,7 +282,7 @@ public class UserService {
         return username;
     }
 
-    private String collectRoleBase(User user) {
+    public String collectRoleBase(User user) {
         return userRolesRepo.findByUserId(user.getId())
                 .flatMap(userRoles -> roleRepo.findById(userRoles.getRoleId())
                         .map(role -> role.getRoleName().name()))

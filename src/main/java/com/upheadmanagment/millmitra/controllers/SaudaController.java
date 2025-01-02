@@ -172,6 +172,15 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PostMapping("/sauda-report/base-on-id")
+    public ResponseEntity<Object> saudaReportBaseOnBrokerOrPartyId(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getAllSaudaByPartyOrBroker(bhaavResponseDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PostMapping("/sauda-direct-commit")
     public ResponseEntity<Object> saudaDirectCommit(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

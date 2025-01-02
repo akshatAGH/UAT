@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
 import java.util.List;
@@ -23,5 +24,6 @@ public class UserDTO extends BaseDTO {
     private String lastName;
     private String role;
     private List<MillDTO> mill;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String accessToken;
 }
