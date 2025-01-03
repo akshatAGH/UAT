@@ -13,7 +13,9 @@ import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
 import com.upheadmanagment.millmitra.dto.UserAnswerDTO;
 import com.upheadmanagment.millmitra.entity.QualityCheckMarginValues;
 import com.upheadmanagment.millmitra.entity.QualityCheckReport;
+import com.upheadmanagment.millmitra.enums.ElementType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.QualityCheckMarginValuesRepo;
 import com.upheadmanagment.millmitra.repository.QualityCheckReportRepo;
 import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
@@ -72,6 +74,10 @@ public class QCService {
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
 
+    public ElementTemplateDTO getQCForm() throws InvalidArgumentException, EntityNotFoundException {
+        return formDataService.getFromByElementType(ElementType.QUALITY_CHECK_PURCHASE);
+    }
+
     public QualityCheckMarginValuesDTO createQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) {
         return modelMapper.map(qualityCheckMarginValuesRepo.save(modelMapper.map(qualityCheckMarginValuesDTO, QualityCheckMarginValues.class)), QualityCheckMarginValuesDTO.class);
     }
@@ -79,7 +85,6 @@ public class QCService {
     public List<QualityCheckMarginValuesDTO> getAllQualityCheckMarginValues() {
         return qualityCheckMarginValuesRepo.findAll().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
     }
-
 
     private BigDecimal getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
         BigDecimal claimAmount = BigDecimal.ZERO;
