@@ -155,11 +155,11 @@ public class SaudaController {
     }
 
     @GetMapping("/get-forwarded-requests")
-    public ResponseEntity<Object> getForwardedRequests() throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getForwardedRequests(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllForwardRequest());
+        response.setData(saudaService.getAllForwardRequest(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

@@ -145,6 +145,7 @@ public class SaudaService {
         return responseDTO;
     }
 
+    //TODO:Pending Mill Ids implementation require
     public List<BhaavBookDTO> getAllDraft(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
         List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
@@ -169,16 +170,18 @@ public class SaudaService {
         }).toList();
     }
 
+    //TODO:Pending Mill Ids implementation require
     public List<BhaavBookDTO> getAllRequestDraft(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
         List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
 
-        return draftBhaavRepo.findByApprovedFalseAndDraftFalseAndCreatedAtBetween(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(draftBhaav -> {
+        return draftBhaavRepo.findByApprovedFalseAndDraftFalseAndActiveTrueAndCreatedAtBetween(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(draftBhaav -> {
             BhaavBookDTO responseDTO = modelMapper.map(draftBhaav, BhaavBookDTO.class);
             StateDTO stateDTO = modelMapper.map(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
             stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
             responseDTO.setStateName(stateDTO);
-
+            BigDecimal priceBookBasePrice = draftBhaav.getPriceBook().getOrDefault(draftBhaav.getState(), draftBhaav.getPrice());
+            responseDTO.setPriceBookBasePrice(priceBookBasePrice);
             responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(mill -> {
                 MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
                 millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
@@ -189,6 +192,23 @@ public class SaudaService {
                 millDTO.setState(millState);
                 return millDTO;
             }).toList());
+
+            User user = userRepo.findById(draftBhaav.getCreatedBy()).orElse(User.builder().build());
+            UserDTO userDTO = modelMapper.map(user, UserDTO.class);
+            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(draftBhaav.getCreatedBy()).stream().map(UserMill::getMillId).toList()).stream().map(
+                    mill -> {
+                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                        StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                        millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
+                        millDTO.setState(millState);
+                        return millDTO;
+                    }
+            ).toList());
+            userDTO.setRole(userService.collectRoleBase(user));
+            responseDTO.setCreatedUser(userDTO);
             return responseDTO;
         }).toList();
     }
@@ -625,8 +645,8 @@ public class SaudaService {
         return dto;
     }
 
-    // Purchase Head sauda climes information
-    public List<BhaavResponseDTO> getAllForwardRequest() throws AppException, InvalidArgumentException {
+    // Purchase Head sauda climes information // TODO:PENDING
+    public List<BhaavResponseDTO> getAllForwardRequest(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
