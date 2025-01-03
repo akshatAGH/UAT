@@ -388,12 +388,14 @@ public class FormDataService {
         return elementTemplateDTO;
     }
 
-    public void saveUserAnswerForQC(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
+    public List<UserAnswerDTO> saveUserAnswerForQC(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
             answer.setAnswerMappingId(answerMappingId);
             answer.setElementId(elementId);
             answer.setAnswer(answer.isAction() ? calculateAnswerSum(answer.getQuestionIDs()).toString() : answer.getAnswer());
         }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
+
+        return userAnswer;
     }
 
     private BigDecimal calculateAnswerSum(List<Long> questionIds) {
