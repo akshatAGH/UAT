@@ -1695,6 +1695,67 @@ public class BrokerPartyAndSegmentationService {
         );
     }
 
+
+    public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long partyId) throws InvalidArgumentException {
+        // Step 1: Check if both brokerId and partyId are provided
+        if (brokerId != null && partyId != null) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.error.bothIdsProvided", null));
+        }
+
+        // Step 2: Fetch all segments from the repository
+        List<Segmentation> segments = segmentationRepo.findAll();
+
+        // Step 3: Initialize the response list
+        List<SegmentationDTO> response = new ArrayList<>();
+
+        // Step 4: Process each segment
+        for (Segmentation segment : segments) {
+            // Map segment to SegmentationDTO
+            SegmentationDTO dto = modelMapper.map(segment, SegmentationDTO.class);
+
+            // Initialize the present flag
+            boolean isPresent = false;
+
+            // Step 5: Check for party or broker-specific conditions
+            if (segment.isPartyId() && partyId != null) {
+                if (segment.getIds() != null && segment.getIds().contains(partyId)) {
+                    isPresent = true; // Mark as present
+                }
+            } else if (segment.isBrokerId() && brokerId != null) {
+                if (segment.getIds() != null && segment.getIds().contains(brokerId)) {
+                    isPresent = true; // Mark as present
+                }
+            }
+
+            // Step 6: Set the present flag
+            dto.setPresent(isPresent);
+
+            // Step 7: Map additional details based on segment type
+            if (segment.isPartyId()) {
+                List<PartyDto> parties = partyRepo.findAllById(segment.getIds())
+                        .stream()
+                        .map(party -> modelMapper.map(party, PartyDto.class))
+                        .toList();
+                dto.setParty(parties);
+            } else if (segment.isBrokerId()) {
+                List<BrokerDTO> brokers = brokerRepo.findAllById(segment.getIds())
+                        .stream()
+                        .map(broker -> modelMapper.map(broker, BrokerDTO.class))
+                        .toList();
+                dto.setBroker(brokers);
+            }
+
+            // Step 8: Add the DTO to the response list
+            response.add(dto);
+        }
+
+        // Step 9: Return the response list
+        return response;
+    }
+
+
+
+
     // Global Function
     public Map<String, Object> getAllFavoriteBrokerPartyAndSegmentation(Long stateId) {
         return Map.of(
