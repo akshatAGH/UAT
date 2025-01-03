@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.entity.ElementTemplate;
 import com.upheadmanagment.millmitra.enums.ElementType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,5 +17,6 @@ import java.util.List;
 public interface ElementTemplateRepo extends JpaRepository<ElementTemplate,Long> {
     boolean existsByFormNameAndVersionAndElementType(String formName, String version, ElementType elementType);
     List<ElementTemplate> findAllByActive(boolean active);
+    List<ElementTemplate> findAllByElementTypeAndActiveTrue(ElementType elementType);
 }
 

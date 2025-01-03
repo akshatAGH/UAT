@@ -68,6 +68,15 @@ public class QCServiceController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @GetMapping("/Quality_Check/get-form")
+    public ResponseEntity<Object> getQualityReportForm() throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(qcService.getQCForm());
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @GetMapping("/Quality_Check/generatePdf")
     public ResponseEntity<byte[]> generatePdf(@RequestParam Long requestId) throws EntityNotFoundException, AppException {
         HttpHeaders headers = new HttpHeaders();
