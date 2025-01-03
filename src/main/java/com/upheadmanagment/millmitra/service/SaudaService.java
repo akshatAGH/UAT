@@ -169,6 +169,30 @@ public class SaudaService {
         }).toList();
     }
 
+    public List<BhaavBookDTO> getAllRequestDraft(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
+        LocalDate dateOnly = dateTime.toLocalDate();
+        List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+
+        return draftBhaavRepo.findByApprovedFalseAndDraftFalseAndCreatedAtBetween(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(draftBhaav -> {
+            BhaavBookDTO responseDTO = modelMapper.map(draftBhaav, BhaavBookDTO.class);
+            StateDTO stateDTO = modelMapper.map(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+            stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
+            responseDTO.setStateName(stateDTO);
+
+            responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(mill -> {
+                MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+                millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
+                millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
+                millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
+                StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+                millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
+                millDTO.setState(millState);
+                return millDTO;
+            }).toList());
+            return responseDTO;
+        }).toList();
+    }
+
     public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
             try {
