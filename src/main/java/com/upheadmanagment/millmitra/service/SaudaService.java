@@ -1183,7 +1183,7 @@ public class SaudaService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
 
-        if (bhaavResponse.getApproveStatus() == null) {
+        if (bhaavResponse.getApproveStatus() != null) {
             if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name())) {
                 bhaavResponse.setApproveStatus(ResponseStatus.REQUEST);
                 bhaavResponse.setInNegotiationProcess(true);
