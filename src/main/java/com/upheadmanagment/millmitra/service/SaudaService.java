@@ -805,7 +805,7 @@ public class SaudaService {
             SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
             List<Long> mills = bhaavBookRepo.findById(s.getBhaavId()).orElse(BhaavBook.builder().millIds(new ArrayList<>()).build()).getMillIds();
 
-            if (!ListUtils.isContain(deliveryDate.getMillIds(),mills)) {
+            if (!ListUtils.isContain(deliveryDate.getMillIds(), mills)) {
                 DeliveryDate fetchAnyDeliveryDate = deliveryDateRepo.findAnyByMillIds(mills).orElse(
                         DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
                 deliveryDate.setDeliveryDate(fetchAnyDeliveryDate.getDeliveryDate());
@@ -853,8 +853,7 @@ public class SaudaService {
                 brokerDTO.setStateName(brokerState);
 
                 dto.setBroker(brokerDTO);
-            }
-            else if (s.getPartyId() != null) {
+            } else if (s.getPartyId() != null) {
                 Party party = partyRepo.findById(s.getPartyId()).orElse(Party.builder().build());
                 PartyDto partyDto = modelMapper.map(party, PartyDto.class);
                 partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
@@ -917,14 +916,14 @@ public class SaudaService {
 
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
-        if (bhaavResponseDTO.getBrokerId()!= null){
+        if (bhaavResponseDTO.getBrokerId() != null) {
             return saudaBookRepo.findAllByBrokerIdAndStatusNot(bhaavResponseDTO.getBrokerId(), SaudaStatus.CLOSED).stream().filter(
                     saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
             ).map(s -> {
                 SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
                 List<Long> mills = bhaavBookRepo.findById(s.getBhaavId()).orElse(BhaavBook.builder().millIds(new ArrayList<>()).build()).getMillIds();
 
-                if (!ListUtils.isContain(deliveryDate.getMillIds(),mills)) {
+                if (!ListUtils.isContain(deliveryDate.getMillIds(), mills)) {
                     DeliveryDate fetchAnyDeliveryDate = deliveryDateRepo.findAnyByMillIds(mills).orElse(
                             DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
                     deliveryDate.setDeliveryDate(fetchAnyDeliveryDate.getDeliveryDate());
@@ -972,8 +971,7 @@ public class SaudaService {
                     brokerDTO.setStateName(brokerState);
 
                     dto.setBroker(brokerDTO);
-                }
-                else if (s.getPartyId() != null) {
+                } else if (s.getPartyId() != null) {
                     Party party = partyRepo.findById(s.getPartyId()).orElse(Party.builder().build());
                     PartyDto partyDto = modelMapper.map(party, PartyDto.class);
                     partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
@@ -1024,14 +1022,14 @@ public class SaudaService {
                         )
                         .build();
             }).toList();
-        } else if (bhaavResponseDTO.getPartyId()!= null) {
+        } else if (bhaavResponseDTO.getPartyId() != null) {
             return saudaBookRepo.findAllByPartyIdAndStatusNot(bhaavResponseDTO.getPartyId(), SaudaStatus.CLOSED).stream().filter(
                     saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
             ).map(s -> {
                 SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
                 List<Long> mills = bhaavBookRepo.findById(s.getBhaavId()).orElse(BhaavBook.builder().millIds(new ArrayList<>()).build()).getMillIds();
 
-                if (!ListUtils.isContain(deliveryDate.getMillIds(),mills)) {
+                if (!ListUtils.isContain(deliveryDate.getMillIds(), mills)) {
                     DeliveryDate fetchAnyDeliveryDate = deliveryDateRepo.findAnyByMillIds(mills).orElse(
                             DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
                     deliveryDate.setDeliveryDate(fetchAnyDeliveryDate.getDeliveryDate());
@@ -1079,8 +1077,7 @@ public class SaudaService {
                     brokerDTO.setStateName(brokerState);
 
                     dto.setBroker(brokerDTO);
-                }
-                else if (s.getPartyId() != null) {
+                } else if (s.getPartyId() != null) {
                     Party party = partyRepo.findById(s.getPartyId()).orElse(Party.builder().build());
                     PartyDto partyDto = modelMapper.map(party, PartyDto.class);
                     partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
@@ -1186,9 +1183,14 @@ public class SaudaService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
 
-        if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name())) {
-            bhaavResponse.setApproveStatus(ResponseStatus.REQUEST);
-            bhaavResponse.setInNegotiationProcess(true);
+        if (bhaavResponse.getApproveStatus() == null) {
+            if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name())) {
+                bhaavResponse.setApproveStatus(ResponseStatus.REQUEST);
+                bhaavResponse.setInNegotiationProcess(true);
+            } else {
+                bhaavResponse.setApproveStatus(ResponseStatus.COMMIT);
+                bhaavResponse.setInNegotiationProcess(false);
+            }
         } else {
             bhaavResponse.setApproveStatus(ResponseStatus.COMMIT);
             bhaavResponse.setInNegotiationProcess(false);
