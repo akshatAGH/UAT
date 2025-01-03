@@ -1205,8 +1205,12 @@ public class SaudaService {
         bhaavResponse.setLatestResponsePrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
         bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
         bhaavResponse.setQuantity(bhaavResponseDTO.getQuantity());
-        if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name())) {
-            bhaavResponse.setBrokerStatus(ResponseStatus.REQUEST);
+        if (bhaavResponseDTO.getApproveStatus() != null) {
+            if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name())) {
+                bhaavResponse.setBrokerStatus(ResponseStatus.REQUEST);
+            } else {
+                bhaavResponse.setBrokerStatus(ResponseStatus.ACCEPT);
+            }
         } else {
             bhaavResponse.setBrokerStatus(ResponseStatus.ACCEPT);
         }
