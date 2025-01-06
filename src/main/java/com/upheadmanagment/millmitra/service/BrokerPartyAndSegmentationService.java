@@ -676,6 +676,28 @@ public class BrokerPartyAndSegmentationService {
         );
     }
 
+
+    public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long partyId) throws InvalidArgumentException {
+        // Step 1: Check if both brokerId and partyId are provided
+        if (brokerId == null && partyId == null) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess(" BrokerPartyAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
+        }
+        List<Segmentation> segments;
+        // Fetch segments based on brokerId or partyId
+        if (brokerId != null && partyId == null) {
+            segments = segmentationRepo.findAllByBrokerId(true);
+        } else if (brokerId == null && partyId != null) {
+            segments = segmentationRepo.findAllByPartyId(true);
+        } else {
+            segments = new ArrayList<>();
+        }
+
+        return segments.stream()
+                .map(this::mapFromSegmentEntity)
+                .toList();
+    }
+
+
     // Global Function
     public Map<String, Object> getAllFavoriteBrokerPartyAndSegmentation(Long stateId) {
         return Map.of(

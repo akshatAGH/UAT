@@ -105,4 +105,18 @@ public class SegmentationController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+
+
+    @GetMapping("/getAll-Segmentention-With-Povided-Id-status")
+    public ResponseEntity<Object> getAllSegmentsWithStatus(
+            @RequestParam(value = "brokerIds", required = false) Long brokerId,
+            @RequestParam(value = "partyIds", required = false) Long partyId) throws InvalidArgumentException {
+
+        GlobalResponse<List<SegmentationDTO>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(brokerPartyAndSegmentationService.getAllSegmentsWithStatus(brokerId, partyId));
+        return ResponseEntity.ok(response);
+    }
+
 }
