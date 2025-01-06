@@ -166,15 +166,25 @@ public class QCService {
 
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         if (startDateTime == null || endDateTime == null) {
-            return String.format("%d days, %d hours, %d minutes, %d seconds", 0, 0, 0, 0);
+            return "0 days 00:00 mins";
         }
+
         Duration duration = Duration.between(startDateTime, endDateTime);
 
         long days = duration.toDays();
-        long hours = duration.toHours() % 24;  // hours after days are removed
-        long minutes = duration.toMinutes() % 60;  // minutes after hours are removed
-        long seconds = duration.getSeconds() % 60;  // seconds after minutes are removed
+        long hours = duration.toHours() % 24; // hours after days are removed
+        long minutes = duration.toMinutes() % 60; // minutes after hours are removed
+        long seconds = duration.getSeconds() % 60; // seconds after minutes are removed
 
-        return String.format("%d days, %d hours, %d minutes, %d seconds", days, hours, minutes, seconds);
+        // Format based on duration
+        if (days > 0) {
+            return String.format("%d days %02d:%02d mins", days, hours, minutes);
+        } else if (hours > 0) {
+            return String.format("%02d:%02d:%02d hours", hours, minutes, seconds);
+        } else if (minutes > 0) {
+            return String.format("%02d:%02d mins", minutes, seconds);
+        } else {
+            return String.format("%d sec", seconds);
+        }
     }
 }
