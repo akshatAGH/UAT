@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -51,11 +52,8 @@ public class QCService {
 
     public List<Map<String, Serializable>> getShipmentList(LocalDateTime requestDate) {
         LocalDate dateOnly = requestDate.toLocalDate();
-        List<InboundDetails> list = inboundDetailsRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_NOT_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay());
-        return Stream.concat(
-                inboundDetailsRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_NOT_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
-                inboundDetailsRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
-        ).distinct().map(
+        List<String> saudaStatuses = List.of(SaudaStatus.QC_NOT_STARTED.name(), SaudaStatus.QC_STARTED.name(), SaudaStatus.QC_INITIAL_COMPLETE.name(), SaudaStatus.QC_INTERMEDIATE_COMPLETE.name());
+        return inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
                 entity -> Map.of(
                         "Shipment",
                         modelMapper.map(
@@ -69,6 +67,8 @@ public class QCService {
                 )
         ).toList();
     }
+
+    @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
@@ -93,6 +93,16 @@ public class QCService {
         qualityCheckReport.setRefraction(refraction);
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim);
         qualityCheckReportRepo.save(qualityCheckReport);
+
+        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
+        if (inboundDetails.getInitialQualityCheckReportId()==null){
+            inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
+            inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
+        }else {
+            inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
+            inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
+        }
+        inboundDetailsRepo.save(inboundDetails);
 
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }

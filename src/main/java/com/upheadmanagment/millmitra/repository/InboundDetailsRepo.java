@@ -16,11 +16,19 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
 
+    @Query(value = "SELECT * FROM inbound_details b " +
+            "WHERE b.sauda_status IN :saudaStatuses " +
+            "AND b.created_at BETWEEN :startDate AND :endDate",
+            nativeQuery = true)
+    List<InboundDetails> findAllBySaudaStatusesAndCreatedAtBetween(
+            @Param("saudaStatuses") List<String> saudaStatuses,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
 
-    List<InboundDetails> findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus saudaStatus, LocalDateTime startDate,
-                                                               LocalDateTime endDate);
+    Optional<InboundDetails> findByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
 }
