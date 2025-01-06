@@ -54,9 +54,7 @@ public class QCService {
                 inwardWeightRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_NOT_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
                 inwardWeightRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
         ).distinct().map(
-                entity -> {
-                    return modelMapper.map(entity.getShipmentId() != null ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build()) : Shipment.builder().build(), ShipmentDTO.class);
-                }
+                entity -> modelMapper.map(entity.getShipmentId() != null ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build()) : Shipment.builder().build(), ShipmentDTO.class)
         ).toList();
     }
 
