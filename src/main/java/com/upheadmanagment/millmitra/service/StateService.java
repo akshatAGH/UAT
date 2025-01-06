@@ -34,7 +34,7 @@ public class StateService {
     private StateRepo stateRepo;
 
     @Autowired
-    private static ModelMapper modelMapper;
+    private ModelMapper modelMapper;
     @Autowired
     private MassagesUtil massagesUtil;
 
