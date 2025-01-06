@@ -107,4 +107,10 @@ public class QCServiceController {
         response.setData(qcService.getQCResult(id));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @GetMapping("/Quality_Check/start")
+    public ResponseEntity<Object> qcStartAt(@RequestParam Long shipmentId, @RequestParam Long saudaId) {
+        qcService.qcStartAt(shipmentId, saudaId);
+        return ResponseEntity.ok().build();
+    }
 }

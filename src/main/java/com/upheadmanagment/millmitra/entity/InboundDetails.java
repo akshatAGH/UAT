@@ -12,6 +12,8 @@ import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.time.LocalDateTime;
+
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
@@ -37,4 +39,5 @@ public class InboundDetails extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Builder.Default
     private SaudaStatus saudaStatus=SaudaStatus.QC_NOT_STARTED;
+    private LocalDateTime qcStartedAt;
 }
