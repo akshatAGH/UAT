@@ -54,6 +54,8 @@ public class UserService {
     private MillRepo millRepo;
     @Autowired
     private UserMillRepo userMillRepo;
+    @Autowired
+    private MillService millService;
 
 
     public List<UserDTO> findAllUser() {
@@ -292,7 +294,7 @@ public class UserService {
     public UserDTO mapFromEntity(User user) {
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
         userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                MillService::mapFromEntity
+                millService::mapFromEntity
         ).toList());
         userDTO.setRole(collectRoleBase(user));
         return userDTO;

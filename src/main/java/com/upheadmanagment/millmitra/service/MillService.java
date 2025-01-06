@@ -38,13 +38,16 @@ public class MillService {
     private MillRepo millRepo;
 
     @Autowired
-    private static ModelMapper modelMapper;
+    private ModelMapper modelMapper;
 
     @Autowired
     private MassagesUtil massagesUtil;
 
     @Autowired
-    private static StateRepo stateRepo;
+    private StateRepo stateRepo;
+
+    @Autowired
+    private StateService stateService;
 
     // Create Mill data ---------------------------------------
     @Transactional
@@ -65,7 +68,7 @@ public class MillService {
         Pageable pageable = PageRequest.of(page, size);
         Page<Mill> millPage = millRepo.findAll(pageable);
         List<MillDTO> millDTOS = millPage.getContent().stream()
-                .map(MillService::mapFromEntity)
+                .map(this::mapFromEntity)
                 .collect(Collectors.toList());
         // Return response as a Map
         return Map.of(
@@ -114,12 +117,12 @@ public class MillService {
         return mapFromEntity(mill);
     }
 
-    public static MillDTO mapFromEntity(Mill mill) {
+    public MillDTO mapFromEntity(Mill mill) {
         MillDTO responseMill = modelMapper.map(mill, MillDTO.class);
         responseMill.setMillName(LanguageDetect.getFieldValue(responseMill, "millName"));
         responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
         responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
-        responseMill.setState(StateService.mapFromEntity(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build())));
+        responseMill.setState(stateService.mapFromEntity(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build())));
         return responseMill;
     }
 }
