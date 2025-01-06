@@ -7,26 +7,26 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
-import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
-import com.upheadmanagment.millmitra.dto.QCFieldValuesDTO;
-import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
-import com.upheadmanagment.millmitra.dto.UserAnswerDTO;
-import com.upheadmanagment.millmitra.entity.QualityCheckMarginValues;
-import com.upheadmanagment.millmitra.entity.QualityCheckReport;
+import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ElementType;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.QualityCheckMarginValuesRepo;
-import com.upheadmanagment.millmitra.repository.QualityCheckReportRepo;
-import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
-import com.upheadmanagment.millmitra.repository.UserAnswersRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -45,10 +45,39 @@ public class QCService {
     private QualityCheckMarginValuesRepo qualityCheckMarginValuesRepo;
     @Autowired
     private InwardWeightRepo inwardWeightRepo;
+    @Autowired
+    private ShipmentRepo shipmentRepo;
+    @Autowired
+    private InboundDetailsRepo inboundDetailsRepo;
 
+    public List<Map<String, Serializable>> getShipmentList(LocalDateTime requestDate) {
+        LocalDate dateOnly = requestDate.toLocalDate();
+        List<String> saudaStatuses = List.of(SaudaStatus.QC_NOT_STARTED.name(), SaudaStatus.QC_STARTED.name(), SaudaStatus.QC_INITIAL_COMPLETE.name(), SaudaStatus.QC_INTERMEDIATE_COMPLETE.name());
+        return inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
+                entity -> Map.of(
+                        "Shipment",
+                        modelMapper.map(
+                                entity.getShipmentId() != null
+                                        ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build())
+                                        : Shipment.builder().build(),
+                                ShipmentDTO.class
+                        ),
+                        "Status",
+                        entity.getSaudaStatus().name(),
+                        "initialQualityCheckReportId", entity.getInitialQualityCheckReportId() == null ? 0 : entity.getInitialQualityCheckReportId(),
+                        "intermediateQualityCheckReportId", entity.getIntermediateQualityCheckReportId() != null ? entity.getIntermediateQualityCheckReportId() : 0
+                )
+        ).toList();
+    }
 
+    public ElementTemplateDTO getQCResult(Long id) throws EntityNotFoundException {
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("QualityCheckReport not found"));
+        return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
+    }
+
+    @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
-        QualityCheckReport qualityCheckReport = modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class);
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
 
         BigDecimal moisture = getClaimFieldValue("moisture", userAnswer);
@@ -71,6 +100,16 @@ public class QCService {
         qualityCheckReport.setRefraction(refraction);
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim);
         qualityCheckReportRepo.save(qualityCheckReport);
+
+        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
+        if (inboundDetails.getInitialQualityCheckReportId() == null) {
+            inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
+            inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
+        } else {
+            inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
+            inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
+        }
+        inboundDetailsRepo.save(inboundDetails);
 
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }

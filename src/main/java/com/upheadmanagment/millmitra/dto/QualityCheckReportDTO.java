@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -20,8 +19,8 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
 @NoArgsConstructor
 @Builder
 public class QualityCheckReportDTO extends BaseDTO{
-    private String saudaId;
-    private Long ShipmentId;
+    private Long saudaId;
+    private Long shipmentId;
     private Long processBy;
     private Long batchNumber;
     private Long elementId;

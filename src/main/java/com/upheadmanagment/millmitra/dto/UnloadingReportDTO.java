@@ -18,27 +18,11 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
 @Builder
 public class UnloadingReportDTO extends BaseDTO {
 
-    @JsonInclude(value = ALWAYS)
-    private String juteQuality1;
-
-    @JsonInclude(value = ALWAYS)
-    private String juteQuality2;
-
-    @JsonInclude(value = ALWAYS)
-    private String juteQuality3;
-
-    @JsonInclude(value = ALWAYS)
-    private String dankiDamage;
-
-    @JsonInclude(value = ALWAYS)
-    private String plastic;
-
-    @JsonInclude(value = ALWAYS)
-    private String reza;
-
-    @JsonInclude(value = ALWAYS)
-    private String mixedBags;
-
-    @JsonInclude(value = ALWAYS)
-    private String totalBags;
+    private Long juteQuality1;
+    private Long juteQuality2;
+    private Long juteQuality3;
+    private Long dankiDamage;
+    private Long reza;
+    private Long mixedBags;
+    private Long totalBags;
 }

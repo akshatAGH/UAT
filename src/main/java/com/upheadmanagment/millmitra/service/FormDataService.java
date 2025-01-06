@@ -388,6 +388,7 @@ public class FormDataService {
         return elementTemplateDTO;
     }
 
+    @Transactional
     public List<UserAnswerDTO> saveUserAnswerForQC(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
             answer.setAnswerMappingId(answerMappingId);

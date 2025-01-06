@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -40,34 +41,49 @@ public class InboundService {
     @Autowired
     private InwardWeightRepo inwardWeightRepo;
     @Autowired
-    private  BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
-    @Autowired
     private UnloadingReportRepo unloadingReportRepo;
+    @Autowired
+    private  BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
 
 
+    @Transactional
     public InboundingDTO saveProductDetails(InboundingDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         Optional<Shipment> shipment = shipmentRepo.findById(requestDTO.getShipmentId());
         if (shipment.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.saveProductDetails.EntityNotFoundException.message", null));
         } else {
+            InwardWeight inwardWeight = inwardWeightRepo.save(InwardWeight.builder()
+                    .shipmentId(requestDTO.getShipmentId())
+                    .SaudaId(requestDTO.getSaudaId())
+                    .grossWeight(BigDecimal.ZERO)
+                    .netWeight(BigDecimal.ZERO)
+                    .tareWeight(BigDecimal.ZERO)
+                    .build());
+
+            UnloadingReport unloadingReport =unloadingReportRepo.save(UnloadingReport.builder()
+                            .juteQuality1(0L)
+                            .juteQuality2(0L)
+                            .juteQuality3(0L)
+                            .dankiDamage(0L)
+                            .reza(0L)
+                            .mixedBags(0L)
+                            .totalBags(0L)
+                    .build());
+
             InboundDetails inboundDetails = InboundDetails.builder()
                     .brokerId(requestDTO.getBrokerId())
                     .partyId(requestDTO.getPartyId())
                     .shipmentId(requestDTO.getShipmentId())
                     .saudaId(requestDTO.getSaudaId())
-                    .inwardWeightId(requestDTO.getInwardWeightId())
+                    .inwardWeightId(inwardWeight.getId())
                     .initialQualityCheckReportId(requestDTO.getInitialQualityCheckReportId())
                     .intermediateQualityCheckReportId(requestDTO.getIntermediateQualityCheckReportId())
+                    .unloadingReportId(unloadingReport.getId())
                     .saudaStatus(requestDTO.getSaudaStatus())
                     .build();
 
-            try {
-                inboundDetails = inboundDetailsRepo.save(inboundDetails);
-                return modelMapper.map(inboundDetails, InboundingDTO.class);
-            } catch (Exception e) {
-                log.error("Error while Onboarding of product details", e);
-                throw new AppException(massagesUtil.languageProcess("InboundService.saveProductDetails.AppException.message", null));
-            }
+            inboundDetails = inboundDetailsRepo.save(inboundDetails);
+            return modelMapper.map(inboundDetails, InboundingDTO.class);
         }
     }
 

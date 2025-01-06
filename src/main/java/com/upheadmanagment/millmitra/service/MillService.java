@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.MillDTO;
-import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -25,6 +24,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -38,15 +38,16 @@ public class MillService {
     private MillRepo millRepo;
 
     @Autowired
-    private ModelMapper modelMapper;
+    private static ModelMapper modelMapper;
 
     @Autowired
     private MassagesUtil massagesUtil;
 
     @Autowired
-    private StateRepo stateRepo;
+    private static StateRepo stateRepo;
 
     // Create Mill data ---------------------------------------
+    @Transactional
     public MillDTO createMill(MillDTO millDTO) throws InvalidArgumentException, AppException {
         Mill mill = modelMapper.map(millDTO, Mill.class);
         if (millRepo.millDataExist(mill.getId())) {
@@ -54,14 +55,7 @@ public class MillService {
         }
         try {
             Mill saveMill = millRepo.save(mill);
-            MillDTO responseMill = modelMapper.map(saveMill, MillDTO.class);
-            responseMill.setMillName(LanguageDetect.getFieldValue(responseMill, "millName"));
-            responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
-            responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
-            StateDTO millState = modelMapper.map(stateRepo.findById(saveMill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-            responseMill.setState(millState);
-            return responseMill;
+            return mapFromEntity(saveMill);
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("MillService.createMillDTO.AppException.message", null));
         }
@@ -71,16 +65,7 @@ public class MillService {
         Pageable pageable = PageRequest.of(page, size);
         Page<Mill> millPage = millRepo.findAll(pageable);
         List<MillDTO> millDTOS = millPage.getContent().stream()
-                .map(mill -> {
-                    MillDTO responseMill = modelMapper.map(mill, MillDTO.class);
-                    responseMill.setMillName(LanguageDetect.getFieldValue(responseMill, "millName"));
-                    responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
-                    responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
-                    StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                    millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-                    responseMill.setState(millState);
-                    return responseMill;
-                })
+                .map(MillService::mapFromEntity)
                 .collect(Collectors.toList());
         // Return response as a Map
         return Map.of(
@@ -92,6 +77,7 @@ public class MillService {
     }
 
     //    Update Mill -------------------------------
+    @Transactional
     public MillDTO updateMill(MillDTO millDTO) throws EntityNotFoundException {
         Mill oldMillData = millRepo.findById(millDTO.getId()).orElseThrow(() -> {
             try {
@@ -109,16 +95,7 @@ public class MillService {
         PartialUpdateUtil.updateIfNotNull(millDTO.getMillState(), oldMillData::setMillState);
 
         Mill updatedMill = millRepo.save(oldMillData);
-
-        MillDTO responseMill = modelMapper.map(updatedMill, MillDTO.class);
-        responseMill.setMillName(LanguageDetect.getFieldValue(responseMill, "millName"));
-        responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
-        responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
-        StateDTO millState = modelMapper.map(stateRepo.findById(updatedMill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-        responseMill.setState(millState);
-        return responseMill;
-
+        return mapFromEntity(updatedMill);
     }
 
 //    Delete Mill data---------------------------------------
@@ -134,13 +111,15 @@ public class MillService {
         });
 
         millRepo.delete(mill);
+        return mapFromEntity(mill);
+    }
+
+    public static MillDTO mapFromEntity(Mill mill) {
         MillDTO responseMill = modelMapper.map(mill, MillDTO.class);
         responseMill.setMillName(LanguageDetect.getFieldValue(responseMill, "millName"));
         responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
         responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
-        StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-        responseMill.setState(millState);
+        responseMill.setState(StateService.mapFromEntity(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build())));
         return responseMill;
     }
 }
