@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -69,9 +70,12 @@ public class QCService {
         ).toList();
     }
 
-    public ElementTemplateDTO getQCResult(Long id) throws EntityNotFoundException {
+    public Map<String, Object> getQCResult(Long id) throws EntityNotFoundException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("QualityCheckReport not found"));
-        return formDataService.collectQCAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
+        return Map.of(
+                "timeInterval", calculateTimeInterval(qualityCheckReport.getStateAt(), qualityCheckReport.getCreatedAt()),
+                "result", formDataService.collectQCAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId())
+        );
     }
 
     @Transactional
@@ -98,7 +102,7 @@ public class QCService {
         qualityCheckReport.setHectorLiter(hectorLiter);
         qualityCheckReport.setRefraction(refraction);
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim);
-        qualityCheckReportRepo.save(qualityCheckReport);
+
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
@@ -109,6 +113,9 @@ public class QCService {
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
         }
         inboundDetailsRepo.save(inboundDetails);
+
+        qualityCheckReport.setStateAt(inboundDetails.getQcStartedAt());
+        qualityCheckReportRepo.save(qualityCheckReport);
 
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
@@ -155,5 +162,19 @@ public class QCService {
         BigDecimal moistureDeduction = netWeightReceived.multiply(deductionPercentage).divide(BigDecimal.valueOf(100));
         BigDecimal claimAmount = moistureDeduction.multiply(purchaseRatePerKg);
         return claimAmount.setScale(2, BigDecimal.ROUND_HALF_UP);
+    }
+
+    public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
+        if (startDateTime == null || endDateTime == null) {
+            return String.format("%d days, %d hours, %d minutes, %d seconds", 0, 0, 0, 0);
+        }
+        Duration duration = Duration.between(startDateTime, endDateTime);
+
+        long days = duration.toDays();
+        long hours = duration.toHours() % 24;  // hours after days are removed
+        long minutes = duration.toMinutes() % 60;  // minutes after hours are removed
+        long seconds = duration.getSeconds() % 60;  // seconds after minutes are removed
+
+        return String.format("%d days, %d hours, %d minutes, %d seconds", days, hours, minutes, seconds);
     }
 }
