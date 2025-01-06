@@ -199,10 +199,10 @@ public class InboundService {
 
     private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails, InboundingDTO dto) {
         if (inboundDetails.getBrokerId() != null) {
-            brokerRepo.findById(inboundDetails.getBrokerId()).ifPresent(broker -> dto.setBroker(brokerPartyAndSegmentationService.mapFromEntity(broker)));
+            brokerRepo.findById(inboundDetails.getBrokerId()).ifPresent(broker -> dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(broker)));
         }
         if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).ifPresent(party ->  dto.setParty(brokerPartyAndSegmentationService.mapFromEntity(party)));
+            partyRepo.findById(inboundDetails.getPartyId()).ifPresent(party ->  dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(party)));
         }
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
