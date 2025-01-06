@@ -44,7 +44,7 @@ public class StateService {
         Page<State> statePage = stateRepo.findAll(pageable);
         // Convert each State entity to StateDTO
         List<StateDTO> stateDTOs = statePage.getContent().stream()
-                .map(StateService::mapFromEntity)
+                .map(this::mapFromEntity)
                 .collect(Collectors.toList());
         // Return response as a Map
         return Map.of(
@@ -96,7 +96,7 @@ public class StateService {
         return mapFromEntity(updatedState);
     }
 
-    public static StateDTO mapFromEntity(State state) {
+    public StateDTO mapFromEntity(State state) {
         StateDTO response = modelMapper.map(state, StateDTO.class);
         response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
         return response;
