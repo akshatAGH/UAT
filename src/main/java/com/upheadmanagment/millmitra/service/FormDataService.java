@@ -388,6 +388,40 @@ public class FormDataService {
         return elementTemplateDTO;
     }
 
+
+    public ElementTemplateDTO collectQCAnswer(Long elementTemplateId, Long answerMappingId) throws EntityNotFoundException {
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
+                .orElseThrow(() -> new EntityNotFoundException("Element template not found"));
+
+        List<UserAnswers> userAnswers = userAnswersRepo.findAllByAnswerMappingIdAndElementId(answerMappingId, elementTemplateId);
+
+        ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
+
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(
+                questionTemplate -> {
+                    // Get All Questions
+                    List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
+                        // Get All Default Answers
+                        List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers ->
+                                modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
+                        QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                        questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
+                        questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+
+                        questionDTOResponse.setUserAnswer(modelMapper.map(popUserAnswer(userAnswers, questions.getId()), UserAnswerDTO.class));
+                        return questionDTOResponse;
+                    }).toList();
+                    QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
+                    questionsTemplateResponseDTO.setQuestions(questionDTOS);
+                    return questionsTemplateResponseDTO;
+                }).toList();
+
+        ElementTemplateDTO elementTemplateDTOResponse = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
+        elementTemplateDTOResponse.setElementType(elementTemplate.getElementType().name()); // Explicit conversion to String cause modelmapper map wrong value
+        elementTemplateDTOResponse.setQuestionsTemplateDTOS(questionsTemplateDTOS);
+        return elementTemplateDTOResponse;
+    }
+
     @Transactional
     public List<UserAnswerDTO> saveUserAnswerForQC(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
@@ -407,5 +441,18 @@ public class FormDataService {
                 .filter(answer -> answer != null && !answer.isEmpty())
                 .map(BigDecimal::new)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private UserAnswers popUserAnswer(List<UserAnswers> userAnswers, Long questionId) {
+        Optional<UserAnswers> matchingAnswer = userAnswers.stream()
+                .filter(userAnswer -> userAnswer.getQuestionId().equals(questionId))
+                .findFirst();
+
+        if (matchingAnswer.isPresent()) {
+            UserAnswers userAnswer = matchingAnswer.get();
+            userAnswers.remove(userAnswer);
+            return userAnswer;
+        }
+        return UserAnswers.builder().build();
     }
 }
