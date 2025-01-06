@@ -11,6 +11,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -38,4 +39,7 @@ public class QualityCheckReport extends BaseEntity{
     private BigDecimal moisture;
     private BigDecimal hectorLiter;
     private BigDecimal refraction;
+    private BigDecimal impurities;
+
+    private LocalDateTime stateAt;
 }
