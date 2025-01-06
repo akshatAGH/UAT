@@ -64,8 +64,8 @@ public class QCService {
                         ),
                         "Status",
                         entity.getSaudaStatus().name(),
-                        "initialQualityCheckReportId", entity.getInitialQualityCheckReportId(),
-                        "intermediateQualityCheckReportId", entity.getIntermediateQualityCheckReportId()
+                        "initialQualityCheckReportId", entity.getInitialQualityCheckReportId() == null ? 0 : entity.getInitialQualityCheckReportId(),
+                        "intermediateQualityCheckReportId", entity.getIntermediateQualityCheckReportId() != null ? entity.getIntermediateQualityCheckReportId() : 0
                 )
         ).toList();
     }
