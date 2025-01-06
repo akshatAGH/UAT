@@ -14,15 +14,14 @@ import lombok.*;
 public class UnloadingReport extends BaseEntity{
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // Primary key auto-generate hoti hai
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String juteQuality1;
-    private String juteQuality2;
-    private String juteQuality3;
-    private String dankiDamage;
-    private String reza;
-    private String mixedBags;
-    private String totalBags;
-
+    private Long juteQuality1;
+    private Long juteQuality2;
+    private Long juteQuality3;
+    private Long dankiDamage;
+    private Long reza;
+    private Long mixedBags;
+    private Long totalBags;
 }
