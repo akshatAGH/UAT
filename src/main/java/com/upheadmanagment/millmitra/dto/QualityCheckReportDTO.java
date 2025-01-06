@@ -20,7 +20,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
 @NoArgsConstructor
 @Builder
 public class QualityCheckReportDTO extends BaseDTO{
-    private String saudaId;
+    private Long saudaId;
     private Long ShipmentId;
     private Long processBy;
     private Long batchNumber;
