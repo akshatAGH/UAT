@@ -98,4 +98,13 @@ public class QCServiceController {
         response.setData(qcService.getShipmentList(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @GetMapping("/Quality_Check/report")
+    public ResponseEntity<Object> getQualityReport(@RequestParam Long id) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(qcService.getQCResult(id));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

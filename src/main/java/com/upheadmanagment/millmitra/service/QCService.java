@@ -70,6 +70,11 @@ public class QCService {
         ).toList();
     }
 
+    public ElementTemplateDTO getQCResult(Long id) throws EntityNotFoundException {
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("QualityCheckReport not found"));
+        return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
+    }
+
     @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
