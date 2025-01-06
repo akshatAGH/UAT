@@ -149,7 +149,7 @@ public class SaudaService {
                     BigDecimal priceBookBasePrice = draftBhaav.getPriceBook().getOrDefault(draftBhaav.getState(), draftBhaav.getPrice());
                     responseDTO.setPriceBookBasePrice(priceBookBasePrice);
                     responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(MillService::mapFromEntity).toList());
-                    responseDTO.setCreatedUser(UserService.mapFromEntity(userRepo.findById(draftBhaav.getCreatedBy()).orElse(User.builder().build())));
+                    responseDTO.setCreatedUser(userService.mapFromEntity(userRepo.findById(draftBhaav.getCreatedBy()).orElse(User.builder().build())));
                     return responseDTO;
                 }).toList();
     }

@@ -41,19 +41,19 @@ public class UserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
-    private static ModelMapper modelMapper;
+    private ModelMapper modelMapper;
     @Autowired
     private UserAuthProvider authProvider;
     @Autowired
-    private static UserRolesRepo userRolesRepo;
+    private UserRolesRepo userRolesRepo;
     @Autowired
-    private static RoleRepo roleRepo;
+    private RoleRepo roleRepo;
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private static MillRepo millRepo;
+    private MillRepo millRepo;
     @Autowired
-    private static UserMillRepo userMillRepo;
+    private UserMillRepo userMillRepo;
 
 
     public List<UserDTO> findAllUser() {
@@ -281,7 +281,7 @@ public class UserService {
         return username;
     }
 
-    public static String collectRoleBase(User user) {
+    public String collectRoleBase(User user) {
         return userRolesRepo.findByUserId(user.getId())
                 .flatMap(userRoles -> roleRepo.findById(userRoles.getRoleId())
                         .map(role -> role.getRoleName().name()))
@@ -289,7 +289,7 @@ public class UserService {
 
     }
 
-    public static UserDTO mapFromEntity(User user) {
+    public UserDTO mapFromEntity(User user) {
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
         userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                 MillService::mapFromEntity
