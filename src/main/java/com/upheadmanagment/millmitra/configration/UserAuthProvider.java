@@ -54,7 +54,7 @@ public class UserAuthProvider {
     public String createToken(String username) {
         Date now = new Date();
         Date validity = new Date(now.getTime() + validityInMilliseconds);
-
+        // TODO: Add mill information in jwt token also add role and permissions
         return JWT.create()
                 .withIssuer(username)
                 .withIssuedAt(now)

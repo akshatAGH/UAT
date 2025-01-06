@@ -7,13 +7,20 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.InwardWeight;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.WeightType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface InwardWeightRepo extends JpaRepository<InwardWeight, Long> {
     boolean existsByShipmentId(Long shipmentId);
+
+    List<InwardWeight> findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus saudaStatus, LocalDateTime startDate,
+                                                               LocalDateTime endDate);
 }

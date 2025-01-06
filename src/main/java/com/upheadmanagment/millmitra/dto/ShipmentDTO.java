@@ -37,4 +37,5 @@ public class ShipmentDTO extends BaseDTO{
     private BigDecimal freightAmount;
     private Long saudaId;
     private Long brokerId;
+    private Long partyId;
 }

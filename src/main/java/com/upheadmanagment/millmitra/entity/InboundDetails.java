@@ -27,6 +27,7 @@ public class InboundDetails extends BaseEntity {
     private Long id;
 
     public Long brokerId;
+    public Long partyId;
     public Long shipmentId;
     public Long saudaId;
     public Long unloadingReportId;

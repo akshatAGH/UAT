@@ -28,6 +28,8 @@ public class InboundService {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
+    private PartyRepo partyRepo;
+    @Autowired
     private QualityCheckReportRepo qualityCheckReportRepo;
     @Autowired
     private SaudaBookRepo saudaBookRepo;
@@ -46,6 +48,7 @@ public class InboundService {
         } else {
             InboundDetails inboundDetails = InboundDetails.builder()
                     .brokerId(requestDTO.getBrokerId())
+                    .partyId(requestDTO.getPartyId())
                     .shipmentId(requestDTO.getShipmentId())
                     .saudaId(requestDTO.getSaudaId())
                     .inwardWeightId(requestDTO.getInwardWeightId())
@@ -165,6 +168,9 @@ public class InboundService {
     private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails, InboundingDTO dto) {
         if (inboundDetails.getBrokerId() != null) {
             brokerRepo.findById(inboundDetails.getBrokerId()).ifPresent(broker -> dto.setBroker(modelMapper.map(broker, BrokerDTO.class)));
+        }
+        if (inboundDetails.getPartyId() != null) {
+            partyRepo.findById(inboundDetails.getPartyId()).ifPresent(party -> dto.setParty(modelMapper.map(party, PartyDto.class)));
         }
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));

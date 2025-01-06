@@ -27,6 +27,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
+
 @RestController
 @RequestMapping("/api/v1/mill-mitra/QcService")
 public class QCServiceController {
@@ -86,5 +88,14 @@ public class QCServiceController {
         mapper.registerModule(new JavaTimeModule());
         JsonNode jsonNode = mapper.valueToTree(formDataService.getFromById(requestId));
         return ResponseEntity.ok().headers(headers).body(pdfGeneratorService.convertJsonToPdf(jsonNode));
+    }
+
+    @GetMapping("/Quality_Check/get-shipment-list")
+    public ResponseEntity<Object> getShipmentList(@RequestParam LocalDateTime requestDate) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(qcService.getShipmentList(requestDate));
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

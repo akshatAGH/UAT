@@ -25,6 +25,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -83,6 +84,7 @@ public class SaudaService {
     @Autowired
     private UserService userService;
 
+    @Transactional
     public BhaavBookDTO createDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = modelMapper.map(bhaavBookDTO, DraftBhaav.class);
 
@@ -97,23 +99,12 @@ public class SaudaService {
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
 
         BhaavBookDTO responseDTO = modelMapper.map(savedDraft, BhaavBookDTO.class);
-        StateDTO stateDTO = modelMapper.map(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-        responseDTO.setStateName(stateDTO);
-
-        responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(mill -> {
-            MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-            StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-            millDTO.setState(millState);
-            return millDTO;
-        }).toList());
+        responseDTO.setStateName(StateService.mapFromEntity(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(MillService::mapFromEntity).toList());
         return responseDTO;
     }
 
+    @Transactional
     public BhaavBookDTO editDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElse(DraftBhaav.builder().build());
 
@@ -128,20 +119,8 @@ public class SaudaService {
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
 
         BhaavBookDTO responseDTO = modelMapper.map(savedDraft, BhaavBookDTO.class);
-        StateDTO stateDTO = modelMapper.map(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-        responseDTO.setStateName(stateDTO);
-
-        responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(mill -> {
-            MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-            StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-            millDTO.setState(millState);
-            return millDTO;
-        }).toList());
+        responseDTO.setStateName(StateService.mapFromEntity(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(MillService::mapFromEntity).toList());
         return responseDTO;
     }
 
@@ -152,20 +131,8 @@ public class SaudaService {
 
         return draftBhaavRepo.findAllByMillIdAndCreatedAtBetween(millIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(draftBhaav -> {
             BhaavBookDTO responseDTO = modelMapper.map(draftBhaav, BhaavBookDTO.class);
-            StateDTO stateDTO = modelMapper.map(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-            responseDTO.setStateName(stateDTO);
-
-            responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(mill -> {
-                MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-                millDTO.setState(millState);
-                return millDTO;
-            }).toList());
+            responseDTO.setStateName(StateService.mapFromEntity(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build())));
+            responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(MillService::mapFromEntity).toList());
             return responseDTO;
         }).toList();
     }
@@ -178,43 +145,17 @@ public class SaudaService {
                 .filter(draftBhaav -> ListUtils.isContain(millIds, draftBhaav.getMillIds()))
                 .map(draftBhaav -> {
                     BhaavBookDTO responseDTO = modelMapper.map(draftBhaav, BhaavBookDTO.class);
-                    StateDTO stateDTO = modelMapper.map(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                    stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-                    responseDTO.setStateName(stateDTO);
+                    responseDTO.setStateName(StateService.mapFromEntity(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build())));
                     BigDecimal priceBookBasePrice = draftBhaav.getPriceBook().getOrDefault(draftBhaav.getState(), draftBhaav.getPrice());
                     responseDTO.setPriceBookBasePrice(priceBookBasePrice);
-                    responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(mill -> {
-                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                        StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                        millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-                        millDTO.setState(millState);
-                        return millDTO;
-                    }).toList());
-
-                    User user = userRepo.findById(draftBhaav.getCreatedBy()).orElse(User.builder().build());
-                    UserDTO userDTO = modelMapper.map(user, UserDTO.class);
-                    userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(draftBhaav.getCreatedBy()).stream().map(UserMill::getMillId).toList()).stream().map(
-                            mill -> {
-                                MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                                millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                                millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                                millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                                StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-                                millDTO.setState(millState);
-                                return millDTO;
-                            }
-                    ).toList());
-                    userDTO.setRole(userService.collectRoleBase(user));
-                    responseDTO.setCreatedUser(userDTO);
+                    responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(MillService::mapFromEntity).toList());
+                    responseDTO.setCreatedUser(UserService.mapFromEntity(userRepo.findById(draftBhaav.getCreatedBy()).orElse(User.builder().build())));
                     return responseDTO;
                 }).toList();
     }
 
-    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
+    @Transactional
+    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
@@ -233,34 +174,19 @@ public class SaudaService {
                 .priceBook(draftBhaav.getPriceBook())
                 .build();
 
-        try {
-            bhaavBook = bhaavBookRepo.save(bhaavBook);
-        } catch (Exception e) {
-            log.error("Error in creating Sauda", e);
-            throw new AppException(massagesUtil.languageProcess("SaudaService.createBhaav.AppException.message", null));
-        }
+        bhaavBook = bhaavBookRepo.save(bhaavBook);
         bhaavBookDTO.setRequestType(draftBhaav.getRequestType());
         notificationService.sendNotification(bhaavBookDTO, bhaavBook);
 
-        draftBhaavRepo.delete(draftBhaav);
+        draftBhaavRepo.delete(draftBhaav); // TODO: change it to display false , remove all delete from code
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-        StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-        responseDTO.setStateName(stateDTO);
-        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(mill -> {
-            MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-            StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-            millDTO.setState(millState);
-            return millDTO;
-        }).toList());
+        responseDTO.setStateName(StateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(MillService::mapFromEntity).toList());
         return responseDTO;
     }
 
     // Create a new Bhaav
+    @Transactional
     public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         if (!NotificationRequestType.isTypeExist(bhaavBookDTO.getRequestType())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.InvalidArgumentException.message", null));
@@ -288,23 +214,9 @@ public class SaudaService {
         }
         notificationService.sendNotification(bhaavBookDTO, bhaavBook);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-
-        StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-        responseDTO.setStateName(stateDTO);
-
-        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(mill -> {
-            MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-            StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-            millDTO.setState(millState);
-            return millDTO;
-        }).toList());
+        responseDTO.setStateName(StateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(MillService::mapFromEntity).toList());
         return responseDTO;
-
     }
 
     public List<BhaavBookDTO> getAllBhaavBaseOnDate(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
@@ -315,21 +227,8 @@ public class SaudaService {
 
         return bhaavBook.stream().map(s -> {
             BhaavBookDTO dto = modelMapper.map(s, BhaavBookDTO.class);
-            StateDTO stateDTO = modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-            dto.setStateName(stateDTO);
-
-            dto.setMills(millRepo.findAllById(s.getMillIds()).stream().map(mill -> {
-                MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-                millDTO.setState(millState);
-                return millDTO;
-            }).toList());
-
+            dto.setStateName(StateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+            dto.setMills(millRepo.findAllById(s.getMillIds()).stream().map(MillService::mapFromEntity).toList());
             return dto;
         }).toList();
     }
@@ -343,20 +242,8 @@ public class SaudaService {
         // Convert each SaudaBook entity to SaudaBookDTO
         List<BhaavBookDTO> saudaBookDTOs = saudaBookPage.getContent().stream().map(bhaavBook -> {
             BhaavBookDTO dto = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-            StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-            dto.setStateName(stateDTO);
-
-            dto.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(mill -> {
-                MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-                millDTO.setState(millState);
-                return millDTO;
-            }).toList());
+            dto.setStateName(StateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+            dto.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(MillService::mapFromEntity).toList());
             return dto;
         }).toList();
 
@@ -370,6 +257,7 @@ public class SaudaService {
     }
 
     // Deactivate a Bhaav
+    @Transactional
     public BhaavBookDTO deActiveBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
             try {
@@ -380,45 +268,13 @@ public class SaudaService {
         });
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), bhaavBook::setActive);
         BhaavBookDTO response = modelMapper.map(bhaavBookRepo.save(bhaavBook), BhaavBookDTO.class);
-        StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-        response.setStateName(stateDTO);
-
-        response.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(mill -> {
-            MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-            StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-            millDTO.setState(millState);
-            return millDTO;
-        }).toList());
+        response.setStateName(StateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        response.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(MillService::mapFromEntity).toList());
         return response;
     }
 
-//    // Delete a Bhaav by ID
-//    public BhaavBookDTO deleteBhaav(Long id) throws EntityNotFoundException {
-//        BhaavBook bhaavBook = bhaavBookRepo.findById(id).orElseThrow(() -> {
-//            try {
-//                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-//            } catch (InvalidArgumentException e) {
-//                throw new RuntimeException(e);
-//            }
-//        });
-//        bhaavBookRepo.delete(bhaavBook);
-//        BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-//        responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
-//            try {
-//                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-//            } catch (InvalidArgumentException e) {
-//                throw new RuntimeException(e);
-//            }
-//        }), StateDTO.class));
-//        return responseDTO;
-//    }
-
     // Callback URL (WEBHOOK)
+    @Transactional
     public BhaavBookDTO makeRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
@@ -502,13 +358,7 @@ public class SaudaService {
 
         bhaavResponseRepo.save(bhaavResponse);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-        responseDTO.setStateName(modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        }), StateDTO.class));
+        responseDTO.setStateName(StateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         return responseDTO;
     }
 
@@ -520,29 +370,11 @@ public class SaudaService {
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
             dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
             if (s.getBrokerId() != null) {
-                Broker broker = brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build());
-                BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-                brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-                brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
-                brokerDTO.setStateName(brokerState);
-
-                dto.setBroker(brokerDTO);
+                dto.setBroker(BrokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
             } else if (s.getPartyId() != null) {
-                Party party = partyRepo.findById(s.getPartyId()).orElse(Party.builder().build());
-                PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-                partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-                partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-                StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-                partyDto.setStateName(partyState);
-
-                dto.setParty(partyDto);
+                dto.setParty(BrokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
             }
-            StateDTO stateDTO = modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-            dto.setStateName(stateDTO);
+            dto.setStateName(StateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
             dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
             if (s.getApproveStatus().equals(ResponseStatus.COMMIT)) {
                 dto.setSaudaId(saudaBookRepo.findByBhaavResponseId(s.getId()).orElse(SaudaBook.builder().build()).getSaudaId());
@@ -552,6 +384,7 @@ public class SaudaService {
     }
 
     // Purpose executive actions
+    @Transactional
     public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
             try {
@@ -611,29 +444,11 @@ public class SaudaService {
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
         if (bhaavResponse.getBrokerId() != null) {
-            Broker broker = brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build());
-            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-            brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-            brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-            StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
-            brokerDTO.setStateName(brokerState);
-
-            dto.setBroker(brokerDTO);
+            dto.setBroker(BrokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
         } else if (bhaavResponse.getPartyId() != null) {
-            Party party = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-            partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-            partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-            StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-            partyDto.setStateName(partyState);
-
-            dto.setParty(partyDto);
+            dto.setParty(BrokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
         }
-        StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-        dto.setStateName(stateDTO);
+        dto.setStateName(StateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
@@ -665,39 +480,12 @@ public class SaudaService {
                     dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
                     dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
                     if (s.getBrokerId() != null) {
-                        Broker broker = brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build());
-                        BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-                        brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-                        brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                        StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                        brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
-                        brokerDTO.setStateName(brokerState);
-
-                        dto.setBroker(brokerDTO);
+                        dto.setBroker(BrokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
                     } else if (s.getPartyId() != null) {
-                        Party party = partyRepo.findById(s.getPartyId()).orElse(Party.builder().build());
-                        PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-                        partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-                        partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-                        StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                        partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-                        partyDto.setStateName(partyState);
-
-                        dto.setParty(partyDto);
+                        dto.setParty(BrokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
                     }
-                    StateDTO stateDTO = modelMapper.map(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                    stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-                    dto.setStateName(stateDTO);
-                    dto.setMill(millRepo.findAllById(bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()).stream().map(mill -> {
-                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                        StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                        millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-                        millDTO.setState(millState);
-                        return millDTO;
-                    }).toList());
+                    dto.setStateName(StateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+                    dto.setMill(millRepo.findAllById(bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()).stream().map(MillService::mapFromEntity).toList());
                     dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
                     return dto;
                 })
@@ -705,6 +493,7 @@ public class SaudaService {
     }
 
     // Purchase Head Actions
+    @Transactional
     public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
             try {
@@ -776,29 +565,11 @@ public class SaudaService {
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
         if (bhaavResponse.getBrokerId() != null) {
-            Broker broker = brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build());
-            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-            brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-            brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-            StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
-            brokerDTO.setStateName(brokerState);
-
-            dto.setBroker(brokerDTO);
+            dto.setBroker(BrokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
         } else if (bhaavResponse.getPartyId() != null) {
-            Party party = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-            partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-            partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-            StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-            partyDto.setStateName(partyState);
-
-            dto.setParty(partyDto);
+            dto.setParty(BrokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
         }
-        StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-        stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
-        dto.setStateName(stateDTO);
+        dto.setStateName(StateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
@@ -811,7 +582,7 @@ public class SaudaService {
         return dto;
     }
 
-    // Get all commited sauda reports
+    // Get all commited sauda reports // TODO:Pending
     public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
                 .stream()
