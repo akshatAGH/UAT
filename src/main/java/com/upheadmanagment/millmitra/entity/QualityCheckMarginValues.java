@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.serializer.BooleanToStringConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
