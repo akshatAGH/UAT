@@ -166,7 +166,7 @@ public class QCService {
 
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         if (startDateTime == null || endDateTime == null) {
-            return "0 days 00:00 mins";
+            return "00:00 mins";
         }
 
         Duration duration = Duration.between(startDateTime, endDateTime);

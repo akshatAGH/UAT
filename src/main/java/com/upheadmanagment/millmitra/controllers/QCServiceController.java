@@ -28,6 +28,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/QcService")
@@ -109,8 +110,12 @@ public class QCServiceController {
     }
 
     @GetMapping("/Quality_Check/start")
-    public ResponseEntity<Object> qcStartAt(@RequestParam Long shipmentId, @RequestParam Long saudaId) {
+    public ResponseEntity<Object> qcStartAt(@RequestParam Long shipmentId, @RequestParam Long saudaId) throws InvalidArgumentException {
         qcService.qcStartAt(shipmentId, saudaId);
-        return ResponseEntity.ok().build();
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(Map.of());
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }
