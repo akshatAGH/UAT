@@ -48,4 +48,5 @@ public class Shipment extends BaseEntity {
     private BigDecimal freightAmount;
     private Long saudaId;
     private Long brokerId;
+    private Long partyId;
 }

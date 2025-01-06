@@ -19,6 +19,8 @@ public class InboundingDTO extends BaseDTO{
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public Long brokerId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long partyId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public Long shipmentId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public Long saudaId;
@@ -35,6 +37,8 @@ public class InboundingDTO extends BaseDTO{
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public BrokerDTO broker;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public PartyDto party;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public ShipmentDTO shipment;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

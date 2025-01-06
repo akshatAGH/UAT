@@ -106,7 +106,7 @@ public class SaudaService {
             millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
             millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
             millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-            StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
+            StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class); // TODO: Added local sql data for state
             millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
             millDTO.setState(millState);
             return millDTO;
@@ -233,22 +233,17 @@ public class SaudaService {
                 .priceBook(draftBhaav.getPriceBook())
                 .build();
 
-        try {
-            bhaavBook = bhaavBookRepo.save(bhaavBook);
-        } catch (Exception e) {
-            log.error("Error in creating Sauda", e);
-            throw new AppException(massagesUtil.languageProcess("SaudaService.createBhaav.AppException.message", null));
-        }
+        bhaavBook = bhaavBookRepo.save(bhaavBook);
         bhaavBookDTO.setRequestType(draftBhaav.getRequestType());
         notificationService.sendNotification(bhaavBookDTO, bhaavBook);
 
-        draftBhaavRepo.delete(draftBhaav);
+        draftBhaavRepo.delete(draftBhaav); // TODO: change it to display false , remove all delete from code
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         StateDTO stateDTO = modelMapper.map(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         responseDTO.setStateName(stateDTO);
-        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(mill -> {
-            MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
+        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(mill -> { // TODO: add in mill service and fetch every where
+            MillDTO millDTO = modelMapper.map(mill, MillDTO.class); // TODO: generate catch in every mill insertion
             millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
             millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
             millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
