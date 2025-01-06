@@ -63,9 +63,16 @@ public class QCService {
                                 ShipmentDTO.class
                         ),
                         "Status",
-                        entity.getSaudaStatus().name()
+                        entity.getSaudaStatus().name(),
+                        "initialQualityCheckReportId", entity.getInitialQualityCheckReportId(),
+                        "intermediateQualityCheckReportId", entity.getIntermediateQualityCheckReportId()
                 )
         ).toList();
+    }
+
+    public ElementTemplateDTO getQCResult(Long id) throws EntityNotFoundException {
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("QualityCheckReport not found"));
+        return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
 
     @Transactional
@@ -95,10 +102,10 @@ public class QCService {
         qualityCheckReportRepo.save(qualityCheckReport);
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
-        if (inboundDetails.getInitialQualityCheckReportId()==null){
+        if (inboundDetails.getInitialQualityCheckReportId() == null) {
             inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
-        }else {
+        } else {
             inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
         }
