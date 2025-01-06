@@ -52,4 +52,11 @@ public class BhaavBookDTO extends BaseDTO {
     private Boolean draft;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Boolean approved;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal priceBookBasePrice;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private UserDTO createdUser;
 }

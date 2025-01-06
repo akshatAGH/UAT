@@ -32,7 +32,6 @@ public class QuestionDTO extends BaseDTO {
     private String formSuffix;
     private Boolean active;
     private boolean singleRow;
-    @JsonInclude(value = JsonInclude.Include.ALWAYS)
     private String placeHolder;
     private List<QuestionsAnswersDTO> questionsAnswersDTOS;
     private UserAnswerDTO userAnswer;

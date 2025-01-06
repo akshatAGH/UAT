@@ -46,6 +46,7 @@ public class ShipmentService {
         InboundingDTO inboundingDTO = InboundingDTO.builder()
                 .shipmentId(shipment.getId())
                 .brokerId(requestDTO.getBrokerId())
+                .partyId(requestDTO.getPartyId())
                 .saudaId(requestDTO.getSaudaId())
                 .saudaStatus(SaudaStatus.QC_NOT_STARTED)
                 .build();

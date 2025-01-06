@@ -9,17 +9,30 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface BhaavResponseRepo extends JpaRepository<BhaavResponse, Long> {
     List<BhaavResponse> findAllByBhaavBookId(Long bhaavBookId);
+
     List<BhaavResponse> findAllByApproveStatus(ResponseStatus approveStatus);
+
+    List<BhaavResponse> findAllByApproveStatusAndCreatedAtBetween(ResponseStatus approveStatus, @Param("startDate") LocalDateTime startDate,
+                                                                  @Param("endDate") LocalDateTime endDate);
+
     List<BhaavResponse> findAllByInNegotiationProcess(boolean inNegotiationProcess);
+
+    List<BhaavResponse> findAllByInNegotiationProcessTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
+                                                                             @Param("endDate") LocalDateTime endDate);
+
     Optional<BhaavResponse> findByBhaavBookIdAndBrokerId(Long bhaavBookId, Long brokerId);
+
     Optional<BhaavResponse> findByBhaavBookIdAndPartyId(Long bhaavBookId, Long partyId);
+
     List<Long> findAllBrokerIdByBhaavBookId(Long bhaavBookId);
 }

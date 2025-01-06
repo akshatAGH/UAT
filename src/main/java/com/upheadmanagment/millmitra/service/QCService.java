@@ -13,7 +13,9 @@ import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
 import com.upheadmanagment.millmitra.dto.UserAnswerDTO;
 import com.upheadmanagment.millmitra.entity.QualityCheckMarginValues;
 import com.upheadmanagment.millmitra.entity.QualityCheckReport;
+import com.upheadmanagment.millmitra.enums.ElementType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.QualityCheckMarginValuesRepo;
 import com.upheadmanagment.millmitra.repository.QualityCheckReportRepo;
 import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
@@ -46,9 +48,12 @@ public class QCService {
 
 
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
-        BigDecimal moisture = getClaimFieldValue("moisture", qcFieldValuesDTO.getUserAnswers());
-        BigDecimal hectorLiter = getClaimFieldValue("hectorLiter", qcFieldValuesDTO.getUserAnswers());
-        BigDecimal refraction = getClaimFieldValue("refraction", qcFieldValuesDTO.getUserAnswers());
+        QualityCheckReport qualityCheckReport = modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class);
+        List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
+
+        BigDecimal moisture = getClaimFieldValue("moisture", userAnswer);
+        BigDecimal hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
+        BigDecimal refraction = getClaimFieldValue("refraction", userAnswer);
         boolean isMoistureClaim = qualityCheckMarginValuesRepo.findByAccessKey("moisture").map(entity -> entity.isUpperLimit()
                 ? entity.getMergingValue().compareTo(moisture) < 0
                 : entity.getMergingValue().compareTo(moisture) > 0).orElse(false);
@@ -61,15 +66,17 @@ public class QCService {
                 ? entity.getMergingValue().compareTo(refraction) < 0
                 : entity.getMergingValue().compareTo(refraction) > 0).orElse(false);
 
-        QualityCheckReport qualityCheckReport = modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class);
         qualityCheckReport.setMoisture(moisture);
         qualityCheckReport.setHectorLiter(hectorLiter);
         qualityCheckReport.setRefraction(refraction);
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim);
         qualityCheckReportRepo.save(qualityCheckReport);
 
-        formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
+    }
+
+    public ElementTemplateDTO getQCForm() throws InvalidArgumentException, EntityNotFoundException {
+        return formDataService.getFromByElementType(ElementType.QUALITY_CHECK_PURCHASE);
     }
 
     public QualityCheckMarginValuesDTO createQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) {
@@ -79,7 +86,6 @@ public class QCService {
     public List<QualityCheckMarginValuesDTO> getAllQualityCheckMarginValues() {
         return qualityCheckMarginValuesRepo.findAll().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
     }
-
 
     private BigDecimal getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
         BigDecimal claimAmount = BigDecimal.ZERO;

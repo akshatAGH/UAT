@@ -14,11 +14,11 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface DraftBhaavRepo extends JpaRepository<DraftBhaav, Long> {
-    List<DraftBhaav> findByApprovedFalseAndDraftFalse();
+    List<DraftBhaav> findByApprovedFalseAndDraftFalseAndActiveTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
+                                                                                      @Param("endDate") LocalDateTime endDate);
 
 //    @Query(value = "SELECT * FROM draft_bhaav b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON)) AND b.created_at BETWEEN :startDate AND :endDate", nativeQuery = true)
 //    List<DraftBhaav> findAllByMillIdAndCreatedAtBetween(@Param("millId") Long millId, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
