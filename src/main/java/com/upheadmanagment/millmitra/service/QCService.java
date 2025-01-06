@@ -125,6 +125,15 @@ public class QCService {
         return qualityCheckMarginValuesRepo.findAll().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
     }
 
+    public void qcStartAt(Long shipmentId, Long saudaId) {
+        inboundDetailsRepo.findByShipmentIdAndSaudaId(shipmentId, saudaId).ifPresent(
+                entity -> {
+                    entity.setQcStartedAt(LocalDateTime.now());
+                    inboundDetailsRepo.save(entity);
+                }
+        );
+    }
+
     private BigDecimal getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
         BigDecimal claimAmount = BigDecimal.ZERO;
         for (UserAnswerDTO userAnswer : userAnswerList) {
