@@ -8,11 +8,8 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.entity.QualityCheckMarginValues;
-import com.upheadmanagment.millmitra.entity.QualityCheckReport;
-import com.upheadmanagment.millmitra.entity.Shipment;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ElementType;
-import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -22,10 +19,12 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -47,17 +46,29 @@ public class QCService {
     private InwardWeightRepo inwardWeightRepo;
     @Autowired
     private ShipmentRepo shipmentRepo;
+    @Autowired
+    private InboundDetailsRepo inboundDetailsRepo;
 
-    public List<ShipmentDTO> getShipmentList(LocalDateTime requestDate) {
+    public List<Map<String, Serializable>> getShipmentList(LocalDateTime requestDate) {
         LocalDate dateOnly = requestDate.toLocalDate();
+        List<InboundDetails> list = inboundDetailsRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_NOT_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay());
         return Stream.concat(
-                inwardWeightRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_NOT_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
-                inwardWeightRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
+                inboundDetailsRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_NOT_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
+                inboundDetailsRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
         ).distinct().map(
-                entity -> modelMapper.map(entity.getShipmentId() != null ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build()) : Shipment.builder().build(), ShipmentDTO.class)
+                entity -> Map.of(
+                        "Shipment",
+                        modelMapper.map(
+                                entity.getShipmentId() != null
+                                        ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build())
+                                        : Shipment.builder().build(),
+                                ShipmentDTO.class
+                        ),
+                        "Status",
+                        entity.getSaudaStatus().name()
+                )
         ).toList();
     }
-
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());

@@ -36,8 +36,4 @@ public class InwardWeight extends BaseEntity {
     private BigDecimal grossWeight;
     private BigDecimal tareWeight;
     private BigDecimal netWeight;
-
-    @Enumerated(EnumType.STRING)
-    @Builder.Default
-    private SaudaStatus saudaStatus = SaudaStatus.QC_NOT_STARTED;
 }
