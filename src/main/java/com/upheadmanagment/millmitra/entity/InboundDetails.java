@@ -34,5 +34,7 @@ public class InboundDetails extends BaseEntity {
     public Long initialQualityCheckReportId;
     public Long intermediateQualityCheckReportId;
     public Long inwardWeightId;
-    public SaudaStatus saudaStatus;
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private SaudaStatus saudaStatus=SaudaStatus.QC_NOT_STARTED;
 }
