@@ -7,26 +7,26 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
-import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
-import com.upheadmanagment.millmitra.dto.QCFieldValuesDTO;
-import com.upheadmanagment.millmitra.dto.QualityCheckMarginValuesDTO;
-import com.upheadmanagment.millmitra.dto.UserAnswerDTO;
+import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.QualityCheckMarginValues;
 import com.upheadmanagment.millmitra.entity.QualityCheckReport;
+import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.enums.ElementType;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.QualityCheckMarginValuesRepo;
-import com.upheadmanagment.millmitra.repository.QualityCheckReportRepo;
-import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
-import com.upheadmanagment.millmitra.repository.UserAnswersRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -45,10 +45,23 @@ public class QCService {
     private QualityCheckMarginValuesRepo qualityCheckMarginValuesRepo;
     @Autowired
     private InwardWeightRepo inwardWeightRepo;
+    @Autowired
+    private ShipmentRepo shipmentRepo;
 
+    public List<ShipmentDTO> getShipmentList(LocalDateTime requestDate) {
+        LocalDate dateOnly = requestDate.toLocalDate();
+        return Stream.concat(
+                inwardWeightRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_NOT_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream(),
+                inwardWeightRepo.findAllBySaudaStatusAndCreatedAtBetween(SaudaStatus.QC_STARTED, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
+        ).distinct().map(
+                entity -> {
+                    return modelMapper.map(entity.getShipmentId() != null ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build()) : Shipment.builder().build(), ShipmentDTO.class);
+                }
+        ).toList();
+    }
 
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
-        QualityCheckReport qualityCheckReport = modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class);
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
 
         BigDecimal moisture = getClaimFieldValue("moisture", userAnswer);

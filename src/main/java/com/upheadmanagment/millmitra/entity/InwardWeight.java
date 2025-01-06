@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.WeightType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -35,4 +36,8 @@ public class InwardWeight extends BaseEntity {
     private BigDecimal grossWeight;
     private BigDecimal tareWeight;
     private BigDecimal netWeight;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private SaudaStatus saudaStatus = SaudaStatus.QC_NOT_STARTED;
 }

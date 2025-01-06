@@ -11,7 +11,9 @@ import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,17 +34,9 @@ public class StateService {
     private StateRepo stateRepo;
 
     @Autowired
-    private ModelMapper modelMapper;
+    private static ModelMapper modelMapper;
     @Autowired
     private MassagesUtil massagesUtil;
-
-    // 1. Get All States
-//    public List<StateDTO> getAllStates() {
-//        List<State> states = stateRepo.findAll();
-//        return states.stream()
-//                .map(state -> modelMapper.map(state, StateDTO.class))
-//                .collect(Collectors.toList());
-//    }
 
     public Map<String, Object> getAllStates(int page, int size) {
         // Create Pageable object for pagination
@@ -50,7 +44,7 @@ public class StateService {
         Page<State> statePage = stateRepo.findAll(pageable);
         // Convert each State entity to StateDTO
         List<StateDTO> stateDTOs = statePage.getContent().stream()
-                .map(state -> modelMapper.map(state, StateDTO.class))
+                .map(StateService::mapFromEntity)
                 .collect(Collectors.toList());
         // Return response as a Map
         return Map.of(
@@ -69,7 +63,7 @@ public class StateService {
         }
         State state = modelMapper.map(stateDTO, State.class);
         State savedState = stateRepo.save(state);
-        return modelMapper.map(savedState, StateDTO.class);
+        return mapFromEntity(savedState);
     }
 
     // 3. Delete State
@@ -83,7 +77,7 @@ public class StateService {
                     }
                 });
         stateRepo.delete(state);
-        return modelMapper.map(state, StateDTO.class);
+        return mapFromEntity(state);
     }
 
     // 4. Edit State by ID
@@ -96,9 +90,15 @@ public class StateService {
                         throw new RuntimeException(e);
                     }
                 });
-        state.setStateName(stateDTO.getStateName());
-        state.setStateNameHindi(stateDTO.getStateNameHindi());
+        PartialUpdateUtil.updateIfNotNull(stateDTO.getStateName(), state::setStateName);
+        PartialUpdateUtil.updateIfNotNull(stateDTO.getStateNameHindi(), state::setStateNameHindi);
         State updatedState = stateRepo.save(state);
-        return modelMapper.map(updatedState, StateDTO.class);
+        return mapFromEntity(updatedState);
+    }
+
+    public static StateDTO mapFromEntity(State state) {
+        StateDTO response = modelMapper.map(state, StateDTO.class);
+        response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
+        return response;
     }
 }
