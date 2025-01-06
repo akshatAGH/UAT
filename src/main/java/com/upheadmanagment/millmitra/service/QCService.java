@@ -26,7 +26,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -115,7 +114,7 @@ public class QCService {
     }
 
     public ElementTemplateDTO getQCForm() throws InvalidArgumentException, EntityNotFoundException {
-        return formDataService.getFromByElementType(ElementType.QUALITY_CHECK_PURCHASE);
+        return formDataService.getDynamicFormByElementType(ElementType.QUALITY_CHECK_PURCHASE);
     }
 
     public QualityCheckMarginValuesDTO createQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) {

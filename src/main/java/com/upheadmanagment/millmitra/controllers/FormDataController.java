@@ -7,10 +7,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
-import com.upheadmanagment.millmitra.dto.FormDeleteDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.QuestionsTemplateDTO;
-import com.upheadmanagment.millmitra.entity.UserAnswers;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.FormDataService;
@@ -20,8 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/form")
@@ -38,7 +33,7 @@ public class FormDataController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(formDataService.uploadFormData(elementTemplateDTO));
+        response.setData(formDataService.createDynamicForm(elementTemplateDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
@@ -47,7 +42,7 @@ public class FormDataController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(formDataService.getFromById(elementId));
+        response.setData(formDataService.getDynamicFormById(elementId));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -65,7 +60,7 @@ public class FormDataController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(formDataService.updateForm(elementTemplateDTO));
+        response.setData(formDataService.updateDynamicForm(elementTemplateDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

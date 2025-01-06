@@ -46,15 +46,22 @@ public class FormDataService {
     private UserAnswersRepo userAnswersRepo;
 
     @Transactional
-    public ElementTemplateDTO uploadFormData(ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException {
+    public ElementTemplateDTO createDynamicForm(ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException {
         // Step 1: Generate Element Template
         if (elementTemplateRepo.existsByFormNameAndVersionAndElementType(elementTemplateDTO.getFormName(), elementTemplateDTO.getVersion(), ElementType.valueOf(elementTemplateDTO.getElementType()))) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.message", null));
         }
+
+        elementTemplateRepo.findAllByElementTypeAndActiveTrue(ElementType.valueOf(elementTemplateDTO.getElementType())).forEach(elementTemplate -> {
+            elementTemplate.setActive(false);
+            elementTemplateRepo.save(elementTemplate);
+        });
+
         ElementTemplate elementTemplate = elementTemplateRepo.save(ElementTemplate.builder()
-                    .formName(elementTemplateDTO.getFormName())
-                .version(elementTemplateDTO.getVersion())
-                .parentVersion(elementTemplateDTO.getParentVersion())
+                .formName(elementTemplateDTO.getFormName())
+                .version("0.0.1")
+                .parentVersion(null)
+                .active(true)
                 .elementType(ElementType.valueOf(elementTemplateDTO.getElementType()))
                 .build());
 
@@ -122,7 +129,7 @@ public class FormDataService {
         return elementTemplateDTOResponse;
     }
 
-    public ElementTemplateDTO getFromById(Long elementTemplateId) throws EntityNotFoundException {
+    public ElementTemplateDTO getDynamicFormById(Long elementTemplateId) throws EntityNotFoundException {
         // Step 1: Generate Element Template
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
                 .orElseThrow(() -> {
@@ -157,13 +164,13 @@ public class FormDataService {
         return elementTemplateDTOResponse;
     }
 
-    public ElementTemplateDTO getFromByElementType(ElementType elementType) throws EntityNotFoundException, InvalidArgumentException {
+    public ElementTemplateDTO getDynamicFormByElementType(ElementType elementType) throws EntityNotFoundException, InvalidArgumentException {
         // Step 1: Generate Element Template
         List<ElementTemplate> elementTemplateList = elementTemplateRepo.findAllByElementTypeAndActiveTrue(elementType);
         ElementTemplate elementTemplate;
         if (elementTemplateList.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null));
-        } else{
+        } else {
             elementTemplate = elementTemplateList.get(0);
         }
 
@@ -223,7 +230,7 @@ public class FormDataService {
     }
 
     //TODO: CREATE A NEW CONTROLLER FOR THIS METHOD (/get/active)
-    public List<ElementTemplateDTO> getElementWhichAreActive(){
+    public List<ElementTemplateDTO> getElementWhichAreActive() {
         return elementTemplateRepo.findAllByActive(true).stream().map(elementTemplate -> {
             ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
             elementTemplateDTO.setElementType(elementTemplate.getElementType().name());
@@ -232,7 +239,7 @@ public class FormDataService {
     }
 
     @Transactional
-    public ElementTemplateDTO updateForm(ElementTemplateDTO elementTemplateDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ElementTemplateDTO updateDynamicForm(ElementTemplateDTO elementTemplateDTO) throws EntityNotFoundException, InvalidArgumentException {
         ElementTemplateDTO responseDto;
 
         // Validate ElementTemplate exists
@@ -253,7 +260,7 @@ public class FormDataService {
         // Check for version update
         if (!elementTemplate.getVersion().equals(newVersion)) {
             elementTemplateDTO.setParentVersion(elementTemplate.getVersion());
-            responseDto = uploadFormData(elementTemplateDTO);
+            responseDto = createDynamicForm(elementTemplateDTO);
             elementTemplate.setActive(false);
             elementTemplateRepo.save(elementTemplate);
             return responseDto;
@@ -325,24 +332,6 @@ public class FormDataService {
         return responseDto;
     }
 
-    private String calculateNextVersion(String currentVersion) {
-        String[] parts = currentVersion.split("\\.");
-        int major = Integer.parseInt(parts[0]);
-        int minor = Integer.parseInt(parts[1]);
-        int patch = Integer.parseInt(parts[2]);
-
-        patch++;
-        if (patch >= 10) {
-            patch = 0;
-            minor++;
-        }
-        if (minor >= 10) {
-            minor = 0;
-            major++;
-        }
-
-        return String.format("%d.%d.%d", major, minor, patch);
-    }
 
     public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, Long answerMappingId) throws EntityNotFoundException {
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId)
@@ -399,16 +388,14 @@ public class FormDataService {
 
         List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(
                 questionTemplate -> {
-                    // Get All Questions
                     List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
-                        // Get All Default Answers
                         List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers ->
                                 modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
                         QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
                         questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                         questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
 
-                        questionDTOResponse.setUserAnswer(modelMapper.map(popUserAnswer(userAnswers, questions.getId()), UserAnswerDTO.class));
+                        questionDTOResponse.setUserAnswer(popUserAnswer(userAnswers, questions.getId()).getAnswer());
                         return questionDTOResponse;
                     }).toList();
                     QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
@@ -441,6 +428,25 @@ public class FormDataService {
                 .filter(answer -> answer != null && !answer.isEmpty())
                 .map(BigDecimal::new)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private String calculateNextVersion(String currentVersion) {
+        String[] parts = currentVersion.split("\\.");
+        int major = Integer.parseInt(parts[0]);
+        int minor = Integer.parseInt(parts[1]);
+        int patch = Integer.parseInt(parts[2]);
+
+        patch++;
+        if (patch >= 10) {
+            patch = 0;
+            minor++;
+        }
+        if (minor >= 10) {
+            minor = 0;
+            major++;
+        }
+
+        return String.format("%d.%d.%d", major, minor, patch);
     }
 
     private UserAnswers popUserAnswer(List<UserAnswers> userAnswers, Long questionId) {

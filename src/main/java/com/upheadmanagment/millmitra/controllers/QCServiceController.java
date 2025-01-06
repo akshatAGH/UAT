@@ -86,7 +86,7 @@ public class QCServiceController {
         headers.setContentDispositionFormData("filename", "qc.pdf");
         ObjectMapper mapper = new JsonMapper();
         mapper.registerModule(new JavaTimeModule());
-        JsonNode jsonNode = mapper.valueToTree(formDataService.getFromById(requestId));
+        JsonNode jsonNode = mapper.valueToTree(formDataService.getDynamicFormById(requestId));
         return ResponseEntity.ok().headers(headers).body(pdfGeneratorService.convertJsonToPdf(jsonNode));
     }
 
