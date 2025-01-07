@@ -15,8 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -44,6 +48,8 @@ public class InboundService {
     private UnloadingReportRepo unloadingReportRepo;
     @Autowired
     private  BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
+    @Autowired
+    private SaudaService saudaService;
 
 
     @Transactional
@@ -242,4 +248,29 @@ public class InboundService {
 
         return dto;
     }
+
+
+    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
+        // Convert to LocalDate to compare without time
+        LocalDate dateOnly = dateTime.toLocalDate();
+
+        // Fetching all inbound details based on the provided date range
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetween(
+                dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
+                inboundDetails -> {
+                    InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
+                    return mapRelatedEntitiesToDTO(inboundDetails, dto);
+                }).collect(Collectors.toList()).stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+
+        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
+        return  groupedBySaudaId.entrySet().stream()
+                .map(entry ->
+                InboundResponseDTO.builder()
+                        .inboundingDetails(entry.getValue())
+                        .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))))
+                ).;
+
+
+    }
+
 }
