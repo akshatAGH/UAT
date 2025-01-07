@@ -284,13 +284,13 @@ public class FormDataService {
         ElementTemplateDTO responseDto;
 
         // Validate ElementTemplate exists
-        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        List<ElementTemplate> elementTemplateList = elementTemplateRepo.findAllByElementTypeOrderByIdDesc(ElementType.valueOf(elementTemplateDTO.getElementType()));
+
+        if (elementTemplateList.isEmpty()) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null));
+        }
+
+        ElementTemplate elementTemplate = elementTemplateList.get(0);
 
         // Calculate a new version if not provided
         String newVersion = calculateNextVersion(elementTemplate.getVersion());
