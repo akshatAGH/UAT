@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
 
 @EqualsAndHashCode(callSuper = true)
@@ -25,4 +27,11 @@ public class UnloadingReportDTO extends BaseDTO {
     private Long reza;
     private Long mixedBags;
     private Long totalBags;
+
+
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
+    private Boolean isClaimed; // true if the Shipping bags > UnloadingReport totalBags :: shortage. If totalBags null then no changes.
+
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
+    private BigDecimal bagDifference; // Shipping bags - UnloadingReport totalBags. If totalBags null then no changes.
 }

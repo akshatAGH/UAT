@@ -6,11 +6,13 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.upheadmanagment.millmitra.enums.RecordStatus;
+import com.upheadmanagment.millmitra.serializer.BooleanToStringConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.MappedSuperclass;
+import lombok.Builder;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -28,12 +30,10 @@ public abstract class BaseEntity implements Serializable {
 
     @Column(name = "created_at")
     @CreationTimestamp
-//    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     @UpdateTimestamp
-//    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
     private LocalDateTime updatedAt;
 
     @Column(name = "record_status")
@@ -46,4 +46,8 @@ public abstract class BaseEntity implements Serializable {
     @LastModifiedBy
     @Column(name = "updated_by")
     private Long updatedBy;
+
+    @Column(columnDefinition = "text")
+    @Convert(converter = BooleanToStringConverter.class)
+    private boolean deleted;
 }

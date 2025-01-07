@@ -1,15 +1,13 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.controllers;
+package com.upheadmanagment.millmitra.mychanges;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.enums.FormSuffix;
-import com.upheadmanagment.millmitra.enums.OptionType;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SaudaService;
@@ -33,12 +31,15 @@ public class Testing {
     private MassagesUtil massagesUtil;
     @Autowired
     private SaudaService saudaService;
+//    @Autowired
+//    private TableColumnManager tableColumnManager;
 
     @GetMapping
-    public ResponseEntity<Object> Test(@RequestParam(name = "id") String id, @RequestHeader(name = "username") String username) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> Test() throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
+//        tableColumnManager.deleteColumnFromAllTables("deleted");
         LocalDateTime instant = authProvider.getUser().getUpdatedAt();
-        response.setData(FormSuffix.valueOf(id));
+        response.setData(null);
         response.setStatus(HttpStatus.OK.value());
         try {
             response.setMessage(massagesUtil.languageProcess("BrokerService.createBroker.AppException.message", null));
@@ -48,3 +49,4 @@ public class Testing {
         return  new ResponseEntity<>(response, HttpStatus.OK);
     }
 }
+
