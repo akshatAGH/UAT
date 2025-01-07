@@ -47,7 +47,7 @@ public class InboundService {
     @Autowired
     private UnloadingReportRepo unloadingReportRepo;
     @Autowired
-    private  BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
+    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
     @Autowired
     private SaudaService saudaService;
 
@@ -66,14 +66,14 @@ public class InboundService {
                     .tareWeight(BigDecimal.ZERO)
                     .build());
 
-            UnloadingReport unloadingReport =unloadingReportRepo.save(UnloadingReport.builder()
-                            .juteQuality1(0L)
-                            .juteQuality2(0L)
-                            .juteQuality3(0L)
-                            .dankiDamage(0L)
-                            .reza(0L)
-                            .mixedBags(0L)
-                            .totalBags(0L)
+            UnloadingReport unloadingReport = unloadingReportRepo.save(UnloadingReport.builder()
+                    .juteQuality1(0L)
+                    .juteQuality2(0L)
+                    .juteQuality3(0L)
+                    .dankiDamage(0L)
+                    .reza(0L)
+                    .mixedBags(0L)
+                    .totalBags(0L)
                     .build());
 
             InboundDetails inboundDetails = InboundDetails.builder()
@@ -169,7 +169,7 @@ public class InboundService {
         }
 
         // Using PartialUpdateUtil to update fields if not null
-       PartialUpdateUtil.updateIfNotNull(requestDTO.getSaudaStatus(), inboundDetails::setSaudaStatus);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.getSaudaStatus(), inboundDetails::setSaudaStatus);
 
         try {
             inboundDetails = inboundDetailsRepo.save(inboundDetails);
@@ -179,7 +179,6 @@ public class InboundService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("InboundService.updateInboundDetails.InvalidArgumentException.message", null));
         }
     }
-    // TODO: Make a same using create add time basis take help from draft or bhaav get api @rohit changes group base on sauda id
 
     public List<InboundingDTO> getALlInboundDetails() {
         List<InboundDetails> inboundDetails = inboundDetailsRepo.findAll();
@@ -190,7 +189,7 @@ public class InboundService {
         }).toList();
     }
 
-    public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException, InvalidArgumentException {
+    public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() ->
         {
             try {
@@ -204,12 +203,33 @@ public class InboundService {
         return mapRelatedEntitiesToDTO(inboundDetails, dto);
     }
 
+    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) {
+        // Convert to LocalDate to compare without time
+        LocalDate dateOnly = dateTime.toLocalDate();
+
+        // Fetching all inbound details based on the provided date range
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetween(
+                dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
+                inboundDetails -> {
+                    InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
+                    return mapRelatedEntitiesToDTO(inboundDetails, dto);
+                }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+
+        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
+        return groupedBySaudaId.entrySet().stream()
+                .map(entry -> InboundResponseDTO.builder()
+                        .inboundingDetails(entry.getValue())
+                        .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+
+
+    }
+
     private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails, InboundingDTO dto) {
         if (inboundDetails.getBrokerId() != null) {
             brokerRepo.findById(inboundDetails.getBrokerId()).ifPresent(broker -> dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(broker)));
         }
         if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).ifPresent(party ->  dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(party)));
+            partyRepo.findById(inboundDetails.getPartyId()).ifPresent(party -> dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(party)));
         }
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
@@ -241,7 +261,7 @@ public class InboundService {
 
         if (inboundDetails.getUnloadingReportId() != null) {
             unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).ifPresentOrElse(unloadingReport -> dto.setUnloadingReport(modelMapper.map(unloadingReport, UnloadingReportDTO.class)), () ->
-                            dto.setUnloadingReport(UnloadingReportDTO.builder().build()));
+                    dto.setUnloadingReport(UnloadingReportDTO.builder().build()));
         } else {
             dto.setUnloadingReport(UnloadingReportDTO.builder().build());
         }
@@ -249,28 +269,5 @@ public class InboundService {
         return dto;
     }
 
-
-    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
-        // Convert to LocalDate to compare without time
-        LocalDate dateOnly = dateTime.toLocalDate();
-
-        // Fetching all inbound details based on the provided date range
-        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetween(
-                dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
-                inboundDetails -> {
-                    InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
-                    return mapRelatedEntitiesToDTO(inboundDetails, dto);
-                }).collect(Collectors.toList()).stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
-
-        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
-        return  groupedBySaudaId.entrySet().stream()
-                .map(entry ->
-                InboundResponseDTO.builder()
-                        .inboundingDetails(entry.getValue())
-                        .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))))
-                ).;
-
-
-    }
 
 }
