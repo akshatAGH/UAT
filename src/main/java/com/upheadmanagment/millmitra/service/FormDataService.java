@@ -62,9 +62,16 @@ public class FormDataService {
             elementTemplateRepo.save(elementTemplate);
         });
 
+        String version;
+        if (StringUtils.hasLength(elementTemplateDTO.getVersion())) {
+            version = elementTemplateDTO.getVersion();
+        } else {
+            version = "0.0.1";
+        }
+
         ElementTemplate elementTemplate = elementTemplateRepo.save(ElementTemplate.builder()
                 .formName(elementTemplateDTO.getFormName())
-                .version("0.0.1")
+                .version(version)
                 .parentVersion(null)
                 .active(true)
                 .elementType(ElementType.valueOf(elementTemplateDTO.getElementType()))
@@ -285,7 +292,7 @@ public class FormDataService {
             }
         });
 
-        // Calculate new version if not provided
+        // Calculate a new version if not provided
         String newVersion = calculateNextVersion(elementTemplate.getVersion());
         elementTemplateDTO.setVersion(newVersion);
 
