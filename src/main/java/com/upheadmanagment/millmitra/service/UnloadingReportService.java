@@ -1,10 +1,14 @@
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.UnloadingReportDTO;
+import com.upheadmanagment.millmitra.entity.InwardWeight;
+import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.entity.UnloadingReport;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.UnloadingReportRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -25,18 +30,18 @@ public class UnloadingReportService {
 
     @Autowired
     private UnloadingReportRepo unloadingReportRepo;
-
     @Autowired
     private ModelMapper modelMapper;
-
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private ShipmentRepo shipmentRepo;
 
     // Create UnloadingReport data ---------------------------------------
     public UnloadingReportDTO createUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {
         UnloadingReport unloadingReport = modelMapper.map(unloadingReportDTO, UnloadingReport.class);
         if (unloadingReportRepo.unloadingReportExists(unloadingReport.getId())) {
-                throw new InvalidArgumentException(massagesUtil.languageProcess("UnloadingReportService.createUnloadingReport.InvalidArgumentException.message", null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("UnloadingReportService.createUnloadingReport.InvalidArgumentException.message", null));
         }
         try {
             UnloadingReport savedReport = unloadingReportRepo.save(unloadingReport);
@@ -99,4 +104,16 @@ public class UnloadingReportService {
     }
 
 
+    public UnloadingReportDTO mapToInwardEntity(UnloadingReport unloadingReport) {
+        Shipment shipment = unloadingReport.getShipmentId() != null ? shipmentRepo.findById(unloadingReport.getShipmentId()).orElse(Shipment.builder().bags(0).build()) : Shipment.builder().bags(0).build();
+        UnloadingReportDTO response = modelMapper.map(unloadingReport, UnloadingReportDTO.class);
+        if (shipment.getBags() > unloadingReport.getTotalBags()) {
+            response.setIsClaimed(true);
+            response.setBagDifference(shipment.getBags() - unloadingReport.getTotalBags());
+        } else {
+            response.setIsClaimed(false);
+            response.setBagDifference(0L);
+        }
+        return response;
+    }
 }

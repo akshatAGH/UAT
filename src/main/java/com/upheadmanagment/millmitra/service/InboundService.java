@@ -50,6 +50,10 @@ public class InboundService {
     private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
     @Autowired
     private SaudaService saudaService;
+    @Autowired
+    private InwardWeightService inwardWeightService;
+    @Autowired
+    private UnloadingReportService unloadingReportService;
 
 
     @Transactional
@@ -182,25 +186,18 @@ public class InboundService {
 
     public List<InboundingDTO> getALlInboundDetails() {
         List<InboundDetails> inboundDetails = inboundDetailsRepo.findAll();
-        return inboundDetails.stream().map(inboundDetails1 -> {
-            InboundingDTO dto = modelMapper.map(inboundDetails1, InboundingDTO.class);
-            mapRelatedEntitiesToDTO(inboundDetails1, dto);
-            return dto;
-        }).toList();
+        return inboundDetails.stream().map(this::mapRelatedEntitiesToDTO).toList();
     }
 
     public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException {
-        InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() ->
-        {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
-
-        InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
-        return mapRelatedEntitiesToDTO(inboundDetails, dto);
+        return mapRelatedEntitiesToDTO(inboundDetails);
     }
 
     public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) {
@@ -209,34 +206,35 @@ public class InboundService {
 
         // Fetching all inbound details based on the provided date range
         Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetween(
-                dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
-                inboundDetails -> {
-                    InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
-                    return mapRelatedEntitiesToDTO(inboundDetails, dto);
-                }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(this::mapRelatedEntitiesToDTO)
+                .toList()
+                .stream()
+                .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
         return groupedBySaudaId.entrySet().stream()
                 .map(entry -> InboundResponseDTO.builder()
                         .inboundingDetails(entry.getValue())
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
-
-
     }
 
-    private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails, InboundingDTO dto) {
+    private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails) {
+        InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
-            brokerRepo.findById(inboundDetails.getBrokerId()).ifPresent(broker -> dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(broker)));
+            brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
         }
         if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).ifPresent(party -> dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(party)));
+            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
         }
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
         }
         if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).ifPresent(sauda -> dto.setSauda(modelMapper.map(sauda, SaudaBookDTO.class)));
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(dto::setSauda);
         }
+
         if (inboundDetails.getInitialQualityCheckReportId() != null) {
             qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
                 dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
@@ -244,6 +242,7 @@ public class InboundService {
         } else {
             dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
         }
+
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
                 dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
@@ -253,21 +252,11 @@ public class InboundService {
         }
 
         if (inboundDetails.getInwardWeightId() != null) {
-            dto.setInwardWeight(inwardWeightRepo.findById(
-                    inboundDetails.getInwardWeightId()).map(weight -> modelMapper.map(weight, InwardWeightDTO.class)).orElse(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build()));
-        } else {
-            dto.setInwardWeight(InwardWeightDTO.builder().grossWeight(BigDecimal.ZERO).netWeight(BigDecimal.ZERO).tareWeight(BigDecimal.ZERO).build());
+            inwardWeightRepo.findById(inboundDetails.getInwardWeightId()).map(inwardWeightService::mapToInwardEntity).ifPresent(dto::setInwardWeight);
         }
-
         if (inboundDetails.getUnloadingReportId() != null) {
-            unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).ifPresentOrElse(unloadingReport -> dto.setUnloadingReport(modelMapper.map(unloadingReport, UnloadingReportDTO.class)), () ->
-                    dto.setUnloadingReport(UnloadingReportDTO.builder().build()));
-        } else {
-            dto.setUnloadingReport(UnloadingReportDTO.builder().build());
+            unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).map(unloadingReportService::mapToInwardEntity).ifPresent(dto::setUnloadingReport);
         }
-
         return dto;
     }
-
-
 }
