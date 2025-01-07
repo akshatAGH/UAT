@@ -16,6 +16,7 @@ public class UnloadingReport extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private Long shipmentId;
 
     private Long juteQuality1;
     private Long juteQuality2;

@@ -33,5 +33,5 @@ public class UnloadingReportDTO extends BaseDTO {
     private Boolean isClaimed; // true if the Shipping bags > UnloadingReport totalBags :: shortage. If totalBags null then no changes.
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
-    private BigDecimal bagDifference; // Shipping bags - UnloadingReport totalBags. If totalBags null then no changes.
+    private Long bagDifference; // Shipping bags - UnloadingReport totalBags. If totalBags null then no changes.
 }
