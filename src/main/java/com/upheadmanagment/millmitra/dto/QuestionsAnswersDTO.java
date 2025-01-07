@@ -6,15 +6,13 @@
 
 package com.upheadmanagment.millmitra.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class QuestionsAnswersDTO extends BaseDTO{
     private String answer;
     private Long questionId;

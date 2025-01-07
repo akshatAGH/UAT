@@ -58,6 +58,11 @@ public class Questions extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private FormSuffix formSuffix;
 
+    @Enumerated(EnumType.STRING)
+    private OptionType valueType;
+
+    private String dynamicContentKey;
+
     private boolean action;
     @Column(columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)

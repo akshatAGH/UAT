@@ -7,5 +7,5 @@
 package com.upheadmanagment.millmitra.enums;
 
 public enum FieldType {
-    TEXT_BOX, DROP_DOWN, RADIO, CHECK_BOX, IMAGE, DATE, BUTTON
+    TEXT_BOX, DROP_DOWN, RADIO, CHECK_BOX, IMAGE, DATE, BUTTON, DYNAMIC_TEXT_BOX, DYNAMIC_DROP_DOWN
 }

@@ -18,5 +18,6 @@ public interface ElementTemplateRepo extends JpaRepository<ElementTemplate,Long>
     boolean existsByFormNameAndVersionAndElementType(String formName, String version, ElementType elementType);
     List<ElementTemplate> findAllByActive(boolean active);
     List<ElementTemplate> findAllByElementTypeAndActiveTrue(ElementType elementType);
+    List<ElementTemplate> findAllByElementTypeOrderByIdDesc(ElementType elementType);
 }
 

@@ -31,4 +31,6 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     List<Broker> findAllByStateAndBlockFalse(Long state);
 
     long count();
+
+    List<Broker> findAllByBlockFalseAndSalesSupplierTrue();
 }

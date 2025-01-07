@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.enums;
 
 public enum FormSuffix {
-    PERCENTAGE("%"), AMOUNT("₹"), QUANTITY_KILOGRAM("Kg"),QUANTITY_GRAM("g"), QUANTITY_BAG("bags"), UNIT("per unit"), LIQUID_MILLILITER("ml"), LIQUID_LITER("l") ,PER_QUINTAL("per quintal"), PER_BAG("per bag"),NONE("");
+    AMOUNT("₹"), LIQUID_LITER("l"), LIQUID_MILLILITER("ml"), NONE(""), PERCENTAGE("%"), PER_BAG("per bag"), PER_QUINTAL("per quintal"), QUANTITY_BAG("bags"), QUANTITY_GRAM("g"), QUANTITY_KILOGRAM("Kg"), UNIT("per unit");
 
     private final String formSuffix;
 
