@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.FormDataService;
@@ -43,6 +44,15 @@ public class FormDataController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(formDataService.getDynamicFormById(elementId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-template")
+    public ResponseEntity<Object> getTemplateBy(@RequestParam(name = "id") Long id) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(formDataService.getTemplate(id));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

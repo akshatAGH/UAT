@@ -30,6 +30,7 @@ public class QuestionDTO extends BaseDTO {
     private String question;
     private Boolean required;
     private String formSuffix;
+    private String optionType;
     private Boolean active;
     private boolean singleRow;
     private String placeHolder;
@@ -39,6 +40,12 @@ public class QuestionDTO extends BaseDTO {
     private List<Long> questionIDs;
     private String accessKey;
     private boolean edit;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String dynamicContentKey;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String dynamicContentValue;
 }
 
 

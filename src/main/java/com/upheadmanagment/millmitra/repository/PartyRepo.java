@@ -26,6 +26,9 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     List<Party> findAllByBlockFalse();
 
+    List<Party> findAllByBlockFalseAndSalesSupplierTrue();
+    List<Party> findAllByBlockFalseAndPurchaseSupplierTrue();
+
     List<Party> findAllByIsFavouriteAndBlockFalse(boolean isFavourite);
 
     List<Party> findAllByIsFavouriteAndStateAndBlockFalse(boolean isFavourite, Long state);
