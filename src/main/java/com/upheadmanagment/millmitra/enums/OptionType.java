@@ -18,7 +18,7 @@ public enum OptionType {
             return TEXT;
         }
         for (OptionType type : OptionType.values()) {
-            if (!type.name().equalsIgnoreCase(optionType)) {
+            if (type.name().equalsIgnoreCase(optionType)) {
                 return type;
             }
         }
