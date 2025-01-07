@@ -1063,7 +1063,7 @@ public class SaudaService {
         }
         dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().build())));
         dto.setState(stateService.mapFromEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
-        return SaudaBookDTO.builder().build();
+        return dto;
     }
 
     public BhaavBookDTO mapToBhaavEntity(BhaavBook bhaavBook) {
