@@ -622,18 +622,7 @@ public class SaudaService {
                     }
                 });
                 UserDTO userDTO = modelMapper.map(user, UserDTO.class);
-                userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(s.getValidateBy()).stream().map(UserMill::getMillId).toList()).stream().map(
-                        mill -> {
-                            MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                            millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                            millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                            millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                            StateDTO millState = modelMapper.map(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                            millState.setStateName(LanguageDetect.getFieldValue(millState, "stateName"));
-                            millDTO.setState(millState);
-                            return millDTO;
-                        }
-                ).toList());
+                userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(s.getValidateBy()).stream().map(UserMill::getMillId).toList()).stream().map(millService::mapFromEntity).toList());
                 userDTO.setRole(userService.collectRoleBase(user));
                 dto.setValidateUser(userDTO);
             } catch (Exception e) {
@@ -1402,5 +1391,10 @@ public class SaudaService {
         PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getFreight(), saudaTerm::setFreight);
         PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getSaudaRetention(), saudaTerm::setSaudaRetention);
         return saudaTermRepo.save(saudaTerm);
+    }
+
+    public SaudaBookDTO mapToSaudaEntity(SaudaBook saudaBook){
+
+        return SaudaBookDTO.builder().build();
     }
 }
