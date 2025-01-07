@@ -36,4 +36,10 @@ public class InwardWeightDTO extends BaseDTO{
 
     @JsonInclude(value = ALWAYS)
     private BigDecimal netWeight;
+
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
+    private Boolean isClaimed; // true if the Shipping weight > Inward Net weight :: shortage
+
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
+    private BigDecimal weightDifference; // Shipping weight - Inward Net weight
 }
