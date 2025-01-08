@@ -56,14 +56,15 @@ public class SalesBrokerPartyAndSegmentationService {
     @Autowired
     private StateService stateService;
 
-    //    Broker Service // TODO: Pending
+    //    Broker Service
     @Transactional
     public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (!stateRepo.existsById(brokerDTO.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
         }
-        Broker broker = modelMapper.map(brokerDTO, Broker.class);
+        Broker broker = brokerRepo.findByWhatsappNumber(brokerDTO.getWhatsappNumber()).orElse(modelMapper.map(brokerDTO, Broker.class));
+        broker.setSalesSupplier(true);
         try {
             if (!StringUtils.hasLength(broker.getProfileImage())) {
                 broker.setProfileImage(baseUrl + "/media/broker.jpeg");
@@ -220,7 +221,8 @@ public class SalesBrokerPartyAndSegmentationService {
         if (!stateRepo.existsById(partyDto.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
         }
-        Party party = modelMapper.map(partyDto, Party.class);
+        Party party = partyRepo.findByWhatsappNumber(partyDto.getWhatsappNumber()).orElse(modelMapper.map(partyDto, Party.class));
+        party.setSalesSupplier(true);
         try {
             if (!StringUtils.hasLength(party.getProfileImage())) {
                 party.setProfileImage(baseUrl + "/media/party.jpeg");
@@ -419,6 +421,7 @@ public class SalesBrokerPartyAndSegmentationService {
     public SegmentationDTO createSegmentation(SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Segmentation segmentation = modelMapper.map(segmentationDTO, Segmentation.class);
+        segmentation.setSalesSupplier(true);
         try {
             if (!StringUtils.hasLength(segmentation.getProfilePic())) {
                 segmentation.setProfilePic(baseUrl + "/media/segment.jpeg");

@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -33,7 +34,7 @@ public class InboundController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<Object> saveInboundDetails(@RequestBody InboundingDTO requestDTO) throws AppException, EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<Object> saveInboundDetails(@RequestBody InboundingDTO requestDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -42,7 +43,7 @@ public class InboundController {
     }
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getInboundDetails() throws InvalidArgumentException{
+    public ResponseEntity<Object> getInboundDetails() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -51,7 +52,7 @@ public class InboundController {
     }
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<Object> getInboundDetailsById(@PathVariable Long id) throws  EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<Object> getInboundDetailsById(@PathVariable Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -60,7 +61,7 @@ public class InboundController {
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<Object> updateInboundDetails(@PathVariable Long id, @RequestBody InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<Object> updateInboundDetails(@PathVariable Long id, @RequestBody InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -75,6 +76,15 @@ public class InboundController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         List<InboundResponseDTO> inboundResponseDTOs = inboundService.getInboundDetailsByDate(requestDate);
         response.setData(inboundResponseDTOs);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/payment-complete")
+    public ResponseEntity<Object> updatePaymentStatus(@RequestBody PaymentRequest paymentRequest) throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.paymentComplete(paymentRequest.id(), paymentRequest.amount()));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
