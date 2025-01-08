@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/party")
-@Tag(name = "Broker APIs")
+@Tag(name = "Party APIs")
 public class PartyController {
 
     @Autowired
