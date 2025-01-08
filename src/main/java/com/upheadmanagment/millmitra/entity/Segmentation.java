@@ -19,27 +19,21 @@ import java.util.List;
 @Builder
 @Entity
 @Table
-public class Segmentation extends  BaseEntity{
-
+public class Segmentation extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String profilePic;
     private String groupName;
-
     private String groupNameHindi;
-
     private String description;
-
     private String descriptionHindi;
-
     @Column(columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)
     private List<Long> ids;
-
     private boolean partyId;
-
     private boolean brokerId;
-
     private boolean favorite;
+    private boolean purchaseSupplier;
+    private boolean salesSupplier;
 }

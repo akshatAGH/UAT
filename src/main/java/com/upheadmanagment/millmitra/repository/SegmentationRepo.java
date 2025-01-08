@@ -10,13 +10,25 @@ import com.upheadmanagment.millmitra.entity.Segmentation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.Arrays;
 import java.util.List;
 
 @Repository
-public interface SegmentationRepo extends JpaRepository<Segmentation,Long> {
-    List<Segmentation> findAllByFavoriteAndPartyId(boolean favorite, boolean partyId);
-    List<Segmentation> findAllByPartyId(boolean partyId);
-    List<Segmentation> findAllByFavoriteAndBrokerId(boolean favorite, boolean brokerId);
-    List<Segmentation> findAllByBrokerId(boolean brokerId);
+public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
+    //    For Purchase Part
+    List<Segmentation> findAllByFavoriteAndPartyIdAndPurchaseSupplierTrue(boolean favorite, boolean partyId);
+
+    List<Segmentation> findAllByPartyIdAndPurchaseSupplierTrue(boolean partyId);
+
+    List<Segmentation> findAllByFavoriteAndBrokerIdAndPurchaseSupplierTrue(boolean favorite, boolean brokerId);
+
+    List<Segmentation> findAllByBrokerIdAndPurchaseSupplierTrue(boolean brokerId);
+
+    //    For Sales Part
+    List<Segmentation> findAllByFavoriteAndPartyIdAndSalesSupplierTrue(boolean favorite, boolean partyId);
+
+    List<Segmentation> findAllByPartyIdAndSalesSupplierTrue(boolean partyId);
+
+    List<Segmentation> findAllByFavoriteAndBrokerIdAndSalesSupplierTrue(boolean favorite, boolean brokerId);
+
+    List<Segmentation> findAllByBrokerIdAndSalesSupplierTrue(boolean brokerId);
 }
