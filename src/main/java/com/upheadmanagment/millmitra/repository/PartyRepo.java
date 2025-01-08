@@ -41,7 +41,7 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchase_supplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndPurchaseSupplierTrue(@Param("brokerId") Long brokerId);
 
-    List<Party> findAllByIdPurchaseSupplierTrue(Iterable<Long> ids);
+    List<Party> findAllByIdAndPurchaseSupplierTrue(Iterable<Long> ids);
 
     // Global
     long count();

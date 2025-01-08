@@ -26,7 +26,7 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
 
     List<Segmentation> findAllByBrokerIdAndPurchaseSupplierTrue(boolean brokerId);
 
-    List<Segmentation> findAllByIdPurchaseSupplierTrue(Iterable<Long> ids);
+    List<Segmentation> findAllByIdAndPurchaseSupplierTrue(Iterable<Long> ids);
 
     //    For Sales Part
     List<Segmentation> findAllByFavoriteAndPartyIdAndSalesSupplierTrue(boolean favorite, boolean partyId);

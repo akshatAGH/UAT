@@ -36,7 +36,7 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrue(Long state);
 
-    List<Broker> findAllByIdPurchaseSupplierTrue(Iterable<Long> ids);
+    List<Broker> findAllByIdAndPurchaseSupplierTrue(Iterable<Long> ids);
     // Global
     long count();
     Optional<Broker> findByWhatsappNumber(String whatsappNumber);
