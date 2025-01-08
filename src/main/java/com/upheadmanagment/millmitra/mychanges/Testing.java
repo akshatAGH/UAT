@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.mychanges;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.enums.OptionType;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SaudaService;
@@ -35,11 +36,10 @@ public class Testing {
 //    private TableColumnManager tableColumnManager;
 
     @GetMapping
-    public ResponseEntity<Object> Test() throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> Test(@RequestParam String text) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-//        tableColumnManager.deleteColumnFromAllTables("deleted");
         LocalDateTime instant = authProvider.getUser().getUpdatedAt();
-        response.setData(null);
+        response.setData(OptionType.getNotContains(text));
         response.setStatus(HttpStatus.OK.value());
         try {
             response.setMessage(massagesUtil.languageProcess("BrokerService.createBroker.AppException.message", null));

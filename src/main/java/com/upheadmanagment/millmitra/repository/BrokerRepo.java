@@ -15,22 +15,44 @@ import java.util.Optional;
 
 @Repository
 public interface BrokerRepo extends JpaRepository<Broker, Long> {
-    Optional<Broker> findByWhatsappNumber(String whatsappNumber);
-    boolean existsByWhatsappNumber(String whatsappNumber);
+    //    For Purchase Part
+    Optional<Broker> findByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-    List<Broker> findAllByIdInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
-    List<Broker> findAllByIdNotInAndBlockFalse(Iterable<Long> ids);
-    List<Broker> findAllByIdNotInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
+    boolean existsByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-    List<Broker> findAllByBlockFalse();
+    List<Broker> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids, Long state);
 
-    List<Broker> findAllByIsFavouriteAndBlockFalse(boolean isFavourite);
+    List<Broker> findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids);
 
-    List<Broker> findAllByIsFavouriteAndStateAndBlockFalse(boolean isFavourite, Long state);
+    List<Broker> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids, Long state);
 
-    List<Broker> findAllByStateAndBlockFalse(Long state);
+    List<Broker> findAllByBlockFalseAndPurchaseSupplierTrue();
 
+    List<Broker> findAllByIsFavouriteAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite);
+
+    List<Broker> findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite, Long state);
+
+    List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrue(Long state);
+
+    // Global
     long count();
 
+    //    For Sales Part
+    Optional<Broker> findByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
+
+    boolean existsByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
+
+    List<Broker> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
+
+    List<Broker> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids);
+
+    List<Broker> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
+
     List<Broker> findAllByBlockFalseAndSalesSupplierTrue();
+
+    List<Broker> findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrue(boolean isFavourite);
+
+    List<Broker> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(boolean isFavourite, Long state);
+
+    List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
 }

@@ -7,6 +7,9 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -25,6 +28,7 @@ public class QualityCheckReportDTO extends BaseDTO{
     private Long batchNumber;
     private Long elementId;
     private boolean claim;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal claimAmount;
 
     @JsonInclude(value = ALWAYS)
@@ -35,4 +39,7 @@ public class QualityCheckReportDTO extends BaseDTO{
 
     @JsonInclude(value = ALWAYS)
     private BigDecimal refraction;
+
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
+    private String status;
 }

@@ -30,7 +30,9 @@ public class ProductService {
 
     public ProductDTO createProduct(ProductDTO productDTO) {
         Products products = productsRepo.save(modelMapper.map(productDTO, Products.class));
-        return mapFromProductEntity(products);
+        ProductDTO response = mapFromProductEntity(products);
+        response.setProductNameHindi(products.getProductNameHindi());
+        return response;
     }
 
     public ProductDTO updateProduct(ProductDTO productDTO) throws EntityNotFoundException {
@@ -38,10 +40,12 @@ public class ProductService {
                 .orElseThrow(() -> new EntityNotFoundException("Product not found"));
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
-        PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPrice(), products::setUnitPrice);
-        PartialUpdateUtil.updateIfNotNull(productDTO.getUnitType(), products::setUnitType);
+        PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerQuintal(), products::setUnitPricePerQuintal);
+        PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerBag(), products::setUnitPricePerBag);
         products = productsRepo.save(products);
-        return mapFromProductEntity(products);
+        ProductDTO response = mapFromProductEntity(products);
+        response.setProductNameHindi(products.getProductNameHindi());
+        return response;
     }
 
     public List<ProductDTO> getAllProducts() {
@@ -62,11 +66,11 @@ public class ProductService {
         return response;
     }
 
-    public ProductDTO mapFromEntityWithOutAudit(Products products) {
-        ProductDTO response = new ProductDTO();
+    public ProductDTO.ProductCustomResponseDTO mapFromEntityWithOutAudit(Products products) {
+        ProductDTO.ProductCustomResponseDTO response = new ProductDTO.ProductCustomResponseDTO();
         response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-        response.setUnitPrice(products.getUnitPrice());
-        response.setUnitType(products.getUnitType());
+        response.setUnitPricePerQuintal(products.getUnitPricePerQuintal());
+        response.setUnitPricePerBag(products.getUnitPricePerBag());
         return response;
     }
 }

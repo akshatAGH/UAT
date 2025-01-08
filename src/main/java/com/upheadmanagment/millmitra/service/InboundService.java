@@ -2,6 +2,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -54,6 +55,8 @@ public class InboundService {
     private InwardWeightService inwardWeightService;
     @Autowired
     private UnloadingReportService unloadingReportService;
+    @Autowired
+    private QualityCheckService qualityCheckService;
 
 
     @Transactional
@@ -234,23 +237,28 @@ public class InboundService {
         if (inboundDetails.getSaudaId() != null) {
             saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(dto::setSauda);
         }
-
-        if (inboundDetails.getInitialQualityCheckReportId() != null) {
-            qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
-                dto.setInitialQualityCheckReport(null);
-            });
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_NOT_STARTED) && inboundDetails.getQcStartedAt() != null) {
+            dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
         } else {
-            dto.setInitialQualityCheckReport(null);
+            if (inboundDetails.getInitialQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+            }
         }
-
-        if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-            qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
-                dto.setInitialQualityCheckReport(null);
-            });
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_INITIAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
         } else {
-            dto.setIntermediateQualityCheckReport(null);
+            if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+            }
         }
-
         if (inboundDetails.getInwardWeightId() != null) {
             inwardWeightRepo.findById(inboundDetails.getInwardWeightId()).map(inwardWeightService::mapToInwardEntity).ifPresent(dto::setInwardWeight);
         }
