@@ -83,6 +83,7 @@ public class UnloadingReportService {
         oldReportData.setDankiDamage(unloadingReportDTO.getDankiDamage());
         oldReportData.setReza(unloadingReportDTO.getReza());
         oldReportData.setMixedBags(unloadingReportDTO.getMixedBags());
+        oldReportData.setPlasticBags(unloadingReportDTO.getPlasticBags());
         oldReportData.setTotalBags(unloadingReportDTO.getTotalBags());
         UnloadingReport updatedReport = unloadingReportRepo.save(oldReportData);
         return modelMapper.map(updatedReport, UnloadingReportDTO.class);

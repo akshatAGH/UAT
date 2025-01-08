@@ -26,6 +26,7 @@ public class UnloadingReportDTO extends BaseDTO {
     private Long dankiDamage;
     private Long reza;
     private Long mixedBags;
+    private Long plasticBags;
     private Long totalBags;
 
 

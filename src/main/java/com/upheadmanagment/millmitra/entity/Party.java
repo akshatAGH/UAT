@@ -40,6 +40,9 @@ public class Party extends BaseEntity{
     @Convert(converter = ListToJsonConverter.class)
     private List<Long> segmentIds;
     private boolean block;
+
+    @Column(name = "purchase_supplier")
     private boolean purchaseSupplier;
+    @Column(name = "sales_supplier")
     private boolean salesSupplier;
 }

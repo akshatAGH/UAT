@@ -7,7 +7,11 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Broker;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -34,8 +38,14 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrue(Long state);
 
+    @Query("SELECT b FROM Broker b WHERE b.purchaseSupplier = true")
+    Page<Broker> findAllAndPurchaseSupplierTrue(Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.purchaseSupplier = true")
+    List<Broker> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
     // Global
     long count();
+    Optional<Broker> findByWhatsappNumber(String whatsappNumber);
 
     //    For Sales Part
     Optional<Broker> findByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
@@ -55,4 +65,10 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     List<Broker> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(boolean isFavourite, Long state);
 
     List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true")
+    Page<Broker> findAllAndSalesSupplierTrue(Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.salesSupplier = true")
+    List<Broker> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 }

@@ -198,18 +198,18 @@ public class QualityCheckService {
         } else {
             if (inProcess) {
                 response = QualityCheckReportDTO.builder()
-                        .moisture(BigDecimal.ZERO)
-                        .hectorLiter(BigDecimal.ZERO)
-                        .refraction(BigDecimal.ZERO)
+                        .moisture(null)
+                        .hectorLiter(null)
+                        .refraction(null)
                         .claim(false)
                         .build();
                 response.setId(-1L);
                 response.setStatus(SaudaStatus.QC_STARTED.name());
             } else {
                 response = QualityCheckReportDTO.builder()
-                        .moisture(BigDecimal.ZERO)
-                        .hectorLiter(BigDecimal.ZERO)
-                        .refraction(BigDecimal.ZERO)
+                        .moisture(null)
+                        .hectorLiter(null)
+                        .refraction(null)
                         .claim(false)
                         .build();
                 response.setId(-1L);
