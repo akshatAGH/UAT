@@ -34,6 +34,9 @@ public class Segmentation extends BaseEntity {
     private boolean partyId;
     private boolean brokerId;
     private boolean favorite;
+
+    @Column(name = "purchase_supplier")
     private boolean purchaseSupplier;
+    @Column(name = "sales_supplier")
     private boolean salesSupplier;
 }

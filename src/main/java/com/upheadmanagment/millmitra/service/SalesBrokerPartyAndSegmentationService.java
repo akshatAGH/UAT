@@ -546,7 +546,7 @@ public class SalesBrokerPartyAndSegmentationService {
 
     public Map<String, Object> getSegmentation(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Segmentation> segmentationPage = segmentationRepo.findAllAndSaleSupplierTrue(pageable);
+        Page<Segmentation> segmentationPage = segmentationRepo.findAllAndSalesSupplierTrue(pageable);
         List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream()
                 .map(this::mapFromSegmentEntity)
                 .toList();

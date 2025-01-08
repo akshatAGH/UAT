@@ -18,7 +18,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table
+@Table(name = "broker")
 public class Broker extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,6 +37,9 @@ public class Broker extends BaseEntity{
     @Convert(converter = ListToJsonConverter.class)
     private List<Long> segmentIds;
     private boolean block;
+
+    @Column(name = "purchase_supplier")
     private boolean purchaseSupplier;
+    @Column(name = "sales_supplier")
     private boolean salesSupplier;
 }

@@ -10,9 +10,10 @@ import com.upheadmanagment.millmitra.entity.Segmentation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Arrays;
 import java.util.List;
 
 @Repository
@@ -26,7 +27,11 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
 
     List<Segmentation> findAllByBrokerIdAndPurchaseSupplierTrue(boolean brokerId);
 
-    List<Segmentation> findAllByIdAndPurchaseSupplierTrue(Iterable<Long> ids);
+    @Query("SELECT b FROM Segmentation b WHERE b.purchaseSupplier = true")
+    Page<Segmentation> findAllAndPurchaseSupplierTrue(Pageable pageable);
+
+    @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.purchaseSupplier = true")
+    List<Segmentation> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
     //    For Sales Part
     List<Segmentation> findAllByFavoriteAndPartyIdAndSalesSupplierTrue(boolean favorite, boolean partyId);
@@ -37,7 +42,8 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
 
     List<Segmentation> findAllByBrokerIdAndSalesSupplierTrue(boolean brokerId);
 
-    List<Segmentation> findAllByIdAndSalesSupplierTrue(Iterable<Long> ids);
-
-    Page<Segmentation> findAllAndSaleSupplierTrue(Pageable pageable);
+    @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true")
+    Page<Segmentation> findAllAndSalesSupplierTrue(Pageable pageable);
+    @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.salesSupplier = true")
+    List<Segmentation> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 }
