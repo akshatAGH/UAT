@@ -237,18 +237,18 @@ public class InboundService {
 
         if (inboundDetails.getInitialQualityCheckReportId() != null) {
             qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
-                dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+                dto.setInitialQualityCheckReport(null);
             });
         } else {
-            dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+            dto.setInitialQualityCheckReport(null);
         }
 
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
-                dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+                dto.setInitialQualityCheckReport(null);
             });
         } else {
-            dto.setIntermediateQualityCheckReport(QualityCheckReportDTO.builder().build());
+            dto.setIntermediateQualityCheckReport(null);
         }
 
         if (inboundDetails.getInwardWeightId() != null) {
