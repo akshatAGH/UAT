@@ -7,6 +7,8 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Broker;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -34,8 +36,10 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrue(Long state);
 
+    List<Broker> findAllByIdPurchaseSupplierTrue(Iterable<Long> ids);
     // Global
     long count();
+    Optional<Broker> findByWhatsappNumber(String whatsappNumber);
 
     //    For Sales Part
     Optional<Broker> findByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
@@ -55,4 +59,8 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     List<Broker> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(boolean isFavourite, Long state);
 
     List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
+
+    Page<Broker> findAllAndSalesSupplierTrue(Pageable pageable);
+
+    List<Broker> findAllByIdAndSalesSupplierTrue(Iterable<Long> ids);
 }
