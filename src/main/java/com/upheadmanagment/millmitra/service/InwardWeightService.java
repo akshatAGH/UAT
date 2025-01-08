@@ -8,10 +8,12 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.entity.InwardWeight;
+import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
+import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -32,6 +35,8 @@ public class InwardWeightService {
     ModelMapper modelMapper;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private ShipmentRepo shipmentRepo;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
@@ -95,6 +100,19 @@ public class InwardWeightService {
         });
         inwardWeightRepo.delete(inwardWeight);
         return modelMapper.map(inwardWeight, InwardWeightDTO.class);
+    }
+
+    public InwardWeightDTO mapToInwardEntity(InwardWeight inwardWeight) {
+        Shipment shipment = inwardWeight.getShipmentId() != null ? shipmentRepo.findById(inwardWeight.getShipmentId()).orElse(Shipment.builder().weight(BigDecimal.ZERO).build()) : Shipment.builder().weight(BigDecimal.ZERO).build();
+        InwardWeightDTO response = modelMapper.map(inwardWeight, InwardWeightDTO.class);
+        if (shipment.getWeight().compareTo(inwardWeight.getNetWeight()) > 0) {
+            response.setIsClaimed(true);
+            response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
+        } else {
+            response.setIsClaimed(false);
+            response.setWeightDifference(BigDecimal.ZERO);
+        }
+        return response;
     }
 
 }
