@@ -7,9 +7,12 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Segmentation;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Repository
@@ -23,6 +26,8 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
 
     List<Segmentation> findAllByBrokerIdAndPurchaseSupplierTrue(boolean brokerId);
 
+    List<Segmentation> findAllByIdPurchaseSupplierTrue(Iterable<Long> ids);
+
     //    For Sales Part
     List<Segmentation> findAllByFavoriteAndPartyIdAndSalesSupplierTrue(boolean favorite, boolean partyId);
 
@@ -31,4 +36,8 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
     List<Segmentation> findAllByFavoriteAndBrokerIdAndSalesSupplierTrue(boolean favorite, boolean brokerId);
 
     List<Segmentation> findAllByBrokerIdAndSalesSupplierTrue(boolean brokerId);
+
+    List<Segmentation> findAllByIdAndSalesSupplierTrue(Iterable<Long> ids);
+
+    Page<Segmentation> findAllAndSaleSupplierTrue(Pageable pageable);
 }

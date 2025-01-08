@@ -7,11 +7,13 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Party;
+import jakarta.servlet.http.Part;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,6 +41,8 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchase_supplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndPurchaseSupplierTrue(@Param("brokerId") Long brokerId);
 
+    List<Party> findAllByIdPurchaseSupplierTrue(Iterable<Long> ids);
+
     // Global
     long count();
 
@@ -63,4 +67,6 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.sales_supplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndSalesSupplierTrue(@Param("brokerId") Long brokerId);
+
+    List<Party> findAllByIdAndSalesSupplierTrue(Iterable<Long> ids);
 }
