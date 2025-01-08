@@ -10,6 +10,8 @@ import com.upheadmanagment.millmitra.dto.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.PartyDto;
 import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.StateDTO;
+import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Party;
 import com.upheadmanagment.millmitra.entity.Segmentation;
@@ -131,7 +133,7 @@ public class SalesBrokerPartyAndSegmentationService {
         return mapFromBrokerEntity(finalBroker);
     }
 
-    public Map<String, Object> getAllBroker(int page, int size) {
+    public ContainWithPageInformation getAllBroker(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Broker> brokerPage = brokerRepo.findAllAndSalesSupplierTrue(pageable);
 
@@ -141,13 +143,7 @@ public class SalesBrokerPartyAndSegmentationService {
                 dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntity).toList());
             return dto;
         }).toList();
-
-        return Map.of(
-                "Content", brokerDTOS,
-                "currentPage", brokerPage.getNumber(),
-                "totalItems", brokerPage.getTotalElements(),
-                "totalPages", brokerPage.getTotalPages()
-        );
+        return new ContainWithPageInformation(brokerDTOS, new Pagination(brokerPage.getNumber(), brokerPage.getTotalElements(), brokerPage.getTotalPages()));
     }
 
     public BrokerDTO getBrokerById(Long id) throws EntityNotFoundException {
@@ -296,9 +292,9 @@ public class SalesBrokerPartyAndSegmentationService {
         return mapFromPartyEntity(finalParty);
     }
 
-    public Map<String, Object> getAllParty(int page, int size) {
+    public ContainWithPageInformation getAllParty(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Party> partyPage = partyRepo.findAll(pageable);
+        Page<Party> partyPage = partyRepo.findAllAndSalesSupplierTrue(pageable);
 
         List<PartyDto> partyList = partyPage.getContent().stream().map(m -> {
             PartyDto dto = mapFromPartyEntity(m);
@@ -314,12 +310,7 @@ public class SalesBrokerPartyAndSegmentationService {
             return dto;
         }).toList();
 
-        return Map.of(
-                "Content", partyList,
-                "currentPage", partyPage.getNumber(),
-                "totalItems", partyPage.getTotalElements(),
-                "totalPages", partyPage.getTotalPages()
-        );
+        return new ContainWithPageInformation(partyList, new Pagination(partyPage.getNumber(), partyPage.getTotalElements(), partyPage.getTotalPages()));
     }
 
     public PartyDto partGetById(Long id) throws EntityNotFoundException {
@@ -547,19 +538,14 @@ public class SalesBrokerPartyAndSegmentationService {
         return mapFromSegmentEntity(segmentation);
     }
 
-    public Map<String, Object> getSegmentation(int page, int size) {
+    public ContainWithPageInformation getSegmentation(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Segmentation> segmentationPage = segmentationRepo.findAllAndSalesSupplierTrue(pageable);
         List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream()
                 .map(this::mapFromSegmentEntity)
                 .toList();
 
-        return Map.of(
-                "Content", segmentationList,
-                "currentPage", segmentationPage.getNumber(),
-                "totalItems", segmentationPage.getTotalElements(),
-                "totalPages", segmentationPage.getTotalPages()
-        );
+        return new ContainWithPageInformation(segmentationList, new Pagination(segmentationPage.getNumber(), segmentationPage.getTotalElements(), segmentationPage.getTotalPages()));
     }
 
     public SegmentationDTO segmentGetById(Long id) throws EntityNotFoundException {
@@ -685,7 +671,6 @@ public class SalesBrokerPartyAndSegmentationService {
         );
     }
 
-
     public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long partyId) throws InvalidArgumentException {
         // Step 1: Check if both brokerId and partyId are provided
         if (brokerId == null && partyId == null) {
@@ -705,7 +690,6 @@ public class SalesBrokerPartyAndSegmentationService {
                 .map(this::mapFromSegmentEntity)
                 .toList();
     }
-
 
     // Global Function
     public Map<String, Object> getAllFavoriteBrokerPartyAndSegmentation(Long stateId) {

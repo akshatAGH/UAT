@@ -79,4 +79,7 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.salesSupplier = true")
     List<Party> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
+
+    @Query("SELECT b FROM Party b WHERE b.salesSupplier = true")
+    Page<Party> findAllAndSalesSupplierTrue(Pageable pageable);
 }

@@ -297,10 +297,6 @@ public class InboundService {
         } else {
             display = false;
         }
-
-        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.PAYMENT_COMPLETED)) {
-            display = false;
-        }
         dto.setPaymentDisplay(display);
         return dto;
     }
