@@ -6,8 +6,11 @@
 
 package com.upheadmanagment.millmitra.repository;
 
+import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Party;
 import jakarta.servlet.http.Part;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,6 +24,7 @@ import java.util.Optional;
 public interface PartyRepo extends JpaRepository<Party, Long> {
     //    For Purchase Part
     Optional<Party> findByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
+
 
     boolean existsByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
@@ -41,11 +45,15 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     @Query(value = "SELECT * FROM Party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchaseSupplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndPurchaseSupplierTrue(@Param("brokerId") Long brokerId);
 
+    @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true")
+    Page<Party> findAllAndPurchaseSupplierTrue(Pageable pageable);
+
     @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.purchaseSupplier = true")
     List<Party> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
     // Global
     long count();
+    Optional<Party> findByWhatsappNumber(String whatsappNumber);
 
     //    For Sales Part
     Optional<Party> findByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);

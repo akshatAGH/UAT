@@ -12,6 +12,7 @@ import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
@@ -36,6 +37,7 @@ public class InboundDetails extends BaseEntity {
     public Long initialQualityCheckReportId;
     public Long intermediateQualityCheckReportId;
     public Long inwardWeightId;
+    public BigDecimal paymentAmount;
     @Enumerated(EnumType.STRING)
     @Builder.Default
     private SaudaStatus saudaStatus=SaudaStatus.QC_NOT_STARTED;
