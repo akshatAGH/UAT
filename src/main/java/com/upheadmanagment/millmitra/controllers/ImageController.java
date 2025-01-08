@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.utils.FileUtilsService;
@@ -32,8 +33,12 @@ public class ImageController {
 
     @PostMapping("/upload")
     public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws InvalidArgumentException, AppException {
-        return new ResponseEntity<>(Map.of(
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Image uploaded successfully");
+        response.setData(Map.of(
                 "fileName", fileUtilsService.uploadFile(file)
-        ), HttpStatus.OK);
+        ));
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }
