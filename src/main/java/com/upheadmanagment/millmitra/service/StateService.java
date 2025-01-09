@@ -7,6 +7,8 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.StateDTO;
+import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -38,22 +40,24 @@ public class StateService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public Map<String, Object> getAllStates(int page, int size) {
+    // Get all States with pagination
+    public ContainWithPageInformation getAllStates(int page, int size) {
         // Create Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
         Page<State> statePage = stateRepo.findAll(pageable);
+
         // Convert each State entity to StateDTO
         List<StateDTO> stateDTOs = statePage.getContent().stream()
                 .map(this::mapFromEntity)
                 .collect(Collectors.toList());
-        // Return response as a Map
-        return Map.of(
-                "Content", stateDTOs,
-                "currentPage", statePage.getNumber() + 1, // Increment to make it 1-based
-                "totalItems", statePage.getTotalElements(),
-                "totalPages", statePage.getTotalPages()
+
+        // Return response as a ContainWithPageInformation object
+        return new ContainWithPageInformation(
+                stateDTOs,
+                new Pagination(statePage.getNumber(), statePage.getTotalElements(), statePage.getTotalPages())
         );
     }
+
 
 
     // 2. Create State

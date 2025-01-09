@@ -36,16 +36,16 @@ public class StateController {
 
     // 1. Get All States
     @GetMapping("/getAll")
-    public ResponseEntity<GlobalResponse<Map<String, Object>>> getAllStates( @RequestParam(defaultValue = "0", required = false) int page,
-                                                                             @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
-        Map<String, Object> statesResponse = stateService.getAllStates(page, size);
-        GlobalResponse<Map<String, Object>> response = new GlobalResponse<>();
-        response.setData(statesResponse);
+    public ResponseEntity<Object> getAllStates(@RequestParam(defaultValue = "0", required = false) int page,
+                                               @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-
+        response.setData(stateService.getAllStates(page, size));
+        return ResponseEntity.ok(response);
     }
+
+
 
     @PostMapping("/createState")
     public ResponseEntity<GlobalResponse<Object>> createState(@RequestBody StateDTO stateDTO) throws InvalidArgumentException {

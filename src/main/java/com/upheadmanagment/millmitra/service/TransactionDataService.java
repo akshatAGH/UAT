@@ -7,6 +7,8 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.TransactionDataDTO;
+import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.TransactionData;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -59,22 +61,24 @@ public class TransactionDataService {
 //        return transactionData.stream().map(data -> modelMapper.map(data, TransactionDataDTO.class)).collect(Collectors.toList());
 //    }
 
-    public Map<String, Object> getTransactionData(int page, int size) {
+    // Get all TransactionData with pagination
+    public ContainWithPageInformation getTransactionData(int page, int size) {
         // Create Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
         Page<TransactionData> transactionDataPage = transactionDataRepo.findAll(pageable);
+
         // Convert each TransactionData entity to TransactionDataDTO
         List<TransactionDataDTO> transactionDataDTOs = transactionDataPage.getContent().stream()
                 .map(transactionData -> modelMapper.map(transactionData, TransactionDataDTO.class))
                 .collect(Collectors.toList());
-        // Return response as a Map
-        return Map.of(
-                "Content", transactionDataDTOs,
-                "currentPage", transactionDataPage.getNumber() + 1, // Increment to make it 1-based
-                "totalItems", transactionDataPage.getTotalElements(),
-                "totalPages", transactionDataPage.getTotalPages()
+
+        // Return response as a ContainWithPageInformation object
+        return new ContainWithPageInformation(
+                transactionDataDTOs,
+                new Pagination(transactionDataPage.getNumber(), transactionDataPage.getTotalElements(), transactionDataPage.getTotalPages())
         );
     }
+
 
 
     //    Update TransactionData -------------------------------

@@ -7,6 +7,8 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.MillDTO;
+import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -64,20 +66,20 @@ public class MillService {
         }
     }
 
-    public Map<String, Object> getMill(int page, int size) {
+    public ContainWithPageInformation getMill(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Mill> millPage = millRepo.findAll(pageable);
+
         List<MillDTO> millDTOS = millPage.getContent().stream()
                 .map(this::mapFromEntity)
-                .collect(Collectors.toList());
-        // Return response as a Map
-        return Map.of(
-                "Content", millDTOS,
-                "currentPage", millPage.getNumber() + 1, // Increment to make it 1-based
-                "totalItems", millPage.getTotalElements(),
-                "totalPages", millPage.getTotalPages()
+                .toList();
+
+        return new ContainWithPageInformation(
+                millDTOS,
+                new Pagination(millPage.getNumber(), millPage.getTotalElements(), millPage.getTotalPages())
         );
     }
+
 
     //    Update Mill -------------------------------
     @Transactional
