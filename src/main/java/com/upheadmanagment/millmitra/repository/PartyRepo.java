@@ -6,37 +6,80 @@
 
 package com.upheadmanagment.millmitra.repository;
 
+import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Party;
+import jakarta.servlet.http.Part;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface PartyRepo extends JpaRepository<Party, Long> {
-    Optional<Party> findByWhatsappNumber(String whatsappNumber);
-    boolean existsByWhatsappNumber(String whatsappNumber);
+    //    For Purchase Part
+    Optional<Party> findByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-    List<Party> findAllByIdInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
-    List<Party> findAllByIdNotInAndBlockFalse(Iterable<Long> ids);
-    List<Party> findAllByIdNotInAndStateAndBlockFalse(Iterable<Long> ids, Long state);
 
-    List<Party> findAllByBlockFalse();
+    boolean existsByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-    List<Party> findAllByBlockFalseAndSalesSupplierTrue();
+    List<Party> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids, Long state);
+
+    List<Party> findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids);
+
+    List<Party> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids, Long state);
+
     List<Party> findAllByBlockFalseAndPurchaseSupplierTrue();
 
-    List<Party> findAllByIsFavouriteAndBlockFalse(boolean isFavourite);
+    List<Party> findAllByIsFavouriteAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite);
 
-    List<Party> findAllByIsFavouriteAndStateAndBlockFalse(boolean isFavourite, Long state);
+    List<Party> findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite, Long state);
 
-    List<Party> findAllByStateAndBlockFalse(Long state);
+    List<Party> findAllByStateAndBlockFalseAndPurchaseSupplierTrue(Long state);
 
+    @Query(value = "SELECT * FROM Party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchaseSupplier = true", nativeQuery = true)
+    List<Party> findAllByBrokerIdAndPurchaseSupplierTrue(@Param("brokerId") Long brokerId);
+
+    @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true")
+    Page<Party> findAllAndPurchaseSupplierTrue(Pageable pageable);
+
+    @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.purchaseSupplier = true")
+    List<Party> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
+
+    // Global
     long count();
+    Optional<Party> findByWhatsappNumber(String whatsappNumber);
 
-    @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON))", nativeQuery = true)
-    List<Party> findAllByBrokerId(@Param("brokerId") Long brokerId);
+    //    For Sales Part
+    Optional<Party> findByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
+
+    boolean existsByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
+
+    List<Party> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
+
+    List<Party> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids);
+
+    List<Party> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
+
+    List<Party> findAllByBlockFalseAndSalesSupplierTrue();
+
+    List<Party> findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrue(boolean isFavourite);
+
+    List<Party> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(boolean isFavourite, Long state);
+
+    List<Party> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
+
+    @Query(value = "SELECT * FROM Party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.salesSupplier = true", nativeQuery = true)
+    List<Party> findAllByBrokerIdAndSalesSupplierTrue(@Param("brokerId") Long brokerId);
+
+    @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.salesSupplier = true")
+    List<Party> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
+
+    @Query("SELECT b FROM Party b WHERE b.salesSupplier = true")
+    Page<Party> findAllAndSalesSupplierTrue(Pageable pageable);
 }

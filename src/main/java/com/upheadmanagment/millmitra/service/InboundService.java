@@ -2,6 +2,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -54,6 +55,8 @@ public class InboundService {
     private InwardWeightService inwardWeightService;
     @Autowired
     private UnloadingReportService unloadingReportService;
+    @Autowired
+    private QualityCheckService qualityCheckService;
 
 
     @Transactional
@@ -65,19 +68,20 @@ public class InboundService {
             InwardWeight inwardWeight = inwardWeightRepo.save(InwardWeight.builder()
                     .shipmentId(requestDTO.getShipmentId())
                     .SaudaId(requestDTO.getSaudaId())
-                    .grossWeight(BigDecimal.ZERO)
-                    .netWeight(BigDecimal.ZERO)
-                    .tareWeight(BigDecimal.ZERO)
+                    .grossWeight(null)
+                    .netWeight(null)
+                    .tareWeight(null)
                     .build());
 
             UnloadingReport unloadingReport = unloadingReportRepo.save(UnloadingReport.builder()
-                    .juteQuality1(0L)
-                    .juteQuality2(0L)
-                    .juteQuality3(0L)
-                    .dankiDamage(0L)
-                    .reza(0L)
-                    .mixedBags(0L)
-                    .totalBags(0L)
+                    .juteQuality1(null)
+                    .juteQuality2(null)
+                    .juteQuality3(null)
+                    .dankiDamage(null)
+                    .reza(null)
+                    .mixedBags(null)
+                    .totalBags(null)
+                    .plasticBags(null)
                     .build());
 
             InboundDetails inboundDetails = InboundDetails.builder()
@@ -220,43 +224,80 @@ public class InboundService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
+    public InboundingDTO paymentComplete(Long id, BigDecimal paymentAmount) throws EntityNotFoundException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        inboundDetails.setPaymentAmount(paymentAmount);
+        inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
+        inboundDetails = inboundDetailsRepo.save(inboundDetails);
+        return mapRelatedEntitiesToDTO(inboundDetails);
+    }
+
     private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails) {
+        boolean display = true;
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
             brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
+        } else {
+            display = false;
         }
         if (inboundDetails.getPartyId() != null) {
             partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
+        } else {
+            display = false;
         }
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
+        } else {
+            display = false;
         }
         if (inboundDetails.getSaudaId() != null) {
             saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(dto::setSauda);
-        }
-
-        if (inboundDetails.getInitialQualityCheckReportId() != null) {
-            qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
-                dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
-            });
         } else {
-            dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
+            display = false;
         }
-
-        if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-            qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(modelMapper.map(report, QualityCheckReportDTO.class)), () -> {
-                dto.setInitialQualityCheckReport(QualityCheckReportDTO.builder().build());
-            });
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_NOT_STARTED) && inboundDetails.getQcStartedAt() != null) {
+            dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
+            display = false;
         } else {
-            dto.setIntermediateQualityCheckReport(QualityCheckReportDTO.builder().build());
+            if (inboundDetails.getInitialQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                display = false;
+            }
         }
-
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_INITIAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
+            display = false;
+        } else {
+            if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                display = false;
+            }
+        }
         if (inboundDetails.getInwardWeightId() != null) {
             inwardWeightRepo.findById(inboundDetails.getInwardWeightId()).map(inwardWeightService::mapToInwardEntity).ifPresent(dto::setInwardWeight);
+        } else {
+            display = false;
         }
         if (inboundDetails.getUnloadingReportId() != null) {
             unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).map(unloadingReportService::mapToInwardEntity).ifPresent(dto::setUnloadingReport);
+        } else {
+            display = false;
         }
+        dto.setPaymentDisplay(display);
         return dto;
     }
 }

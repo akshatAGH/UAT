@@ -298,8 +298,8 @@ public class SaudaService {
         BhaavResponse bhaavResponse;
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
 
-        if (brokerRepo.existsByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber())) {
-            Broker broker = brokerRepo.findByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
+        if (brokerRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber())) {
+            Broker broker = brokerRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
                 try {
                     return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
                 } catch (InvalidArgumentException e) {
@@ -315,8 +315,8 @@ public class SaudaService {
                             .priceBookBasePrice(priceBookBasePrice)
                             .saudaTermId(null)
                             .build());
-        } else if (partyRepo.existsByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber())) {
-            Party party = partyRepo.findByWhatsappNumber(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
+        } else if (partyRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber())) {
+            Party party = partyRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
                 try {
                     return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
                 } catch (InvalidArgumentException e) {
@@ -797,15 +797,15 @@ public class SaudaService {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBookDTO.getId()).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).partiesIds(new ArrayList<>()).build());
         List<Long> brokerIds;
         if (smsRecord.getBrokerIds() == null || smsRecord.getBrokerIds().isEmpty())
-            brokerIds = brokerRepo.findAllByBlockFalse().stream().map(Broker::getId).toList();
+            brokerIds = brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrue().stream().map(Broker::getId).toList();
         else
-            brokerIds = brokerRepo.findAllByIdNotInAndBlockFalse(smsRecord.getBrokerIds()).stream().map(Broker::getId).toList();
+            brokerIds = brokerRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()).stream().map(Broker::getId).toList();
 
         List<Long> partyIds;
         if (smsRecord.getPartiesIds() == null || smsRecord.getPartiesIds().isEmpty())
-            partyIds = partyRepo.findAllByBlockFalse().stream().map(Party::getId).toList();
+            partyIds = partyRepo.findAllByBlockFalseAndPurchaseSupplierTrue().stream().map(Party::getId).toList();
         else
-            partyIds = partyRepo.findAllByIdNotInAndBlockFalse(smsRecord.getBrokerIds()).stream().map(Party::getId).toList();
+            partyIds = partyRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()).stream().map(Party::getId).toList();
 
 
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {

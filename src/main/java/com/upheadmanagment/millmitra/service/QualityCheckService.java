@@ -30,7 +30,7 @@ import java.util.Map;
 
 @Slf4j
 @Service
-public class QCService {
+public class QualityCheckService {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
@@ -112,9 +112,11 @@ public class QCService {
             inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
         }
+        LocalDateTime qcStartedAt = inboundDetails.getQcStartedAt();
+        inboundDetails.setQcStartedAt(null);
         inboundDetailsRepo.save(inboundDetails);
 
-        qualityCheckReport.setStateAt(inboundDetails.getQcStartedAt());
+        qualityCheckReport.setStateAt(qcStartedAt);
         qualityCheckReportRepo.save(qualityCheckReport);
 
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
@@ -186,5 +188,34 @@ public class QCService {
         } else {
             return String.format("%d sec", seconds);
         }
+    }
+
+    public QualityCheckReportDTO mapFromQualityCheckReportEntity(QualityCheckReport qualityCheckReport, boolean inProcess) {
+        QualityCheckReportDTO response;
+        if (qualityCheckReport != null) {
+            response = modelMapper.map(qualityCheckReport, QualityCheckReportDTO.class);
+            response.setStatus("COMPLETE");
+        } else {
+            if (inProcess) {
+                response = QualityCheckReportDTO.builder()
+                        .moisture(null)
+                        .hectorLiter(null)
+                        .refraction(null)
+                        .claim(false)
+                        .build();
+                response.setId(-1L);
+                response.setStatus(SaudaStatus.QC_STARTED.name());
+            } else {
+                response = QualityCheckReportDTO.builder()
+                        .moisture(null)
+                        .hectorLiter(null)
+                        .refraction(null)
+                        .claim(false)
+                        .build();
+                response.setId(-1L);
+                response.setStatus("QC_NOT_STARTED");
+            }
+        }
+        return response;
     }
 }

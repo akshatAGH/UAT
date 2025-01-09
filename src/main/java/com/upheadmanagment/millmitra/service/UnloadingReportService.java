@@ -83,6 +83,7 @@ public class UnloadingReportService {
         oldReportData.setDankiDamage(unloadingReportDTO.getDankiDamage());
         oldReportData.setReza(unloadingReportDTO.getReza());
         oldReportData.setMixedBags(unloadingReportDTO.getMixedBags());
+        oldReportData.setPlasticBags(unloadingReportDTO.getPlasticBags());
         oldReportData.setTotalBags(unloadingReportDTO.getTotalBags());
         UnloadingReport updatedReport = unloadingReportRepo.save(oldReportData);
         return modelMapper.map(updatedReport, UnloadingReportDTO.class);
@@ -107,12 +108,17 @@ public class UnloadingReportService {
     public UnloadingReportDTO mapToInwardEntity(UnloadingReport unloadingReport) {
         Shipment shipment = unloadingReport.getShipmentId() != null ? shipmentRepo.findById(unloadingReport.getShipmentId()).orElse(Shipment.builder().bags(0).build()) : Shipment.builder().bags(0).build();
         UnloadingReportDTO response = modelMapper.map(unloadingReport, UnloadingReportDTO.class);
-        if (shipment.getBags() > unloadingReport.getTotalBags()) {
-            response.setIsClaimed(true);
-            response.setBagDifference(shipment.getBags() - unloadingReport.getTotalBags());
-        } else {
+        if (shipment.getBags() == null || unloadingReport.getTotalBags() == null) {
             response.setIsClaimed(false);
-            response.setBagDifference(0L);
+            response.setBagDifference(null);
+        } else {
+            if (shipment.getBags() > unloadingReport.getTotalBags()) {
+                response.setIsClaimed(true);
+                response.setBagDifference(shipment.getBags() - unloadingReport.getTotalBags());
+            } else {
+                response.setIsClaimed(false);
+                response.setBagDifference(0L);
+            }
         }
         return response;
     }

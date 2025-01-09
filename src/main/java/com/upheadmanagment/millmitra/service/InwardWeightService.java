@@ -105,12 +105,18 @@ public class InwardWeightService {
     public InwardWeightDTO mapToInwardEntity(InwardWeight inwardWeight) {
         Shipment shipment = inwardWeight.getShipmentId() != null ? shipmentRepo.findById(inwardWeight.getShipmentId()).orElse(Shipment.builder().weight(BigDecimal.ZERO).build()) : Shipment.builder().weight(BigDecimal.ZERO).build();
         InwardWeightDTO response = modelMapper.map(inwardWeight, InwardWeightDTO.class);
-        if (shipment.getWeight().compareTo(inwardWeight.getNetWeight()) > 0) {
-            response.setIsClaimed(true);
-            response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
-        } else {
+
+        if (shipment.getWeight() == null || inwardWeight.getNetWeight() == null) {
             response.setIsClaimed(false);
-            response.setWeightDifference(BigDecimal.ZERO);
+            response.setWeightDifference(null);
+        } else {
+            if (shipment.getWeight().compareTo(inwardWeight.getNetWeight()) > 0) {
+                response.setIsClaimed(true);
+                response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
+            } else {
+                response.setIsClaimed(false);
+                response.setWeightDifference(BigDecimal.ZERO);
+            }
         }
         return response;
     }

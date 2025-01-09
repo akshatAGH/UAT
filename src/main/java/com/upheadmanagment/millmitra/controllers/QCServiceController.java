@@ -18,7 +18,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.FormDataService;
 import com.upheadmanagment.millmitra.service.PdfGeneratorService;
-import com.upheadmanagment.millmitra.service.QCService;
+import com.upheadmanagment.millmitra.service.QualityCheckService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -35,7 +35,7 @@ import java.util.Map;
 public class QCServiceController {
 
     @Autowired
-    private QCService qcService;
+    private QualityCheckService qualityCheckService;
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
@@ -49,7 +49,7 @@ public class QCServiceController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(qcService.createQualityCheckMarginValues(qualityCheckMarginValuesDTO));
+        response.setData(qualityCheckService.createQualityCheckMarginValues(qualityCheckMarginValuesDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
@@ -58,7 +58,7 @@ public class QCServiceController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(qcService.getAllQualityCheckMarginValues());
+        response.setData(qualityCheckService.getAllQualityCheckMarginValues());
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
@@ -67,7 +67,7 @@ public class QCServiceController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(qcService.saveQualityReportAnswer(qcFieldValuesDTO));
+        response.setData(qualityCheckService.saveQualityReportAnswer(qcFieldValuesDTO));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
@@ -76,7 +76,7 @@ public class QCServiceController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(qcService.getQCForm());
+        response.setData(qualityCheckService.getQCForm());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -96,7 +96,7 @@ public class QCServiceController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(qcService.getShipmentList(requestDate));
+        response.setData(qualityCheckService.getShipmentList(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -105,13 +105,13 @@ public class QCServiceController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(qcService.getQCResult(id));
+        response.setData(qualityCheckService.getQCResult(id));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/Quality_Check/start")
     public ResponseEntity<Object> qcStartAt(@RequestParam Long shipmentId, @RequestParam Long saudaId) throws InvalidArgumentException {
-        qcService.qcStartAt(shipmentId, saudaId);
+        qualityCheckService.qcStartAt(shipmentId, saudaId);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

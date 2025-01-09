@@ -7,16 +7,43 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Segmentation;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Arrays;
 import java.util.List;
 
 @Repository
-public interface SegmentationRepo extends JpaRepository<Segmentation,Long> {
-    List<Segmentation> findAllByFavoriteAndPartyId(boolean favorite, boolean partyId);
-    List<Segmentation> findAllByPartyId(boolean partyId);
-    List<Segmentation> findAllByFavoriteAndBrokerId(boolean favorite, boolean brokerId);
-    List<Segmentation> findAllByBrokerId(boolean brokerId);
+public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
+    //    For Purchase Part
+    List<Segmentation> findAllByFavoriteAndPartyIdAndPurchaseSupplierTrue(boolean favorite, boolean partyId);
+
+    List<Segmentation> findAllByPartyIdAndPurchaseSupplierTrue(boolean partyId);
+
+    List<Segmentation> findAllByFavoriteAndBrokerIdAndPurchaseSupplierTrue(boolean favorite, boolean brokerId);
+
+    List<Segmentation> findAllByBrokerIdAndPurchaseSupplierTrue(boolean brokerId);
+
+    @Query("SELECT b FROM Segmentation b WHERE b.purchaseSupplier = true")
+    Page<Segmentation> findAllAndPurchaseSupplierTrue(Pageable pageable);
+
+    @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.purchaseSupplier = true")
+    List<Segmentation> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
+
+    //    For Sales Part
+    List<Segmentation> findAllByFavoriteAndPartyIdAndSalesSupplierTrue(boolean favorite, boolean partyId);
+
+    List<Segmentation> findAllByPartyIdAndSalesSupplierTrue(boolean partyId);
+
+    List<Segmentation> findAllByFavoriteAndBrokerIdAndSalesSupplierTrue(boolean favorite, boolean brokerId);
+
+    List<Segmentation> findAllByBrokerIdAndSalesSupplierTrue(boolean brokerId);
+
+    @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true")
+    Page<Segmentation> findAllAndSalesSupplierTrue(Pageable pageable);
+    @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.salesSupplier = true")
+    List<Segmentation> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 }

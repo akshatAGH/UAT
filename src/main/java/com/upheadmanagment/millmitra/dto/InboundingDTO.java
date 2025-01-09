@@ -7,8 +7,12 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
+
+import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -33,6 +37,9 @@ public class InboundingDTO extends BaseDTO{
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public Long inwardWeightId;
 
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    public BigDecimal paymentAmount;
+    public boolean paymentDisplay;
     public SaudaStatus saudaStatus;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
