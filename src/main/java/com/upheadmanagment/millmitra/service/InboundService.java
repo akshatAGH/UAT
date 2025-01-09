@@ -279,8 +279,8 @@ public class InboundService {
             display = false;
         } else {
             if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
                 });
             } else {
                 dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
