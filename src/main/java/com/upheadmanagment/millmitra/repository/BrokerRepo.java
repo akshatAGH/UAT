@@ -38,10 +38,10 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrue(Long state);
 
-    @Query("SELECT b FROM Broker b WHERE b.purchaseSupplier = true")
+    @Query("SELECT b FROM broker b WHERE b.purchaseSupplier = true")
     Page<Broker> findAllAndPurchaseSupplierTrue(Pageable pageable);
 
-    @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.purchaseSupplier = true")
+    @Query("SELECT b FROM broker b WHERE b.id IN :ids AND b.purchaseSupplier = true")
     List<Broker> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
     // Global
     long count();
@@ -66,9 +66,9 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
 
-    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true")
+    @Query("SELECT b FROM broker b WHERE b.salesSupplier = true")
     Page<Broker> findAllAndSalesSupplierTrue(Pageable pageable);
 
-    @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.salesSupplier = true")
+    @Query("SELECT b FROM broker b WHERE b.id IN :ids AND b.salesSupplier = true")
     List<Broker> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 }
