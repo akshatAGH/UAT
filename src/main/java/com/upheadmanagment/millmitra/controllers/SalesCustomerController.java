@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.CustomerDto;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.PartyDto;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -39,9 +38,9 @@ public class SalesCustomerController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (size == 0)
-            response.setData(salesBrokerCustomerAndSegmentationService.getAllBroker(stateId));
+            response.setData(salesBrokerCustomerAndSegmentationService.getAllCustomer(stateId));
         else
-            response.setData(salesBrokerCustomerAndSegmentationService.getAllBroker(page, size));
+            response.setData(salesBrokerCustomerAndSegmentationService.getAllCustomer(page, size));
         return ResponseEntity.ok(response);
     }
 
@@ -50,7 +49,7 @@ public class SalesCustomerController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(salesBrokerCustomerAndSegmentationService.partGetById(id));
+        response.setData(salesBrokerCustomerAndSegmentationService.customerGetById(id));
         return ResponseEntity.ok(response);
     }
 

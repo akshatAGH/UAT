@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.CustomerDto;
 import com.upheadmanagment.millmitra.dto.SegmentationDTO;
-import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Broker;
@@ -220,7 +219,7 @@ public class SalesBrokerCustomerAndSegmentationService {
         Customer.setSalesSupplier(true);
         try {
             if (!StringUtils.hasLength(Customer.getProfileImage())) {
-                Customer.setProfileImage(baseUrl + "/media/Customer.jpeg");
+                Customer.setProfileImage(baseUrl + "/media/customer.png");
             }
             Customer = customerRepo.save(Customer);
         } catch (Exception e) {
@@ -256,7 +255,7 @@ public class SalesBrokerCustomerAndSegmentationService {
 
         try {
             if (!StringUtils.hasLength(existingCustomer.getProfileImage())) {
-                existingCustomer.setProfileImage(baseUrl + "/media/party.jpeg");
+                existingCustomer.setProfileImage(baseUrl + "/media/customer.png");
             }
             existingCustomer = customerRepo.save(existingCustomer);
         } catch (Exception e) {
@@ -268,7 +267,7 @@ public class SalesBrokerCustomerAndSegmentationService {
 
     @Transactional
     public CustomerDto addCustomerInSegments(CustomerDto CustomerDTO) throws EntityNotFoundException {
-        Customer existingCustomer = customerRepo.findById(CustomerDTO.id)
+        Customer existingCustomer = customerRepo.findById(CustomerDTO.getId())
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
@@ -307,7 +306,7 @@ public class SalesBrokerCustomerAndSegmentationService {
         return new ContainWithPageInformation(CustomerList, new Pagination(CustomerPage.getNumber(), CustomerPage.getTotalElements(), CustomerPage.getTotalPages()));
     }
 
-    public CustomerDto partGetById(Long id) throws EntityNotFoundException {
+    public CustomerDto customerGetById(Long id) throws EntityNotFoundException {
         Customer Customer = customerRepo.findById(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
