@@ -92,12 +92,13 @@ public class SaudaController {
     @GetMapping("/get")
     public ResponseEntity<Object> getAllSauda(@RequestParam(defaultValue = "0", required = false) int page,
                                               @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException, AppException {
-        GlobalResponse<Map<String, Object>> response = new GlobalResponse<>();
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllBhaav(page, size));
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.ok(response);
     }
+
 
     @GetMapping("/get-by-date")
     public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
