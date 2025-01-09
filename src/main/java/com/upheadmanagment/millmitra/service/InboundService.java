@@ -243,14 +243,15 @@ public class InboundService {
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
             brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
-        } else {
-            display = false;
         }
         if (inboundDetails.getPartyId() != null) {
             partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
-        } else {
+        }
+
+        if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
             display = false;
         }
+
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
         } else {
@@ -279,8 +280,8 @@ public class InboundService {
             display = false;
         } else {
             if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
                 });
             } else {
                 dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
