@@ -11,7 +11,7 @@ import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.SalesBrokerPartyAndSegmentationService;
+import com.upheadmanagment.millmitra.service.SalesBrokerCustomerAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -30,7 +30,7 @@ import java.util.List;
 public class SalesSegmentationController {
 
     @Autowired
-    private SalesBrokerPartyAndSegmentationService salesBrokerPartyAndSegmentationService;
+    private SalesBrokerCustomerAndSegmentationService salesBrokerCustomerAndSegmentationService;
 
     @Autowired
     private MassagesUtil massagesUtil;
@@ -41,9 +41,9 @@ public class SalesSegmentationController {
                                                       @RequestParam(name = "size", defaultValue = "0", required = false) int size) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (size == 0)
-            response.setData(salesBrokerPartyAndSegmentationService.getAllSegmentation());
+            response.setData(salesBrokerCustomerAndSegmentationService.getAllSegmentation());
         else
-            response.setData(salesBrokerPartyAndSegmentationService.getSegmentation(page, size));
+            response.setData(salesBrokerCustomerAndSegmentationService.getSegmentation(page, size));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -52,7 +52,7 @@ public class SalesSegmentationController {
     @GetMapping("/get-by-id")
     public ResponseEntity<Object> getSegmentationById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(salesBrokerPartyAndSegmentationService.segmentGetById(id));
+        response.setData(salesBrokerCustomerAndSegmentationService.segmentGetById(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -61,7 +61,7 @@ public class SalesSegmentationController {
     @PostMapping("/createSegmentation")
     public ResponseEntity<GlobalResponse<Object>> createSegmentation(@RequestBody @Valid SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(salesBrokerPartyAndSegmentationService.createSegmentation(segmentationDTO));
+        response.setData(salesBrokerCustomerAndSegmentationService.createSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
@@ -70,7 +70,7 @@ public class SalesSegmentationController {
     @DeleteMapping("/deleteSegmentation")
     public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(salesBrokerPartyAndSegmentationService.deleteSegmentation(id));
+        response.setData(salesBrokerCustomerAndSegmentationService.deleteSegmentation(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -80,7 +80,7 @@ public class SalesSegmentationController {
     @PutMapping("/editSegmentation")
     public ResponseEntity<GlobalResponse<Object>> editSegmentationById(@RequestBody SegmentationDTO segmentationDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(salesBrokerPartyAndSegmentationService.updateSegmentation(segmentationDTO));
+        response.setData(salesBrokerCustomerAndSegmentationService.updateSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -89,7 +89,7 @@ public class SalesSegmentationController {
     @PutMapping("/add-brokers-parties")
     public ResponseEntity<GlobalResponse<Object>> addBrokersAndParties(@RequestBody @Valid SegmentationDTO segmentationDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(salesBrokerPartyAndSegmentationService.addIdsInSegment(segmentationDTO));
+        response.setData(salesBrokerCustomerAndSegmentationService.addIdsInSegment(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -98,7 +98,7 @@ public class SalesSegmentationController {
     @PutMapping("/remove-broker-party")
     public ResponseEntity<GlobalResponse<Object>> removeBrokerAndParty(@RequestBody @Valid SegmentationDTO segmentationDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(salesBrokerPartyAndSegmentationService.removeIdFromSegment(segmentationDTO));
+        response.setData(salesBrokerCustomerAndSegmentationService.removeIdFromSegment(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -114,7 +114,7 @@ public class SalesSegmentationController {
         GlobalResponse<List<SegmentationDTO>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(salesBrokerPartyAndSegmentationService.getAllSegmentsWithStatus(brokerId, partyId));
+        response.setData(salesBrokerCustomerAndSegmentationService.getAllSegmentsWithStatus(brokerId, partyId));
         return ResponseEntity.ok(response);
     }
 

@@ -8,7 +8,7 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.SalesBrokerPartyAndSegmentationService;
+import com.upheadmanagment.millmitra.service.SalesBrokerCustomerAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,10 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sales-broker-party")
-@Tag(name = "Broker, Party And Segmentation Global APIs For Sales")
+@Tag(name = "Broker, Customer And Segmentation Global APIs For Sales")
 public class SalesBrokerPartyAndSegmentationController {
     @Autowired
-    private SalesBrokerPartyAndSegmentationService salesBrokerPartyAndSegmentationService;
+    private SalesBrokerCustomerAndSegmentationService salesBrokerCustomerAndSegmentationService;
     @Autowired
     private MassagesUtil massagesUtil;
 
@@ -33,7 +33,7 @@ public class SalesBrokerPartyAndSegmentationController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(salesBrokerPartyAndSegmentationService.getAllFavoriteBrokerPartyAndSegmentation(stateId));
+        response.setData(salesBrokerCustomerAndSegmentationService.getAllFavoriteBrokerCustomerAndSegmentation(stateId));
         return ResponseEntity.ok(response);
     }
 
@@ -42,7 +42,7 @@ public class SalesBrokerPartyAndSegmentationController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(salesBrokerPartyAndSegmentationService.getAlleBrokerPartyAndSegmentation(stateId));
+        response.setData(salesBrokerCustomerAndSegmentationService.getAlleBrokerCustomerAndSegmentation(stateId));
         return ResponseEntity.ok(response);
     }
 }
