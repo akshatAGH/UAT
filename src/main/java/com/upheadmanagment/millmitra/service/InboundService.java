@@ -243,14 +243,15 @@ public class InboundService {
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
             brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
-        } else {
-            display = false;
         }
         if (inboundDetails.getPartyId() != null) {
             partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
-        } else {
+        }
+
+        if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
             display = false;
         }
+
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
         } else {
