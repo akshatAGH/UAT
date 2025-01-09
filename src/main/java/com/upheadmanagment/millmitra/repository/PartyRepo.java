@@ -42,7 +42,7 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     List<Party> findAllByStateAndBlockFalseAndPurchaseSupplierTrue(Long state);
 
-    @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchaseSupplier = true", nativeQuery = true)
+    @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchase_supplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndPurchaseSupplierTrue(@Param("brokerId") Long brokerId);
 
     @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true")
@@ -74,7 +74,7 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     List<Party> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
 
-    @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.salesSupplier = true", nativeQuery = true)
+    @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchase_supplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndSalesSupplierTrue(@Param("brokerId") Long brokerId);
 
     @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.salesSupplier = true")
