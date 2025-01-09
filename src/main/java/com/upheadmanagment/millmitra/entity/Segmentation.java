@@ -33,6 +33,7 @@ public class Segmentation extends BaseEntity {
     private List<Long> ids;
     private boolean partyId;
     private boolean brokerId;
+    private boolean customerId;
     private boolean favorite;
 
     @Column(name = "purchase_supplier")

@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.PermissionDTO;
 import com.upheadmanagment.millmitra.dto.RoleDTO;
+import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Permission;
 import com.upheadmanagment.millmitra.entity.Role;
 import com.upheadmanagment.millmitra.entity.RolePermission;
@@ -86,24 +88,22 @@ public class RoleService {
     }
 
 
-    public Map<String, Object> getRoles(int page, int size) {
-        // Create Pageable object for pagination
+    public ContainWithPageInformation getRoles(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Role> rolesPage = roleRepo.findAll(pageable);
 
         // Convert each Role entity to RoleDTO
         List<RoleDTO> roleDTOs = rolesPage.getContent().stream()
                 .map(role -> modelMapper.map(role, RoleDTO.class))
-                .collect(Collectors.toList());
+                .toList();
 
-        // Return response as a Map
-        return Map.of(
-                "Content", roleDTOs,
-                "currentPage", rolesPage.getNumber() + 1,
-                "totalItems", rolesPage.getTotalElements(),
-                "totalPages", rolesPage.getTotalPages()
+        // Return response as a ContainWithPageInformation object
+        return new ContainWithPageInformation(
+                roleDTOs,
+                new Pagination(rolesPage.getNumber(), rolesPage.getTotalElements(), rolesPage.getTotalPages())
         );
     }
+
 
     //    Update Role -----------------------
     public RoleDTO updateRole(RoleDTO roleDTO) throws InvalidArgumentException {

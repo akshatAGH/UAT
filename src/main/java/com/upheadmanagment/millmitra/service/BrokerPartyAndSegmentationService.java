@@ -7,6 +7,8 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -125,24 +127,31 @@ public class BrokerPartyAndSegmentationService {
         return mapFromBrokerEntity(finalBroker);
     }
 
-    public Map<String, Object> getAllBroker(int page, int size) {
+    public ContainWithPageInformation getAllBroker(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Broker> brokerPage = brokerRepo.findAllAndPurchaseSupplierTrue(pageable);
 
-        List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream().map(m -> {
-            BrokerDTO dto = mapFromBrokerEntity(m);
-            if (m.getSegmentIds() != null)
-                dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntity).toList());
-            return dto;
-        }).toList();
+        List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream()
+                .map(broker -> {
+                    BrokerDTO dto = mapFromBrokerEntity(broker);
+                    if (broker.getSegmentIds() != null) {
+                        dto.setSegments(
+                                segmentationRepo.findAllByIdAndPurchaseSupplierTrue(broker.getSegmentIds())
+                                        .stream()
+                                        .map(this::mapFromSegmentEntity)
+                                        .toList()
+                        );
+                    }
+                    return dto;
+                })
+                .toList();
 
-        return Map.of(
-                "Content", brokerDTOS,
-                "currentPage", brokerPage.getNumber(),
-                "totalItems", brokerPage.getTotalElements(),
-                "totalPages", brokerPage.getTotalPages()
+        return new ContainWithPageInformation(
+                brokerDTOS,
+                new Pagination(brokerPage.getNumber(), brokerPage.getTotalElements(), brokerPage.getTotalPages())
         );
     }
+
 
     public BrokerDTO getBrokerById(Long id) throws EntityNotFoundException {
         Broker broker = brokerRepo.findById(id).orElseThrow(() -> {
@@ -290,31 +299,40 @@ public class BrokerPartyAndSegmentationService {
         return mapFromPartyEntity(finalParty);
     }
 
-    public Map<String, Object> getAllParty(int page, int size) {
+    public ContainWithPageInformation getAllParty(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Party> partyPage = partyRepo.findAllAndPurchaseSupplierTrue(pageable);
 
-        List<PartyDto> partyList = partyPage.getContent().stream().map(m -> {
-            PartyDto dto = mapFromPartyEntity(m);
-            dto.setBrokers(
-                    brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
-                            this::mapFromBrokerEntity
-                    ).toList()
-            );
-            if (m.getSegmentIds() != null)
-                dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(m.getSegmentIds()).stream().map(
-                        this::mapFromSegmentEntity
-                ).toList());
-            return dto;
-        }).toList();
+        List<PartyDto> partyList = partyPage.getContent().stream()
+                .map(party -> {
+                    PartyDto dto = mapFromPartyEntity(party);
 
-        return Map.of(
-                "Content", partyList,
-                "currentPage", partyPage.getNumber(),
-                "totalItems", partyPage.getTotalElements(),
-                "totalPages", partyPage.getTotalPages()
+                    // Map brokers
+                    dto.setBrokers(
+                            brokerRepo.findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds()).stream()
+                                    .map(this::mapFromBrokerEntity)
+                                    .toList()
+                    );
+
+                    // Map segments if present
+                    if (party.getSegmentIds() != null) {
+                        dto.setSegments(
+                                segmentationRepo.findAllByIdAndPurchaseSupplierTrue(party.getSegmentIds()).stream()
+                                        .map(this::mapFromSegmentEntity)
+                                        .toList()
+                        );
+                    }
+
+                    return dto;
+                })
+                .toList();
+
+        return new ContainWithPageInformation(
+                partyList,
+                new Pagination(partyPage.getNumber(), partyPage.getTotalElements(), partyPage.getTotalPages())
         );
     }
+
 
     public PartyDto partGetById(Long id) throws EntityNotFoundException {
         Party party = partyRepo.findById(id).orElseThrow(() -> {
@@ -541,20 +559,20 @@ public class BrokerPartyAndSegmentationService {
         return mapFromSegmentEntity(segmentation);
     }
 
-    public Map<String, Object> getSegmentation(int page, int size) {
+    public ContainWithPageInformation getSegmentation(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Segmentation> segmentationPage = segmentationRepo.findAllAndPurchaseSupplierTrue(pageable);
+
         List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream()
                 .map(this::mapFromSegmentEntity)
                 .toList();
 
-        return Map.of(
-                "Content", segmentationList,
-                "currentPage", segmentationPage.getNumber(),
-                "totalItems", segmentationPage.getTotalElements(),
-                "totalPages", segmentationPage.getTotalPages()
+        return new ContainWithPageInformation(
+                segmentationList,
+                new Pagination(segmentationPage.getNumber(), segmentationPage.getTotalElements(), segmentationPage.getTotalPages())
         );
     }
+
 
     public SegmentationDTO segmentGetById(Long id) throws EntityNotFoundException {
         Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> {

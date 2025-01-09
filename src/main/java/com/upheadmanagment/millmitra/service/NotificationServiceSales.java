@@ -9,8 +9,8 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.entity.BhaavBook;
-import com.upheadmanagment.millmitra.entity.SMSRecord;
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
+import com.upheadmanagment.millmitra.entity.SMSRecord;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.repository.*;
@@ -26,7 +26,7 @@ import java.util.List;
 // TODO: Spring Events
 @Slf4j
 @Service
-public class NotificationService {
+public class NotificationServiceSales {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired

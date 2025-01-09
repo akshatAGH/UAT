@@ -45,15 +45,15 @@ public class RoleController {
     }
 
     @GetMapping("/get-roles")
-    public ResponseEntity<Object> getRoles(@RequestParam(defaultValue = "0",required = false) int page,
-                                                                       @RequestParam(defaultValue = "10",required = false) int size) throws InvalidArgumentException {
-        Map<String, Object> rolesResponse = roleService.getRoles(page, size);
-        GlobalResponse<Map<String, Object>> response=new GlobalResponse<>();
-        response.setData(rolesResponse);
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+    public ResponseEntity<Object> getRoles(@RequestParam(defaultValue = "0", required = false) int page,
+                                           @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(roleService.getRoles(page, size));
+        return ResponseEntity.ok(response);
     }
+
 
     @PutMapping("/update-role")
     public ResponseEntity<Object> UpdateRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException {

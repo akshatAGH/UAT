@@ -30,16 +30,15 @@ public class UnloadingReportController {
 
     // 1. Get All Unloading Reports
     @GetMapping("/getAll")
-    public ResponseEntity<GlobalResponse<Map<String, Object>>> getAllUnloadingReports(@RequestParam(defaultValue = "0", required = false) int page,
-                                                                                      @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
-        Map<String, Object> reportsResponse = unloadingReportService.getUnloadingReports(page, size);
-        GlobalResponse<Map<String, Object>> response = new GlobalResponse<>();
-        response.setData(reportsResponse);
+    public ResponseEntity<Object> getAllUnloadingReports(@RequestParam(defaultValue = "0", required = false) int page,
+                                                         @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-
+        response.setData(unloadingReportService.getUnloadingReports(page, size));
+        return ResponseEntity.ok(response);
     }
+
 
     @PostMapping("/createUnloadingReport")
     public ResponseEntity<GlobalResponse<Object>> createUnloadingReport(@RequestBody UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {

@@ -2,6 +2,8 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.UnloadingReportDTO;
+import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.InwardWeight;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.entity.UnloadingReport;
@@ -51,22 +53,24 @@ public class UnloadingReportService {
         }
     }
 
-    public Map<String, Object> getUnloadingReports(int page, int size) {
+    // Get all UnloadingReports with pagination
+    public ContainWithPageInformation getUnloadingReports(int page, int size) {
         // Create Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
         Page<UnloadingReport> reportPage = unloadingReportRepo.findAll(pageable);
+
         // Convert each UnloadingReport entity to UnloadingReportDTO
         List<UnloadingReportDTO> reportDTOS = reportPage.getContent().stream()
                 .map(report -> modelMapper.map(report, UnloadingReportDTO.class))
                 .collect(Collectors.toList());
-        // Return response as a Map
-        return Map.of(
-                "Content", reportDTOS,
-                "currentPage", reportPage.getNumber() + 1, // Increment to make it 1-based
-                "totalItems", reportPage.getTotalElements(),
-                "totalPages", reportPage.getTotalPages()
+
+        // Return response as a ContainWithPageInformation object
+        return new ContainWithPageInformation(
+                reportDTOS,
+                new Pagination(reportPage.getNumber(), reportPage.getTotalElements(), reportPage.getTotalPages())
         );
     }
+
 
     //    Update UnloadingReport -------------------------------
     public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {

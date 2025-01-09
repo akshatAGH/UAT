@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
@@ -21,5 +23,5 @@ public class Freight extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long stateId;
-    private Long amount;
+    private BigDecimal amount;
 }

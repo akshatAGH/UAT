@@ -11,7 +11,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.SalesBrokerPartyAndSegmentationService;
+import com.upheadmanagment.millmitra.service.SalesBrokerCustomerAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class SalesBrokerController {
 
     @Autowired
-    private SalesBrokerPartyAndSegmentationService salesBrokerPartyAndSegmentationService;
+    private SalesBrokerCustomerAndSegmentationService salesBrokerCustomerAndSegmentationService;
     @Autowired
     private MassagesUtil massagesUtil;
 
@@ -38,9 +38,9 @@ public class SalesBrokerController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (size == 0)
-            response.setData(salesBrokerPartyAndSegmentationService.getAllBroker(stateId));
+            response.setData(salesBrokerCustomerAndSegmentationService.getAllBroker(stateId));
         else
-            response.setData(salesBrokerPartyAndSegmentationService.getAllBroker(page, size));
+            response.setData(salesBrokerCustomerAndSegmentationService.getAllBroker(page, size));
         return ResponseEntity.ok(response);
     }
 
@@ -49,7 +49,7 @@ public class SalesBrokerController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(salesBrokerPartyAndSegmentationService.getBrokerById(id));
+        response.setData(salesBrokerCustomerAndSegmentationService.getBrokerById(id));
         return ResponseEntity.ok(response);
     }
 
@@ -57,7 +57,7 @@ public class SalesBrokerController {
     public ResponseEntity<Object> createBroker(@RequestBody @Valid BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(salesBrokerPartyAndSegmentationService.createBroker(brokerDTO));
+        response.setData(salesBrokerCustomerAndSegmentationService.createBroker(brokerDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
@@ -66,7 +66,7 @@ public class SalesBrokerController {
     public ResponseEntity<Object> updateBroker(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(salesBrokerPartyAndSegmentationService.updateBroker(brokerDTO));
+        response.setData(salesBrokerCustomerAndSegmentationService.updateBroker(brokerDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
@@ -75,7 +75,7 @@ public class SalesBrokerController {
     public ResponseEntity<Object> addInSegment(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(salesBrokerPartyAndSegmentationService.addBrokerInSegments(brokerDTO));
+        response.setData(salesBrokerCustomerAndSegmentationService.addBrokerInSegments(brokerDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
