@@ -7,7 +7,23 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResponse, Long> {
+    List<ProductSaudaResponse> findAllByProductBhaavBookId(Long productBhaavBookId);
+    List<ProductSaudaResponse> findAllByOfficerStatus(ResponseStatus officerStatus);
+    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetween(ResponseStatus officerStatus, @Param("startDate") LocalDateTime startDate,
+                                                                  @Param("endDate") LocalDateTime endDate);
+    List<ProductSaudaResponse> findAllByNegotiationProcessTrue();
+    List<ProductSaudaResponse> findAllByNegotiationProcessTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
+                                                                             @Param("endDate") LocalDateTime endDate);
+    Optional<ProductSaudaResponse> findByProductBhaavBookIdAndBrokerIdAndProductId(Long productBhaavBookId, Long brokerId, Long productId);
+    Optional<ProductSaudaResponse> findByProductBhaavBookIdAndCustomerIdAndProductId(Long productBhaavBookId, Long customerId, Long productId);
+    List<Long> findAllBrokerIdByProductBhaavBookId(Long productBhaavBookId);
 }

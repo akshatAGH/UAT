@@ -31,12 +31,13 @@ public class ProductSaudaResponse extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private DeliveryType deliveryType;
 
-    private Long ProductBhaavBook;
+    private Long productBhaavBookId;
     private Long brokerId;
-    private Long partyId;
+    private Long customerId;
+    private Long productId;
 
     private BigDecimal quantity;
-    private Long state;
+    private Long stateId;
 
     private BigDecimal productUnitPrice;
     private BigDecimal freightUnitPrice;
@@ -46,14 +47,14 @@ public class ProductSaudaResponse extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private ProductResponse officerStatus;
 
-    private BigDecimal brokerRequestPrice;
+    private BigDecimal supplierRequestPrice;
     private BigDecimal officerNegotiatedPrice;
     private BigDecimal latestResponsePrice;
 
 
     private LocalDateTime responseTimeStamps;
-    private Long responseBy;
-    private boolean inNegotiationProcess;
+    private Long responseByUserId;
+    private boolean negotiationProcess;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)

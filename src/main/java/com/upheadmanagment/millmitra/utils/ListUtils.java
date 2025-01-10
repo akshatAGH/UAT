@@ -85,4 +85,12 @@ public class ListUtils {
         }
         return false;
     }
+
+    public static List<Long> collectUniqueValues(List<List<Long>> values){
+        HashSet<Long> uniqueValues = new HashSet<>();
+        for (List<Long> value : values) {
+            uniqueValues.addAll(value);
+        }
+        return new ArrayList<>(uniqueValues);
+    }
 }

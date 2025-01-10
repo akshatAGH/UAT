@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
-//@JsonInclude(value = JsonInclude.Include.NON_NULL)
 @JsonInclude(value = JsonInclude.Include.ALWAYS)
 public class BaseDTO implements Serializable {
     public Long id;
