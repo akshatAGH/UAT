@@ -9,3 +9,6 @@ package com.upheadmanagment.millmitra.enums;
 public enum DeliveryType {
     EX_MILL, FOR;
 }
+
+// Ex-mill: Transported price includes (Product Price + Freight Price)
+// For: Transported price not include
