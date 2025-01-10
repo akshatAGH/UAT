@@ -32,5 +32,5 @@ public class SalesSMSRecord extends BaseEntity {
 
     @Column(columnDefinition = "json")
     @Convert(converter = ListToJsonConverter.class)
-    private List<Long> partiesIds;
+    private List<Long> customerIds;
 }

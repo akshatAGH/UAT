@@ -10,7 +10,7 @@ import java.util.List;
 
 public record Supplier(
         List<Long> brokerIds,
-        List<Long> partyIds,
-        List<Long> millIds
+        List<Long> customerIds,
+        List<Long> segmentIds
 ) {
 }
