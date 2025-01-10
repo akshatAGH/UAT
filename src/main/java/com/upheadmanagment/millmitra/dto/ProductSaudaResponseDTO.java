@@ -1,0 +1,83 @@
+/*
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.dto;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.upheadmanagment.millmitra.enums.DeliveryType;
+import com.upheadmanagment.millmitra.enums.MassageStatus;
+import com.upheadmanagment.millmitra.enums.ProductResponse;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@EqualsAndHashCode(callSuper = true)
+public class ProductSaudaResponseDTO extends BaseDTO {
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String whatsappNumber;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long ProductBhaavBookId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long brokerId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long customerId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long stateId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long responseByUserId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long productId;
+
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal productUnitPrice;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal freightUnitPrice;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal supplierRequestPrice;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal officerNegotiatedPrice;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
+    private LocalDateTime responseTimeStamps;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
+    private LocalDateTime expectedDeliveryDate;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String productSaudaId;
+    private ProductResponse supplierStatus;
+    private ProductResponse officerStatus;
+    private MassageStatus sendMassageStatus;
+    private DeliveryType deliveryType;
+    private BigDecimal quantity;
+    private boolean negotiationProcess;
+    private boolean negotiationCommit;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BrokerDTO broker;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private CustomerDto customer;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private StateDTO state;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private UserDTO responseBy;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private ProductBhaavBookDTO productBhaavBook;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private ProductDTO product;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    private BigDecimal latestResponsePrice;
+}

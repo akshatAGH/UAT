@@ -74,7 +74,7 @@ public class NotificationServiceSales {
 
     @Async
     public void negotiationMassageSend(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBook()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBook())
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
                 .brokerIds(new ArrayList<>())
                 .customerIds(new ArrayList<>()).build());
         log.info("Sending negotiation message Supplier");
@@ -96,7 +96,7 @@ public class NotificationServiceSales {
 
     @Async
     public void sendApproveNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBook()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBook())
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
                 .brokerIds(new ArrayList<>())
                 .customerIds(new ArrayList<>()).build());
         log.info("Sending Approve message to Supplier");
@@ -118,7 +118,7 @@ public class NotificationServiceSales {
 
     @Async
     public void sendRejectNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBook()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBook())
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
                 .brokerIds(new ArrayList<>())
                 .customerIds(new ArrayList<>()).build());
         log.info("Sending Reject message to broker");
