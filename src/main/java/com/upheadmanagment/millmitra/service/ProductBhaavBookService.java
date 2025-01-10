@@ -10,7 +10,9 @@ import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.DeliveryType;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
+import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -76,9 +78,10 @@ public class ProductBhaavBookService {
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         LocalDate today = LocalDate.now();
         List<List<Long>> existingProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59));
-        productBhaavBookDTO.setProductIds(ListUtils.removeList(productBhaavBookDTO.getProductIds(), ListUtils.collectUniqueValues(existingProductIds)));
-        List<ProductBhaavBook> productBhaavBooks = productBhaavBookRepo.findAllByProductIdAndCreatedAtBetween(productBhaavBookDTO.getProductIds(), today.atStartOfDay(), today.atTime(23, 59, 59));
-        if (!productBhaavBooks.isEmpty()) {
+        log.error("{}",ListUtils.collectUniqueValues(existingProductIds));
+        productBhaavBookDTO.setProductIds(ListUtils.removeAllRequestIds(productBhaavBookDTO.getProductIds(), ListUtils.collectUniqueValues(existingProductIds)));
+        log.error("Product Ids: {}", productBhaavBookDTO.getProductIds());
+        if (productBhaavBookDTO.getProductIds().isEmpty()) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.TodayProduct.Present.message", null));
         }
         Map<Long, BigDecimal> unitPricePerQuintal = productsRepo.findAll().stream()
@@ -168,7 +171,29 @@ public class ProductBhaavBookService {
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
-        productSaudaResponse.setSupplierStatus(productSaudaResponseDTO.getSupplierStatus());
+
+        BigDecimal totalPriceForExMill = productBhaavBook.getFreightPriceList().get(productSaudaResponse.getStateId())
+                .add(productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getProductId()));
+        if (!productSaudaResponseDTO.getSupplierStatus().equals(ProductResponse.REJECT)) {
+            if (productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL)) {
+                // totalPriceForExMill >= productSaudaResponseDTO.getSupplierRequestPrice()
+                if (totalPriceForExMill.compareTo(productSaudaResponseDTO.getSupplierRequestPrice()) >= 0) {
+                    productSaudaResponse.setSupplierStatus(ProductResponse.ACCEPT);
+                } else {
+                    productSaudaResponse.setSupplierStatus(ProductResponse.REQUEST);
+                }
+            } else {
+                // productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getStateId()) >= productSaudaResponseDTO.getSupplierRequestPrice()
+                if (productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getStateId()).compareTo(productSaudaResponseDTO.getSupplierRequestPrice()) >= 0) {
+                    productSaudaResponse.setSupplierStatus(ProductResponse.ACCEPT);
+                } else {
+                    productSaudaResponse.setSupplierStatus(ProductResponse.REQUEST);
+                }
+            }
+        } else {
+            productSaudaResponse.setSupplierStatus(productSaudaResponseDTO.getSupplierStatus());
+        }
+
 
         productSaudaResponseRepo.save(productSaudaResponse);
         return this.mapFromProductBookEntity(productBhaavBook);
@@ -179,6 +204,7 @@ public class ProductBhaavBookService {
 //        List<Long>
 //    }
 
+    //    Mapper methods
     public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
         ProductBhaavBookDTO productBhaavBookDTO = modelMapper.map(productBhaavBook, ProductBhaavBookDTO.class);
         productBhaavBookDTO.setProducts(productsRepo.findAllById(productBhaavBook.getProductIds()).stream().map(productService::mapFromProductEntity).toList());
@@ -208,5 +234,10 @@ public class ProductBhaavBookService {
         }
         response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
         return response;
+    }
+
+    //    Helper Methods
+    private BigDecimal collectPriceFromMap(Map<Long, BigDecimal> map, Long id) {
+        return map.get(id);
     }
 }
