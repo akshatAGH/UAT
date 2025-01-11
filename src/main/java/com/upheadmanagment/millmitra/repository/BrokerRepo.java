@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -71,4 +72,6 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.salesSupplier = true")
     List<Broker> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
+
+    List<Broker> findAllBySalesSupplierTrue();
 }

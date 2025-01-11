@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra;
 
 import org.modelmapper.ModelMapper;
+import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -18,9 +19,19 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @EnableAsync
 public class MillMitraApplication {
 
+//	@Bean
+//	public ModelMapper modelMapper(){
+//		return new ModelMapper();
+//	}
+
 	@Bean
-	public ModelMapper modelMapper(){
-		return new ModelMapper();
+	public ModelMapper modelMapper() {
+		ModelMapper modelMapper = new ModelMapper();
+		modelMapper.getConfiguration()
+				.setMatchingStrategy(MatchingStrategies.STRICT)
+				.setAmbiguityIgnored(true);
+
+		return modelMapper;
 	}
 
 	public static void main(String[] args) {

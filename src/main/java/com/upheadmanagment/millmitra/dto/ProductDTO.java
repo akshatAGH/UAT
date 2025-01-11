@@ -27,17 +27,9 @@ public class ProductDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal unitPricePerBag;
 
-    @Data
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @Builder
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public static class ProductCustomResponseDTO {
-        private String productName;
-        @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-        private BigDecimal unitPricePerQuintal;
-        @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-        private BigDecimal unitPricePerBag;
-    }
+    private BigDecimal quantityPerUnit;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BigDecimal quantityPerBag;
 }
 

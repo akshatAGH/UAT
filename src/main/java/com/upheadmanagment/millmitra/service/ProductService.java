@@ -65,12 +65,4 @@ public class ProductService {
         response.setProductNameHindi(null);
         return response;
     }
-
-    public ProductDTO.ProductCustomResponseDTO mapFromEntityWithOutAudit(Products products) {
-        ProductDTO.ProductCustomResponseDTO response = new ProductDTO.ProductCustomResponseDTO();
-        response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-        response.setUnitPricePerQuintal(products.getUnitPricePerQuintal());
-        response.setUnitPricePerBag(products.getUnitPricePerBag());
-        return response;
-    }
 }

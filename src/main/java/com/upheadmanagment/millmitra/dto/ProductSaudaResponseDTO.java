@@ -64,6 +64,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private BigDecimal quantity;
     private boolean negotiationProcess;
     private boolean negotiationCommit;
+    private boolean directDispatch;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private BrokerDTO broker;
