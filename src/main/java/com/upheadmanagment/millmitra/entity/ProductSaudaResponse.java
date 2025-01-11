@@ -27,6 +27,7 @@ public class ProductSaudaResponse extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true)
     private String productSaudaId;
     @Enumerated(EnumType.STRING)
     private DeliveryType deliveryType;
