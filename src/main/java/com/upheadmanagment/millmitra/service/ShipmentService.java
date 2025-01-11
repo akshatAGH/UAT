@@ -93,4 +93,10 @@ public class ShipmentService {
             throw new AppException(massagesUtil.languageProcess("ShipmentService.updateShipment.AppException.message", null));
         }
     }
+
+    public ShipmentDTO mapFromShipmentEntity(Shipment shipment) {
+        ShipmentDTO response = modelMapper.map(shipment, ShipmentDTO.class);
+
+        return response;
+    }
 }
