@@ -112,6 +112,7 @@ public class FormDataService {
                         .active(true)
                         .action(questionDTO.isAction())
                         .questionIDs(questionDTO.getQuestionIDs())
+                        .accessKey(questionDTO.getAccessKey())
                         .edit(questionDTO.isEdit())
                         .dynamicContentKey(questionDTO.getDynamicContentKey())
                         .build());
