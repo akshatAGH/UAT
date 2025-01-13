@@ -7,5 +7,5 @@
 package com.upheadmanagment.millmitra.enums;
 
 public enum ProductResponse {
-    COMMIT, REJECT, NEGOTIATE, ACCEPT, PENDING, REQUEST, SCHEDULED, Dispatched;
+    COMMIT, REJECT, NEGOTIATE, ACCEPT, PENDING, REQUEST, SCHEDULED, DISPATCHED;
 }
