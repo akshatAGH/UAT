@@ -78,23 +78,15 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> switchDeliveryTime(@RequestParam(name = "id", required = false) Long id,
                                                      @RequestParam(name = "directSaudaId", required = false) Long directSaudaId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-
         if (id == null && directSaudaId == null) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-
-        if (id != null) {
+        } else if (id != null) {
             response.setData(productBhaavBookService.switchDeliveryTypeForNetworkDispatch(id));
-            response.setStatus(HttpStatus.OK.value());
-            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        }
-
-        else if (directSaudaId != null) {
+        } else {
             response.setData(productBhaavBookService.switchDeliveryTypeForDirectDispatch(directSaudaId));
-            response.setStatus(HttpStatus.OK.value());
-            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         }
-
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
