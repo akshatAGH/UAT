@@ -330,7 +330,25 @@ public class ProductBhaavBookService {
         directDispatchInformation.setProductSaudaResponseId(productSaudaResponse.getId());
         directDispatchInformation = directDispatchInformationRepo.save(directDispatchInformation);
 //        notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation); // TODO:PENDING
+
         return this.mapFromDirectDispatchEntity(directDispatchInformation);
+    }
+
+    public DirectDispatchInformationDTO switchDeliveryTypeForDirectDispatch(Long id) throws EntityNotFoundException {
+        DirectDispatchInformation directDispatchInformation = directDispatchInformationRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("Direct Dispatch Information Not Found"));
+        directDispatchInformation.setDeliveryType(directDispatchInformation.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
+        directDispatchInformation = directDispatchInformationRepo.save(directDispatchInformation);
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(directDispatchInformation.getProductSaudaResponseId()).orElseThrow(() -> new EntityNotFoundException("Product Sauda Response Not Found"));
+        productSaudaResponse.setDeliveryType(directDispatchInformation.getDeliveryType());
+        productSaudaResponseRepo.save(productSaudaResponse);
+        return this.mapFromDirectDispatchEntity(directDispatchInformation);
+    }
+
+    public ProductSaudaResponseDTO switchDeliveryTypeForNetworkDispatch(Long id) throws EntityNotFoundException {
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("Product Sauda Response Not Found"));
+        productSaudaResponse.setDeliveryType(productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
+        productSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
+        return this.mapFromProductSaudaResponseEntity(productSaudaResponse);
     }
 
     //    Mapper methods
@@ -376,6 +394,10 @@ public class ProductBhaavBookService {
             }
         }
 
+        if (productSaudaResponse.getOfficerStatus()==null){
+            response.setOfficerStatus(ProductResponse.PENDING);
+        }
+
         if (productSaudaResponse.isDirectDispatch())
             response.setDirectDispatchInformation(directDispatchInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
         return response;
@@ -383,6 +405,12 @@ public class ProductBhaavBookService {
 
     public DirectDispatchInformationDTO mapFromDirectDispatchEntity(DirectDispatchInformation directDispatchInformation) {
         DirectDispatchInformationDTO response = modelMapper.map(directDispatchInformation, DirectDispatchInformationDTO.class);
+        if (directDispatchInformation.getBillingAmount() == null) {
+            response.setTotalAmount(BigDecimal.ZERO);
+        }else {
+            BigDecimal price = getTotalPrice(directDispatchInformation, response);
+            response.setTotalAmount(price);
+        }
         if (directDispatchInformation.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(directDispatchInformation.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
         }
@@ -405,7 +433,23 @@ public class ProductBhaavBookService {
                     }
             ).toList());
         }
+
         return response;
+    }
+
+    private static BigDecimal getTotalPrice(DirectDispatchInformation directDispatchInformation, DirectDispatchInformationDTO response) {
+        BigDecimal price;
+        BigDecimal billingPrice = response.getBillingAmount();
+        BigDecimal discount = response.getDiscount() != null ? response.getDiscount() : BigDecimal.ZERO;
+        BigDecimal GST = response.getGST() != null ? response.getGST() : BigDecimal.ZERO;
+        if(directDispatchInformation.getDeliveryType()==DeliveryType.EX_MILL){
+            BigDecimal freightPrice = response.getFreightAmount() != null ? response.getFreightAmount() : BigDecimal.ZERO;
+            BigDecimal totalPrice = billingPrice.add(freightPrice);
+            price = totalPrice.subtract(totalPrice.multiply(discount.divide(BigDecimal.valueOf(100)))).add(totalPrice.multiply(GST.divide(BigDecimal.valueOf(100))));
+        }else {
+            price = billingPrice.subtract(billingPrice.multiply(discount.divide(BigDecimal.valueOf(100)))).add(billingPrice.multiply(GST.divide(BigDecimal.valueOf(100))));
+        }
+        return price;
     }
 
     //    Helper Methods
