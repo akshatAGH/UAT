@@ -9,5 +9,9 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.DirectDispatchInformation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Optional;
+import java.util.stream.Stream;
+
 public interface DirectDispatchInformationRepo extends JpaRepository<DirectDispatchInformation, Long> {
+    Optional<DirectDispatchInformation> findByProductSaudaResponseId(Long productSaudaResponseId);
 }

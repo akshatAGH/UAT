@@ -369,6 +369,9 @@ public class ProductBhaavBookService {
                 }
             }
         }
+
+        if (productSaudaResponse.isDirectDispatch())
+            response.setDirectDispatchInformation(directDispatchInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
         return response;
     }
 
