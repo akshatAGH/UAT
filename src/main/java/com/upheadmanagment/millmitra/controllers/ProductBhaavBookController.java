@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.dto.DirectDispatchInformationDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
@@ -55,6 +56,34 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/product-bhaav-direct/get-params")
+    public ResponseEntity<Object> getAllParamsForDirectDispatch() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productBhaavBookService.getDirectSalesParams());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/product-bhaav/direct-dispatch")
+    public ResponseEntity<Object> createDirectDispatch(@RequestBody DirectDispatchInformationDTO directDispatchInformationDTO) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productBhaavBookService.directDispatch(directDispatchInformationDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/product-bhaav/dispatch/switch")
+    public ResponseEntity<Object> switchDeliveryTime(@RequestParam(name = "id", required = false) Long id,
+                                                     @RequestParam(name = "directSaudaId",required = false)Long directSaudaId) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productBhaavBookService.switchDeliveryTypeForDirectDispatch(directSaudaId));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PostMapping("/process")
     public ResponseEntity<Object> callBackUrl(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -65,7 +94,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-request/get-all")
-    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate")LocalDateTime requestDate) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productBhaavBookService.getAllRequest(requestDate));
         response.setStatus(HttpStatus.OK.value());

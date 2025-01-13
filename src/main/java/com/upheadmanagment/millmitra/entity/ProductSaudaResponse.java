@@ -62,4 +62,5 @@ public class ProductSaudaResponse extends BaseEntity {
     private MassageStatus sendMassageStatus = MassageStatus.NONE;
 
     private LocalDateTime expectedDeliveryDate;
+    private boolean directDispatch;
 }

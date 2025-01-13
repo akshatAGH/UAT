@@ -15,6 +15,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,4 +49,6 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true")
     Page<Customer> findAllAndSalesSupplierTrue(Pageable pageable);
+
+    List<Customer> findAllBySalesSupplierTrue();
 }

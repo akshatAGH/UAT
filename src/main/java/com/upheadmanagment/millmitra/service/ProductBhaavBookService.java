@@ -7,8 +7,8 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
-import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.DirectSalesParams;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithWarning;
 import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.entity.*;
@@ -33,9 +33,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -80,6 +82,11 @@ public class ProductBhaavBookService {
     private UserRepo userRepo;
     @Autowired
     private ProductSaudaIdParamsRepo productSaudaIdParamsRepo;
+    @Autowired
+    private FreightService freightService;
+    @Autowired
+    private DirectDispatchInformationRepo directDispatchInformationRepo;
+
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -219,10 +226,14 @@ public class ProductBhaavBookService {
         LocalDate today = dateTime.toLocalDate();
         List<Long> productBhaavBookIds = productBhaavBookRepo.findAllIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59));
         List<ProductSaudaResponse> productSaudaResponses = productSaudaResponseRepo.findAllByProductBhaavBookIds(productBhaavBookIds);
-        return productSaudaResponses.stream().map(this::mapFromProductSaudaResponseEntity).toList();
+//        return productSaudaResponses.stream().map(this::mapFromProductSaudaResponseEntity).toList();
+        return Stream.concat(
+                productSaudaResponses.stream(),
+                productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59)).stream()
+        ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
-    // Sales executive actions
+    // Sales executive actions Network
     @Transactional
     public ProductSaudaResponseDTO salesExecutiveProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws AppException, InvalidArgumentException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseDTO.getId()).orElseThrow(() -> {
@@ -249,7 +260,6 @@ public class ProductBhaavBookService {
 
         if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT)) {
             productSaudaResponse.setNegotiationProcess(false);
-            // TODO: PENDING
             List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
             productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
             productSaudaResponseRepo.save(productSaudaResponse);
@@ -269,6 +279,70 @@ public class ProductBhaavBookService {
         return dto;
     }
 
+    // Get data for direct dispatch
+    public DirectSalesParams getDirectSalesParams() {
+        List<ProductDTO> products = productsRepo.findAll().stream().map(productService::mapFromProductEntity).toList();
+        List<BrokerDTO> brokers = brokerRepo.findAllBySalesSupplierTrue().stream().map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).toList();
+        List<CustomerDto> customers = customerRepo.findAllBySalesSupplierTrue().stream().map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).toList();
+        List<FreightDTO> freight = freightRepo.findAll().stream().map(freightService::mapFromEntity).toList();
+        return new DirectSalesParams(products, brokers, customers, freight);
+    }
+
+    // Direct Dispatch Information
+    @Transactional
+    public DirectDispatchInformationDTO directDispatch(DirectDispatchInformationDTO directDispatchInformationDTO) {
+        DirectDispatchInformation directDispatchInformation = modelMapper.map(directDispatchInformationDTO, DirectDispatchInformation.class);
+        Map<Long, BigDecimal> productQuantityPerBag = new HashMap<>();
+        Map<Long, BigDecimal> productQuantityPerUnit = new HashMap<>();
+
+        directDispatchInformationDTO.getProductRequests().forEach(
+                productRequests -> {
+                    productQuantityPerBag.put(productRequests.id(), productRequests.quantityPerBag());
+                    productQuantityPerUnit.put(productRequests.id(), productRequests.quantityPerUnit());
+                }
+        );
+        directDispatchInformation.setProductQuantityPerBag(productQuantityPerBag);
+        directDispatchInformation.setProductQuantityPerUnit(productQuantityPerUnit);
+        directDispatchInformation.setExpectedDeliveryDate(directDispatchInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
+        List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
+
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.save(
+                ProductSaudaResponse.builder()
+                        .brokerId(directDispatchInformation.getBrokerId())
+                        .customerId(directDispatchInformation.getCustomerId())
+                        .stateId(directDispatchInformation.getStateId())
+                        .directDispatch(true)
+                        .officerStatus(ProductResponse.SCHEDULED)
+                        .supplierStatus(ProductResponse.ACCEPT)
+                        .productBhaavBookId(null)
+                        .deliveryType(directDispatchInformation.getDeliveryType())
+                        .expectedDeliveryDate(directDispatchInformation.getExpectedDeliveryDate())
+                        .productSaudaId(this.generateSaudaId(saudaIds))
+                        .build()
+        );
+
+        directDispatchInformation.setProductSaudaResponseId(productSaudaResponse.getId());
+        directDispatchInformation = directDispatchInformationRepo.save(directDispatchInformation);
+//        notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation); // TODO:PENDING
+        return this.mapFromDirectDispatchEntity(directDispatchInformation);
+    }
+
+    public DirectDispatchInformationDTO switchDeliveryTypeForDirectDispatch(Long id) throws EntityNotFoundException {
+        DirectDispatchInformation directDispatchInformation = directDispatchInformationRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("Direct Dispatch Information Not Found"));
+        directDispatchInformation.setDeliveryType(directDispatchInformation.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
+        directDispatchInformation = directDispatchInformationRepo.save(directDispatchInformation);
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(directDispatchInformation.getProductSaudaResponseId()).orElseThrow(() -> new EntityNotFoundException("Product Sauda Response Not Found"));
+        productSaudaResponse.setDeliveryType(directDispatchInformation.getDeliveryType());
+        productSaudaResponseRepo.save(productSaudaResponse);
+        return this.mapFromDirectDispatchEntity(directDispatchInformation);
+    }
+
+    public ProductSaudaResponseDTO switchDeliveryTypeForNetworkDispatch(Long id) throws EntityNotFoundException {
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("Product Sauda Response Not Found"));
+        productSaudaResponse.setDeliveryType(productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
+        productSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
+        return this.mapFromProductSaudaResponseEntity(productSaudaResponse);
+    }
 
     //    Mapper methods
     public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
@@ -311,6 +385,36 @@ public class ProductBhaavBookService {
                     response.setPriceForExMill(null);
                 }
             }
+        }
+
+        if (productSaudaResponse.isDirectDispatch())
+            response.setDirectDispatchInformation(directDispatchInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
+        return response;
+    }
+
+    public DirectDispatchInformationDTO mapFromDirectDispatchEntity(DirectDispatchInformation directDispatchInformation) {
+        DirectDispatchInformationDTO response = modelMapper.map(directDispatchInformation, DirectDispatchInformationDTO.class);
+        if (directDispatchInformation.getBrokerId() != null) {
+            response.setBroker(brokerRepo.findById(directDispatchInformation.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
+        }
+        if (directDispatchInformation.getCustomerId() != null) {
+            response.setCustomer(customerRepo.findById(directDispatchInformation.getCustomerId()).map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).orElse(null));
+        }
+        if (directDispatchInformation.getStateId() != null) {
+            response.setState(stateRepo.findById(directDispatchInformation.getStateId()).map(stateService::mapFromEntity).orElse(null));
+        }
+        if (directDispatchInformation.getProductQuantityPerBag() != null || directDispatchInformation.getProductQuantityPerUnit() != null) {
+            List<Long> productKeys = directDispatchInformation.getProductQuantityPerBag() != null ? directDispatchInformation.getProductQuantityPerBag().keySet().stream().toList() : directDispatchInformation.getProductQuantityPerUnit().keySet().stream().toList();
+            response.setProduct(productsRepo.findAllById(productKeys).stream().map(productService::mapFromProductEntity).peek(
+                    productDTO -> {
+                        if (directDispatchInformation.getProductQuantityPerBag() != null) {
+                            productDTO.setQuantityPerBag(directDispatchInformation.getProductQuantityPerBag().get(productDTO.getId()));
+                        }
+                        if (directDispatchInformation.getProductQuantityPerUnit() != null) {
+                            productDTO.setQuantityPerUnit(directDispatchInformation.getProductQuantityPerUnit().get(productDTO.getId()));
+                        }
+                    }
+            ).toList());
         }
         return response;
     }
