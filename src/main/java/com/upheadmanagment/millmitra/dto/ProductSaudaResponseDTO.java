@@ -84,4 +84,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal priceForExMill;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private DirectDispatchInformationDTO directDispatchInformation;
 }
