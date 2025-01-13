@@ -142,7 +142,13 @@ public class ProductBhaavBookService {
     public Object requestFromSupplier(ProductSaudaResponseDTO productSaudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         LocalDate today = LocalDate.now();
         ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(productSaudaResponseDTO.getProductId(), today.atStartOfDay(), today.atTime(23, 59, 59))
-                .orElseThrow(() -> new EntityNotFoundException("Not Process"));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.requestFromSupplier.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
         ProductSaudaResponse productSaudaResponse;
         if (brokerRepo.existsByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.getWhatsappNumber())) {
             Broker broker = brokerRepo.findByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
@@ -329,21 +335,41 @@ public class ProductBhaavBookService {
     }
 
     public DirectDispatchInformationDTO switchDeliveryTypeForDirectDispatch(Long id) throws EntityNotFoundException {
-        DirectDispatchInformation directDispatchInformation = directDispatchInformationRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("Direct Dispatch Information Not Found"));
+        DirectDispatchInformation directDispatchInformation = directDispatchInformationRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
         directDispatchInformation.setDeliveryType(directDispatchInformation.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
         directDispatchInformation = directDispatchInformationRepo.save(directDispatchInformation);
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(directDispatchInformation.getProductSaudaResponseId()).orElseThrow(() -> new EntityNotFoundException("Product Sauda Response Not Found"));
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(directDispatchInformation.getProductSaudaResponseId()).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.ProductSaudaResponse.EntityNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
         productSaudaResponse.setDeliveryType(directDispatchInformation.getDeliveryType());
         productSaudaResponseRepo.save(productSaudaResponse);
         return this.mapFromDirectDispatchEntity(directDispatchInformation);
     }
 
     public ProductSaudaResponseDTO switchDeliveryTypeForNetworkDispatch(Long id) throws EntityNotFoundException {
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("Product Sauda Response Not Found"));
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.ProductSaudaResponse.EntityNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
         productSaudaResponse.setDeliveryType(productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
         productSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
         return this.mapFromProductSaudaResponseEntity(productSaudaResponse);
     }
+
+//    public List<ProductSaudaResponseDTO>
 
     //    Mapper methods
     public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
