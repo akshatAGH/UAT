@@ -50,7 +50,7 @@ public class SaudaService {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
-    private NotificationService notificationService;
+    private NotificationServicePurchase notificationServicePurchase;
     @Autowired
     private BhaavResponseRepo bhaavResponseRepo;
     @Autowired
@@ -184,7 +184,7 @@ public class SaudaService {
 
         bhaavBook = bhaavBookRepo.save(bhaavBook);
         bhaavBookDTO.setRequestType(draftBhaav.getRequestType());
-        notificationService.sendNotification(bhaavBookDTO, bhaavBook);
+        notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
 
         draftBhaavRepo.delete(draftBhaav); // TODO: change it to display false , remove all delete from code
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
@@ -220,7 +220,7 @@ public class SaudaService {
             log.error("Error in creating Sauda", e);
             throw new AppException(massagesUtil.languageProcess("SaudaService.createBhaav.AppException.message", null));
         }
-        notificationService.sendNotification(bhaavBookDTO, bhaavBook);
+        notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
@@ -293,7 +293,7 @@ public class SaudaService {
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(bhaavBook.getMillIds().get(0)).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
 
         if (!bhaavBook.isActive()) {
-            notificationService.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
+            notificationServicePurchase.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
         }
         BhaavResponse bhaavResponse;
@@ -459,11 +459,11 @@ public class SaudaService {
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationService.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
+            notificationServicePurchase.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
-            notificationService.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse);
+            notificationServicePurchase.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse);
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
-            notificationService.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
+            notificationServicePurchase.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
         }
         return dto;
     }
@@ -580,11 +580,11 @@ public class SaudaService {
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationService.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
+            notificationServicePurchase.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
-            notificationService.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse); // Send negotiation massage
+            notificationServicePurchase.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse); // Send negotiation massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
-            notificationService.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
+            notificationServicePurchase.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
         }
         return dto;
     }
@@ -650,7 +650,7 @@ public class SaudaService {
             }
         });
         if (!bhaavBook.isActive()) {
-            notificationService.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
+            notificationServicePurchase.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
         }
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
@@ -766,7 +766,7 @@ public class SaudaService {
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         dto.setStateName(stateDTO);
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationService.sendApproveNotification(finalBhaavResponse.getBrokerId(), finalBhaavResponse, dto); // Send success massage
+            notificationServicePurchase.sendApproveNotification(finalBhaavResponse.getBrokerId(), finalBhaavResponse, dto); // Send success massage
         }
         return dto;
     }
@@ -818,12 +818,12 @@ public class SaudaService {
         });
 
         if (bhaavBookDTO.getRequestType().equalsIgnoreCase(NotificationRequestType.INDIVIDUAL.name()))
-            notificationService.sendNotification(bhaavBookDTO, bhaavBook);
+            notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
         else {
             bhaavBookDTO.setBrokerIds(brokerIds);
             bhaavBookDTO.setPartyIds(partyIds);
             bhaavBookDTO.setRequestType(NotificationRequestType.INDIVIDUAL.name());
-            notificationService.sendNotification(bhaavBookDTO, bhaavBook);
+            notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
         }
         return Map.of();
     }

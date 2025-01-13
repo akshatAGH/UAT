@@ -34,13 +34,13 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
     List<Segmentation> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
     //    For Sales Part
-    List<Segmentation> findAllByFavoriteAndPartyIdAndSalesSupplierTrue(boolean favorite, boolean partyId);
-
-    List<Segmentation> findAllByPartyIdAndSalesSupplierTrue(boolean partyId);
+    List<Segmentation> findAllByFavoriteAndCustomerIdAndSalesSupplierTrue(boolean favorite, boolean customerId);
 
     List<Segmentation> findAllByFavoriteAndBrokerIdAndSalesSupplierTrue(boolean favorite, boolean brokerId);
 
     List<Segmentation> findAllByBrokerIdAndSalesSupplierTrue(boolean brokerId);
+
+    List<Segmentation> findAllByCustomerIdAndSalesSupplierTrue(boolean customerId);
 
     @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true")
     Page<Segmentation> findAllAndSalesSupplierTrue(Pageable pageable);

@@ -1,0 +1,45 @@
+/*
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.entity;
+
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.List;
+
+@EqualsAndHashCode(callSuper = true)
+@Entity
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@Table(name = "customer")
+public class Customer extends BaseEntity{
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String name;
+    private String nameHindi;
+    private String address;
+    private String addressHindi;
+    private String contactNumber;
+    @Column(unique = true)
+    private String whatsappNumber;
+    private Long state;
+    private boolean isFavourite;
+    private String profileImage;
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
+    private List<Long> segmentIds;
+    private boolean block;
+
+    @Column(name = "purchase_supplier")
+    private boolean purchaseSupplier;
+    @Column(name = "sales_supplier")
+    private boolean salesSupplier;
+}

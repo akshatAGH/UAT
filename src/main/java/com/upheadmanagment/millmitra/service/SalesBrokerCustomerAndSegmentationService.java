@@ -7,13 +7,12 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.PartyDto;
+import com.upheadmanagment.millmitra.dto.CustomerDto;
 import com.upheadmanagment.millmitra.dto.SegmentationDTO;
-import com.upheadmanagment.millmitra.dto.StateDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Broker;
-import com.upheadmanagment.millmitra.entity.Party;
+import com.upheadmanagment.millmitra.entity.Customer;
 import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -38,7 +37,7 @@ import java.util.*;
 
 @Slf4j
 @Service
-public class SalesBrokerPartyAndSegmentationService {
+public class SalesBrokerCustomerAndSegmentationService {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
@@ -52,7 +51,7 @@ public class SalesBrokerPartyAndSegmentationService {
     @Autowired
     private SMSRecordRepo smsRecordRepo;
     @Autowired
-    private PartyRepo partyRepo;
+    private CustomerRepo customerRepo;
     @Autowired
     private SegmentationRepo segmentationRepo;
     @Autowired
@@ -158,7 +157,6 @@ public class SalesBrokerPartyAndSegmentationService {
         BrokerDTO dto = mapFromBrokerEntity(broker);
         if (broker.getSegmentIds() != null)
             dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(broker.getSegmentIds()).stream().map(this::mapFromSegmentEntity).toList());
-        dto.setAssociatedParties(partyRepo.findAllByBrokerIdAndSalesSupplierTrue(id).stream().map(this::mapFromPartyEntity).toList());
         return dto;
     }
 
@@ -210,99 +208,94 @@ public class SalesBrokerPartyAndSegmentationService {
         }
     }
 
-    // Party Service
+    // Customer Service
     @Transactional
-    public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public CustomerDto createCustomer(CustomerDto CustomerDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        if (!stateRepo.existsById(partyDto.getStateId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+        if (!stateRepo.existsById(CustomerDto.getStateId())) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
         }
-        Party party = partyRepo.findByWhatsappNumber(partyDto.getWhatsappNumber()).orElse(modelMapper.map(partyDto, Party.class));
-        party.setSalesSupplier(true);
+        Customer Customer = customerRepo.findByWhatsappNumber(CustomerDto.getWhatsappNumber()).orElse(modelMapper.map(CustomerDto, Customer.class));
+        Customer.setSalesSupplier(true);
         try {
-            if (!StringUtils.hasLength(party.getProfileImage())) {
-                party.setProfileImage(baseUrl + "/media/party.jpeg");
+            if (!StringUtils.hasLength(Customer.getProfileImage())) {
+                Customer.setProfileImage(baseUrl + "/media/customer.png");
             }
-            party = partyRepo.save(party);
+            Customer = customerRepo.save(Customer);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
-            throw new AppException(massagesUtil.languageProcess("PartyService.createBroker.AppException.message", null));
+            throw new AppException(massagesUtil.languageProcess("CustomerService.createBroker.AppException.message", null));
         }
-        return mapFromPartyEntity(party);
+        return mapFromCustomerEntity(Customer);
     }
 
     @Transactional
-    public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+    public CustomerDto updateCustomer(CustomerDto CustomerDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        Party existingParty = partyRepo.findById(partyDTO.id)
+        Customer existingCustomer = customerRepo.findById(CustomerDTO.id)
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
 
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getName(), existingParty::setName);
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getNameHindi(), existingParty::setNameHindi);
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getAddress(), existingParty::setAddress);
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getAddressHindi(), existingParty::setAddressHindi);
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getContactNumber(), existingParty::setContactNumber);
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getWhatsappNumber(), existingParty::setWhatsappNumber);
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getStateId(), existingParty::setState);
-        PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isFavourite(), existingParty::setFavourite);
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getProfileImage(), existingParty::setProfileImage);
-        PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
-        PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isBlock(), existingParty::setBlock);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getName(), existingCustomer::setName);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getNameHindi(), existingCustomer::setNameHindi);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getAddress(), existingCustomer::setAddress);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getAddressHindi(), existingCustomer::setAddressHindi);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getContactNumber(), existingCustomer::setContactNumber);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getWhatsappNumber(), existingCustomer::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getStateId(), existingCustomer::setState);
+        PartialUpdateUtil.updateBooleanIfNotNull(CustomerDTO.isFavourite(), existingCustomer::setFavourite);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getProfileImage(), existingCustomer::setProfileImage);
+        PartialUpdateUtil.updateIfNotNull(updateList(existingCustomer.getSegmentIds(), CustomerDTO.getSegmentIds()), existingCustomer::setSegmentIds);
+        PartialUpdateUtil.updateBooleanIfNotNull(CustomerDTO.isBlock(), existingCustomer::setBlock);
 
         try {
-            if (!StringUtils.hasLength(existingParty.getProfileImage())) {
-                existingParty.setProfileImage(baseUrl + "/media/party.jpeg");
+            if (!StringUtils.hasLength(existingCustomer.getProfileImage())) {
+                existingCustomer.setProfileImage(baseUrl + "/media/customer.png");
             }
-            existingParty = partyRepo.save(existingParty);
+            existingCustomer = customerRepo.save(existingCustomer);
         } catch (Exception e) {
             log.error("Error while updating broker", e);
-            throw new AppException(massagesUtil.languageProcess("PartyService.updateBroker.AppException.message", null));
+            throw new AppException(massagesUtil.languageProcess("CustomerService.updateBroker.AppException.message", null));
         }
-        return mapFromPartyEntity(existingParty);
+        return mapFromCustomerEntity(existingCustomer);
     }
 
     @Transactional
-    public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException {
-        Party existingParty = partyRepo.findById(partyDTO.id)
+    public CustomerDto addCustomerInSegments(CustomerDto CustomerDTO) throws EntityNotFoundException {
+        Customer existingCustomer = customerRepo.findById(CustomerDTO.getId())
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
                 });
-        segmentationRepo.saveAll(segmentationRepo.findAllByIdAndSalesSupplierTrue(partyDTO.getSegmentIds()).stream().peek(
+        segmentationRepo.saveAll(segmentationRepo.findAllByIdAndSalesSupplierTrue(CustomerDTO.getSegmentIds()).stream().peek(
                 segmentation -> {
-                    if (segmentation.isPartyId())
-                        segmentation.setIds(updateList(segmentation.getIds(), existingParty.getId()));
+                    if (segmentation.isCustomerId())
+                        segmentation.setIds(updateList(segmentation.getIds(), existingCustomer.getId()));
                     else
-                        partyDTO.getSegmentIds().remove(segmentation.getId());
+                        CustomerDTO.getSegmentIds().remove(segmentation.getId());
                 }
         ).toList());
 
-        PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
+        PartialUpdateUtil.updateIfNotNull(updateList(existingCustomer.getSegmentIds(), CustomerDTO.getSegmentIds()), existingCustomer::setSegmentIds);
 
-        Party finalParty = partyRepo.save(existingParty);
-        return mapFromPartyEntity(finalParty);
+        Customer finalCustomer = customerRepo.save(existingCustomer);
+        return mapFromCustomerEntity(finalCustomer);
     }
 
-    public ContainWithPageInformation getAllParty(int page, int size) {
+    public ContainWithPageInformation getAllCustomer(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Party> partyPage = partyRepo.findAllAndSalesSupplierTrue(pageable);
+        Page<Customer> CustomerPage = customerRepo.findAllAndSalesSupplierTrue(pageable);
 
-        List<PartyDto> partyList = partyPage.getContent().stream().map(m -> {
-            PartyDto dto = mapFromPartyEntity(m);
-            dto.setBrokers(
-                    brokerRepo.findAllByIdAndSalesSupplierTrue(m.getBrokerIds()).stream().map(
-                            this::mapFromBrokerEntity
-                    ).toList()
-            );
+        List<CustomerDto> CustomerList = CustomerPage.getContent().stream().map(m -> {
+            CustomerDto dto = mapFromCustomerEntity(m);
             if (m.getSegmentIds() != null)
                 dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(
                         this::mapFromSegmentEntity
@@ -310,41 +303,31 @@ public class SalesBrokerPartyAndSegmentationService {
             return dto;
         }).toList();
 
-        return new ContainWithPageInformation(partyList, new Pagination(partyPage.getNumber(), partyPage.getTotalElements(), partyPage.getTotalPages()));
+        return new ContainWithPageInformation(CustomerList, new Pagination(CustomerPage.getNumber(), CustomerPage.getTotalElements(), CustomerPage.getTotalPages()));
     }
 
-    public PartyDto partGetById(Long id) throws EntityNotFoundException {
-        Party party = partyRepo.findById(id).orElseThrow(() -> {
+    public CustomerDto customerGetById(Long id) throws EntityNotFoundException {
+        Customer Customer = customerRepo.findById(id).orElseThrow(() -> {
             try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+                return new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
 
-        PartyDto dto = mapFromPartyEntity(party);
-        dto.setBrokers(
-                brokerRepo.findAllByIdAndSalesSupplierTrue(party.getBrokerIds()).stream().map(
-                        this::mapFromBrokerEntity
-                ).toList()
-        );
-        if (party.getSegmentIds() != null)
-            dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(party.getSegmentIds()).stream().map(
+        CustomerDto dto = mapFromCustomerEntity(Customer);
+        if (Customer.getSegmentIds() != null)
+            dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(Customer.getSegmentIds()).stream().map(
                     this::mapFromSegmentEntity
             ).toList());
         return dto;
     }
 
-    private List<PartyDto> getAllFavoriteParty(Long stateId) {
+    private List<CustomerDto> getAllFavoriteCustomer(Long stateId) {
         if (stateId != null) {
-            return partyRepo.findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(true, stateId).stream().map(
+            return customerRepo.findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(true, stateId).stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntity(m);
-                        dto.setBrokers(
-                                brokerRepo.findAllByIdAndSalesSupplierTrue(m.getBrokerIds()).stream().map(
-                                        this::mapFromBrokerEntity
-                                ).toList()
-                        );
+                        CustomerDto dto = this.mapFromCustomerEntity(m);
                         if (m.getSegmentIds() != null)
                             dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(
                                     this::mapFromSegmentEntity
@@ -353,14 +336,9 @@ public class SalesBrokerPartyAndSegmentationService {
                     }
             ).toList();
         } else {
-            return partyRepo.findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrue(true).stream().map(
+            return customerRepo.findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrue(true).stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntity(m);
-                        dto.setBrokers(
-                                brokerRepo.findAllByIdAndSalesSupplierTrue(m.getBrokerIds()).stream().map(
-                                        this::mapFromBrokerEntity
-                                ).toList()
-                        );
+                        CustomerDto dto = this.mapFromCustomerEntity(m);
                         if (m.getSegmentIds() != null)
                             dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(
                                     this::mapFromSegmentEntity
@@ -371,16 +349,11 @@ public class SalesBrokerPartyAndSegmentationService {
         }
     }
 
-    public List<PartyDto> getAllParty(Long stateId) {
+    public List<CustomerDto> getAllCustomer(Long stateId) {
         if (stateId != null) {
-            return partyRepo.findAllByStateAndBlockFalseAndSalesSupplierTrue(stateId).stream().map(
+            return customerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrue(stateId).stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntity(m);
-                        dto.setBrokers(
-                                brokerRepo.findAllByIdAndSalesSupplierTrue(m.getBrokerIds()).stream().map(
-                                        this::mapFromBrokerEntity
-                                ).toList()
-                        );
+                        CustomerDto dto = mapFromCustomerEntity(m);
                         if (m.getSegmentIds() != null)
                             dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(
                                     this::mapFromSegmentEntity
@@ -389,14 +362,9 @@ public class SalesBrokerPartyAndSegmentationService {
                     }
             ).toList();
         } else {
-            return partyRepo.findAllByBlockFalseAndSalesSupplierTrue().stream().map(
+            return customerRepo.findAllByBlockFalseAndSalesSupplierTrue().stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntity(m);
-                        dto.setBrokers(
-                                brokerRepo.findAllByIdAndSalesSupplierTrue(m.getBrokerIds()).stream().map(
-                                        this::mapFromBrokerEntity
-                                ).toList()
-                        );
+                        CustomerDto dto = mapFromCustomerEntity(m);
                         if (m.getSegmentIds() != null)
                             dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(
                                     this::mapFromSegmentEntity
@@ -419,8 +387,8 @@ public class SalesBrokerPartyAndSegmentationService {
             }
 
             Segmentation savedSegmentation = segmentationRepo.save(segmentation);
-            if (savedSegmentation.isPartyId()) {
-                partyRepo.saveAll(partyRepo.findAllByIdAndSalesSupplierTrue(savedSegmentation.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), savedSegmentation.getId()))).toList());
+            if (savedSegmentation.isCustomerId()) {
+                customerRepo.saveAll(customerRepo.findAllByIdAndSalesSupplierTrue(savedSegmentation.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), savedSegmentation.getId()))).toList());
             } else if (savedSegmentation.isBrokerId()) {
                 brokerRepo.saveAll(brokerRepo.findAllByIdAndSalesSupplierTrue(savedSegmentation.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), savedSegmentation.getId()))).toList());
             }
@@ -446,12 +414,12 @@ public class SalesBrokerPartyAndSegmentationService {
         PartialUpdateUtil.updateIfNotNull(segmentationDTO.getDescriptionHindi(), oldSegmentationData::setDescriptionHindi);
         PartialUpdateUtil.updateIfNotNull(segmentationDTO.getProfilePic(), oldSegmentationData::setProfilePic);
         PartialUpdateUtil.updateIfNotNull(segmentationDTO.getIds(), oldSegmentationData::setIds);
-        PartialUpdateUtil.updateBooleanIfNotNull(segmentationDTO.isPartyId(), oldSegmentationData::setPartyId);
+        PartialUpdateUtil.updateBooleanIfNotNull(segmentationDTO.isCustomerId(), oldSegmentationData::setCustomerId);
         PartialUpdateUtil.updateBooleanIfNotNull(segmentationDTO.isBrokerId(), oldSegmentationData::setBrokerId);
         PartialUpdateUtil.updateBooleanIfNotNull(segmentationDTO.isFavorite(), oldSegmentationData::setFavorite);
 
-        if (oldSegmentationData.isPartyId()) {
-            partyRepo.saveAll(partyRepo.findAllByIdAndSalesSupplierTrue(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
+        if (oldSegmentationData.isCustomerId()) {
+            customerRepo.saveAll(customerRepo.findAllByIdAndSalesSupplierTrue(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
         } else if (oldSegmentationData.isBrokerId()) {
             brokerRepo.saveAll(brokerRepo.findAllByIdAndSalesSupplierTrue(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
         }
@@ -476,8 +444,8 @@ public class SalesBrokerPartyAndSegmentationService {
 
         PartialUpdateUtil.updateIfNotNull(allIds, oldSegmentationData::setIds);
 
-        if (oldSegmentationData.isPartyId()) {
-            partyRepo.saveAll(partyRepo.findAllByIdAndSalesSupplierTrue(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
+        if (oldSegmentationData.isCustomerId()) {
+            customerRepo.saveAll(customerRepo.findAllByIdAndSalesSupplierTrue(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
         } else if (oldSegmentationData.isBrokerId()) {
             brokerRepo.saveAll(brokerRepo.findAllByIdAndSalesSupplierTrue(oldSegmentationData.getIds()).stream().peek(e -> e.setSegmentIds(updateList(e.getSegmentIds(), oldSegmentationData.getId()))).toList());
         }
@@ -500,11 +468,11 @@ public class SalesBrokerPartyAndSegmentationService {
         PartialUpdateUtil.updateIfNotNull(allIds, oldSegmentationData::setIds);
 
 
-        if (oldSegmentationData.isPartyId()) {
-            Optional<Party> partyOptional = partyRepo.findById(segmentationDTO.getIds().get(0));
-            partyOptional.ifPresent(party -> {
-                party.setSegmentIds(removeList(party.getSegmentIds(), oldSegmentationData.getId()));
-                partyRepo.save(party);
+        if (oldSegmentationData.isCustomerId()) {
+            Optional<Customer> CustomerOptional = customerRepo.findById(segmentationDTO.getIds().get(0));
+            CustomerOptional.ifPresent(Customer -> {
+                Customer.setSegmentIds(removeList(Customer.getSegmentIds(), oldSegmentationData.getId()));
+                customerRepo.save(Customer);
             });
         } else if (oldSegmentationData.isBrokerId()) {
             Optional<Broker> brokerOptional = brokerRepo.findById(segmentationDTO.getIds().get(0));
@@ -530,8 +498,8 @@ public class SalesBrokerPartyAndSegmentationService {
         });
         segmentationRepo.delete(segmentation);
 
-        if (segmentation.isPartyId()) {
-            partyRepo.saveAll(partyRepo.findAllByIdAndSalesSupplierTrue(segmentation.getIds()).stream().peek(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId()))).toList());
+        if (segmentation.isCustomerId()) {
+            customerRepo.saveAll(customerRepo.findAllByIdAndSalesSupplierTrue(segmentation.getIds()).stream().peek(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId()))).toList());
         } else if (segmentation.isBrokerId()) {
             brokerRepo.saveAll(brokerRepo.findAllByIdAndSalesSupplierTrue(segmentation.getIds()).stream().peek(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId()))).toList());
         }
@@ -560,128 +528,41 @@ public class SalesBrokerPartyAndSegmentationService {
     }
 
     public Map<String, List<SegmentationDTO>> getAllSegmentation() {
-        List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByPartyIdAndSalesSupplierTrue(true).stream().map(
+        List<SegmentationDTO> customerSegmentationList = segmentationRepo.findAllByCustomerIdAndSalesSupplierTrue(true).stream().map(
                 this::mapFromSegmentEntity
         ).toList();
 
         List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByBrokerIdAndSalesSupplierTrue(true).stream().map(
-                segment -> {
-                    SegmentationDTO segmentationDTO = modelMapper.map(segment, SegmentationDTO.class);
-                    segmentationDTO.setGroupName(LanguageDetect.getFieldValue(segmentationDTO, "groupName"));
-                    segmentationDTO.setDescription(LanguageDetect.getFieldValue(segmentationDTO, "description"));
-                    if (segmentationDTO.isPartyId()) {
-                        List<PartyDto> partyList = partyRepo.findAllByIdAndSalesSupplierTrue(segmentationDTO.getIds()).stream()
-                                .map(party -> {
-                                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-                                    partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-                                    partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-                                    StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                    partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-                                    partyDto.setStateName(partyState);
-                                    List<BrokerDTO> brokers = brokerRepo.findAllByIdAndSalesSupplierTrue(party.getBrokerIds()).stream()
-                                            .map(broker1 -> {
-                                                BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
-                                                brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-                                                brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                                                StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                                broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
-                                                brokerDTO.setStateName(broker1State);
-                                                return brokerDTO;
-                                            }).toList();
-                                    partyDto.setBrokers(brokers);
-                                    return partyDto;
-                                }).toList();
-                        segmentationDTO.setParty(partyList);
-                    } else if (segmentationDTO.isBrokerId()) {
-                        List<BrokerDTO> brokerList = brokerRepo.findAllByIdAndSalesSupplierTrue(segmentationDTO.getIds()).stream()
-                                .map(broker1 -> {
-                                    BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
-                                    brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-                                    brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                                    StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                    broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
-                                    brokerDTO.setStateName(broker1State);
-                                    return brokerDTO;
-                                }).toList();
-                        segmentationDTO.setBroker(brokerList);
-                    }
-                    return segmentationDTO;
-                }
-        ).toList();
+                this::mapFromSegmentEntity).toList();
 
         return Map.of(
-                "partySegmentationList", partySegmentationList,
+                "customerSegmentationList", customerSegmentationList,
                 "brokerSegmentationList", brokerSegmentationList
         );
     }
 
     private Map<String, List<SegmentationDTO>> getAllFavoriteSegmentation() {
-        List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByFavoriteAndPartyIdAndSalesSupplierTrue(true, true).stream().map(
-                this::mapFromSegmentEntity
-        ).toList();
+        List<SegmentationDTO> customerSegmentationList = segmentationRepo.findAllByFavoriteAndCustomerIdAndSalesSupplierTrue(true, true).stream().map(this::mapFromSegmentEntity).toList();
 
-        List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByFavoriteAndBrokerIdAndSalesSupplierTrue(true, true).stream().map(
-                segment -> {
-                    SegmentationDTO segmentationDTO = modelMapper.map(segment, SegmentationDTO.class);
-                    segmentationDTO.setGroupName(LanguageDetect.getFieldValue(segmentationDTO, "groupName"));
-                    segmentationDTO.setDescription(LanguageDetect.getFieldValue(segmentationDTO, "description"));
-                    if (segmentationDTO.isPartyId()) {
-                        List<PartyDto> partyList = partyRepo.findAllByIdAndSalesSupplierTrue(segmentationDTO.getIds()).stream()
-                                .map(party -> {
-                                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-                                    partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-                                    partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-                                    StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                    partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-                                    partyDto.setStateName(partyState);
-                                    List<BrokerDTO> brokers = brokerRepo.findAllByIdAndSalesSupplierTrue(party.getBrokerIds()).stream()
-                                            .map(broker1 -> {
-                                                BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
-                                                brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-                                                brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                                                StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                                broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
-                                                brokerDTO.setStateName(broker1State);
-                                                return brokerDTO;
-                                            }).toList();
-                                    partyDto.setBrokers(brokers);
-                                    return partyDto;
-                                }).toList();
-                        segmentationDTO.setParty(partyList);
-                    } else if (segmentationDTO.isBrokerId()) {
-                        List<BrokerDTO> brokerList = brokerRepo.findAllByIdAndSalesSupplierTrue(segmentationDTO.getIds()).stream()
-                                .map(broker1 -> {
-                                    BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
-                                    brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-                                    brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                                    StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                    broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
-                                    brokerDTO.setStateName(broker1State);
-                                    return brokerDTO;
-                                }).toList();
-                        segmentationDTO.setBroker(brokerList);
-                    }
-                    return segmentationDTO;
-                }
-        ).toList();
+        List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByFavoriteAndBrokerIdAndSalesSupplierTrue(true, true).stream().map(this::mapFromSegmentEntity).toList();
 
         return Map.of(
-                "partySegmentationList", partySegmentationList,
+                "customerSegmentationList", customerSegmentationList,
                 "brokerSegmentationList", brokerSegmentationList
         );
     }
 
-    public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long partyId) throws InvalidArgumentException {
-        // Step 1: Check if both brokerId and partyId are provided
-        if (brokerId == null && partyId == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess(" BrokerPartyAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
+    public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long customerId) throws InvalidArgumentException {
+        // Step 1: Check if both brokerId and CustomerId are provided
+        if (brokerId == null && customerId == null) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess(" BrokerCustomerAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
         }
         List<Segmentation> segments;
-        // Fetch segments based on brokerId or partyId
-        if (brokerId != null && partyId == null) {
+        // Fetch segments based on brokerId or CustomerId
+        if (brokerId != null && customerId == null) {
             segments = segmentationRepo.findAllByBrokerIdAndSalesSupplierTrue(true);
-        } else if (brokerId == null && partyId != null) {
-            segments = segmentationRepo.findAllByPartyIdAndSalesSupplierTrue(true);
+        } else if (brokerId == null && customerId != null) {
+            segments = segmentationRepo.findAllByCustomerIdAndSalesSupplierTrue(true);
         } else {
             segments = new ArrayList<>();
         }
@@ -692,18 +573,18 @@ public class SalesBrokerPartyAndSegmentationService {
     }
 
     // Global Function
-    public Map<String, Object> getAllFavoriteBrokerPartyAndSegmentation(Long stateId) {
+    public Map<String, Object> getAllFavoriteBrokerCustomerAndSegmentation(Long stateId) {
         return Map.of(
                 "broker", getAllFavoriteBroker(stateId),
-                "party", getAllFavoriteParty(stateId),
+                "customer", getAllFavoriteCustomer(stateId),
                 "segmentation", getAllFavoriteSegmentation()
         );
     }
 
-    public Map<String, Object> getAlleBrokerPartyAndSegmentation(Long stateId) {
+    public Map<String, Object> getAlleBrokerCustomerAndSegmentation(Long stateId) {
         return Map.of(
                 "broker", getAllBroker(stateId),
-                "party", getAllParty(stateId),
+                "customer", getAllCustomer(stateId),
                 "segmentation", getAllSegmentation()
         );
     }
@@ -748,11 +629,11 @@ public class SalesBrokerPartyAndSegmentationService {
         }
     }
 
-    public PartyDto mapFromPartyEntity(Party party) {
-        PartyDto response = modelMapper.map(party, PartyDto.class);
+    public CustomerDto mapFromCustomerEntity(Customer Customer) {
+        CustomerDto response = modelMapper.map(Customer, CustomerDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(stateService.mapFromEntity(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build())));
+        response.setStateName(stateService.mapFromEntity(stateRepo.findById(Customer.getState()).orElseGet(() -> State.builder().build())));
         return response;
     }
 
@@ -768,16 +649,10 @@ public class SalesBrokerPartyAndSegmentationService {
         SegmentationDTO segmentationDTO = modelMapper.map(segmentation, SegmentationDTO.class);
         segmentationDTO.setGroupName(LanguageDetect.getFieldValue(segmentationDTO, "groupName"));
         segmentationDTO.setDescription(LanguageDetect.getFieldValue(segmentationDTO, "description"));
-        if (segmentationDTO.isPartyId()) {
-            List<PartyDto> partyList = partyRepo.findAllByIdAndSalesSupplierTrue(segmentationDTO.getIds()).stream()
-                    .map(party -> {
-                        PartyDto partyDto = mapFromPartyEntity(party);
-                        List<BrokerDTO> brokers = brokerRepo.findAllByIdAndSalesSupplierTrue(party.getBrokerIds()).stream()
-                                .map(this::mapFromBrokerEntity).toList();
-                        partyDto.setBrokers(brokers);
-                        return partyDto;
-                    }).toList();
-            segmentationDTO.setParty(partyList);
+        if (segmentationDTO.isCustomerId()) {
+            List<CustomerDto> CustomerList = customerRepo.findAllByIdAndSalesSupplierTrue(segmentationDTO.getIds()).stream()
+                    .map(this::mapFromCustomerEntity).toList();
+            segmentationDTO.setCustomer(CustomerList);
         } else if (segmentationDTO.isBrokerId()) {
             List<BrokerDTO> brokerList = brokerRepo.findAllByIdAndSalesSupplierTrue(segmentationDTO.getIds()).stream()
                     .map(this::mapFromBrokerEntity).toList();

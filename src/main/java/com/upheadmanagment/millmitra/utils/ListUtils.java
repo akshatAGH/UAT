@@ -55,7 +55,7 @@ public class ListUtils {
     }
 
     public static List<Long> removeList(List<Long> existingIds, List<Long> removeIds) {
-        if (removeIds.isEmpty()){
+        if (removeIds.isEmpty()) {
             return existingIds;
         }
         Long removeId = removeIds.get(0);
@@ -72,6 +72,19 @@ public class ListUtils {
         }
     }
 
+    public static List<Long> removeAllRequestIds(List<Long> existingIds, List<Long> removeIds) {
+        if (removeIds == null || removeIds.isEmpty()) {
+            return existingIds;
+        }
+        if (existingIds == null || existingIds.isEmpty()) {
+            return List.of(); // Return an empty immutable list
+        }
+
+        HashSet<Long> brokerIdSet = new HashSet<>(existingIds);
+        removeIds.forEach(brokerIdSet::remove); // Efficiently remove all matching IDs
+        return new ArrayList<>(brokerIdSet); // Convert back to a list
+    }
+
     public static boolean isContain(List<Long> orginalList, List<Long> checkingList) {
         if (orginalList == null) {
             return false;
@@ -84,5 +97,13 @@ public class ListUtils {
             }
         }
         return false;
+    }
+
+    public static List<Long> collectUniqueValues(List<List<Long>> values) {
+        HashSet<Long> uniqueValues = new HashSet<>();
+        for (List<Long> value : values) {
+            uniqueValues.addAll(value);
+        }
+        return new ArrayList<>(uniqueValues);
     }
 }

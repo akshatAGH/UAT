@@ -26,7 +26,7 @@ import java.util.List;
 // TODO: Spring Events
 @Slf4j
 @Service
-public class NotificationService {
+public class NotificationServicePurchase {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired

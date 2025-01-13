@@ -12,18 +12,40 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface ProductBhaavBookRepo extends JpaRepository<ProductBhaavBook, Long> {
 
     @Query(value = "SELECT * FROM product_bhaav_book b " +
             "WHERE JSON_CONTAINS(b.product_ids, CAST(:productId AS JSON)) " +
-            "AND b.created_at BETWEEN :startDate AND :endDate AND b.active = true",
+            "AND b.active = true AND b.deleted = false AND b.created_at BETWEEN :startDate AND :endDate",
             nativeQuery = true)
     Optional<ProductBhaavBook> findByProductIdAndCreatedAtBetween(@Param("productId") Long productId,
                                                                   @Param("startDate") LocalDateTime startDate,
                                                                   @Param("endDate") LocalDateTime endDate);
 
-//    @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
-//    List<ProductBhaavBook> findAllByMillId(@Param("millId") Long millId);
+    @Query(value = "SELECT * FROM product_bhaav_book b " +
+            "WHERE JSON_OVERLAPS(b.product_ids, CAST(:productIds AS JSON)) " +
+            "AND b.active = true AND b.deleted = false AND b.created_at BETWEEN :startDate AND :endDate",
+            nativeQuery = true)
+    List<ProductBhaavBook> findAllByProductIdAndCreatedAtBetween(@Param("productIds") List<Long> productIds,
+                                                                 @Param("startDate") LocalDateTime startDate,
+                                                                 @Param("endDate") LocalDateTime endDate);
+
+    List<ProductBhaavBook> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
+
+    @Query("SELECT p.id FROM ProductBhaavBook p " +
+            "WHERE p.active = true AND p.deleted = false AND p.createdAt BETWEEN :startDate AND :endDate")
+    List<Long> findAllIdsByCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
+                                            @Param("endDate") LocalDateTime endDate);
+
+    @Query("SELECT b.productIds " +
+            "FROM ProductBhaavBook b " +
+            "WHERE b.createdAt BETWEEN :startDate AND :endDate " +
+            "AND b.active = true " +
+            "AND b.deleted = false")
+    List<List<Long>> findAllProductIdsByCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
+                                                         @Param("endDate") LocalDateTime endDate);
+
 }

@@ -15,6 +15,8 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.time.LocalDateTime;
 
@@ -35,9 +37,13 @@ public class ShipmentService {
 
     @Transactional
     public ShipmentDTO saveShipment(ShipmentDTO requestDTO) throws AppException, InvalidArgumentException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Shipment shipment = modelMapper.map(requestDTO, Shipment.class);
         shipment.setArrivalDate(LocalDateTime.now());
         try {
+            if (!StringUtils.hasLength(shipment.getTruckImage())) {
+                shipment.setTruckImage(baseUrl + "/media/truck.png");
+            }
             shipment = shipmentRepo.save(shipment);
         } catch (Exception e) {
             log.error("Error while saving shipment", e);
@@ -62,6 +68,7 @@ public class ShipmentService {
 
     @Transactional
     public ShipmentDTO updateShipment(Long shipmentId, ShipmentDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Shipment shipment = shipmentRepo.findById(shipmentId).orElseThrow(() ->
         {
             try {
@@ -76,11 +83,20 @@ public class ShipmentService {
         shipment.setArrivalDate(LocalDateTime.now());
 
         try {
+            if (!StringUtils.hasLength(shipment.getTruckImage())) {
+                shipment.setTruckImage(baseUrl + "/media/truck.png");
+            }
             shipment = shipmentRepo.save(shipment);
             return modelMapper.map(shipment, ShipmentDTO.class);
         } catch (Exception e) {
             log.error("Error while updating shipment", e);
             throw new AppException(massagesUtil.languageProcess("ShipmentService.updateShipment.AppException.message", null));
         }
+    }
+
+    public ShipmentDTO mapFromShipmentEntity(Shipment shipment) {
+        ShipmentDTO response = modelMapper.map(shipment, ShipmentDTO.class);
+
+        return response;
     }
 }

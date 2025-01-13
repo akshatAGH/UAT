@@ -7,7 +7,41 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResponse, Long> {
+    List<ProductSaudaResponse> findAllByProductBhaavBookId(Long productBhaavBookId);
+
+    @Query("SELECT b FROM ProductSaudaResponse b " +
+            "WHERE b.productBhaavBookId IN :productBhaavBookIds AND b.deleted = false")
+    List<ProductSaudaResponse> findAllByProductBhaavBookIds(@Param("productBhaavBookIds") List<Long> productBhaavBookIds);
+
+    @Query("SELECT b FROM ProductSaudaResponse b " +
+            "WHERE b.productBhaavBookId IS NULL AND b.deleted = false AND b.createdAt BETWEEN :startDate AND :endDate")
+    List<ProductSaudaResponse> findAllDirectSauda(@Param("startDate") LocalDateTime startDate,
+                                                            @Param("endDate") LocalDateTime endDate);
+
+    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetween(ResponseStatus officerStatus, @Param("startDate") LocalDateTime startDate,
+                                                                         @Param("endDate") LocalDateTime endDate);
+
+    List<ProductSaudaResponse> findAllByNegotiationProcessTrue();
+
+    List<ProductSaudaResponse> findAllByNegotiationProcessTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
+                                                                                  @Param("endDate") LocalDateTime endDate);
+
+    Optional<ProductSaudaResponse> findByProductBhaavBookIdAndBrokerIdAndProductId(Long productBhaavBookId, Long brokerId, Long productId);
+
+    Optional<ProductSaudaResponse> findByProductBhaavBookIdAndCustomerIdAndProductId(Long productBhaavBookId, Long customerId, Long productId);
+
+    @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
+            "WHERE b.productSaudaId IS NOT NULL")
+    List<String> findAllSaudaIdsWhichAreNotNull();
+
 }
