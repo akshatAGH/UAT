@@ -327,6 +327,23 @@ public class ProductBhaavBookService {
         return this.mapFromDirectDispatchEntity(directDispatchInformation);
     }
 
+    public DirectDispatchInformationDTO switchDeliveryTypeForDirectDispatch(Long id) throws EntityNotFoundException {
+        DirectDispatchInformation directDispatchInformation = directDispatchInformationRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("Direct Dispatch Information Not Found"));
+        directDispatchInformation.setDeliveryType(directDispatchInformation.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
+        directDispatchInformation = directDispatchInformationRepo.save(directDispatchInformation);
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(directDispatchInformation.getProductSaudaResponseId()).orElseThrow(() -> new EntityNotFoundException("Product Sauda Response Not Found"));
+        productSaudaResponse.setDeliveryType(directDispatchInformation.getDeliveryType());
+        productSaudaResponseRepo.save(productSaudaResponse);
+        return this.mapFromDirectDispatchEntity(directDispatchInformation);
+    }
+
+    public ProductSaudaResponseDTO switchDeliveryTypeForNetworkDispatch(Long id) throws EntityNotFoundException {
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("Product Sauda Response Not Found"));
+        productSaudaResponse.setDeliveryType(productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
+        productSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
+        return this.mapFromProductSaudaResponseEntity(productSaudaResponse);
+    }
+
     //    Mapper methods
     public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
         ProductBhaavBookDTO productBhaavBookDTO = modelMapper.map(productBhaavBook, ProductBhaavBookDTO.class);
