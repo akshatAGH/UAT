@@ -15,7 +15,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "state")
+@Table
 public class Transport extends BaseEntity{
 
     @Id
