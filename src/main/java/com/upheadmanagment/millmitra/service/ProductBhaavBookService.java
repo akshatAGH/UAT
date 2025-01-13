@@ -387,6 +387,10 @@ public class ProductBhaavBookService {
             }
         }
 
+        if (productSaudaResponse.getOfficerStatus()==null){
+            response.setOfficerStatus(ProductResponse.PENDING);
+        }
+
         if (productSaudaResponse.isDirectDispatch())
             response.setDirectDispatchInformation(directDispatchInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
         return response;
