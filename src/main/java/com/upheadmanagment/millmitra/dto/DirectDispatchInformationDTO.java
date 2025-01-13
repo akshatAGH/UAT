@@ -57,10 +57,13 @@ public class DirectDispatchInformationDTO extends BaseDTO{
     private BigDecimal freightAmount;
     private BigDecimal discount;
     private BigDecimal GST;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal totalAmount;
 
     @Enumerated(EnumType.STRING)
     private DeliveryType deliveryType;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
+
 }
