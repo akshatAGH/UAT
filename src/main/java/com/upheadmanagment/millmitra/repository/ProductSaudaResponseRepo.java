@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -28,10 +29,10 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
     List<ProductSaudaResponse> findAllDirectSauda(@Param("startDate") LocalDateTime startDate,
                                                             @Param("endDate") LocalDateTime endDate);
 
-    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetween(ResponseStatus officerStatus, @Param("startDate") LocalDateTime startDate,
+    @Query("SELECT b FROM ProductSaudaResponse b " +
+            "WHERE b.officerStatus IN :officerStatusList AND b.deleted = false AND b.createdAt BETWEEN :startDate AND :endDate")
+    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List<ProductResponse> officerStatusList, @Param("startDate") LocalDateTime startDate,
                                                                          @Param("endDate") LocalDateTime endDate);
-
-    List<ProductSaudaResponse> findAllByNegotiationProcessTrue();
 
     List<ProductSaudaResponse> findAllByNegotiationProcessTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
                                                                                   @Param("endDate") LocalDateTime endDate);
