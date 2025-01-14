@@ -153,6 +153,8 @@ public class NotificationServiceSales {
         }
     }
 
+//    notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation);
+
     private void convertSegmentToEntity(ArrayList<Long> brokerIds, ArrayList<Long> customerIds, Supplier supplier) {
         segmentationRepo.findAllById(supplier.segmentIds()).forEach(segmentation -> {
             if (segmentation.isBrokerId()) {

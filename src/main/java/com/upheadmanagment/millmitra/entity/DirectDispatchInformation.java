@@ -49,6 +49,7 @@ public class DirectDispatchInformation extends BaseEntity {
     private BigDecimal freightAmount;
     private BigDecimal discount;
     private BigDecimal GST;
+    private BigDecimal totalAmount;
 
     @Enumerated(EnumType.STRING)
     private DeliveryType deliveryType;
