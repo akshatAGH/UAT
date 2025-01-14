@@ -211,7 +211,7 @@ public class ProductBhaavBookService {
             productSaudaResponse.setFreightUnitPrice(productBhaavBook.getFreightPriceList().get(productSaudaResponse.getStateId()));
 
         BigDecimal totalPriceForFor = getFORPrice(productSaudaResponse.getStateId(), productSaudaResponse.getProductId(), productSaudaResponse.getProductUnitPrice(), false);
-        BigDecimal totalPriceForExMill = productSaudaResponseDTO.getSupplierRequestPrice();
+        BigDecimal totalPriceForExMill = productSaudaResponse.getProductUnitPrice();
         //        FOR = EX_MILL + Freight Amount + Additional Expenses
         if (!productSaudaResponseDTO.getSupplierStatus().equals(ProductResponse.REJECT)) {
             if (productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL)) {
