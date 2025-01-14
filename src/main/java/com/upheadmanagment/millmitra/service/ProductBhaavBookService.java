@@ -496,8 +496,8 @@ public class ProductBhaavBookService {
     }
 
     private BigDecimal applyDiscountAndGST(BigDecimal totalPrice, BigDecimal discount, BigDecimal GST) {
-        BigDecimal discountAmount = totalPrice.multiply(discount.divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP));
-        BigDecimal GSTAmount = totalPrice.multiply(GST.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)); // for values like 0.333333333... will round to 0.333
+        BigDecimal discountAmount = totalPrice.multiply(discount.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        BigDecimal GSTAmount = totalPrice.multiply(GST.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
         return totalPrice.subtract(discountAmount).add(GSTAmount);
     }
 
