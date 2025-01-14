@@ -20,8 +20,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -45,8 +46,7 @@ public class FreightService {
 
     // Create Freight data
     @Transactional
-    public FreightDTO createFreight(FreightDTO freightDTO) throws EntityNotFoundException {
-
+    public FreightDTO createFreight(FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
         if (freightDTO.getStateId() != null) {
             stateRepo.findById(freightDTO.getStateId())
                     .orElseThrow(() -> {
@@ -57,8 +57,18 @@ public class FreightService {
                         }
                     });
         }
-        Freight savedFreight = freightRepo.save(Freight.builder().amount(freightDTO.getAmount()).stateId(freightDTO.getStateId()).build());
-        return mapFromEntity(savedFreight);
+        if (freightRepo.existsByStateIdAndDeletedFalse(freightDTO.getStateId())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("FreightService.createFreight.InvalidArgumentException.message", null));
+        }
+        Freight freight = Freight.builder()
+                .amountPerQuintal(freightDTO.getAmountPerQuintal())
+                .stateId(freightDTO.getStateId())
+                .build();
+
+        freight.setAmountPerBag(freight.getAmountPerQuintal() != null ? freight.getAmountPerQuintal().divide(new BigDecimal(100), 3, RoundingMode.HALF_UP) : null);
+
+        freight = freightRepo.save(freight);
+        return mapFromEntity(freight);
     }
 
     @Transactional
@@ -72,18 +82,18 @@ public class FreightService {
                     }
                 });
 
-        PartialUpdateUtil.updateIfNotNull(freightDTO.getAmount(), freight::setAmount);
+        PartialUpdateUtil.updateIfNotNull(freightDTO.getAmountPerQuintal(), freight::setAmountPerQuintal);
         PartialUpdateUtil.updateIfNotNull(freightDTO.getStateId(), freight::setStateId);
 
+        freight.setAmountPerBag(freight.getAmountPerQuintal() != null ? freight.getAmountPerQuintal().divide(new BigDecimal(100), 3, RoundingMode.HALF_UP) : null);
 
         Freight updatedFreight = freightRepo.save(freight);
         return mapFromEntity(updatedFreight);
     }
 
-
     public ContainWithPageInformation getFreight(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Freight> freightPage = freightRepo.findByDeletedFalse(pageable);
+        Page<Freight> freightPage = freightRepo.findAllByDeletedFalse(pageable);
 
         List<FreightDTO> freightDTOS = freightPage.getContent().stream()
                 .map(freight -> {
@@ -101,7 +111,6 @@ public class FreightService {
         );
     }
 
-
     @Transactional
     public FreightDTO deleteFreight(Long id) throws EntityNotFoundException {
         Freight freight = freightRepo.findByIdAndDeletedFalse(id)
@@ -118,14 +127,11 @@ public class FreightService {
         return mapFromEntity(updatedFreight);
     }
 
-
     public FreightDTO mapFromEntity(Freight freight) {
         FreightDTO response = modelMapper.map(freight, FreightDTO.class);
         if (freight.getStateId() != null) {
-            response.setState(stateService.mapFromEntity( stateRepo.findById(freight.getStateId()).orElse(State.builder().build())));
+            response.setState(stateService.mapFromEntity(stateRepo.findById(freight.getStateId()).orElse(State.builder().build())));
         }
         return response;
     }
-
-
 }
