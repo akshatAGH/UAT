@@ -15,6 +15,8 @@ import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
+import java.io.Serial;
+
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "questions_template")
@@ -27,6 +29,7 @@ import org.hibernate.envers.RelationTargetAuditMode;
 @Builder
 public class QuestionsTemplate extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Id

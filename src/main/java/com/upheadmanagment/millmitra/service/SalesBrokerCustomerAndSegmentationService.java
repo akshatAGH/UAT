@@ -559,14 +559,11 @@ public class SalesBrokerCustomerAndSegmentationService {
         }
         List<Segmentation> segments;
         // Fetch segments based on brokerId or CustomerId
-        if (brokerId != null && customerId == null) {
+        if (brokerId != null) {
             segments = segmentationRepo.findAllByBrokerIdAndSalesSupplierTrue(true);
-        } else if (brokerId == null && customerId != null) {
-            segments = segmentationRepo.findAllByCustomerIdAndSalesSupplierTrue(true);
         } else {
-            segments = new ArrayList<>();
+            segments = segmentationRepo.findAllByCustomerIdAndSalesSupplierTrue(true);
         }
-
         return segments.stream()
                 .map(this::mapFromSegmentEntity)
                 .toList();
