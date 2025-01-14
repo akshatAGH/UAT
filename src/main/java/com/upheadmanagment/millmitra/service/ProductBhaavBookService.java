@@ -152,7 +152,7 @@ public class ProductBhaavBookService {
         ).stream().map(this::mapFromProductBookEntity).toList();
     }
 
-    @Transactional
+    @Transactional // CallBack URL
     public Object requestFromSupplier(ProductSaudaResponseDTO productSaudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         LocalDate today = LocalDate.now();
         ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(productSaudaResponseDTO.getProductId(), today.atStartOfDay(), today.atTime(23, 59, 59))
@@ -210,19 +210,20 @@ public class ProductBhaavBookService {
         if (productSaudaResponse.getFreightUnitPrice() == null)
             productSaudaResponse.setFreightUnitPrice(productBhaavBook.getFreightPriceList().get(productSaudaResponse.getStateId()));
 
-        BigDecimal totalPriceForExMill = productBhaavBook.getFreightPriceList().containsKey(productSaudaResponse.getStateId()) ? productBhaavBook.getFreightPriceList().get(productSaudaResponse.getStateId())
-                .add(productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getProductId())) : productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getProductId());
+        BigDecimal totalPriceForFor = getFORPrice(productSaudaResponse.getStateId(), productSaudaResponse.getProductId(), productSaudaResponse.getProductUnitPrice(), false);
+        BigDecimal totalPriceForExMill = productSaudaResponseDTO.getSupplierRequestPrice();
+        //        FOR = EX_MILL + Freight Amount + Additional Expenses
         if (!productSaudaResponseDTO.getSupplierStatus().equals(ProductResponse.REJECT)) {
             if (productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL)) {
-                // totalPriceForExMill >= productSaudaResponseDTO.getSupplierRequestPrice()
-                if (totalPriceForExMill.compareTo(productSaudaResponseDTO.getSupplierRequestPrice()) >= 0) {
+                // productSaudaResponseDTO.getSupplierRequestPrice() >= totalPriceForExMill
+                if (productSaudaResponseDTO.getSupplierRequestPrice().compareTo(totalPriceForExMill) >= 0) {
                     productSaudaResponse.setSupplierStatus(ProductResponse.ACCEPT);
                 } else {
                     productSaudaResponse.setSupplierStatus(ProductResponse.REQUEST);
                 }
             } else {
-                // productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getStateId()) >= productSaudaResponseDTO.getSupplierRequestPrice()
-                if (productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getStateId()).compareTo(productSaudaResponseDTO.getSupplierRequestPrice()) >= 0) {
+                // productSaudaResponseDTO.getSupplierRequestPrice() >= totalPriceForFor
+                if (productSaudaResponseDTO.getSupplierRequestPrice().compareTo(totalPriceForFor) >= 0) {
                     productSaudaResponse.setSupplierStatus(ProductResponse.ACCEPT);
                 } else {
                     productSaudaResponse.setSupplierStatus(ProductResponse.REQUEST);
@@ -232,6 +233,7 @@ public class ProductBhaavBookService {
             productSaudaResponse.setSupplierStatus(productSaudaResponseDTO.getSupplierStatus());
         }
 
+        productSaudaResponse.setDirectRequest(false);
         productSaudaResponseRepo.save(productSaudaResponse);
 
         if (productBhaavBook.getFreightPriceList().containsKey(productSaudaResponse.getStateId()))
