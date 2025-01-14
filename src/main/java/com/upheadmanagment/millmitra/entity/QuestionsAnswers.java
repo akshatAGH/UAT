@@ -13,6 +13,8 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
+import java.io.Serial;
+
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "questions_answers")
@@ -25,6 +27,7 @@ import org.hibernate.envers.RelationTargetAuditMode;
 @Builder
 public class QuestionsAnswers extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Id

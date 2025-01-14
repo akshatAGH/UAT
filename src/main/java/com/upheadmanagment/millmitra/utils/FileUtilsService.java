@@ -93,8 +93,11 @@ public class FileUtilsService {
         }
     }
 
-    private static HttpHeaders getHttpHeaders(UrlResource jpgResource) {
-        String extension = jpgResource.getFilename().substring(jpgResource.getFilename().lastIndexOf("."));
+    private static HttpHeaders getHttpHeaders(UrlResource jpgResource) throws AppException {
+        if (jpgResource == null) {
+            throw new AppException("Error occurred while fetching the file.");
+        }
+        String extension = Objects.requireNonNull(jpgResource.getFilename()).substring(jpgResource.getFilename().lastIndexOf("."));
         HttpHeaders headers = new HttpHeaders();
         if (extension.equalsIgnoreCase(".png")) {
             headers.add(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_PNG_VALUE);
@@ -107,7 +110,7 @@ public class FileUtilsService {
 
     public String updateFile(String fileName, MultipartFile newFile) throws AppException, InvalidArgumentException {
         if (newFile.isEmpty() ||
-                !(newFile.getOriginalFilename().toLowerCase().endsWith(".png") ||
+                !(Objects.requireNonNull(newFile.getOriginalFilename()).toLowerCase().endsWith(".png") ||
                         newFile.getOriginalFilename().toLowerCase().endsWith(".jpg") ||
                         newFile.getOriginalFilename().toLowerCase().endsWith(".jpeg"))) {
             throw new InvalidArgumentException("Please upload a valid image file.");
