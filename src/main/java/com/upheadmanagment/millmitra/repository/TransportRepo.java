@@ -21,6 +21,6 @@ public interface TransportRepo extends JpaRepository<Transport,Long> {
 
 
     Optional<Transport> findByIdAndDeletedFalse(Long id);
-
+    boolean existsByStateIdAndDeletedFalse(Long stateId);
     Page<Transport> findByDeletedFalse(Pageable pageable);
 }

@@ -15,4 +15,5 @@ import java.util.List;
 @Repository
 public interface ProductsRepo extends JpaRepository<Products, Long> {
     List<Products> findAllByDeletedFalse();
+
 }

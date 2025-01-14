@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -86,7 +87,20 @@ public class ProductBhaavBookService {
     private FreightService freightService;
     @Autowired
     private DirectDispatchInformationRepo directDispatchInformationRepo;
+    @Autowired
+    private AdditionalExpensesRepo additionalExpensesRepo;
 
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -361,6 +375,8 @@ public class ProductBhaavBookService {
         return this.mapFromDirectDispatchEntity(directDispatchInformation);
     }
 
+//    public List<ProductSaudaResponseDTO>
+
     public ProductSaudaResponseDTO switchDeliveryTypeForNetworkDispatch(Long id) throws EntityNotFoundException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> {
             try {
@@ -373,8 +389,6 @@ public class ProductBhaavBookService {
         productSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
         return this.mapFromProductSaudaResponseEntity(productSaudaResponse);
     }
-
-//    public List<ProductSaudaResponseDTO>
 
     //    Mapper methods
     public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
@@ -406,7 +420,7 @@ public class ProductBhaavBookService {
         }
         response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
         if (productSaudaResponse.getProductUnitPrice() != null && productSaudaResponse.getFreightUnitPrice() != null)
-            response.setPriceForFOR(productSaudaResponse.getProductUnitPrice().add(productSaudaResponse.getFreightUnitPrice()));
+            response.setPriceForFOR(getFORPrice(productSaudaResponse.getStateId(), productSaudaResponse.getProductId(), productSaudaResponse.getProductUnitPrice(), false));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
                 response.setPriceForFOR(productSaudaResponse.getProductUnitPrice());
@@ -419,7 +433,7 @@ public class ProductBhaavBookService {
             }
         }
 
-        if (productSaudaResponse.getOfficerStatus()==null){
+        if (productSaudaResponse.getOfficerStatus() == null) {
             response.setOfficerStatus(ProductResponse.PENDING);
         }
 
@@ -430,12 +444,14 @@ public class ProductBhaavBookService {
 
     public DirectDispatchInformationDTO mapFromDirectDispatchEntity(DirectDispatchInformation directDispatchInformation) {
         DirectDispatchInformationDTO response = modelMapper.map(directDispatchInformation, DirectDispatchInformationDTO.class);
-        if (directDispatchInformation.getBillingAmount() == null) {
-            response.setTotalAmount(BigDecimal.ZERO);
-        }else {
-            BigDecimal price = getTotalPrice(directDispatchInformation, response);
-            response.setTotalAmount(price);
-        }
+        // If the total amount isn't present then calculate total amount
+        if (directDispatchInformation.getTotalAmount() == null)
+            if (directDispatchInformation.getBillingAmount() == null) {
+                response.setTotalAmount(BigDecimal.ZERO);
+            } else {
+                BigDecimal price = getTotalPrice(directDispatchInformation, response);
+                response.setTotalAmount(price);
+            }
         if (directDispatchInformation.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(directDispatchInformation.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
         }
@@ -462,19 +478,47 @@ public class ProductBhaavBookService {
         return response;
     }
 
-    private static BigDecimal getTotalPrice(DirectDispatchInformation directDispatchInformation, DirectDispatchInformationDTO response) {
-        BigDecimal price;
-        BigDecimal billingPrice = response.getBillingAmount();
-        BigDecimal discount = response.getDiscount() != null ? response.getDiscount() : BigDecimal.ZERO;
-        BigDecimal GST = response.getGST() != null ? response.getGST() : BigDecimal.ZERO;
-        if(directDispatchInformation.getDeliveryType()==DeliveryType.EX_MILL){
-            BigDecimal freightPrice = response.getFreightAmount() != null ? response.getFreightAmount() : BigDecimal.ZERO;
-            BigDecimal totalPrice = billingPrice.add(freightPrice);
-            price = totalPrice.subtract(totalPrice.multiply(discount.divide(BigDecimal.valueOf(100)))).add(totalPrice.multiply(GST.divide(BigDecimal.valueOf(100))));
-        }else {
-            price = billingPrice.subtract(billingPrice.multiply(discount.divide(BigDecimal.valueOf(100)))).add(billingPrice.multiply(GST.divide(BigDecimal.valueOf(100))));
+    private BigDecimal getTotalPrice(DirectDispatchInformation directDispatchInformation, DirectDispatchInformationDTO response) {
+        BigDecimal billingPrice = getSafeValue(response.getBillingAmount());
+        BigDecimal discount = getSafeValue(response.getDiscount());
+        BigDecimal GST = getSafeValue(response.getGST());
+        BigDecimal freightPrice = getSafeValue(response.getFreightAmount());
+
+        BigDecimal totalPrice;
+
+        if (directDispatchInformation.getDeliveryType() == DeliveryType.EX_MILL) {
+            totalPrice = billingPrice.add(freightPrice);
+        } else {
+            totalPrice = billingPrice;
         }
-        return price;
+
+        return applyDiscountAndGST(totalPrice, discount, GST);
+    }
+
+    private BigDecimal applyDiscountAndGST(BigDecimal totalPrice, BigDecimal discount, BigDecimal GST) {
+        BigDecimal discountAmount = totalPrice.multiply(discount.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        BigDecimal GSTAmount = totalPrice.multiply(GST.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        return totalPrice.subtract(discountAmount).add(GSTAmount);
+    }
+
+    private BigDecimal getSafeValue(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
+    }
+
+    private BigDecimal getFORPrice(Long stateId, Long productId, BigDecimal exMillPrice, boolean isBag) {
+//        FOR = EX_MILL + Freight Amount + Additional Expenses
+        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(productId, stateId).orElse(AdditionalExpenses.builder()
+                .pricePerBag(BigDecimal.ZERO)
+                .pricePerQuintal(BigDecimal.ZERO)
+                .build());
+        Freight freight = freightRepo.findByStateIdAndDeletedFalse(stateId).orElse(Freight.builder()
+                .amountPerBag(BigDecimal.ZERO)
+                .amountPerQuintal(BigDecimal.ZERO)
+                .build());
+        if (isBag)
+            return exMillPrice.add(freight.getAmountPerBag()).add(additionalExpenses.getPricePerBag());
+        else
+            return exMillPrice.add(freight.getAmountPerQuintal()).add(additionalExpenses.getPricePerQuintal());
     }
 
     //    Helper Methods
@@ -529,18 +573,6 @@ public class ProductBhaavBookService {
             productSaudaIdParamsRepo.save(productSaudaIdParams);
             return saudaId;
         }
-    }
-
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {

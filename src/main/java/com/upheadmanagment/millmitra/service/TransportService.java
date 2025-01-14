@@ -50,7 +50,7 @@ public class TransportService {
     private MassagesUtil massagesUtil;
 
     @Transactional
-    public TransportDTO createTransport(TransportDTO transportDTO) throws EntityNotFoundException {
+    public TransportDTO createTransport(TransportDTO transportDTO) throws EntityNotFoundException, InvalidArgumentException {
         if (transportDTO.getStateId() != null) {
             stateRepo.findById(transportDTO.getStateId())
                     .orElseThrow(() -> {
@@ -60,6 +60,9 @@ public class TransportService {
                             throw new RuntimeException(e);
                         }
                     });
+        }
+        if(transportRepo.existsByStateIdAndDeletedFalse(transportDTO.getStateId())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("TransportService.createFreight.InvalidArgumentException.message", null));
         }
         Transport savedTransport = transportRepo.save(
                 Transport.builder()
@@ -74,7 +77,7 @@ public class TransportService {
 
 
     @Transactional
-    public TransportDTO updateTransport(TransportDTO transportDTO) throws EntityNotFoundException {
+    public TransportDTO updateTransport(TransportDTO transportDTO) throws EntityNotFoundException, InvalidArgumentException {
         Transport transport = transportRepo.findByIdAndDeletedFalse(transportDTO.getId())
                 .orElseThrow(() -> {
                     try {
@@ -100,10 +103,6 @@ public class TransportService {
         List<TransportDTO> transportDTOS = transportPage.getContent().stream()
                 .map(transport -> {
                     TransportDTO dto = mapFromEntity(transport);
-                    if (transport.getStateId() != null) {
-                        State state = stateRepo.findById(transport.getStateId()).orElse(null);
-                        dto.setState(state != null ? stateService.mapFromEntity(state) : null);
-                    }
                     return dto;
                 })
                 .collect(Collectors.toList());

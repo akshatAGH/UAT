@@ -57,7 +57,6 @@ public class DirectDispatchInformationDTO extends BaseDTO{
     private BigDecimal freightAmount;
     private BigDecimal discount;
     private BigDecimal GST;
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private BigDecimal totalAmount;
 
     @Enumerated(EnumType.STRING)
