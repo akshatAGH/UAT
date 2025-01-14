@@ -152,7 +152,6 @@ public class BrokerPartyAndSegmentationService {
         );
     }
 
-
     public BrokerDTO getBrokerById(Long id) throws EntityNotFoundException {
         Broker broker = brokerRepo.findById(id).orElseThrow(() -> {
             try {
@@ -662,14 +661,12 @@ public class BrokerPartyAndSegmentationService {
         }
         List<Segmentation> segments;
         // Fetch segments based on brokerId or partyId
-        if (brokerId != null && partyId == null) {
+        if (brokerId != null) {
             segments = segmentationRepo.findAllByBrokerIdAndPurchaseSupplierTrue(true);
-        } else if (brokerId == null && partyId != null) {
-            segments = segmentationRepo.findAllByPartyIdAndPurchaseSupplierTrue(true);
         } else {
-            segments = new ArrayList<>();
+            segments = segmentationRepo.findAllByPartyIdAndPurchaseSupplierTrue(true);
         }
-
+        
         return segments.stream()
                 .map(this::mapFromSegmentEntity)
                 .toList();
@@ -725,7 +722,7 @@ public class BrokerPartyAndSegmentationService {
         } else if (Ids == null) {
             return new ArrayList<>();
         } else if (removeId == null) {
-            return new ArrayList<>();
+            return Ids;
         } else {
             HashSet<Long> brokerIdSet = new HashSet<>(Ids);
             brokerIdSet.remove(removeId);
