@@ -113,7 +113,7 @@ public class ProductBhaavBookService {
         Map<Long, BigDecimal> todayFreightBook = freightRepo.findAll().stream()
                 .collect(Collectors.toMap(
                         Freight::getStateId,
-                        Freight::getAmount
+                        Freight::getAmountPerQuintal
                 ));
 
         ProductBhaavBook productBhaavBook = ProductBhaavBook.builder()

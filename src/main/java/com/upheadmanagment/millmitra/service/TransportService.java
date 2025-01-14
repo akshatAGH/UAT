@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.repository.TransportRepo;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -148,10 +149,10 @@ public class TransportService {
 
     public TransportDTO mapFromEntity(Transport transport) {
         TransportDTO response = modelMapper.map(transport, TransportDTO.class);
+        response.setName((LanguageDetect.getFieldValue(response, "name")));
         if (transport.getStateId() != null) {
             response.setState(stateService.mapFromEntity(stateRepo.findByIdAndDeletedFalse(transport.getStateId()).orElse(State.builder().build())));
         }
         return response;
     }
-
 }
