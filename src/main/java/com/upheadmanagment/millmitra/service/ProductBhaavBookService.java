@@ -86,7 +86,8 @@ public class ProductBhaavBookService {
     private FreightService freightService;
     @Autowired
     private DirectDispatchInformationRepo directDispatchInformationRepo;
-
+    @Autowired
+    private AdditionalExpensesRepo additionalExpensesRepo;
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -406,7 +407,7 @@ public class ProductBhaavBookService {
         }
         response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
         if (productSaudaResponse.getProductUnitPrice() != null && productSaudaResponse.getFreightUnitPrice() != null)
-            response.setPriceForFOR(productSaudaResponse.getProductUnitPrice().add(productSaudaResponse.getFreightUnitPrice()));
+            response.setPriceForFOR(getFORPrice(productSaudaResponse.getStateId(), productSaudaResponse.getProductId(), productSaudaResponse.getProductUnitPrice(), false));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
                 response.setPriceForFOR(productSaudaResponse.getProductUnitPrice());
@@ -419,7 +420,7 @@ public class ProductBhaavBookService {
             }
         }
 
-        if (productSaudaResponse.getOfficerStatus()==null){
+        if (productSaudaResponse.getOfficerStatus() == null) {
             response.setOfficerStatus(ProductResponse.PENDING);
         }
 
@@ -432,7 +433,7 @@ public class ProductBhaavBookService {
         DirectDispatchInformationDTO response = modelMapper.map(directDispatchInformation, DirectDispatchInformationDTO.class);
         if (directDispatchInformation.getBillingAmount() == null) {
             response.setTotalAmount(BigDecimal.ZERO);
-        }else {
+        } else {
             BigDecimal price = getTotalPrice(directDispatchInformation, response);
             response.setTotalAmount(price);
         }
@@ -462,19 +463,35 @@ public class ProductBhaavBookService {
         return response;
     }
 
-    private static BigDecimal getTotalPrice(DirectDispatchInformation directDispatchInformation, DirectDispatchInformationDTO response) {
+    private BigDecimal getTotalPrice(DirectDispatchInformation directDispatchInformation, DirectDispatchInformationDTO response) {
         BigDecimal price;
         BigDecimal billingPrice = response.getBillingAmount();
         BigDecimal discount = response.getDiscount() != null ? response.getDiscount() : BigDecimal.ZERO;
         BigDecimal GST = response.getGST() != null ? response.getGST() : BigDecimal.ZERO;
-        if(directDispatchInformation.getDeliveryType()==DeliveryType.EX_MILL){
+        if (directDispatchInformation.getDeliveryType() == DeliveryType.EX_MILL) {
             BigDecimal freightPrice = response.getFreightAmount() != null ? response.getFreightAmount() : BigDecimal.ZERO;
             BigDecimal totalPrice = billingPrice.add(freightPrice);
             price = totalPrice.subtract(totalPrice.multiply(discount.divide(BigDecimal.valueOf(100)))).add(totalPrice.multiply(GST.divide(BigDecimal.valueOf(100))));
-        }else {
+        } else {
             price = billingPrice.subtract(billingPrice.multiply(discount.divide(BigDecimal.valueOf(100)))).add(billingPrice.multiply(GST.divide(BigDecimal.valueOf(100))));
         }
         return price;
+    }
+
+    private BigDecimal getFORPrice(Long stateId, Long productId, BigDecimal exMillPrice, boolean isBag) {
+//        FOR = EX_MILL + Freight Amount + Additional Expenses
+        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(productId, stateId).orElse(AdditionalExpenses.builder()
+                .pricePerBag(BigDecimal.ZERO)
+                .pricePerQuintal(BigDecimal.ZERO)
+                .build());
+        Freight freight = freightRepo.findByStateIdAndDeletedFalse(stateId).orElse(Freight.builder()
+                .amountPerBag(BigDecimal.ZERO)
+                .amountPerQuintal(BigDecimal.ZERO)
+                .build());
+        if (isBag)
+            return exMillPrice.add(freight.getAmountPerBag()).add(additionalExpenses.getPricePerBag());
+        else
+            return exMillPrice.add(freight.getAmountPerQuintal()).add(additionalExpenses.getPricePerQuintal());
     }
 
     //    Helper Methods
