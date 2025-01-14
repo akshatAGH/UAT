@@ -50,9 +50,9 @@ public class TransportService {
     private MassagesUtil massagesUtil;
 
     @Transactional
-    public TransportDTO createTransport(TransportDTO transportDTO) throws EntityNotFoundException {
+    public TransportDTO createTransport(TransportDTO transportDTO) throws EntityNotFoundException, InvalidArgumentException {
         if (transportDTO.getStateId() != null) {
-            stateRepo.findByIdAndDeletedFalse(transportDTO.getStateId())
+            stateRepo.findById(transportDTO.getStateId())
                     .orElseThrow(() -> {
                         try {
                             return new EntityNotFoundException(massagesUtil.languageProcess("TransportService.createTransport.EntityNotFoundException.message", null));
@@ -60,6 +60,9 @@ public class TransportService {
                             throw new RuntimeException(e);
                         }
                     });
+        }
+        if(transportRepo.existsByStateIdAndDeletedFalse(transportDTO.getStateId())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("TransportService.createFreight.InvalidArgumentException.message", null));
         }
         Transport savedTransport = transportRepo.save(
                 Transport.builder()
@@ -74,7 +77,7 @@ public class TransportService {
 
 
     @Transactional
-    public TransportDTO updateTransport(TransportDTO transportDTO) throws EntityNotFoundException {
+    public TransportDTO updateTransport(TransportDTO transportDTO) throws EntityNotFoundException, InvalidArgumentException {
         Transport transport = transportRepo.findByIdAndDeletedFalse(transportDTO.getId())
                 .orElseThrow(() -> {
                     try {
@@ -83,18 +86,6 @@ public class TransportService {
                         throw new RuntimeException(e);
                     }
                 });
-        if (transportDTO.getStateId() != null) {
-            stateRepo.findByIdAndDeletedFalse(transportDTO.getStateId())
-                    .orElseThrow(() -> {
-                        try {
-                            return new EntityNotFoundException(
-                                    massagesUtil.languageProcess("TransportService.updateTransport.StateNotFoundException.message", null)
-                            );
-                        } catch (InvalidArgumentException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
-        }
 
         PartialUpdateUtil.updateIfNotNull(transportDTO.getName(), transport::setName);
         PartialUpdateUtil.updateIfNotNull(transportDTO.getNameHindi(), transport::setNameHindi);
@@ -110,7 +101,10 @@ public class TransportService {
         Page<Transport> transportPage = transportRepo.findByDeletedFalse(pageable);
 
         List<TransportDTO> transportDTOS = transportPage.getContent().stream()
-                .map(this::mapFromEntity)
+                .map(transport -> {
+                    TransportDTO dto = mapFromEntity(transport);
+                    return dto;
+                })
                 .collect(Collectors.toList());
         return new ContainWithPageInformation(
                 transportDTOS,
@@ -151,7 +145,7 @@ public class TransportService {
         TransportDTO response = modelMapper.map(transport, TransportDTO.class);
         response.setName((LanguageDetect.getFieldValue(response, "name")));
         if (transport.getStateId() != null) {
-            response.setState(stateService.mapFromEntity(stateRepo.findByIdAndDeletedFalse(transport.getStateId()).orElse(State.builder().build())));
+            response.setState(stateService.mapFromEntity(stateRepo.findById(transport.getStateId()).orElse(State.builder().build())));
         }
         return response;
     }
