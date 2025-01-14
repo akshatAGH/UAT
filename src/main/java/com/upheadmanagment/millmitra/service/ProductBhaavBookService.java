@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -86,7 +87,45 @@ public class ProductBhaavBookService {
     private FreightService freightService;
     @Autowired
     private DirectDispatchInformationRepo directDispatchInformationRepo;
+    @Autowired
+    private DispatchService dispatchService;
 
+    private static BigDecimal getTotalPrice(DirectDispatchInformation directDispatchInformation, DirectDispatchInformationDTO response) {
+        BigDecimal billingPrice = response.getBillingAmount();
+        BigDecimal discount = getSafeValue(response.getDiscount());
+        BigDecimal GST = getSafeValue(response.getGST());
+        BigDecimal freightPrice = getSafeValue(response.getFreightAmount());
+
+        BigDecimal totalPrice = calculateTotalPrice(directDispatchInformation.getDeliveryType(), billingPrice, freightPrice);
+
+        return applyDiscountAndGST(totalPrice, discount, GST);
+    }
+
+    private static BigDecimal getSafeValue(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
+    }
+
+    private static BigDecimal calculateTotalPrice(DeliveryType deliveryType, BigDecimal billingPrice, BigDecimal freightPrice) {
+        return deliveryType == DeliveryType.EX_MILL ? billingPrice.add(freightPrice) : billingPrice;
+    }
+
+    private static BigDecimal applyDiscountAndGST(BigDecimal totalPrice, BigDecimal discount, BigDecimal GST) {
+        BigDecimal discountAmount = totalPrice.multiply(discount.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        BigDecimal GSTAmount = totalPrice.multiply(GST.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        return totalPrice.subtract(discountAmount).add(GSTAmount);
+    }
+
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -263,6 +302,13 @@ public class ProductBhaavBookService {
             List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
             productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
             productSaudaResponseRepo.save(productSaudaResponse);
+            DispatchDeliveryDTO dispatchDeliveryDTO = DispatchDeliveryDTO.builder()
+                    .productSaudaResponseId(productSaudaResponse.getId())
+                    .status(DispatchStatus.PENDING)
+                    .dispatchDate(productSaudaResponse.getExpectedDeliveryDate())
+                    .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
+                    .build();
+            dispatchService.createDispatchDelivery(dispatchDeliveryDTO);
         } else {
             productSaudaResponseRepo.save(productSaudaResponse);
         }
@@ -380,7 +426,7 @@ public class ProductBhaavBookService {
         DirectDispatchInformationDTO response = modelMapper.map(directDispatchInformation, DirectDispatchInformationDTO.class);
         if (directDispatchInformation.getBillingAmount() == null) {
             response.setTotalAmount(BigDecimal.ZERO);
-        }else {
+        } else {
             BigDecimal price = getTotalPrice(directDispatchInformation, response);
             response.setTotalAmount(price);
         }
@@ -408,21 +454,6 @@ public class ProductBhaavBookService {
         }
 
         return response;
-    }
-
-    private static BigDecimal getTotalPrice(DirectDispatchInformation directDispatchInformation, DirectDispatchInformationDTO response) {
-        BigDecimal price;
-        BigDecimal billingPrice = response.getBillingAmount();
-        BigDecimal discount = response.getDiscount() != null ? response.getDiscount() : BigDecimal.ZERO;
-        BigDecimal GST = response.getGST() != null ? response.getGST() : BigDecimal.ZERO;
-        if(directDispatchInformation.getDeliveryType()==DeliveryType.EX_MILL){
-            BigDecimal freightPrice = response.getFreightAmount() != null ? response.getFreightAmount() : BigDecimal.ZERO;
-            BigDecimal totalPrice = billingPrice.add(freightPrice);
-            price = totalPrice.subtract(totalPrice.multiply(discount.divide(BigDecimal.valueOf(100)))).add(totalPrice.multiply(GST.divide(BigDecimal.valueOf(100))));
-        }else {
-            price = billingPrice.subtract(billingPrice.multiply(discount.divide(BigDecimal.valueOf(100)))).add(billingPrice.multiply(GST.divide(BigDecimal.valueOf(100))));
-        }
-        return price;
     }
 
     //    Helper Methods
@@ -477,18 +508,6 @@ public class ProductBhaavBookService {
             productSaudaIdParamsRepo.save(productSaudaIdParams);
             return saudaId;
         }
-    }
-
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
