@@ -40,13 +40,9 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long productId;
 
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal productUnitPrice;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal freightUnitPrice;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal supplierRequestPrice;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal officerNegotiatedPrice;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
