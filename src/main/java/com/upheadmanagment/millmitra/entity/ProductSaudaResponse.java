@@ -63,4 +63,5 @@ public class ProductSaudaResponse extends BaseEntity {
 
     private LocalDateTime expectedDeliveryDate;
     private boolean directDispatch;
+    private boolean directRequest;
 }
