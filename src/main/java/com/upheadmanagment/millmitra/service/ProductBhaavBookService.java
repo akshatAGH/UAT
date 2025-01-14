@@ -431,12 +431,14 @@ public class ProductBhaavBookService {
 
     public DirectDispatchInformationDTO mapFromDirectDispatchEntity(DirectDispatchInformation directDispatchInformation) {
         DirectDispatchInformationDTO response = modelMapper.map(directDispatchInformation, DirectDispatchInformationDTO.class);
-        if (directDispatchInformation.getBillingAmount() == null) {
-            response.setTotalAmount(BigDecimal.ZERO);
-        } else {
-            BigDecimal price = getTotalPrice(directDispatchInformation, response);
-            response.setTotalAmount(price);
-        }
+        // If the total amount isn't present then calculate total amount
+        if (directDispatchInformation.getTotalAmount() == null)
+            if (directDispatchInformation.getBillingAmount() == null) {
+                response.setTotalAmount(BigDecimal.ZERO);
+            } else {
+                BigDecimal price = getTotalPrice(directDispatchInformation, response);
+                response.setTotalAmount(price);
+            }
         if (directDispatchInformation.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(directDispatchInformation.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
         }
