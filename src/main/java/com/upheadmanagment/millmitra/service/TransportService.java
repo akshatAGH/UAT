@@ -52,7 +52,7 @@ public class TransportService {
     @Transactional
     public TransportDTO createTransport(TransportDTO transportDTO) throws EntityNotFoundException {
         if (transportDTO.getStateId() != null) {
-            stateRepo.findById(transportDTO.getStateId())
+            stateRepo.findByIdAndDeletedFalse(transportDTO.getStateId())
                     .orElseThrow(() -> {
                         try {
                             return new EntityNotFoundException(massagesUtil.languageProcess("TransportService.createTransport.EntityNotFoundException.message", null));
@@ -83,6 +83,18 @@ public class TransportService {
                         throw new RuntimeException(e);
                     }
                 });
+        if (transportDTO.getStateId() != null) {
+            stateRepo.findByIdAndDeletedFalse(transportDTO.getStateId())
+                    .orElseThrow(() -> {
+                        try {
+                            return new EntityNotFoundException(
+                                    massagesUtil.languageProcess("TransportService.updateTransport.StateNotFoundException.message", null)
+                            );
+                        } catch (InvalidArgumentException e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
+        }
 
         PartialUpdateUtil.updateIfNotNull(transportDTO.getName(), transport::setName);
         PartialUpdateUtil.updateIfNotNull(transportDTO.getNameHindi(), transport::setNameHindi);
@@ -98,14 +110,7 @@ public class TransportService {
         Page<Transport> transportPage = transportRepo.findByDeletedFalse(pageable);
 
         List<TransportDTO> transportDTOS = transportPage.getContent().stream()
-                .map(transport -> {
-                    TransportDTO dto = mapFromEntity(transport);
-                    if (transport.getStateId() != null) {
-                        State state = stateRepo.findById(transport.getStateId()).orElse(null);
-                        dto.setState(state != null ? stateService.mapFromEntity(state) : null);
-                    }
-                    return dto;
-                })
+                .map(this::mapFromEntity)
                 .collect(Collectors.toList());
         return new ContainWithPageInformation(
                 transportDTOS,
@@ -146,7 +151,7 @@ public class TransportService {
         TransportDTO response = modelMapper.map(transport, TransportDTO.class);
         response.setName((LanguageDetect.getFieldValue(response, "name")));
         if (transport.getStateId() != null) {
-            response.setState(stateService.mapFromEntity(stateRepo.findById(transport.getStateId()).orElse(State.builder().build())));
+            response.setState(stateService.mapFromEntity(stateRepo.findByIdAndDeletedFalse(transport.getStateId()).orElse(State.builder().build())));
         }
         return response;
     }
