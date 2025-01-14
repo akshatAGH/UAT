@@ -273,14 +273,11 @@ public class ProductBhaavBookService {
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
         productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
 
-        if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REQUEST)) {
-            productSaudaResponse.setDirectRequest(true);
-        }
-
         if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
             productSaudaResponse.setOfficerNegotiatedPrice(productSaudaResponseDTO.getOfficerNegotiatedPrice());
             productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getOfficerNegotiatedPrice());
             productSaudaResponse.setNegotiationProcess(true);
+            productSaudaResponse.setDirectRequest(true);
         }
 
         if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT)) {
@@ -375,7 +372,13 @@ public class ProductBhaavBookService {
         return this.mapFromDirectDispatchEntity(directDispatchInformation);
     }
 
-//    public List<ProductSaudaResponseDTO>
+    public List<ProductSaudaResponseDTO> getAllRequestForSalesHead(LocalDateTime requestTime) {
+        LocalDate today = requestTime.toLocalDate();
+        return Stream.concat(
+                productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REQUEST, ProductResponse.NEGOTIATE), today.atStartOfDay(), today.atTime(23, 59, 59)).stream(),
+                productSaudaResponseRepo.findAllByNegotiationProcessTrueAndCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59)).stream()
+        ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
+    }
 
     public ProductSaudaResponseDTO switchDeliveryTypeForNetworkDispatch(Long id) throws EntityNotFoundException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> {
@@ -491,7 +494,6 @@ public class ProductBhaavBookService {
         } else {
             totalPrice = billingPrice;
         }
-
         return applyDiscountAndGST(totalPrice, discount, GST);
     }
 
