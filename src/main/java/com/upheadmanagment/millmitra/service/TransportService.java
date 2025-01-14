@@ -62,7 +62,7 @@ public class TransportService {
                     });
         }
         if(transportRepo.existsByStateIdAndDeletedFalse(transportDTO.getStateId())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("TransportService.createFreight.InvalidArgumentException.message", null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("TransportService.createTransport.EntityNotFoundException.message", null));
         }
         Transport savedTransport = transportRepo.save(
                 Transport.builder()
