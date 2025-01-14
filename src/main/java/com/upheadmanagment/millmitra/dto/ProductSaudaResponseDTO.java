@@ -18,7 +18,6 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -83,8 +82,9 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private BigDecimal latestResponsePrice;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal priceForExMill;
+    private BigDecimal priceForFOR;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private DirectDispatchInformationDTO directDispatchInformation;
+    private boolean directRequest;
 }

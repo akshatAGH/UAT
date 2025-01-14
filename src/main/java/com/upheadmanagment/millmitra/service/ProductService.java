@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -37,7 +38,13 @@ public class ProductService {
 
     public ProductDTO updateProduct(ProductDTO productDTO) throws EntityNotFoundException {
         Products products = productsRepo.findById(productDTO.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Product not found"));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.updateProduct.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
         PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerQuintal(), products::setUnitPricePerQuintal);
@@ -55,7 +62,13 @@ public class ProductService {
 
     public ProductDTO getProductById(Long id) throws EntityNotFoundException {
         Products products = productsRepo.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found"));
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.getProductById.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
         return mapFromProductEntity(products);
     }
 

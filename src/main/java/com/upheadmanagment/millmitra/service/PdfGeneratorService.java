@@ -116,7 +116,7 @@ public class PdfGeneratorService {
 
             // Draw header text
             contentStream.beginText();
-            contentStream.newLineAtOffset(MARGIN_LEFT + CELL_PADDING, cursorY - (LINE_SPACING / 2 + FONT_SIZE / 2));
+            contentStream.newLineAtOffset(MARGIN_LEFT + CELL_PADDING, cursorY - (LINE_SPACING / 2 + (float) FONT_SIZE / 2));
             contentStream.showText(col1); // Use col1 for the header text
             contentStream.endText();
 

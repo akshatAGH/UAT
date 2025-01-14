@@ -18,8 +18,8 @@ import java.util.Optional;
 
 @Repository
 public interface FreightRepo extends JpaRepository<Freight,Long> {
-    @Query("SELECT f FROM Freight f WHERE f.id = :id AND f.deleted = false")
     Optional<Freight> findByIdAndDeletedFalse(Long id);
-    @Query("SELECT f FROM Freight f WHERE f.deleted = false")
-    Page<Freight> findByDeletedFalse(Pageable pageable);
+    Optional<Freight> findByStateIdAndDeletedFalse(Long stateId);
+    Page<Freight> findAllByDeletedFalse(Pageable pageable);
+    boolean existsByStateIdAndDeletedFalse(Long stateId);
 }
