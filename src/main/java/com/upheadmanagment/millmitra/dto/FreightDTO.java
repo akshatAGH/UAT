@@ -22,8 +22,8 @@ public class FreightDTO extends BaseDTO{
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long stateId;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal amount;
+    private BigDecimal amountPerQuintal;
+    private BigDecimal amountPerBag;
     @JsonProperty(access =JsonProperty.Access.READ_ONLY )
     private StateDTO state;
 }

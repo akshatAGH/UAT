@@ -113,7 +113,7 @@ public class ProductBhaavBookService {
         Map<Long, BigDecimal> todayFreightBook = freightRepo.findAll().stream()
                 .collect(Collectors.toMap(
                         Freight::getStateId,
-                        Freight::getAmount
+                        Freight::getAmountPerQuintal
                 ));
 
         ProductBhaavBook productBhaavBook = ProductBhaavBook.builder()
@@ -249,6 +249,7 @@ public class ProductBhaavBookService {
                 throw new RuntimeException(e);
             }
         });
+        productSaudaResponse.setDirectRequest(false);
         productSaudaResponse.setOfficerStatus(
                 productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REJECT) ? ProductResponse.REJECT :
                         productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT) ? ProductResponse.SCHEDULED :
@@ -257,6 +258,10 @@ public class ProductBhaavBookService {
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
         productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
+
+        if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REQUEST)) {
+            productSaudaResponse.setDirectRequest(true);
+        }
 
         if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
             productSaudaResponse.setOfficerNegotiatedPrice(productSaudaResponseDTO.getOfficerNegotiatedPrice());
@@ -401,15 +406,15 @@ public class ProductBhaavBookService {
         }
         response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
         if (productSaudaResponse.getProductUnitPrice() != null && productSaudaResponse.getFreightUnitPrice() != null)
-            response.setPriceForExMill(productSaudaResponse.getProductUnitPrice().add(productSaudaResponse.getFreightUnitPrice()));
+            response.setPriceForFOR(productSaudaResponse.getProductUnitPrice().add(productSaudaResponse.getFreightUnitPrice()));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
-                response.setPriceForExMill(productSaudaResponse.getProductUnitPrice());
+                response.setPriceForFOR(productSaudaResponse.getProductUnitPrice());
             } else {
                 if (productSaudaResponse.getFreightUnitPrice() != null) {
-                    response.setPriceForExMill(productSaudaResponse.getFreightUnitPrice());
+                    response.setPriceForFOR(productSaudaResponse.getFreightUnitPrice());
                 } else {
-                    response.setPriceForExMill(null);
+                    response.setPriceForFOR(null);
                 }
             }
         }
