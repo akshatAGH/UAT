@@ -38,6 +38,7 @@ public class InboundDetails extends BaseEntity {
     public Long intermediateQualityCheckReportId;
     public Long inwardWeightId;
     public BigDecimal paymentAmount;
+    public BigDecimal deductedPaymentAmount;
     @Enumerated(EnumType.STRING)
     @Builder.Default
     private SaudaStatus saudaStatus=SaudaStatus.QC_NOT_STARTED;

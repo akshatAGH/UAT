@@ -8,12 +8,20 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.AdditionalExpenses;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+@Repository
 public interface AdditionalExpensesRepo extends JpaRepository<AdditionalExpenses, Long> {
     List<AdditionalExpenses> findAllByStateIdAndDeletedFalse(Long stateId);
     Optional<AdditionalExpenses> findByProductIdAndStateIdAndDeletedFalse(Long productId, Long stateId);
     boolean existsByProductIdAndStateIdAndDeletedFalse(Long productId, Long stateId);
+    Optional<AdditionalExpenses> findByIdAndDeletedFalse(Long id);
+    List<AdditionalExpenses> findAllByDeletedFalse();
+    @Query("SELECT MAX(a.updatedAt) FROM AdditionalExpenses a")
+    LocalDateTime findLastUpdateTime();
 }

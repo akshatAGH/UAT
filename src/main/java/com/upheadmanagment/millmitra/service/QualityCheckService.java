@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -161,9 +162,9 @@ public class QualityCheckService {
         if (netWeightReceived == null || deductionPercentage == null || purchaseRatePerKg == null) {
             throw new IllegalArgumentException("Input values cannot be null");
         }
-        BigDecimal moistureDeduction = netWeightReceived.multiply(deductionPercentage).divide(BigDecimal.valueOf(100));
+        BigDecimal moistureDeduction = netWeightReceived.multiply(deductionPercentage).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
         BigDecimal claimAmount = moistureDeduction.multiply(purchaseRatePerKg);
-        return claimAmount.setScale(2, BigDecimal.ROUND_HALF_UP);
+        return claimAmount.setScale(3, RoundingMode.DOWN);
     }
 
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {

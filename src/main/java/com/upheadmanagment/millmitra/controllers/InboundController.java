@@ -84,7 +84,7 @@ public class InboundController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(inboundService.paymentComplete(paymentRequest.id(), paymentRequest.amount()));
+        response.setData(inboundService.paymentComplete(paymentRequest));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

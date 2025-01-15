@@ -90,7 +90,6 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-
     @PostMapping("/process")
     public ResponseEntity<Object> callBackUrl(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -101,7 +100,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-request/get-all")
-    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productBhaavBookService.getAllRequest(requestDate));
         response.setStatus(HttpStatus.OK.value());
@@ -113,6 +112,24 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> salesExecutiveProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productBhaavBookService.salesExecutiveProcess(productBhaavBookDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/product-request/sales-head/get-all")
+    public ResponseEntity<Object> collectAllRequestForSalesHead(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productBhaavBookService.getAllRequestForSalesHead(requestDate));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/product-request/sales-head/get-all")
+    public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productBhaavBookService.salesHeadProcess(productBhaavBookDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

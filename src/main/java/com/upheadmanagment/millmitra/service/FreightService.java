@@ -3,6 +3,7 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.FreightDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
+import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.Freight;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -15,13 +16,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -91,11 +91,8 @@ public class FreightService {
         return mapFromEntity(updatedFreight);
     }
 
-    public ContainWithPageInformation getFreight(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Freight> freightPage = freightRepo.findAllByDeletedFalse(pageable);
-
-        List<FreightDTO> freightDTOS = freightPage.getContent().stream()
+    public ResponseWithLastUpdate<FreightDTO> getFreight() {
+        List<FreightDTO> freightDTOS = freightRepo.findAllByDeletedFalse().stream()
                 .map(freight -> {
                     FreightDTO dto = mapFromEntity(freight);
                     if (freight.getStateId() != null) {
@@ -105,9 +102,10 @@ public class FreightService {
                     return dto;
                 })
                 .collect(Collectors.toList());
-        return new ContainWithPageInformation(
+        LocalDateTime lastUpdateTime = freightRepo.findLastUpdateTime();
+        return new ResponseWithLastUpdate<>(
                 freightDTOS,
-                new Pagination(freightPage.getNumber(), freightPage.getTotalElements(), freightPage.getTotalPages())
+                lastUpdateTime
         );
     }
 
