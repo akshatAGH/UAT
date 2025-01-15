@@ -49,4 +49,13 @@ public class ProductBhaavBook extends BaseEntity {
     @Column(columnDefinition = "json")
     @Convert(converter = MapToJsonConverter.class)
     private Map<Long,BigDecimal> freightPriceList;
+
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = MapToJsonConverter.class)
+    private Map<Long,BigDecimal> additionalExpensesListPerQuintal;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = MapToJsonConverter.class)
+    private Map<Long,BigDecimal> additionalExpensesListListPerBag;
 }

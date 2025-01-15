@@ -90,18 +90,6 @@ public class ProductBhaavBookService {
     @Autowired
     private AdditionalExpensesRepo additionalExpensesRepo;
 
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
-    }
-
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         LocalDate today = LocalDate.now();
@@ -112,22 +100,34 @@ public class ProductBhaavBookService {
         if (productBhaavBookDTO.getProductIds().isEmpty()) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.TodayProduct.Present.message", null));
         }
-        Map<Long, BigDecimal> unitPricePerQuintal = productsRepo.findAll().stream()
+        Map<Long, BigDecimal> unitPricePerQuintal = productsRepo.findAllByDeletedFalse().stream()
                 .collect(Collectors.toMap(
                         Products::getId,
                         Products::getUnitPricePerQuintal
                 ));
 
-        Map<Long, BigDecimal> unitPricePerBag = productsRepo.findAll().stream()
+        Map<Long, BigDecimal> unitPricePerBag = productsRepo.findAllByDeletedFalse().stream()
                 .collect(Collectors.toMap(
                         Products::getId,
                         Products::getUnitPricePerBag
                 ));
 
-        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAll().stream()
+        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByDeletedFalse().stream()
                 .collect(Collectors.toMap(
                         Freight::getStateId,
                         Freight::getAmountPerQuintal
+                ));
+
+        Map<Long, BigDecimal> additionalExpensesListPerQuintal = additionalExpensesRepo.findAllByDeletedFalse().stream()
+                .collect(Collectors.toMap(
+                        AdditionalExpenses::getId,
+                        AdditionalExpenses::getPricePerQuintal
+                ));
+
+        Map<Long, BigDecimal> additionalExpensesListListPerBag = additionalExpensesRepo.findAllByDeletedFalse().stream()
+                .collect(Collectors.toMap(
+                        AdditionalExpenses::getId,
+                        AdditionalExpenses::getPricePerBag
                 ));
 
         ProductBhaavBook productBhaavBook = ProductBhaavBook.builder()
@@ -136,6 +136,8 @@ public class ProductBhaavBookService {
                 .freightPriceList(todayFreightBook)
                 .productPriceListListPerBag(unitPricePerBag)
                 .productPriceListPerQuintal(unitPricePerQuintal)
+                .additionalExpensesListListPerBag(additionalExpensesListListPerBag)
+                .additionalExpensesListPerQuintal(additionalExpensesListPerQuintal)
                 .active(true)
                 .build();
 
@@ -210,7 +212,14 @@ public class ProductBhaavBookService {
         if (productSaudaResponse.getFreightUnitPrice() == null)
             productSaudaResponse.setFreightUnitPrice(productBhaavBook.getFreightPriceList().get(productSaudaResponse.getStateId()));
 
-        BigDecimal totalPriceForFor = getFORPrice(productSaudaResponse.getStateId(), productSaudaResponse.getProductId(), productSaudaResponse.getProductUnitPrice(), false);
+        BigDecimal totalPriceForFor = getFORPrice(
+                productSaudaResponse.getStateId(),
+                productSaudaResponse.getProductId(),
+                productSaudaResponse.getProductUnitPrice(),
+                productBhaavBook.getFreightPriceList(),
+                productBhaavBook.getAdditionalExpensesListPerQuintal(),
+                false);
+
         BigDecimal totalPriceForExMill = productSaudaResponse.getProductUnitPrice();
         //        FOR = EX_MILL + Freight Amount + Additional Expenses
         if (!productSaudaResponseDTO.getSupplierStatus().equals(ProductResponse.REJECT)) {
@@ -450,6 +459,7 @@ public class ProductBhaavBookService {
     }
 
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
+        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
         ProductSaudaResponseDTO response = modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class);
         if (productSaudaResponse.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(productSaudaResponse.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
@@ -471,7 +481,13 @@ public class ProductBhaavBookService {
         }
         response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
         if (productSaudaResponse.getProductUnitPrice() != null && productSaudaResponse.getFreightUnitPrice() != null)
-            response.setPriceForFOR(getFORPrice(productSaudaResponse.getStateId(), productSaudaResponse.getProductId(), productSaudaResponse.getSupplierRequestPrice(), false));
+            response.setPriceForFOR(getFORPrice(
+                    productSaudaResponse.getStateId(),
+                    productSaudaResponse.getProductId(),
+                    productSaudaResponse.getSupplierRequestPrice(),
+                    productBhaavBook.getFreightPriceList(),
+                    productBhaavBook.getAdditionalExpensesListPerQuintal(),
+                    false));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
                 response.setPriceForFOR(productSaudaResponse.getProductUnitPrice());
@@ -555,7 +571,12 @@ public class ProductBhaavBookService {
         return value != null ? value : BigDecimal.ZERO;
     }
 
-    private BigDecimal getFORPrice(Long stateId, Long productId, BigDecimal exMillPrice, boolean isBag) {
+    private BigDecimal getFORPrice(Long stateId,
+                                   Long productId,
+                                   BigDecimal exMillPrice,
+                                   Map<Long, BigDecimal> freightPriceRecord,
+                                   Map<Long, BigDecimal> additionalExpensesRecord,
+                                   boolean isBag) {
 //        FOR = EX_MILL + Freight Amount + Additional Expenses
         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(productId, stateId).orElse(AdditionalExpenses.builder()
                 .pricePerBag(BigDecimal.ZERO)
@@ -565,10 +586,10 @@ public class ProductBhaavBookService {
                 .amountPerBag(BigDecimal.ZERO)
                 .amountPerQuintal(BigDecimal.ZERO)
                 .build());
-        if (isBag)
-            return exMillPrice.add(freight.getAmountPerBag()).add(additionalExpenses.getPricePerBag());
-        else
-            return exMillPrice.add(freight.getAmountPerQuintal()).add(additionalExpenses.getPricePerQuintal());
+
+        BigDecimal freightAmount = freightPriceRecord != null ? freightPriceRecord.getOrDefault(stateId, isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal()) : isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal();
+        BigDecimal additionalExpensesAmount = additionalExpensesRecord != null ? additionalExpensesRecord.getOrDefault(additionalExpenses.getId(), isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal()) : isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal();
+        return exMillPrice.add(freightAmount).add(additionalExpensesAmount);
     }
 
     //    Helper Methods
@@ -623,6 +644,18 @@ public class ProductBhaavBookService {
             productSaudaIdParamsRepo.save(productSaudaIdParams);
             return saudaId;
         }
+    }
+
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
