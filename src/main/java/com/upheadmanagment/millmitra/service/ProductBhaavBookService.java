@@ -89,6 +89,8 @@ public class ProductBhaavBookService {
     private DirectDispatchInformationRepo directDispatchInformationRepo;
     @Autowired
     private AdditionalExpensesRepo additionalExpensesRepo;
+    @Autowired
+    private DispatchDeliveryService dispatchDeliveryService;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -288,6 +290,13 @@ public class ProductBhaavBookService {
             List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
             productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
             productSaudaResponseRepo.save(productSaudaResponse);
+            DispatchDeliveryDTO dispatchDeliveryDTO = DispatchDeliveryDTO.builder()
+                    .productSaudaResponseId(productSaudaResponse.getId())
+                    .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
+                    .dispatchDate(productSaudaResponseDTO.getExpectedDeliveryDate())
+                    .status(DispatchStatus.PENDING)
+                    .build();
+            dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO);
         } else {
             productSaudaResponseRepo.save(productSaudaResponse);
         }
@@ -346,6 +355,13 @@ public class ProductBhaavBookService {
                         .build()
         );
 
+        DispatchDeliveryDTO dispatchDeliveryDTO = DispatchDeliveryDTO.builder()
+                .productSaudaResponseId(productSaudaResponse.getId())
+                .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
+                .dispatchDate(directDispatchInformationDTO.getExpectedDeliveryDate())
+                .status(DispatchStatus.PENDING)
+                .build();
+        dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO);
         directDispatchInformation.setProductSaudaResponseId(productSaudaResponse.getId());
         directDispatchInformation = directDispatchInformationRepo.save(directDispatchInformation);
 //        notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation); // TODO:PENDING
