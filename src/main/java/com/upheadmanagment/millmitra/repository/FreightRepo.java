@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 
@@ -20,6 +22,8 @@ import java.util.Optional;
 public interface FreightRepo extends JpaRepository<Freight,Long> {
     Optional<Freight> findByIdAndDeletedFalse(Long id);
     Optional<Freight> findByStateIdAndDeletedFalse(Long stateId);
-    Page<Freight> findAllByDeletedFalse(Pageable pageable);
+    List<Freight> findAllByDeletedFalse();
     boolean existsByStateIdAndDeletedFalse(Long stateId);
+    @Query("SELECT MAX(f.updatedAt) FROM Freight f")
+    LocalDateTime findLastUpdateTime();
 }

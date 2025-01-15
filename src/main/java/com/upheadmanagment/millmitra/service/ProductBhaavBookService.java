@@ -382,6 +382,52 @@ public class ProductBhaavBookService {
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
+    @Transactional // Sales Head Process
+    public ProductSaudaResponseDTO salesHeadProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws AppException, InvalidArgumentException {
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseDTO.getId()).orElseThrow(() -> {
+            try {
+                throw new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException | EntityNotFoundException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        productSaudaResponse.setOfficerStatus(
+                productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REJECT) ? ProductResponse.REJECT :
+                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT) ? ProductResponse.SCHEDULED :
+                                productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
+
+        productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
+        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
+
+        if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
+            productSaudaResponse.setOfficerNegotiatedPrice(productSaudaResponseDTO.getOfficerNegotiatedPrice());
+            productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getOfficerNegotiatedPrice());
+            productSaudaResponse.setNegotiationProcess(true);
+            productSaudaResponse.setDirectRequest(true);
+        }
+
+        if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT)) {
+            productSaudaResponse.setNegotiationProcess(false);
+            List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
+            productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
+            productSaudaResponseRepo.save(productSaudaResponse);
+            productSaudaResponse.setDirectRequest(false);
+        } else {
+            productSaudaResponseRepo.save(productSaudaResponse);
+        }
+
+        ProductSaudaResponseDTO dto = this.mapFromProductSaudaResponseEntity(productSaudaResponse);
+        SuppliersId supplier = new SuppliersId(productSaudaResponseDTO.getBrokerId(), productSaudaResponseDTO.getCustomerId());
+        if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.SCHEDULED)) {
+            notificationServiceSales.sendApproveNotification(supplier, productSaudaResponse); // Send success massage
+        } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
+            notificationServiceSales.negotiationMassageSend(supplier, productSaudaResponse);
+        } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT)) {
+            notificationServiceSales.sendRejectNotification(supplier, productSaudaResponse); // Send reject massage
+        }
+        return dto;
+    }
+
     public ProductSaudaResponseDTO switchDeliveryTypeForNetworkDispatch(Long id) throws EntityNotFoundException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> {
             try {
@@ -425,7 +471,7 @@ public class ProductBhaavBookService {
         }
         response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
         if (productSaudaResponse.getProductUnitPrice() != null && productSaudaResponse.getFreightUnitPrice() != null)
-            response.setPriceForFOR(getFORPrice(productSaudaResponse.getStateId(), productSaudaResponse.getProductId(), productSaudaResponse.getProductUnitPrice(), false));
+            response.setPriceForFOR(getFORPrice(productSaudaResponse.getStateId(), productSaudaResponse.getProductId(), productSaudaResponse.getSupplierRequestPrice(), false));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
                 response.setPriceForFOR(productSaudaResponse.getProductUnitPrice());

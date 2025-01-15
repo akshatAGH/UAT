@@ -7,8 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.AdditionalExpensesDTO;
-import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
-import com.upheadmanagment.millmitra.dto.records.Pagination;
+import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.entity.State;
@@ -28,6 +27,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -114,20 +114,16 @@ public class AdditionalExpensesService {
         return mapFromEntity(updatedAdditionalExpenses);
     }
 
-    public ContainWithPageInformation getAdditionalExpenses(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<AdditionalExpenses> additionalExpensesPage = additionalExpensesRepo.findByDeletedFalse(pageable);
-
-        List<AdditionalExpensesDTO> additionalExpensesDTOS = additionalExpensesPage.getContent().stream()
-                .map(additionalExpenses -> {
-                    AdditionalExpensesDTO dto=mapFromEntity(additionalExpenses);
-                    return dto;
-                })
+    public ResponseWithLastUpdate<AdditionalExpensesDTO> getAdditionalExpenses() {
+        List<AdditionalExpensesDTO> additionalExpensesDTOS = additionalExpensesRepo.findAllByDeletedFalse().stream()
+                .map(this::mapFromEntity)
                 .collect(Collectors.toList());
 
-        return new ContainWithPageInformation(
+        LocalDateTime lastUpdate = additionalExpensesRepo.findLastUpdateTime();
+
+        return new ResponseWithLastUpdate<>(
                 additionalExpensesDTOS,
-                new Pagination(additionalExpensesPage.getNumber(), additionalExpensesPage.getTotalElements(), additionalExpensesPage.getTotalPages())
+                lastUpdate
         );
     }
 
