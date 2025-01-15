@@ -29,6 +29,6 @@ public class DeliveryLog extends BaseEntity {
     private BigDecimal freightAmount;
     private BigDecimal deliveryQuantityPerQuintal;
     private BigDecimal deliveryQuantityPerBag;
-    private BigDecimal vehicleNumber;
+    private String vehicleNumber;
 
 }
