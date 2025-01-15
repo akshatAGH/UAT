@@ -63,11 +63,11 @@ public class NotificationServicePurchase {
         } else if (requestType == NotificationRequestType.INDIVIDUAL) {
             brokerRepo.findAllById(brokerIds).forEach(broker -> {
                 smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-                log.info("Sending notification to broker: {}, Name : {}", broker.getId(), broker.getName());
+                log.info("Sending Individual notification to broker: {}, Name : {}", broker.getId(), broker.getName());
             });
             partyRepo.findAllById(partyIds).forEach(party -> {
                 smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
-                log.info("Sending notification to party: {}, Name : {}", party.getId(), party.getName());
+                log.info("Sending Individual notification to party: {}, Name : {}", party.getId(), party.getName());
             });
         } else {
             log.error("Invalid request type");

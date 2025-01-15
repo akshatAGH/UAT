@@ -22,9 +22,7 @@ public class ProductDTO extends BaseDTO {
     private String productName;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String productNameHindi;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal unitPricePerQuintal;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal unitPricePerBag;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -39,6 +39,8 @@ public class InboundingDTO extends BaseDTO{
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     public BigDecimal paymentAmount;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    public BigDecimal deductedPaymentAmount;
     public boolean paymentDisplay;
     public SaudaStatus saudaStatus;
 

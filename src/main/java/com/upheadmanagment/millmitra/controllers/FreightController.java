@@ -25,12 +25,11 @@ public class FreightController {
 
     // Get Freight with Pagination
     @GetMapping("/get")
-    public ResponseEntity<Object> getFreight(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
-                                             @RequestParam(name = "size", defaultValue = "10", required = false) int size) throws InvalidArgumentException {
+    public ResponseEntity<Object> getFreight() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(freightService.getFreight(page, size));
+        response.setData(freightService.getFreight());
         return ResponseEntity.ok(response);
     }
 

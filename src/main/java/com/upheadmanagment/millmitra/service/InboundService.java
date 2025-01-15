@@ -1,6 +1,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -224,15 +225,16 @@ public class InboundService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
-    public InboundingDTO paymentComplete(Long id, BigDecimal paymentAmount) throws EntityNotFoundException {
-        InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() -> {
+    public InboundingDTO paymentComplete(PaymentRequest paymentRequest) throws EntityNotFoundException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(paymentRequest.id()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
         });
-        inboundDetails.setPaymentAmount(paymentAmount);
+        inboundDetails.setPaymentAmount(paymentRequest.amount());
+        inboundDetails.setDeductedPaymentAmount(paymentRequest.deductedAmount());
         inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
         return mapRelatedEntitiesToDTO(inboundDetails);

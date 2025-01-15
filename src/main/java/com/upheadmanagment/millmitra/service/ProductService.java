@@ -18,6 +18,8 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -30,10 +32,10 @@ public class ProductService {
     private ProductsRepo productsRepo;
 
     public ProductDTO createProduct(ProductDTO productDTO) {
-        Products products = productsRepo.save(modelMapper.map(productDTO, Products.class));
-        ProductDTO response = mapFromProductEntity(products);
-        response.setProductNameHindi(products.getProductNameHindi());
-        return response;
+        Products products = modelMapper.map(productDTO, Products.class);
+        products.setUnitPricePerBag(productDTO.getUnitPricePerQuintal().divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        products = productsRepo.save(products);
+        return mapFromProductEntity(products);
     }
 
     public ProductDTO updateProduct(ProductDTO productDTO) throws EntityNotFoundException {
@@ -48,11 +50,9 @@ public class ProductService {
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
         PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerQuintal(), products::setUnitPricePerQuintal);
-        PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerBag(), products::setUnitPricePerBag);
+        products.setUnitPricePerBag(products.getUnitPricePerQuintal().divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
         products = productsRepo.save(products);
-        ProductDTO response = mapFromProductEntity(products);
-        response.setProductNameHindi(products.getProductNameHindi());
-        return response;
+        return mapFromProductEntity(products);
     }
 
     public List<ProductDTO> getAllProducts() {
@@ -75,7 +75,6 @@ public class ProductService {
     public ProductDTO mapFromProductEntity(Products products) {
         ProductDTO response = modelMapper.map(products, ProductDTO.class);
         response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-        response.setProductNameHindi(null);
         return response;
     }
 }
