@@ -29,5 +29,7 @@ public class ProductDTO extends BaseDTO {
     private BigDecimal quantityPerUnit;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private BigDecimal quantityPerBag;
+
+    private BigDecimal quantity;
 }
 

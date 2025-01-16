@@ -26,4 +26,5 @@ public class Products extends BaseEntity {
     private String productNameHindi;
     private BigDecimal unitPricePerQuintal;
     private BigDecimal unitPricePerBag;
+    private BigDecimal quantity;
 }

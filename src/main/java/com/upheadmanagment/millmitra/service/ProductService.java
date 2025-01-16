@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -71,6 +72,23 @@ public class ProductService {
                 });
         return mapFromProductEntity(products);
     }
+
+
+    public ProductDTO deleteProduct(Long id) throws EntityNotFoundException {
+        Products products = productsRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.deleteProduct.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+
+        products.setDeleted(true);
+        Products updatedProducts = productsRepo.save(products);
+        return mapFromProductEntity(updatedProducts);
+    }
+
 
     public ProductDTO mapFromProductEntity(Products products) {
         ProductDTO response = modelMapper.map(products, ProductDTO.class);
