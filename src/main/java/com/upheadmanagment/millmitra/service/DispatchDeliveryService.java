@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.entity.DispatchDelivery;
 import com.upheadmanagment.millmitra.repository.DeliveryLogRepo;
@@ -32,10 +33,6 @@ public class DispatchDeliveryService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
     @Autowired
-    @Lazy
-    private DeliveryLogService deliveryLogService;
-    @Autowired
-    @Lazy
     private ProductBhaavBookService productBhaavBookService;
     @Autowired
     private DeliveryLogRepo deliveryLogRepo;
@@ -65,14 +62,12 @@ public class DispatchDeliveryService {
                         .map(productBhaavBookService::mapFromProductSaudaResponseEntity)
                         .orElse(null)
         );
-
         dispatchDeliveryDTO.setDeliveryLog(
                 deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId())
                         .stream()
-                        .map(deliveryLogService::mapFromEntity)
+                        .map(deliveryLog -> modelMapper.map(deliveryLog, DeliveryLogDTO.class))
                         .collect(Collectors.toList())
         );
-
         return dispatchDeliveryDTO;
     }
 
