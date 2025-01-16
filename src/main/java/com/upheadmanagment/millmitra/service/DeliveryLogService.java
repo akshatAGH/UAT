@@ -20,7 +20,6 @@ import com.upheadmanagment.millmitra.repository.ProductSaudaResponseRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -47,7 +46,7 @@ public class DeliveryLogService {
                 .getDispatchDeliveryId()).orElseThrow(() -> new RuntimeException("Dispatch Delivery not found"));
         dispatchDelivery.setStatus(DispatchStatus.SCHEDULED);
         dispatchDeliveryRepo.save(dispatchDelivery);
-        return this.mapFromEntity(deliveryLogRepo.save(deliveryLog));
+        return modelMapper.map(deliveryLogRepo.save(deliveryLog), DeliveryLogDTO.class);
     }
 
     public DispatchDeliveryDTO updateDeliveryLog(Long dispatchDeliveryId, TransportStatusEnum transportStatus) throws AppException {
@@ -79,8 +78,5 @@ public class DeliveryLogService {
         return dispatchDeliveryService.mapFromEntity(dispatchDelivery);
     }
 
-    public DeliveryLogDTO mapFromEntity(DeliveryLog deliveryLog) {
-        return modelMapper.map(deliveryLog, DeliveryLogDTO.class);
-    }
 }
 

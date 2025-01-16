@@ -6,14 +6,15 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.entity.DispatchDelivery;
 import com.upheadmanagment.millmitra.repository.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.ProductSaudaResponseRepo;
-import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +23,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@Slf4j
 @Service
 public class DispatchDeliveryService {
 
@@ -33,10 +33,9 @@ public class DispatchDeliveryService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
     @Autowired
-    private DeliveryLogRepo deliveryLogRepo;
-
     private ProductBhaavBookService productBhaavBookService;
-    private DeliveryLogService deliveryLogService;
+    @Autowired
+    private DeliveryLogRepo deliveryLogRepo;
 
     @Async
     @Transactional
@@ -63,14 +62,12 @@ public class DispatchDeliveryService {
                         .map(productBhaavBookService::mapFromProductSaudaResponseEntity)
                         .orElse(null)
         );
-
         dispatchDeliveryDTO.setDeliveryLog(
                 deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId())
                         .stream()
-                        .map(deliveryLogService::mapFromEntity)
+                        .map(deliveryLog -> modelMapper.map(deliveryLog, DeliveryLogDTO.class))
                         .collect(Collectors.toList())
         );
-
         return dispatchDeliveryDTO;
     }
 

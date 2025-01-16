@@ -89,7 +89,7 @@ public class ProductBhaavBookService {
     @Autowired
     private AdditionalExpensesRepo additionalExpensesRepo;
     @Autowired
-    private DispatchDeliveryService dispatchDeliveryService;
+    private DispatchDeliveryRepo dispatchDeliveryRepo;
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -298,13 +298,13 @@ public class ProductBhaavBookService {
             productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
             productSaudaResponseRepo.save(productSaudaResponse);
             generatePurchaseOrderInformation(productSaudaResponse);
-            DispatchDeliveryDTO dispatchDeliveryDTO = DispatchDeliveryDTO.builder()
+            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                     .productSaudaResponseId(productSaudaResponse.getId())
                     .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
                     .dispatchDate(productSaudaResponseDTO.getExpectedDeliveryDate())
                     .status(DispatchStatus.PENDING)
                     .build();
-            dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO);
+            dispatchDeliveryRepo.save(dispatchDelivery);
         } else {
             productSaudaResponseRepo.save(productSaudaResponse);
         }
@@ -364,13 +364,13 @@ public class ProductBhaavBookService {
                     ProductSaudaResponse saveProductSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
                     purchaseOrderInformationRepo.save(purchaseOrderInformation);
 
-                    DispatchDeliveryDTO dispatchDeliveryDTO = DispatchDeliveryDTO.builder()
+                    DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                             .productSaudaResponseId(saveProductSaudaResponse.getId())
                             .dispatchLocation(stateRepo.findById(saveProductSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
                             .dispatchDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
                             .status(DispatchStatus.PENDING)
                             .build();
-                    dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO);
+                    dispatchDeliveryRepo.save(dispatchDelivery);
                 }
         );
 
@@ -441,13 +441,13 @@ public class ProductBhaavBookService {
             productSaudaResponse.setDirectRequest(false);
             productSaudaResponseRepo.save(productSaudaResponse);
             generatePurchaseOrderInformation(productSaudaResponse);
-            DispatchDeliveryDTO dispatchDeliveryDTO = DispatchDeliveryDTO.builder()
+            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                     .productSaudaResponseId(productSaudaResponse.getId())
                     .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
                     .dispatchDate(productSaudaResponseDTO.getExpectedDeliveryDate())
                     .status(DispatchStatus.PENDING)
                     .build();
-            dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO);
+            dispatchDeliveryRepo.save(dispatchDelivery);
         } else {
             productSaudaResponseRepo.save(productSaudaResponse);
         }
