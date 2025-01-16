@@ -13,7 +13,7 @@ import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.ProductBhaavBookService;
+import com.upheadmanagment.millmitra.service.ProductSaudaService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 public class ProductBhaavBookController {
 
     @Autowired
-    private ProductBhaavBookService productBhaavBookService;
+    private ProductSaudaService productSaudaService;
 
     @Autowired
     private MassagesUtil massagesUtil;
@@ -41,7 +41,7 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> createProductBhaav(@RequestBody ProductBhaavBookDTO productBhaavBookDTO)
             throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.createProductBhaavBook(productBhaavBookDTO));
+        response.setData(productSaudaService.createProductBhaavBook(productBhaavBookDTO));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
@@ -50,7 +50,7 @@ public class ProductBhaavBookController {
     @GetMapping("/product-bhaav/get-all")
     public ResponseEntity<Object> getAll() throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.getAllProductBhaavBook());
+        response.setData(productSaudaService.getAllProductBhaavBook());
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -59,7 +59,7 @@ public class ProductBhaavBookController {
     @GetMapping("/product-bhaav-direct/get-params")
     public ResponseEntity<Object> getAllParamsForDirectDispatch() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.getDirectSalesParams());
+        response.setData(productSaudaService.getDirectSalesParams());
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -68,7 +68,7 @@ public class ProductBhaavBookController {
     @PostMapping("/product-bhaav/direct-dispatch")
     public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.directDispatch(purchaseOrderInformationDTO));
+        response.setData(productSaudaService.directDispatch(purchaseOrderInformationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -81,9 +81,9 @@ public class ProductBhaavBookController {
         if (id == null && directSaudaId == null) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
         } else if (id != null) {
-            response.setData(productBhaavBookService.switchDeliveryTypeForNetworkDispatch(id));
+            response.setData(productSaudaService.switchDeliveryTypeForNetworkDispatch(id));
         } else {
-            response.setData(productBhaavBookService.switchDeliveryTypeForDirectDispatch(directSaudaId));
+            response.setData(productSaudaService.switchDeliveryTypeForDirectDispatch(directSaudaId));
         }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -93,7 +93,7 @@ public class ProductBhaavBookController {
     @PostMapping("/process")
     public ResponseEntity<Object> callBackUrl(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.requestFromSupplier(productBhaavBookDTO));
+        response.setData(productSaudaService.requestFromSupplier(productBhaavBookDTO));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
@@ -102,7 +102,7 @@ public class ProductBhaavBookController {
     @GetMapping("/product-request/get-all")
     public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.getAllRequest(requestDate));
+        response.setData(productSaudaService.getAllRequest(requestDate));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -111,7 +111,7 @@ public class ProductBhaavBookController {
     @PostMapping("/product-request/executive-process")
     public ResponseEntity<Object> salesExecutiveProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.salesExecutiveProcess(productBhaavBookDTO));
+        response.setData(productSaudaService.salesExecutiveProcess(productBhaavBookDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -120,7 +120,7 @@ public class ProductBhaavBookController {
     @GetMapping("/product-request/sales-head/get-all")
     public ResponseEntity<Object> collectAllRequestForSalesHead(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.getAllRequestForSalesHead(requestDate));
+        response.setData(productSaudaService.getAllRequestForSalesHead(requestDate));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -129,7 +129,7 @@ public class ProductBhaavBookController {
     @PostMapping("/product-request/sales-head/process")
     public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.salesHeadProcess(productBhaavBookDTO));
+        response.setData(productSaudaService.salesHeadProcess(productBhaavBookDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

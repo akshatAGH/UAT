@@ -23,6 +23,7 @@ public class Inventory extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
+    @Column(unique = true)
     private String stockKeepingUnit; // ID
     private BigDecimal stock;
 }

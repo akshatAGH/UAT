@@ -43,6 +43,7 @@ public class PurchaseOrderInformation extends BaseEntity {
     
     private BigDecimal billingAmount;
     private BigDecimal freightAmount;
+    private BigDecimal additionalAmount;
     private BigDecimal discount;
     private BigDecimal GST;
     private BigDecimal totalAmount;
@@ -51,4 +52,5 @@ public class PurchaseOrderInformation extends BaseEntity {
     private DeliveryType deliveryType;
 
     private LocalDateTime expectedDeliveryDate;
+    private String type;
 }
