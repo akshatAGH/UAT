@@ -23,7 +23,7 @@ public class ProductSaudaTerm extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Long privateSaudaResponseId;
+    private Long productSaudaResponseId;
     private int paymentDays;
     private boolean isAdvancePayment;
     private LoadingChargesState loadingChargesState;
