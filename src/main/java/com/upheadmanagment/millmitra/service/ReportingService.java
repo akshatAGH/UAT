@@ -1,5 +1,6 @@
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.GroupedReportDTO;
 import com.upheadmanagment.millmitra.dto.ReportDTO;
 import com.upheadmanagment.millmitra.dto.SaudaBookDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
@@ -9,15 +10,12 @@ import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -26,68 +24,51 @@ public class ReportingService {
 
     @Autowired
     private SaudaBookRepo saudaBookRepo;
-
     @Autowired
     private ShipmentRepo shipmentRepo;
-
     @Autowired
-    private ModelMapper modelMapper;
+    private SaudaService saudaService;
+    @Autowired
+    private ShipmentService shipmentService;
 
-    /**
-     * @param startDate   Start date for filtering SaudaBooks.
-     * @param endDate     End date for filtering SaudaBooks.
-     * @param brokerId    Broker ID to filter SaudaBooks.
-     * @param saudaStatus Status to exclude from the report.
-     * @return ReportDTO containing summary and details.
-     */
-    public ReportDTO generateReport(LocalDateTime startDate, LocalDateTime endDate, Long brokerId, SaudaStatus saudaStatus) {
+    public List<GroupedReportDTO> generateGroupedSaudaReport(LocalDateTime startDate, LocalDateTime endDate, Long brokerId, SaudaStatus saudaStatus) {
         List<SaudaBook> saudaBooks = saudaBookRepo.findAllByDateRangeAndBrokerIdAndStatusNot(startDate, endDate, brokerId, saudaStatus);
-
         List<Shipment> shipments = shipmentRepo.findAllBySaudaBookIds(
                 saudaBooks.stream().map(SaudaBook::getId).collect(Collectors.toList())
         );
 
-        List<SaudaBookDTO> saudaBookReport = saudaBooks.stream()
-                .map(saudaBook -> modelMapper.map(saudaBook, SaudaBookDTO.class))
-                .collect(Collectors.toList());
+        List<SaudaBookDTO> saudaBookDTOs = saudaBooks.stream()
+                .map(saudaService::mapToSaudaEntity)
+                .toList();
 
-        List<ShipmentDTO> shipmentReport = shipments.stream()
-                .map(shipment -> modelMapper.map(shipment, ShipmentDTO.class))
-                .collect(Collectors.toList());
+        List<ShipmentDTO> shipmentDTOs = shipments.stream()
+                .map(shipmentService::mapFromShipmentEntity)
+                .toList();
 
-        Map<LocalDateTime, Map<SaudaBookDTO, List<ShipmentDTO>>> groupedReport = groupBySaudaAndDate(saudaBookReport, shipmentReport);
-
-        int totalTrucks = saudaBooks.stream().mapToInt(SaudaBook::getTruck).sum();
-        BigDecimal totalQuantity = saudaBooks.stream()
-                .map(SaudaBook::getQuantity)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        return ReportDTO.builder()
-                .saudaBookReport(saudaBookReport)
-                .shipmentReport(shipmentReport)
-                .totalTrucks(totalTrucks)
-                .totalQuantity(totalQuantity)
-                .build();
+        return saudaBookDTOs.stream()
+                .collect(Collectors.groupingBy(sauda -> sauda.getExpectedDeliveryDate().toLocalDate()))
+                .entrySet()
+                .stream()
+                .map(entry -> {
+                    LocalDate date = entry.getKey();
+                    List<ReportDTO> information = entry.getValue().stream()
+                            .map(sauda -> {
+                                List<ShipmentDTO> saudaShipments = shipmentDTOs.stream()
+                                        .filter(shipment -> shipment.getSaudaId().equals(sauda.getId()))
+                                        .toList();
+                                return ReportDTO.builder()
+                                        .sauda(sauda)
+                                        .shipment(saudaShipments)
+                                        .build();
+                            })
+                            .toList();
+                    return GroupedReportDTO.builder()
+                            .date(date)
+                            .information(information)
+                            .build();
+                })
+                .toList();
     }
 
-    /**
-     * @param saudaBookReport List of SaudaBookDTO.
-     * @param shipmentReport  List of ShipmentDTO.
-     * @return Grouped data map.
-     */
-    private Map<LocalDateTime, Map<SaudaBookDTO, List<ShipmentDTO>>> groupBySaudaAndDate(
-            List<SaudaBookDTO> saudaBookReport, List<ShipmentDTO> shipmentReport) {
 
-        Map<Long, List<ShipmentDTO>> shipmentsBySaudaId = shipmentReport.stream()
-                .collect(Collectors.groupingBy(ShipmentDTO::getSaudaId));
-
-        return saudaBookReport.stream()
-                .collect(Collectors.groupingBy(
-                        SaudaBookDTO::getExpectedDeliveryDate,
-                        Collectors.toMap(
-                                sauda -> sauda,
-                                sauda -> shipmentsBySaudaId.getOrDefault(sauda.getId(), Collections.emptyList())
-                        )
-                ));
-    }
 }

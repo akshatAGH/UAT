@@ -40,9 +40,9 @@ public class ReportController {
 
     ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(reportService.generateReport(startDate, endDate, brokerId, saudaStatus));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(reportService.generateGroupedSaudaReport(startDate, endDate, brokerId, saudaStatus));
         return ResponseEntity.ok(response);
     }
 }
