@@ -1,6 +1,8 @@
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
+import com.upheadmanagment.millmitra.dto.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
@@ -16,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -240,7 +241,7 @@ public class InboundService {
         return mapRelatedEntitiesToDTO(inboundDetails);
     }
 
-    private InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails) {
+    public InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails) {
         boolean display = true;
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
