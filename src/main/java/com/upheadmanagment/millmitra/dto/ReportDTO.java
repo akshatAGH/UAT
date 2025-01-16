@@ -27,4 +27,14 @@ public class ReportDTO {
     private int totalTrucks;
     private BigDecimal totalQuantity;
 
+     /*
+     * private List<SaudaBookDTO> saudaBookReport;
+     * private List<ShipmentDTO> shipmentReport;
+     *
+     * Note:
+     * shipment collect base on inbound not PAYMENT_COMPLETED or UNLOADING_COMPLETE or CLOSED,
+     * Group : 1st group base on saudaBook & 2nd group base on date
+     *  {[{"date": yyyy-mm-dd, "information" : [{sauda:SaudaBookDTO, shipment:List<ShipmentDTO>},...]}, ...]}
+     * */
+
 }
