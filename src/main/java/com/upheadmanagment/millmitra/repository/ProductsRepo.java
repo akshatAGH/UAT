@@ -7,13 +7,16 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Products;
+import com.upheadmanagment.millmitra.entity.Transport;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ProductsRepo extends JpaRepository<Products, Long> {
     List<Products> findAllByDeletedFalse();
+    Optional<Products> findByIdAndDeletedFalse(Long id);
 
 }
