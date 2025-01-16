@@ -20,14 +20,12 @@ import java.util.List;
 public class ReportDTO {
 
     private List<SaudaBookDTO> saudaBookReport;
-    private List<ProductSaudaResponseDTO> productResponseReport;
-    private List<InboundingDTO> inboundDetailsReport;
     private List<ShipmentDTO> shipmentReport;
 
     private int totalTrucks;
     private BigDecimal totalQuantity;
 
-     /*
+    /*
      * private List<SaudaBookDTO> saudaBookReport;
      * private List<ShipmentDTO> shipmentReport;
      *
