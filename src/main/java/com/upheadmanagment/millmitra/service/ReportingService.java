@@ -35,6 +35,14 @@ public class ReportingService {
     private InboundDetailsRepo inboundDetailsRepo;
     @Autowired
     private ShipmentRepo shipmentRepo;
+    @Autowired
+    private ShipmentService shipmentService;
+    @Autowired
+    private ProductBhaavBookService productBhaavBookService;
+    @Autowired
+    private SaudaService saudaService;
+    @Autowired
+    private InboundService inboundService;
 
     public ReportDTO generateReport(LocalDateTime startDate, LocalDateTime endDate, Long brokerId, SaudaStatus saudaStatus) {
 
@@ -43,10 +51,10 @@ public class ReportingService {
         List<InboundDetails> inboundDetails = inboundDetailsRepo.findAll();
         List<Shipment> shipments = shipmentRepo.findAll();
 
-        List<SaudaBookDTO> saudaBookReport = saudaBooks.stream().map(this::mapToSaudaBookDTO).collect(Collectors.toList());
-        List<ProductSaudaResponseDTO> productResponseReport = productResponses.stream().map(this::mapToProductSaudaResponseDTO).collect(Collectors.toList());
-        List<InboundingDTO> inboundDetailsReport = inboundDetails.stream().map(this::mapToInboundingDTO).collect(Collectors.toList());
-        List<ShipmentDTO> shipmentReport = shipments.stream().map(this::mapToShipmentDTO).collect(Collectors.toList());
+        List<SaudaBookDTO> saudaBookReport = saudaBooks.stream().map(saudaService::mapToSaudaEntity).collect(Collectors.toList());
+        List<ProductSaudaResponseDTO> productResponseReport = productResponses.stream().map(productBhaavBookService::mapFromProductSaudaResponseEntity).collect(Collectors.toList());
+        List<InboundingDTO> inboundDetailsReport = inboundDetails.stream().map(inboundService::mapRelatedEntitiesToDTO).collect(Collectors.toList());
+        List<ShipmentDTO> shipmentReport = shipments.stream().map(shipmentService::mapFromShipmentEntity).collect(Collectors.toList());
 
         int totalTrucks = saudaBooks.stream().mapToInt(SaudaBook::getTruck).sum();
         BigDecimal totalQuantity = saudaBooks.stream().map(SaudaBook::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -61,54 +69,5 @@ public class ReportingService {
                 .build();
     }
 
-    private SaudaBookDTO mapToSaudaBookDTO(SaudaBook saudaBook) {
-        return SaudaBookDTO.builder()
-                .saudaId(saudaBook.getSaudaId())
-                .quantity(saudaBook.getQuantity())
-                .price(saudaBook.getPrice())
-                .brokerId(saudaBook.getBrokerId())
-                .partyId(saudaBook.getPartyId())
-                .status(saudaBook.getStatus())
-                .expectedDeliveryDate(saudaBook.getExpectedDeliveryDate())
-                .truck(saudaBook.getTruck())
-                .truckDelivered(saudaBook.getTruckDelivered())
-                .build();
-    }
-
-    private ProductSaudaResponseDTO mapToProductSaudaResponseDTO(ProductSaudaResponse productResponse) {
-        return ProductSaudaResponseDTO.builder()
-                .productSaudaId(productResponse.getProductSaudaId())
-                .productUnitPrice(productResponse.getProductUnitPrice())
-                .freightUnitPrice(productResponse.getFreightUnitPrice())
-                .quantity(productResponse.getQuantityPerQuintal())
-                .responseTimeStamps(productResponse.getResponseTimeStamps())
-                .supplierStatus(productResponse.getSupplierStatus())
-                .officerStatus(productResponse.getOfficerStatus())
-                .build();
-    }
-
-    private InboundingDTO mapToInboundingDTO(InboundDetails inboundDetails) {
-        return InboundingDTO.builder()
-                .paymentAmount(inboundDetails.getPaymentAmount())
-                .deductedPaymentAmount(inboundDetails.getDeductedPaymentAmount())
-                .saudaStatus(inboundDetails.getSaudaStatus())
-                .build();
-    }
-
-    private ShipmentDTO mapToShipmentDTO(Shipment shipment) {
-        return ShipmentDTO.builder()
-                .truckNumber(shipment.getTruckNumber())
-                .arrivalDate(shipment.getArrivalDate())
-                .driverName(shipment.getDriverName())
-                .supplier(shipment.getSupplier())
-                .weight(shipment.getWeight())
-                .freightAmount(shipment.getFreightAmount())
-                .build();
-    }
-
-    @Autowired
-    public void setSaudaBookRepo(SaudaBookRepo saudaBookRepo) {
-        this.saudaBookRepo = saudaBookRepo;
-    }
 }
 
