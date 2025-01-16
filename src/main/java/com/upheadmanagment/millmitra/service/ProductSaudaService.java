@@ -41,7 +41,7 @@ import java.util.stream.Stream;
 
 @Slf4j
 @Service
-public class ProductBhaavBookService {
+public class ProductSaudaService {
     @Autowired
     private ProductBhaavBookRepo productBhaavBookRepo;
     @Autowired
@@ -245,11 +245,15 @@ public class ProductBhaavBookService {
             productSaudaResponse.setSupplierStatus(productSaudaResponseDTO.getSupplierStatus());
         }
 
-        if (productSaudaResponseDTO.getQuantityPerQuintal() != null)
+        if (productSaudaResponseDTO.getQuantityPerQuintal() != null) {
+            productSaudaResponse.setType("QUINTAL");
             productSaudaResponse.setQuantityPerBag(getBagFromQuintal(productSaudaResponseDTO.getQuantityPerQuintal()));
+        }
 
-        if (productSaudaResponseDTO.getQuantityPerBag() != null)
+        if (productSaudaResponseDTO.getQuantityPerBag() != null) {
+            productSaudaResponse.setType("BAG");
             productSaudaResponse.setQuantityPerQuintal(getQuintalFromBag(productSaudaResponseDTO.getQuantityPerBag()));
+        }
 
         productSaudaResponse.setDirectRequest(false);
         productSaudaResponseRepo.save(productSaudaResponse);
@@ -366,8 +370,24 @@ public class ProductBhaavBookService {
         purchaseOrderInformationDTO.getProductRequests().forEach(
                 productRequests -> {
                     purchaseOrderInformation.setProductId(productRequests.id());
-                    purchaseOrderInformation.setProductQuantityPerBag(productRequests.quantityPerBag());
-                    purchaseOrderInformation.setProductQuantityPerQuintal(productRequests.quantityPerUnit());
+                    BigDecimal valuePerQuintal;
+                    BigDecimal valuePerBag;
+
+                    if(productRequests.quantityPerBag() != null){
+                        valuePerQuintal = getQuintalFromBag(productRequests.quantityPerBag());
+                        valuePerBag= productRequests.quantityPerBag();
+                        purchaseOrderInformation.setType("BAG");
+                    }else if (productRequests.quantityPerUnit() != null){
+                        valuePerQuintal = productRequests.quantityPerUnit();
+                        valuePerBag = getBagFromQuintal(productRequests.quantityPerUnit());
+                        purchaseOrderInformation.setType("QUINTAL");
+                    } else {
+                        valuePerQuintal = null;
+                        valuePerBag = null;
+                    }
+
+                    purchaseOrderInformation.setProductQuantityPerBag(valuePerBag);
+                    purchaseOrderInformation.setProductQuantityPerQuintal(valuePerQuintal);
 
                     productSaudaResponse.setProductId(productRequests.id());
                     productSaudaResponse.setQuantityPerQuintal(productRequests.quantityPerUnit());

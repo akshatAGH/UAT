@@ -68,4 +68,5 @@ public class ProductSaudaResponse extends BaseEntity {
 
     private Long purchaseOrderId;
     private Long saudaTermId;
+    private String type;
 }

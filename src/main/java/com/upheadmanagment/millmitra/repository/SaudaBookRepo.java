@@ -34,4 +34,7 @@ public interface SaudaBookRepo extends JpaRepository<SaudaBook, Long> {
 
     List<SaudaBook> findAllByBhaavId(Long bhaavId);
 
+    @Query("SELECT s FROM SaudaBook s WHERE s.expectedDeliveryDate BETWEEN :startDate AND :endDate AND s.brokerId = :brokerId AND s.status != :status")
+    List<SaudaBook> findAllByDateRangeAndBrokerIdAndStatusNot(LocalDateTime startDate, LocalDateTime endDate, Long brokerId, SaudaStatus status);
+
 }
