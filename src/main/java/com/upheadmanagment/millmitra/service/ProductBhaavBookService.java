@@ -206,7 +206,7 @@ public class ProductBhaavBookService {
         productSaudaResponse.setSupplierRequestPrice(productSaudaResponseDTO.getSupplierRequestPrice());
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getExpectedDeliveryDate(), productSaudaResponse::setExpectedDeliveryDate);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getProductId(), productSaudaResponse::setProductId);
-        PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getQuantity(), productSaudaResponse::setQuantityPerQuintal);
+        PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getQuantityPerQuintal(), productSaudaResponse::setQuantityPerQuintal);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
@@ -244,6 +244,12 @@ public class ProductBhaavBookService {
         } else {
             productSaudaResponse.setSupplierStatus(productSaudaResponseDTO.getSupplierStatus());
         }
+
+        if (productSaudaResponseDTO.getQuantityPerQuintal() != null)
+            productSaudaResponse.setQuantityPerBag(getBagFromQuintal(productSaudaResponseDTO.getQuantityPerQuintal()));
+
+        if (productSaudaResponseDTO.getQuantityPerBag() != null)
+            productSaudaResponse.setQuantityPerQuintal(getQuintalFromBag(productSaudaResponseDTO.getQuantityPerBag()));
 
         productSaudaResponse.setDirectRequest(false);
         productSaudaResponseRepo.save(productSaudaResponse);

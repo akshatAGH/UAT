@@ -54,7 +54,8 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private ProductResponse officerStatus;
     private MassageStatus sendMassageStatus;
     private DeliveryType deliveryType;
-    private BigDecimal quantity;
+    private BigDecimal quantityPerQuintal;
+    private BigDecimal quantityPerBag;
     private boolean negotiationProcess;
     private boolean negotiationCommit;
     private boolean directDispatch;
