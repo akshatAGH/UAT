@@ -126,7 +126,7 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PostMapping("/product-request/sales-head/get-all")
+    @PostMapping("/product-request/sales-head/process")
     public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productBhaavBookService.salesHeadProcess(productBhaavBookDTO));
