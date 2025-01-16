@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.entity.DispatchDelivery;
 import com.upheadmanagment.millmitra.repository.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.ProductSaudaResponseRepo;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class DispatchDeliveryService {
 
@@ -31,11 +33,10 @@ public class DispatchDeliveryService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
     @Autowired
-    private DeliveryLogService deliveryLogService;
-    @Autowired
-    private ProductBhaavBookService productBhaavBookService;
-    @Autowired
     private DeliveryLogRepo deliveryLogRepo;
+
+    private ProductBhaavBookService productBhaavBookService;
+    private DeliveryLogService deliveryLogService;
 
     @Async
     @Transactional
