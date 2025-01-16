@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.ProductSaudaResponseRepo;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.List;
 
+@Slf4j
 @Service
 public class DeliveryLogService {
 
@@ -35,7 +37,7 @@ public class DeliveryLogService {
     private DispatchDeliveryRepo dispatchDeliveryRepo;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
-    @Autowired
+
     private DispatchDeliveryService dispatchDeliveryService;
 
     public DeliveryLogDTO createTransportationLog(DeliveryLogDTO deliveryLogDTO) {
