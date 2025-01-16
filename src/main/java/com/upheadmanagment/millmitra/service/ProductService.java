@@ -7,9 +7,11 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.ProductDTO;
+import com.upheadmanagment.millmitra.entity.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.ProductQuantityLogRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -31,6 +33,8 @@ public class ProductService {
     private MassagesUtil massagesUtil;
     @Autowired
     private ProductsRepo productsRepo;
+    @Autowired
+    private ProductQuantityLogRepo productQuantityLogRepo;
 
     public ProductDTO createProduct(ProductDTO productDTO) {
         Products products = modelMapper.map(productDTO, Products.class);
@@ -43,7 +47,7 @@ public class ProductService {
         Products products = productsRepo.findById(productDTO.getId())
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.updateProduct.EntityNotFoundException.message", null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
@@ -65,7 +69,7 @@ public class ProductService {
         Products products = productsRepo.findById(id)
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.getProductById.EntityNotFoundException.message", null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
@@ -78,7 +82,7 @@ public class ProductService {
         Products products = productsRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.deleteProduct.EntityNotFoundException.message", null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
@@ -88,6 +92,41 @@ public class ProductService {
         Products updatedProducts = productsRepo.save(products);
         return mapFromProductEntity(updatedProducts);
     }
+
+    @Transactional
+    public ProductDTO addProductQuantity(Long productId, BigDecimal addedQuantity) throws EntityNotFoundException {
+        Products product = productsRepo.findByIdAndDeletedFalse(productId)
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(
+                                massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+
+        // Current quantity in product
+        BigDecimal presentQuantity = product.getQuantity();
+
+        // Calculate new quantity
+        BigDecimal newQuantity = presentQuantity.add(addedQuantity);
+
+        ProductQuantityLog quantityLog = ProductQuantityLog.builder()
+                .productId(productId)
+                .presentQuantity(presentQuantity)
+                .newQuantity(newQuantity)
+                .quantity(addedQuantity)
+                .build();
+        productQuantityLogRepo.save(quantityLog);
+
+        // Update product quantity
+        product.setQuantity(newQuantity);
+        Products updatedProduct = productsRepo.save(product);
+
+        // Return updated product as DTO
+        return mapFromProductEntity(updatedProduct);
+    }
+
 
 
     public ProductDTO mapFromProductEntity(Products products) {

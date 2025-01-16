@@ -19,6 +19,8 @@
     import org.springframework.http.ResponseEntity;
     import org.springframework.web.bind.annotation.*;
 
+    import java.math.BigDecimal;
+
     @Slf4j
     @RestController
     @RequestMapping("/api/v1/mill-mitra/product")
@@ -73,4 +75,15 @@
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
+
+        @PutMapping("/add-quantity")
+        public ResponseEntity<Object> addQuantity(@RequestParam Long productId, @RequestParam BigDecimal addedQuantity)
+                throws InvalidArgumentException, EntityNotFoundException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.addProductQuantity(productId, addedQuantity));
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
     }
