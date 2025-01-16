@@ -22,7 +22,7 @@ import java.util.Map;
 @NoArgsConstructor
 @Builder
 @Table
-public class DirectDispatchInformation extends BaseEntity {
+public class PurchaseOrderInformation extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -37,14 +37,10 @@ public class DirectDispatchInformation extends BaseEntity {
     private String mobileNumber;
     private Long stateId;
     private String address;
-    @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
-    private Map<Long, BigDecimal> productQuantityPerUnit;
-
-    @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
-    private Map<Long, BigDecimal> productQuantityPerBag;
-
+    private Long productId;
+    private BigDecimal productQuantityPerQuintal;
+    private BigDecimal productQuantityPerBag;
+    
     private BigDecimal billingAmount;
     private BigDecimal freightAmount;
     private BigDecimal discount;

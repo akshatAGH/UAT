@@ -30,12 +30,11 @@ public class AdditionalExpensesController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getAdditionalExpenses(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
-                                                        @RequestParam(name = "size", defaultValue = "10", required = false) int size) throws  InvalidArgumentException {
+    public ResponseEntity<Object> getAdditionalExpenses() throws  InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(additionalExpensesService.getAdditionalExpenses(page, size));
+        response.setData(additionalExpensesService.getAdditionalExpenses());
         return ResponseEntity.ok(response);
     }
 

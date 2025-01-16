@@ -37,7 +37,8 @@ public class ProductSaudaResponse extends BaseEntity {
     private Long customerId;
     private Long productId;
 
-    private BigDecimal quantity;
+    private BigDecimal quantityPerQuintal;
+    private BigDecimal quantityPerBag;
     private Long stateId;
 
     private BigDecimal productUnitPrice;
@@ -64,4 +65,7 @@ public class ProductSaudaResponse extends BaseEntity {
     private LocalDateTime expectedDeliveryDate;
     private boolean directDispatch;
     private boolean directRequest;
+
+    private Long purchaseOrderId;
+    private Long saudaTermId;
 }
