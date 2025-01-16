@@ -17,7 +17,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 public class ProductSaudaTermDTO extends BaseDTO {
-    private Long privateSaudaResponseId;
+    private Long productSaudaResponseId;
     private int paymentDays;
     private boolean isAdvancePayment;
     private LoadingChargesState loadingChargesState;

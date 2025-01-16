@@ -90,6 +90,8 @@ public class ProductBhaavBookService {
     private AdditionalExpensesRepo additionalExpensesRepo;
     @Autowired
     private DispatchDeliveryRepo dispatchDeliveryRepo;
+    @Autowired
+    private ProductSaudaTermService productSaudaTermService;
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -298,6 +300,10 @@ public class ProductBhaavBookService {
             productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
             productSaudaResponseRepo.save(productSaudaResponse);
             generatePurchaseOrderInformation(productSaudaResponse);
+
+            productSaudaResponseDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
+            productSaudaTermService.createProductSaudaTerm(productSaudaResponseDTO.getSaudaTerm());
+
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                     .productSaudaResponseId(productSaudaResponse.getId())
                     .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
@@ -362,6 +368,9 @@ public class ProductBhaavBookService {
                     productSaudaResponse.setQuantityPerBag(productRequests.quantityPerBag());
 
                     ProductSaudaResponse saveProductSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
+                    purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
+                    productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
+
                     purchaseOrderInformationRepo.save(purchaseOrderInformation);
 
                     DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
@@ -441,6 +450,8 @@ public class ProductBhaavBookService {
             productSaudaResponse.setDirectRequest(false);
             productSaudaResponseRepo.save(productSaudaResponse);
             generatePurchaseOrderInformation(productSaudaResponse);
+            productSaudaResponseDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
+            productSaudaTermService.createProductSaudaTerm(productSaudaResponseDTO.getSaudaTerm());
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                     .productSaudaResponseId(productSaudaResponse.getId())
                     .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
@@ -563,9 +574,11 @@ public class ProductBhaavBookService {
         if (purchaseOrderInformation.getProductQuantityPerBag() != null) {
             response.getProduct().setQuantityPerBag(purchaseOrderInformation.getProductQuantityPerBag());
         }
+        response.setSaudaTerm(productSaudaTermService.getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
         return response;
     }
 
+    //    Helper Methods
     @Transactional
     private void generatePurchaseOrderInformation(ProductSaudaResponse productSaudaResponse) {
         purchaseOrderInformationRepo.save(
@@ -633,7 +646,6 @@ public class ProductBhaavBookService {
         return exMillPrice.add(freightAmount).add(additionalExpensesAmount);
     }
 
-    //    Helper Methods
     private String generateSaudaId(List<String> saudaIds) {
         List<ProductSaudaIdParams> productSaudaIdParamsRepoAll = productSaudaIdParamsRepo.findAll();
         ProductSaudaIdParams productSaudaIdParams;

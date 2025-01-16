@@ -65,4 +65,5 @@ public class PurchaseOrderInformationDTO extends BaseDTO{
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
 
+    private ProductSaudaTermDTO saudaTerm;
 }

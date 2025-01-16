@@ -8,5 +8,8 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.ProductSaudaTerm;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Optional;
+
 public interface ProductSaudaTermRepo extends JpaRepository<ProductSaudaTerm, Long> {
+    Optional<ProductSaudaTerm> findByProductSaudaResponseIdAndDeletedFalse(Long productSaudaResponseId);
 }
