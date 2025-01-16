@@ -12,7 +12,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import lombok.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @EqualsAndHashCode(callSuper = true)
@@ -26,14 +25,7 @@ public class DispatchDelivery extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long transporterId;
     private Long productSaudaResponseId;
-
-    private BigDecimal freightAmount;
-    private BigDecimal vehicleNumber;
-    
-    private BigDecimal quantityPerUnit;
-    private BigDecimal quantityPerBag;
 
     private String dispatchLocation;
     private LocalDateTime dispatchDate;

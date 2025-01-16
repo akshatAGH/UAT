@@ -9,11 +9,9 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.DeliveryType;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
-import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -79,6 +77,8 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private BigDecimal priceForFOR;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private DirectDispatchInformationDTO directDispatchInformation;
+    private PurchaseOrderInformationDTO purchaseOrderInformation;
     private boolean directRequest;
+
+    private ProductSaudaTermDTO saudaTerm;
 }

@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.dto.DirectDispatchInformationDTO;
+import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
@@ -66,9 +66,9 @@ public class ProductBhaavBookController {
     }
 
     @PostMapping("/product-bhaav/direct-dispatch")
-    public ResponseEntity<Object> createDirectDispatch(@RequestBody DirectDispatchInformationDTO directDispatchInformationDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productBhaavBookService.directDispatch(directDispatchInformationDTO));
+        response.setData(productBhaavBookService.directDispatch(purchaseOrderInformationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -126,7 +126,7 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PostMapping("/product-request/sales-head/get-all")
+    @PostMapping("/product-request/sales-head/process")
     public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productBhaavBookService.salesHeadProcess(productBhaavBookDTO));

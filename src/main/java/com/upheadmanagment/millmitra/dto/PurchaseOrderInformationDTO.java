@@ -25,7 +25,7 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-public class DirectDispatchInformationDTO extends BaseDTO{
+public class PurchaseOrderInformationDTO extends BaseDTO{
 
     private Long productSaudaResponseId;
     private Long purchaseOrderNumber;
@@ -49,7 +49,7 @@ public class DirectDispatchInformationDTO extends BaseDTO{
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<DirectProductRequest> productRequests;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private List<ProductDTO> product;
+    private ProductDTO product;
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal billingAmount;
@@ -65,4 +65,5 @@ public class DirectDispatchInformationDTO extends BaseDTO{
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
 
+    private ProductSaudaTermDTO saudaTerm;
 }
