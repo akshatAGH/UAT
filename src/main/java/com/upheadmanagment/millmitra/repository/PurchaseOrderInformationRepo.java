@@ -6,12 +6,11 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.DirectDispatchInformation;
+import com.upheadmanagment.millmitra.entity.PurchaseOrderInformation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
-import java.util.stream.Stream;
 
-public interface DirectDispatchInformationRepo extends JpaRepository<DirectDispatchInformation, Long> {
-    Optional<DirectDispatchInformation> findByProductSaudaResponseId(Long productSaudaResponseId);
+public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrderInformation, Long> {
+    Optional<PurchaseOrderInformation> findByProductSaudaResponseId(Long productSaudaResponseId);
 }

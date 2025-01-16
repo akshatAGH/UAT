@@ -54,7 +54,7 @@ public class DeliveryLogService {
         BigDecimal totalQuantity = deliveryLogs.stream().map(DeliveryLog::getDeliveryQuantityPerQuintal).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         if (transportStatus.equals(TransportStatusEnum.COMPLETED)) {
-            if (productSaudaResponse.getQuantity().compareTo(totalQuantity) == 0) {
+            if (productSaudaResponse.getQuantityPerQuintal().compareTo(totalQuantity) == 0) {
                 dispatchDelivery.setStatus(DispatchStatus.DISPATCHED);
                 productSaudaResponse.setOfficerStatus(ProductResponse.DISPATCHED);
                 productSaudaResponseRepo.save(productSaudaResponse);
@@ -62,7 +62,7 @@ public class DeliveryLogService {
                 throw new AppException("Quantity mismatch");
             }
         } else {
-            if (productSaudaResponse.getQuantity().compareTo(totalQuantity) == 0) {
+            if (productSaudaResponse.getQuantityPerQuintal().compareTo(totalQuantity) == 0) {
                 productSaudaResponse.setOfficerStatus(ProductResponse.DISPATCHED);
                 dispatchDelivery.setStatus(DispatchStatus.DISPATCHED);
                 productSaudaResponseRepo.save(productSaudaResponse);
