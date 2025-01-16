@@ -32,6 +32,7 @@ public class ProductService {
     @Autowired
     private ProductsRepo productsRepo;
 
+    @Transactional
     public ProductDTO createProduct(ProductDTO productDTO) {
         Products products = modelMapper.map(productDTO, Products.class);
         products.setUnitPricePerBag(productDTO.getUnitPricePerQuintal().divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
@@ -39,8 +40,9 @@ public class ProductService {
         return mapFromProductEntity(products);
     }
 
+    @Transactional
     public ProductDTO updateProduct(ProductDTO productDTO) throws EntityNotFoundException {
-        Products products = productsRepo.findById(productDTO.getId())
+        Products products = productsRepo.findByIdAndDeletedFalse(productDTO.getId())
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.updateProduct.EntityNotFoundException.message", null));
@@ -62,7 +64,7 @@ public class ProductService {
     }
 
     public ProductDTO getProductById(Long id) throws EntityNotFoundException {
-        Products products = productsRepo.findById(id)
+        Products products = productsRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.getProductById.EntityNotFoundException.message", null));
@@ -73,7 +75,7 @@ public class ProductService {
         return mapFromProductEntity(products);
     }
 
-
+    @Transactional
     public ProductDTO deleteProduct(Long id) throws EntityNotFoundException {
         Products products = productsRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> {
