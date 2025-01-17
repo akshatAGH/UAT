@@ -669,6 +669,7 @@ public class ProductSaudaService {
                         .freightAmount(productSaudaResponse.getFreightUnitPrice())
                         .expectedDeliveryDate(productSaudaResponse.getExpectedDeliveryDate())
                         .productSaudaResponseId(productSaudaResponse.getId())
+                        .networkSauda(true)
                         .build()
         );
 
