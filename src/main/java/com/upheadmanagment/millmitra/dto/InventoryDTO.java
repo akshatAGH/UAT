@@ -4,9 +4,9 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto.records;
+package com.upheadmanagment.millmitra.dto;
 
-import com.upheadmanagment.millmitra.dto.BaseDTO;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -17,7 +17,13 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 public class InventoryDTO extends BaseDTO {
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String name;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String stockKeepingUnit;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private BigDecimal stock;
 }
+
