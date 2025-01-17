@@ -7,17 +7,10 @@
 package com.upheadmanagment.millmitra.dto.records;
 
 
-import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.CustomerDto;
-import com.upheadmanagment.millmitra.dto.FreightDTO;
-import com.upheadmanagment.millmitra.dto.ProductDTO;
-
 import java.util.List;
 
 public record DirectSalesParams(
-    List<ProductDTO> products,
-    List<BrokerDTO> brokers,
-    List<CustomerDto> customers,
-    List<FreightDTO> freight
+    List<FreightRecord> freightRecords,
+    List<AdditionalExpensivenessRecord> additionalExpensivenessRecordRecords
 ) {
 }

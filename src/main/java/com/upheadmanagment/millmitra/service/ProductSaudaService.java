@@ -8,9 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.dto.records.DirectSalesParams;
-import com.upheadmanagment.millmitra.dto.records.ResponseWithWarning;
-import com.upheadmanagment.millmitra.dto.records.SuppliersId;
+import com.upheadmanagment.millmitra.dto.records.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -342,11 +340,13 @@ public class ProductSaudaService {
 
     // Get data for direct dispatch
     public DirectSalesParams getDirectSalesParams() {
-        List<ProductDTO> products = productsRepo.findAll().stream().map(productService::mapFromProductEntity).toList();
-        List<BrokerDTO> brokers = brokerRepo.findAllBySalesSupplierTrue().stream().map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).toList();
-        List<CustomerDto> customers = customerRepo.findAllBySalesSupplierTrue().stream().map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).toList();
-        List<FreightDTO> freight = freightRepo.findAll().stream().map(freightService::mapFromEntity).toList();
-        return new DirectSalesParams(products, brokers, customers, freight);
+        List<FreightRecord> freight = freightRepo.findAll().stream().map(
+                e -> new FreightRecord(e.getStateId(), e.getAmountPerQuintal(), e.getAmountPerBag())
+        ).toList();
+        List<AdditionalExpensivenessRecord> expensivenessRecords = additionalExpensesRepo.findAll().stream().map(
+                e -> new AdditionalExpensivenessRecord(e.getStateId(), e.getProductId(), e.getPricePerQuintal(), e.getPricePerBag())
+        ).toList();
+        return new DirectSalesParams(freight, expensivenessRecords);
     }
 
     // Direct Dispatch Information
@@ -519,6 +519,9 @@ public class ProductSaudaService {
 
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
         ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
+        Map<Long, BigDecimal> freightPriceList = productBhaavBook.getFreightPriceList();
+        Map<Long, BigDecimal> additionalExpensessList = productBhaavBook.getFreightPriceList();
+
         ProductSaudaResponseDTO response = modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class);
         if (productSaudaResponse.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(productSaudaResponse.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
@@ -544,7 +547,7 @@ public class ProductSaudaService {
                     productSaudaResponse.getStateId(),
                     productSaudaResponse.getProductId(),
                     productSaudaResponse.getSupplierRequestPrice(),
-                    productBhaavBook.getFreightPriceList(),
+                    freightPriceList,
                     productBhaavBook.getAdditionalExpensesListPerQuintal(),
                     false));
         else {

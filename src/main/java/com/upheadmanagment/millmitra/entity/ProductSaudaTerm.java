@@ -25,7 +25,7 @@ public class ProductSaudaTerm extends BaseEntity {
     private Long id;
     private Long productSaudaResponseId;
     private int paymentDays;
-    private boolean isAdvancePayment;
+    private boolean advancePayment;
     private LoadingChargesState loadingChargesState;
     private ProductDiscountState productDiscountState;
     private BigDecimal discount;
