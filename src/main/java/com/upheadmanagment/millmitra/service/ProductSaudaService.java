@@ -211,6 +211,14 @@ public class ProductSaudaService {
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
+
+        if (productSaudaResponseDTO.getProductId() != null && productSaudaResponseDTO.getStateId() != null) {
+            AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(productSaudaResponseDTO.getProductId(), productSaudaResponseDTO.getStateId())
+                    .orElse(AdditionalExpenses.builder().build());
+            if (productSaudaResponse.getAdditionalExpensivenessPrice() == null)
+                productSaudaResponse.setAdditionalExpensivenessPrice(productBhaavBook.getAdditionalExpensesListPerQuintal().get(additionalExpenses.getId()));
+        }
+
         if (productSaudaResponse.getProductUnitPrice() == null)
             productSaudaResponse.setProductUnitPrice(productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getProductId()));
         if (productSaudaResponse.getFreightUnitPrice() == null)
