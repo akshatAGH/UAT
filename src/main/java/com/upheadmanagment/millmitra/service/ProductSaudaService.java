@@ -34,6 +34,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -92,6 +93,8 @@ public class ProductSaudaService {
     private DispatchDeliveryRepo dispatchDeliveryRepo;
     @Autowired
     private ProductSaudaTermService productSaudaTermService;
+    @Autowired
+    private DirectSaudaProductRepo directSaudaProductRepo;
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -351,64 +354,56 @@ public class ProductSaudaService {
     public PurchaseOrderInformationDTO directDispatch(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
-        List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
-        ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
-                .brokerId(purchaseOrderInformation.getBrokerId())
-                .customerId(purchaseOrderInformation.getCustomerId())
-                .stateId(purchaseOrderInformation.getStateId())
-                .directDispatch(true)
-                .officerStatus(ProductResponse.SCHEDULED)
-                .supplierStatus(ProductResponse.ACCEPT)
-                .productBhaavBookId(null)
-                .deliveryType(purchaseOrderInformation.getDeliveryType())
-                .expectedDeliveryDate(purchaseOrderInformation.getExpectedDeliveryDate())
-                .productSaudaId(this.generateSaudaId(saudaIds))
-                .build();
 
-        purchaseOrderInformation.setProductSaudaResponseId(productSaudaResponse.getId());
+        ProductSaudaResponse saveProductSaudaResponse = this.saveProductSaudaResponse(purchaseOrderInformationDTO);
+
+        purchaseOrderInformation.setProductSaudaResponseId(saveProductSaudaResponse.getId());
+
+        PurchaseOrderInformation savepurchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
 
         purchaseOrderInformationDTO.getProductRequests().forEach(
-                productRequests -> {
-                    purchaseOrderInformation.setProductId(productRequests.id());
+                product -> {
                     BigDecimal valuePerQuintal;
                     BigDecimal valuePerBag;
+                    String type;
 
-                    if(productRequests.quantityPerBag() != null){
-                        valuePerQuintal = getQuintalFromBag(productRequests.quantityPerBag());
-                        valuePerBag= productRequests.quantityPerBag();
-                        purchaseOrderInformation.setType("BAG");
-                    }else if (productRequests.quantityPerUnit() != null){
-                        valuePerQuintal = productRequests.quantityPerUnit();
-                        valuePerBag = getBagFromQuintal(productRequests.quantityPerUnit());
-                        purchaseOrderInformation.setType("QUINTAL");
+                    if (product.quantityPerBag() != null) {
+                        valuePerQuintal = getQuintalFromBag(product.quantityPerBag());
+                        valuePerBag = product.quantityPerBag();
+                        type = "BAG";
+                    } else if (product.quantityPerUnit() != null) {
+                        valuePerQuintal = product.quantityPerUnit();
+                        valuePerBag = getBagFromQuintal(product.quantityPerUnit());
+                        type = "QUINTAL";
                     } else {
                         valuePerQuintal = null;
                         valuePerBag = null;
+                        type = null;
                     }
 
-                    purchaseOrderInformation.setProductQuantityPerBag(valuePerBag);
-                    purchaseOrderInformation.setProductQuantityPerQuintal(valuePerQuintal);
-
-                    productSaudaResponse.setProductId(productRequests.id());
-                    productSaudaResponse.setQuantityPerQuintal(productRequests.quantityPerUnit());
-                    productSaudaResponse.setQuantityPerBag(productRequests.quantityPerBag());
-
-                    ProductSaudaResponse saveProductSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
-                    purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
-                    productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
-
-                    purchaseOrderInformationRepo.save(purchaseOrderInformation);
-
-                    DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
-                            .productSaudaResponseId(saveProductSaudaResponse.getId())
-                            .dispatchLocation(stateRepo.findById(saveProductSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
-                            .dispatchDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
-                            .status(DispatchStatus.PENDING)
+                    DirectSaudaProduct directSaudaProduct = DirectSaudaProduct.builder()
+                            .productId(product.id())
+                            .productQuantityPerQuintal(valuePerQuintal)
+                            .productQuantityPerBag(valuePerBag)
+                            .type(type)
+                            .purchaseOrderInformationId(savepurchaseOrderInformation)
                             .build();
-                    dispatchDeliveryRepo.save(dispatchDelivery);
+
+                    directSaudaProductRepo.save(directSaudaProduct);
                 }
         );
+        purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(saveProductSaudaResponse.getId());
+        productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
 
+        String address = purchaseOrderInformationDTO.getAddress() + (purchaseOrderInformationDTO.getStateId() != null ?
+                (", " + stateRepo.findById(purchaseOrderInformationDTO.getStateId()).orElse(State.builder().build()).getStateName()) : "");
+        DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
+                .productSaudaResponseId(saveProductSaudaResponse.getId())
+                .dispatchLocation(address)
+                .dispatchDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
+                .status(DispatchStatus.PENDING)
+                .build();
+        dispatchDeliveryRepo.save(dispatchDelivery);
 
 //        notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation); // TODO:PENDING
 
@@ -573,6 +568,7 @@ public class ProductSaudaService {
     }
 
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
+        List<ProductDTO> products = new ArrayList<>();
         PurchaseOrderInformationDTO response = modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class);
         // If the total amount isn't present then calculate total amount
         if (purchaseOrderInformation.getTotalAmount() == null)
@@ -591,31 +587,53 @@ public class ProductSaudaService {
         if (purchaseOrderInformation.getStateId() != null) {
             response.setState(stateRepo.findById(purchaseOrderInformation.getStateId()).map(stateService::mapFromEntity).orElse(null));
         }
-        if (purchaseOrderInformation.getProductId() != null) {
-            response.setProduct(productsRepo.findById(purchaseOrderInformation.getProductId()).map(productService::mapFromProductEntity).orElse(null));
-        }
-        if (purchaseOrderInformation.getProductQuantityPerQuintal() != null) {
-            response.getProduct().setQuantityPerUnit(purchaseOrderInformation.getProductQuantityPerQuintal());
-        }
-        if (purchaseOrderInformation.getProductQuantityPerBag() != null) {
-            response.getProduct().setQuantityPerBag(purchaseOrderInformation.getProductQuantityPerBag());
-        }
+        directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(
+                directSaudaProduct -> {
+                    ProductDTO product = productsRepo.findById(directSaudaProduct.getProductId()).map(productService::mapFromProductEntity).orElse(ProductDTO.builder().build());
+                    if (directSaudaProduct.getProductQuantityPerQuintal() != null) {
+                        product.setQuantityPerUnit(directSaudaProduct.getProductQuantityPerQuintal());
+                    }
+                    if (directSaudaProduct.getProductQuantityPerBag() != null) {
+                        product.setQuantityPerBag(directSaudaProduct.getProductQuantityPerBag());
+                    }
+                    product.setType(directSaudaProduct.getType());
+                    products.add(product);
+                }
+        );
+        response.setProduct(products);
         response.setSaudaTerm(productSaudaTermService.getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
         return response;
     }
 
     //    Helper Methods
+
+    @Transactional
+    private ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
+        List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
+
+        ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
+                .brokerId(purchaseOrderInformationDTO.getBrokerId())
+                .customerId(purchaseOrderInformationDTO.getCustomerId())
+                .stateId(purchaseOrderInformationDTO.getStateId())
+                .directDispatch(true)
+                .officerStatus(ProductResponse.SCHEDULED)
+                .supplierStatus(ProductResponse.ACCEPT)
+                .productBhaavBookId(null)
+                .deliveryType(purchaseOrderInformationDTO.getDeliveryType())
+                .expectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
+                .productSaudaId(this.generateSaudaId(saudaIds))
+                .build();
+        return productSaudaResponseRepo.save(productSaudaResponse);
+    }
+
     @Transactional
     private void generatePurchaseOrderInformation(ProductSaudaResponse productSaudaResponse) {
-        purchaseOrderInformationRepo.save(
+        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.save(
                 PurchaseOrderInformation.builder()
                         .productSaudaResponseId(productSaudaResponse.getId())
                         .brokerId(productSaudaResponse.getBrokerId())
                         .customerId(productSaudaResponse.getCustomerId())
                         .stateId(productSaudaResponse.getStateId())
-                        .productId(productSaudaResponse.getProductId())
-                        .productQuantityPerQuintal(productSaudaResponse.getQuantityPerQuintal())
-                        .productQuantityPerBag(productSaudaResponse.getQuantityPerBag())
                         .deliveryType(productSaudaResponse.getDeliveryType())
                         .billingAmount(productSaudaResponse.getQuantityPerQuintal().multiply(productSaudaResponse.getProductUnitPrice()))
                         .freightAmount(productSaudaResponse.getFreightUnitPrice())
@@ -623,6 +641,14 @@ public class ProductSaudaService {
                         .productSaudaResponseId(productSaudaResponse.getId())
                         .build()
         );
+
+        directSaudaProductRepo.save(DirectSaudaProduct.builder()
+                .purchaseOrderInformationId(purchaseOrderInformation)
+                .productId(productSaudaResponse.getProductId())
+                .productQuantityPerQuintal(productSaudaResponse.getQuantityPerQuintal())
+                .productQuantityPerBag(productSaudaResponse.getQuantityPerBag())
+                .type(productSaudaResponse.getType())
+                .build());
     }
 
     private BigDecimal getTotalPrice(PurchaseOrderInformation purchaseOrderInformation, PurchaseOrderInformationDTO response) {

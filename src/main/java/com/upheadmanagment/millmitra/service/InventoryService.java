@@ -28,6 +28,4 @@ public class InventoryService {
 //    public InventoryLogDTO updateInventory(InventoryLogDTO inventoryLogDTO) {
 //
 //    }
-
-
 }
