@@ -397,11 +397,11 @@ public class ProductSaudaService {
                     purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
                     productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
 
-                    purchaseOrderInformationRepo.save(purchaseOrderInformation);
+                    PurchaseOrderInformation savepurchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
 
                     DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                             .productSaudaResponseId(saveProductSaudaResponse.getId())
-                            .dispatchLocation(stateRepo.findById(saveProductSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
+//                            .dispatchLocation()
                             .dispatchDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
                             .status(DispatchStatus.PENDING)
                             .build();

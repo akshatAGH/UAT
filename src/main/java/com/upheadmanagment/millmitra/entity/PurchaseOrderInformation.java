@@ -37,10 +37,7 @@ public class PurchaseOrderInformation extends BaseEntity {
     private String mobileNumber;
     private Long stateId;
     private String address;
-    private Long productId;
-    private BigDecimal productQuantityPerQuintal;
-    private BigDecimal productQuantityPerBag;
-    
+
     private BigDecimal billingAmount;
     private BigDecimal freightAmount;
     private BigDecimal additionalAmount;
