@@ -26,7 +26,9 @@ public class ProductSaudaTermService {
     @Transactional
     public void createProductSaudaTerm(ProductSaudaTermDTO productSaudaTermDTO) {
         productSaudaResponseRepo.findById(productSaudaTermDTO.getProductSaudaResponseId()).orElseThrow(() -> new RuntimeException("Product Sauda Response not found"));
-        productSaudaTermRepo.save(modelMapper.map(productSaudaTermDTO, ProductSaudaTerm.class));
+        ProductSaudaTerm productSaudaTerm = modelMapper.map(productSaudaTermDTO, ProductSaudaTerm.class);
+        productSaudaTerm.setAdvancePayment(productSaudaTermDTO.isAdvancePayment());
+        productSaudaTermRepo.save(productSaudaTerm);
     }
 
     public ProductSaudaTermDTO getProductSaudaTerm(Long productSaudaResponseId) {

@@ -8,9 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.dto.records.DirectSalesParams;
-import com.upheadmanagment.millmitra.dto.records.ResponseWithWarning;
-import com.upheadmanagment.millmitra.dto.records.SuppliersId;
+import com.upheadmanagment.millmitra.dto.records.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -34,6 +32,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -41,7 +40,7 @@ import java.util.stream.Stream;
 
 @Slf4j
 @Service
-public class ProductBhaavBookService {
+public class ProductSaudaService {
     @Autowired
     private ProductBhaavBookRepo productBhaavBookRepo;
     @Autowired
@@ -92,6 +91,8 @@ public class ProductBhaavBookService {
     private DispatchDeliveryRepo dispatchDeliveryRepo;
     @Autowired
     private ProductSaudaTermService productSaudaTermService;
+    @Autowired
+    private DirectSaudaProductRepo directSaudaProductRepo;
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -210,6 +211,14 @@ public class ProductBhaavBookService {
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
+
+        if (productSaudaResponseDTO.getProductId() != null && productSaudaResponseDTO.getStateId() != null) {
+            AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(productSaudaResponseDTO.getProductId(), productSaudaResponseDTO.getStateId())
+                    .orElse(AdditionalExpenses.builder().build());
+            if (productSaudaResponse.getAdditionalExpensivenessPrice() == null)
+                productSaudaResponse.setAdditionalExpensivenessPrice(productBhaavBook.getAdditionalExpensesListPerQuintal().get(additionalExpenses.getId()));
+        }
+
         if (productSaudaResponse.getProductUnitPrice() == null)
             productSaudaResponse.setProductUnitPrice(productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getProductId()));
         if (productSaudaResponse.getFreightUnitPrice() == null)
@@ -245,11 +254,15 @@ public class ProductBhaavBookService {
             productSaudaResponse.setSupplierStatus(productSaudaResponseDTO.getSupplierStatus());
         }
 
-        if (productSaudaResponseDTO.getQuantityPerQuintal() != null)
+        if (productSaudaResponseDTO.getQuantityPerQuintal() != null) {
+            productSaudaResponse.setType("QUINTAL");
             productSaudaResponse.setQuantityPerBag(getBagFromQuintal(productSaudaResponseDTO.getQuantityPerQuintal()));
+        }
 
-        if (productSaudaResponseDTO.getQuantityPerBag() != null)
+        if (productSaudaResponseDTO.getQuantityPerBag() != null) {
+            productSaudaResponse.setType("BAG");
             productSaudaResponse.setQuantityPerQuintal(getQuintalFromBag(productSaudaResponseDTO.getQuantityPerBag()));
+        }
 
         productSaudaResponse.setDirectRequest(false);
         productSaudaResponseRepo.save(productSaudaResponse);
@@ -335,11 +348,13 @@ public class ProductBhaavBookService {
 
     // Get data for direct dispatch
     public DirectSalesParams getDirectSalesParams() {
-        List<ProductDTO> products = productsRepo.findAll().stream().map(productService::mapFromProductEntity).toList();
-        List<BrokerDTO> brokers = brokerRepo.findAllBySalesSupplierTrue().stream().map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).toList();
-        List<CustomerDto> customers = customerRepo.findAllBySalesSupplierTrue().stream().map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).toList();
-        List<FreightDTO> freight = freightRepo.findAll().stream().map(freightService::mapFromEntity).toList();
-        return new DirectSalesParams(products, brokers, customers, freight);
+        List<FreightRecord> freight = freightRepo.findAll().stream().map(
+                e -> new FreightRecord(e.getStateId(), e.getAmountPerQuintal(), e.getAmountPerBag())
+        ).toList();
+        List<AdditionalExpensivenessRecord> expensivenessRecords = additionalExpensesRepo.findAll().stream().map(
+                e -> new AdditionalExpensivenessRecord(e.getStateId(), e.getProductId(), e.getPricePerQuintal(), e.getPricePerBag())
+        ).toList();
+        return new DirectSalesParams(freight, expensivenessRecords);
     }
 
     // Direct Dispatch Information
@@ -347,48 +362,64 @@ public class ProductBhaavBookService {
     public PurchaseOrderInformationDTO directDispatch(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
-        List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
-        ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
-                .brokerId(purchaseOrderInformation.getBrokerId())
-                .customerId(purchaseOrderInformation.getCustomerId())
-                .stateId(purchaseOrderInformation.getStateId())
-                .directDispatch(true)
-                .officerStatus(ProductResponse.SCHEDULED)
-                .supplierStatus(ProductResponse.ACCEPT)
-                .productBhaavBookId(null)
-                .deliveryType(purchaseOrderInformation.getDeliveryType())
-                .expectedDeliveryDate(purchaseOrderInformation.getExpectedDeliveryDate())
-                .productSaudaId(this.generateSaudaId(saudaIds))
-                .build();
 
-        purchaseOrderInformation.setProductSaudaResponseId(productSaudaResponse.getId());
-
+        ProductSaudaResponse saveProductSaudaResponse = this.saveProductSaudaResponse(purchaseOrderInformationDTO);
+        purchaseOrderInformation.setProductSaudaResponseId(saveProductSaudaResponse.getId());
+        PurchaseOrderInformation savepurchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
         purchaseOrderInformationDTO.getProductRequests().forEach(
-                productRequests -> {
-                    purchaseOrderInformation.setProductId(productRequests.id());
-                    purchaseOrderInformation.setProductQuantityPerBag(productRequests.quantityPerBag());
-                    purchaseOrderInformation.setProductQuantityPerQuintal(productRequests.quantityPerUnit());
+                product -> {
+                    BigDecimal valuePerQuintal;
+                    BigDecimal valuePerBag;
+                    String type;
 
-                    productSaudaResponse.setProductId(productRequests.id());
-                    productSaudaResponse.setQuantityPerQuintal(productRequests.quantityPerUnit());
-                    productSaudaResponse.setQuantityPerBag(productRequests.quantityPerBag());
+                    if (product.quantityPerBag() != null) {
+                        valuePerQuintal = getQuintalFromBag(product.quantityPerBag());
+                        valuePerBag = product.quantityPerBag();
+                        type = "BAG";
+                    } else if (product.quantityPerUnit() != null) {
+                        valuePerQuintal = product.quantityPerUnit();
+                        valuePerBag = getBagFromQuintal(product.quantityPerUnit());
+                        type = "QUINTAL";
+                    } else {
+                        valuePerQuintal = null;
+                        valuePerBag = null;
+                        type = null;
+                    }
 
-                    ProductSaudaResponse saveProductSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
-                    purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
-                    productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
-
-                    purchaseOrderInformationRepo.save(purchaseOrderInformation);
-
-                    DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
-                            .productSaudaResponseId(saveProductSaudaResponse.getId())
-                            .dispatchLocation(stateRepo.findById(saveProductSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
-                            .dispatchDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
-                            .status(DispatchStatus.PENDING)
+                    DirectSaudaProduct directSaudaProduct = DirectSaudaProduct.builder()
+                            .productId(product.id())
+                            .productQuantityPerQuintal(valuePerQuintal)
+                            .productQuantityPerBag(valuePerBag)
+                            .unitPricePerQuintal(productsRepo.findById(product.id()).orElse(Products.builder().build()).getUnitPricePerQuintal())
+                            .type(type)
+                            .purchaseOrderInformationId(savepurchaseOrderInformation)
                             .build();
-                    dispatchDeliveryRepo.save(dispatchDelivery);
+
+                    if (purchaseOrderInformationDTO.getDeliveryType().equals(DeliveryType.EX_MILL)) {
+                        directSaudaProduct.setFreightAmount(BigDecimal.ZERO);
+                        directSaudaProduct.setAdditionalAmount(BigDecimal.ZERO);
+                    } else {
+                        Freight freight = freightRepo.findByStateIdAndDeletedFalse(purchaseOrderInformationDTO.getStateId()).orElse(Freight.builder().build());
+                        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(product.id(), purchaseOrderInformationDTO.getStateId()).orElse(AdditionalExpenses.builder().pricePerQuintal(BigDecimal.ZERO).build());
+                        directSaudaProduct.setFreightAmount(freight.getAmountPerQuintal());
+                        directSaudaProduct.setAdditionalAmount(additionalExpenses.getPricePerQuintal());
+                    }
+
+                    directSaudaProductRepo.save(directSaudaProduct);
                 }
         );
+        purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(saveProductSaudaResponse.getId());
+        productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
 
+        String address = purchaseOrderInformationDTO.getAddress() + (purchaseOrderInformationDTO.getStateId() != null ?
+                (", " + stateRepo.findById(purchaseOrderInformationDTO.getStateId()).orElse(State.builder().build()).getStateName()) : "");
+        DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
+                .productSaudaResponseId(saveProductSaudaResponse.getId())
+                .dispatchLocation(address)
+                .dispatchDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
+                .status(DispatchStatus.PENDING)
+                .build();
+        dispatchDeliveryRepo.save(dispatchDelivery);
 
 //        notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation); // TODO:PENDING
 
@@ -503,7 +534,18 @@ public class ProductBhaavBookService {
     }
 
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
-        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
+        Map<Long, BigDecimal> freightPriceList;
+        Map<Long, BigDecimal> additionalExpensesList;
+        if (productSaudaResponse.getProductBhaavBookId() != null) {
+            ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
+            freightPriceList = productBhaavBook.getFreightPriceList();
+            additionalExpensesList = productBhaavBook.getFreightPriceList();
+        } else {
+            freightPriceList = freightRepo.findAllByDeletedFalse().stream().map(
+                    e -> Map.entry(e.getStateId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+            additionalExpensesList = additionalExpensesRepo.findAllByDeletedFalse().stream().map(
+                    e -> Map.entry(e.getId(), e.getPricePerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        }
         ProductSaudaResponseDTO response = modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class);
         if (productSaudaResponse.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(productSaudaResponse.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
@@ -529,8 +571,8 @@ public class ProductBhaavBookService {
                     productSaudaResponse.getStateId(),
                     productSaudaResponse.getProductId(),
                     productSaudaResponse.getSupplierRequestPrice(),
-                    productBhaavBook.getFreightPriceList(),
-                    productBhaavBook.getAdditionalExpensesListPerQuintal(),
+                    freightPriceList,
+                    additionalExpensesList,
                     false));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
@@ -553,6 +595,7 @@ public class ProductBhaavBookService {
     }
 
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
+        List<ProductDTO> products = new ArrayList<>();
         PurchaseOrderInformationDTO response = modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class);
         // If the total amount isn't present then calculate total amount
         if (purchaseOrderInformation.getTotalAmount() == null)
@@ -571,38 +614,77 @@ public class ProductBhaavBookService {
         if (purchaseOrderInformation.getStateId() != null) {
             response.setState(stateRepo.findById(purchaseOrderInformation.getStateId()).map(stateService::mapFromEntity).orElse(null));
         }
-        if (purchaseOrderInformation.getProductId() != null) {
-            response.setProduct(productsRepo.findById(purchaseOrderInformation.getProductId()).map(productService::mapFromProductEntity).orElse(null));
-        }
-        if (purchaseOrderInformation.getProductQuantityPerQuintal() != null) {
-            response.getProduct().setQuantityPerUnit(purchaseOrderInformation.getProductQuantityPerQuintal());
-        }
-        if (purchaseOrderInformation.getProductQuantityPerBag() != null) {
-            response.getProduct().setQuantityPerBag(purchaseOrderInformation.getProductQuantityPerBag());
-        }
+        directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(
+                directSaudaProduct -> {
+                    ProductDTO product = productsRepo.findById(directSaudaProduct.getProductId()).map(productService::mapFromProductEntity).orElse(ProductDTO.builder().build());
+                    if (directSaudaProduct.getProductQuantityPerQuintal() != null) {
+                        product.setQuantityPerUnit(directSaudaProduct.getProductQuantityPerQuintal());
+                    }
+                    if (directSaudaProduct.getProductQuantityPerBag() != null) {
+                        product.setQuantityPerBag(directSaudaProduct.getProductQuantityPerBag());
+                    }
+                    product.setFreightAmount(directSaudaProduct.getFreightAmount());
+                    product.setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
+                    product.setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
+                    product.setType(directSaudaProduct.getType());
+                    products.add(product);
+                }
+        );
+        response.setProduct(products);
         response.setSaudaTerm(productSaudaTermService.getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
         return response;
     }
 
     //    Helper Methods
+
+    @Transactional
+    private ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
+        List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
+
+        ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
+                .brokerId(purchaseOrderInformationDTO.getBrokerId())
+                .customerId(purchaseOrderInformationDTO.getCustomerId())
+                .stateId(purchaseOrderInformationDTO.getStateId())
+                .directDispatch(true)
+                .officerStatus(ProductResponse.SCHEDULED)
+                .supplierStatus(ProductResponse.ACCEPT)
+                .productBhaavBookId(null)
+                .deliveryType(purchaseOrderInformationDTO.getDeliveryType())
+                .expectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
+                .productSaudaId(this.generateSaudaId(saudaIds))
+                .build();
+        return productSaudaResponseRepo.save(productSaudaResponse);
+    }
+
     @Transactional
     private void generatePurchaseOrderInformation(ProductSaudaResponse productSaudaResponse) {
-        purchaseOrderInformationRepo.save(
+        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.save(
                 PurchaseOrderInformation.builder()
                         .productSaudaResponseId(productSaudaResponse.getId())
                         .brokerId(productSaudaResponse.getBrokerId())
                         .customerId(productSaudaResponse.getCustomerId())
                         .stateId(productSaudaResponse.getStateId())
-                        .productId(productSaudaResponse.getProductId())
-                        .productQuantityPerQuintal(productSaudaResponse.getQuantityPerQuintal())
-                        .productQuantityPerBag(productSaudaResponse.getQuantityPerBag())
                         .deliveryType(productSaudaResponse.getDeliveryType())
                         .billingAmount(productSaudaResponse.getQuantityPerQuintal().multiply(productSaudaResponse.getProductUnitPrice()))
                         .freightAmount(productSaudaResponse.getFreightUnitPrice())
                         .expectedDeliveryDate(productSaudaResponse.getExpectedDeliveryDate())
                         .productSaudaResponseId(productSaudaResponse.getId())
+                        .networkSauda(true)
                         .build()
         );
+
+        DirectSaudaProduct directSaudaProduct =  DirectSaudaProduct.builder()
+                .purchaseOrderInformationId(purchaseOrderInformation)
+                .productId(productSaudaResponse.getProductId())
+                .productQuantityPerQuintal(productSaudaResponse.getQuantityPerQuintal())
+                .productQuantityPerBag(productSaudaResponse.getQuantityPerBag())
+                .unitPricePerQuintal(productSaudaResponse.getProductUnitPrice())
+                .freightAmount(productSaudaResponse.getFreightUnitPrice())
+                .additionalAmount(productSaudaResponse.getAdditionalExpensivenessPrice())
+                .type(productSaudaResponse.getType())
+                .build();
+
+        directSaudaProductRepo.save(directSaudaProduct);
     }
 
     private BigDecimal getTotalPrice(PurchaseOrderInformation purchaseOrderInformation, PurchaseOrderInformationDTO response) {

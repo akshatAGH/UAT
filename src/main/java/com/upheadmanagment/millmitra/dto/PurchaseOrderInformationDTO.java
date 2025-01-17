@@ -8,10 +8,8 @@ package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.records.DirectProductRequest;
 import com.upheadmanagment.millmitra.enums.DeliveryType;
-import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import lombok.*;
@@ -49,12 +47,11 @@ public class PurchaseOrderInformationDTO extends BaseDTO{
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<DirectProductRequest> productRequests;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private ProductDTO product;
+    private List<ProductDTO> product;
 
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal billingAmount;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal freightAmount;
+    private BigDecimal additionalAmount;
     private BigDecimal discount;
     private BigDecimal GST;
     private BigDecimal totalAmount;
@@ -66,4 +63,6 @@ public class PurchaseOrderInformationDTO extends BaseDTO{
     private LocalDateTime expectedDeliveryDate;
 
     private ProductSaudaTermDTO saudaTerm;
+    private String type;
+    private boolean networkSauda;
 }

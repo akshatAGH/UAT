@@ -40,6 +40,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
 
     private BigDecimal productUnitPrice;
     private BigDecimal freightUnitPrice;
+    private BigDecimal additionalExpensivenessPrice;
     private BigDecimal supplierRequestPrice;
     private BigDecimal officerNegotiatedPrice;
 

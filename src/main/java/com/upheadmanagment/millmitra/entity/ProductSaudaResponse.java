@@ -43,6 +43,7 @@ public class ProductSaudaResponse extends BaseEntity {
 
     private BigDecimal productUnitPrice;
     private BigDecimal freightUnitPrice;
+    private BigDecimal additionalExpensivenessPrice;
 
     @Enumerated(EnumType.STRING)
     private ProductResponse supplierStatus;
@@ -68,4 +69,5 @@ public class ProductSaudaResponse extends BaseEntity {
 
     private Long purchaseOrderId;
     private Long saudaTermId;
+    private String type;
 }
