@@ -678,19 +678,12 @@ public class ProductSaudaService {
                 .productId(productSaudaResponse.getProductId())
                 .productQuantityPerQuintal(productSaudaResponse.getQuantityPerQuintal())
                 .productQuantityPerBag(productSaudaResponse.getQuantityPerBag())
-                .unitPricePerQuintal(productsRepo.findById(productSaudaResponse.getProductId()).orElse(Products.builder().build()).getUnitPricePerQuintal())
+                .unitPricePerQuintal(productSaudaResponse.getProductUnitPrice())
+                .freightAmount(productSaudaResponse.getFreightUnitPrice())
+                .additionalAmount(productSaudaResponse.getAdditionalExpensivenessPrice())
                 .type(productSaudaResponse.getType())
                 .build();
 
-        if (productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL)) {
-            directSaudaProduct.setFreightAmount(BigDecimal.ZERO);
-            directSaudaProduct.setAdditionalAmount(BigDecimal.ZERO);
-        } else {
-            Freight freight = freightRepo.findByStateIdAndDeletedFalse(productSaudaResponse.getStateId()).orElse(Freight.builder().build());
-            AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(productSaudaResponse.getProductId(), productSaudaResponse.getStateId()).orElse(AdditionalExpenses.builder().pricePerQuintal(BigDecimal.ZERO).build());
-            directSaudaProduct.setFreightAmount(freight.getAmountPerQuintal());
-            directSaudaProduct.setAdditionalAmount(additionalExpenses.getPricePerQuintal());
-        }
         directSaudaProductRepo.save(directSaudaProduct);
     }
 
