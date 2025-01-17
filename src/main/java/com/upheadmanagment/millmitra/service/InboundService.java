@@ -6,7 +6,6 @@ import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -60,9 +59,8 @@ public class InboundService {
     @Autowired
     private QualityCheckService qualityCheckService;
 
-
     @Transactional
-    public InboundingDTO saveProductDetails(InboundingDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+    public InboundingDTO saveProductDetails(InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
         Optional<Shipment> shipment = shipmentRepo.findById(requestDTO.getShipmentId());
         if (shipment.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("InboundService.saveProductDetails.EntityNotFoundException.message", null));
@@ -192,7 +190,7 @@ public class InboundService {
 
     public List<InboundingDTO> getALlInboundDetails() {
         List<InboundDetails> inboundDetails = inboundDetailsRepo.findAll();
-        return inboundDetails.stream().map(this::mapRelatedEntitiesToDTO).toList();
+        return inboundDetails.stream().map(this::mapFromInboundDetailsEntity).toList();
     }
 
     public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException {
@@ -203,7 +201,7 @@ public class InboundService {
                 throw new RuntimeException(e);
             }
         });
-        return mapRelatedEntitiesToDTO(inboundDetails);
+        return mapFromInboundDetailsEntity(inboundDetails);
     }
 
     public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) {
@@ -214,7 +212,7 @@ public class InboundService {
         Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetween(
                         dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
                 .stream()
-                .map(this::mapRelatedEntitiesToDTO)
+                .map(this::mapFromInboundDetailsEntity)
                 .toList()
                 .stream()
                 .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
@@ -226,6 +224,7 @@ public class InboundService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
+    @Transactional
     public InboundingDTO paymentComplete(PaymentRequest paymentRequest) throws EntityNotFoundException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(paymentRequest.id()).orElseThrow(() -> {
             try {
@@ -238,10 +237,17 @@ public class InboundService {
         inboundDetails.setDeductedPaymentAmount(paymentRequest.deductedAmount());
         inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
-        return mapRelatedEntitiesToDTO(inboundDetails);
+
+        SaudaBook saudaBook = saudaBookRepo.findById(inboundDetails.getSaudaId()).orElse(null);
+        if (saudaBook != null) {
+            saudaBook.setTruckDelivered(saudaBook.getTruckDelivered() + 1);
+            saudaBookRepo.save(saudaBook);
+        }
+
+        return mapFromInboundDetailsEntity(inboundDetails);
     }
 
-    public InboundingDTO mapRelatedEntitiesToDTO(InboundDetails inboundDetails) {
+    public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
         boolean display = true;
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
@@ -302,6 +308,49 @@ public class InboundService {
             display = false;
         }
         dto.setPaymentDisplay(display);
+        return dto;
+    }
+
+    public InboundingDTO mapFromInboundDetailsEntityForHead(InboundDetails inboundDetails) {
+        InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
+        if (inboundDetails.getBrokerId() != null) {
+            brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
+        }
+        if (inboundDetails.getPartyId() != null) {
+            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
+        }
+        if (inboundDetails.getShipmentId() != null) {
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
+        }
+        if (inboundDetails.getSaudaId() != null) {
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(dto::setSauda);
+        }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_NOT_STARTED) && inboundDetails.getQcStartedAt() != null) {
+            dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
+        } else {
+            if (inboundDetails.getInitialQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            }
+        }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_INITIAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
+        } else {
+            if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+            }
+        }
+        if (inboundDetails.getInwardWeightId() != null) {
+            inwardWeightRepo.findById(inboundDetails.getInwardWeightId()).map(inwardWeightService::mapToInwardEntity).ifPresent(dto::setInwardWeight);
+        }
+        if (inboundDetails.getUnloadingReportId() != null) {
+            unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).map(unloadingReportService::mapToInwardEntity).ifPresent(dto::setUnloadingReport);
+        }
         return dto;
     }
 }
