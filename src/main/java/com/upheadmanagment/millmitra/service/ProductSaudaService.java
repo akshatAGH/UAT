@@ -518,10 +518,18 @@ public class ProductSaudaService {
     }
 
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
-        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
-        Map<Long, BigDecimal> freightPriceList = productBhaavBook.getFreightPriceList();
-        Map<Long, BigDecimal> additionalExpensessList = productBhaavBook.getFreightPriceList();
-
+        Map<Long, BigDecimal> freightPriceList;
+        Map<Long, BigDecimal> additionalExpensesList;
+        if (productSaudaResponse.getProductBhaavBookId() != null) {
+            ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
+            freightPriceList = productBhaavBook.getFreightPriceList();
+            additionalExpensesList = productBhaavBook.getFreightPriceList();
+        } else {
+            freightPriceList = freightRepo.findAllByDeletedFalse().stream().map(
+                    e -> Map.entry(e.getStateId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+            additionalExpensesList = additionalExpensesRepo.findAllByDeletedFalse().stream().map(
+                    e -> Map.entry(e.getId(), e.getPricePerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        }
         ProductSaudaResponseDTO response = modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class);
         if (productSaudaResponse.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(productSaudaResponse.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
@@ -548,7 +556,7 @@ public class ProductSaudaService {
                     productSaudaResponse.getProductId(),
                     productSaudaResponse.getSupplierRequestPrice(),
                     freightPriceList,
-                    productBhaavBook.getAdditionalExpensesListPerQuintal(),
+                    additionalExpensesList,
                     false));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
