@@ -49,5 +49,4 @@ public class PurchaseOrderInformation extends BaseEntity {
     private DeliveryType deliveryType;
 
     private LocalDateTime expectedDeliveryDate;
-    private String type;
 }

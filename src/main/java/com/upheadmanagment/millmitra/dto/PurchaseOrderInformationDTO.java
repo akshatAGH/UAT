@@ -47,7 +47,7 @@ public class PurchaseOrderInformationDTO extends BaseDTO{
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<DirectProductRequest> productRequests;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private ProductDTO product;
+    private List<ProductDTO> product;
 
     private BigDecimal billingAmount;
     private BigDecimal freightAmount;
