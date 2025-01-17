@@ -10,7 +10,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -18,13 +17,6 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 public class ReportDTO {
-
-    private List<SaudaBookDTO> saudaBookReport;
-    private List<ProductSaudaResponseDTO> productResponseReport;
-    private List<InboundingDTO> inboundDetailsReport;
-    private List<ShipmentDTO> shipmentReport;
-
-    private int totalTrucks;
-    private BigDecimal totalQuantity;
-
+    private SaudaBookDTO sauda;
+    private List<ShipmentDTO> shipment;
 }

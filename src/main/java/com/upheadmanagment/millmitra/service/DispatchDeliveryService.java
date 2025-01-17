@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.entity.DispatchDelivery;
 import com.upheadmanagment.millmitra.repository.DeliveryLogRepo;
@@ -13,7 +14,6 @@ import com.upheadmanagment.millmitra.repository.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.ProductSaudaResponseRepo;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,11 +32,7 @@ public class DispatchDeliveryService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
     @Autowired
-    @Lazy
-    private DeliveryLogService deliveryLogService;
-    @Autowired
-    @Lazy
-    private ProductBhaavBookService productBhaavBookService;
+    private ProductSaudaService productSaudaService;
     @Autowired
     private DeliveryLogRepo deliveryLogRepo;
 
@@ -62,17 +58,15 @@ public class DispatchDeliveryService {
 
         dispatchDeliveryDTO.setProductSaudaResponse(
                 productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId())
-                        .map(productBhaavBookService::mapFromProductSaudaResponseEntity)
+                        .map(productSaudaService::mapFromProductSaudaResponseEntity)
                         .orElse(null)
         );
-
         dispatchDeliveryDTO.setDeliveryLog(
                 deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId())
                         .stream()
-                        .map(deliveryLogService::mapFromEntity)
+                        .map(deliveryLog -> modelMapper.map(deliveryLog, DeliveryLogDTO.class))
                         .collect(Collectors.toList())
         );
-
         return dispatchDeliveryDTO;
     }
 

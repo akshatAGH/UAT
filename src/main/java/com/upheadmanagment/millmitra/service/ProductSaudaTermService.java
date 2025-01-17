@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.repository.ProductSaudaTermRepo;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ProductSaudaTermService {
@@ -22,12 +23,20 @@ public class ProductSaudaTermService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
 
+    @Transactional
     public void createProductSaudaTerm(ProductSaudaTermDTO productSaudaTermDTO) {
-        productSaudaResponseRepo.findById(productSaudaTermDTO.getPrivateSaudaResponseId()).orElseThrow(() -> new RuntimeException("Product Sauda Response not found"));
+        productSaudaResponseRepo.findById(productSaudaTermDTO.getProductSaudaResponseId()).orElseThrow(() -> new RuntimeException("Product Sauda Response not found"));
         productSaudaTermRepo.save(modelMapper.map(productSaudaTermDTO, ProductSaudaTerm.class));
     }
 
+    public ProductSaudaTermDTO getProductSaudaTerm(Long productSaudaResponseId) {
+        return mapFromDto(productSaudaTermRepo.findByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseId).orElse(null));
+    }
+
     public ProductSaudaTermDTO mapFromDto(ProductSaudaTerm productSaudaTerm) {
+        if (productSaudaTerm == null) {
+            return null;
+        }
         return modelMapper.map(productSaudaTerm, ProductSaudaTermDTO.class);
     }
 

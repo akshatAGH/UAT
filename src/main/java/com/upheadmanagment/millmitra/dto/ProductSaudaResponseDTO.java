@@ -54,7 +54,8 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private ProductResponse officerStatus;
     private MassageStatus sendMassageStatus;
     private DeliveryType deliveryType;
-    private BigDecimal quantity;
+    private BigDecimal quantityPerQuintal;
+    private BigDecimal quantityPerBag;
     private boolean negotiationProcess;
     private boolean negotiationCommit;
     private boolean directDispatch;
@@ -79,5 +80,6 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private PurchaseOrderInformationDTO purchaseOrderInformation;
     private boolean directRequest;
-    // TODO: Add Sauda Term DTO
+
+    private ProductSaudaTermDTO saudaTerm;
 }
