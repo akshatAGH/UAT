@@ -8,6 +8,7 @@
 
     import com.upheadmanagment.millmitra.dto.GlobalResponse;
     import com.upheadmanagment.millmitra.dto.ProductDTO;
+    import com.upheadmanagment.millmitra.dto.ProductQuantityLogDTO;
     import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
     import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
     import com.upheadmanagment.millmitra.service.ProductService;
@@ -18,6 +19,9 @@
     import org.springframework.http.HttpStatus;
     import org.springframework.http.ResponseEntity;
     import org.springframework.web.bind.annotation.*;
+
+    import java.math.BigDecimal;
+    import java.util.List;
 
     @Slf4j
     @RestController
@@ -73,4 +77,24 @@
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
+
+        @PutMapping("/add-quantity")
+        public ResponseEntity<Object> addQuantity(@RequestParam Long productId, @RequestParam BigDecimal addedQuantity)
+                throws InvalidArgumentException, EntityNotFoundException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.addProductQuantity(productId, addedQuantity));
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
+        @GetMapping("/get-logs-grouped-by-date")
+        public ResponseEntity<Object> getLogsGroupedByDate() throws InvalidArgumentException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.getLogsGroupedByDate());
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
     }
