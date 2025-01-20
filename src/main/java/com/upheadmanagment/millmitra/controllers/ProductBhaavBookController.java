@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -74,6 +75,15 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/product-bhaav/get-po-form")
+    public ResponseEntity<Object> createDirectDispatch(@RequestParam(name = "request-id") Long requestId) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.getPurchaseOrderInformation(requestId));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @GetMapping("/product-bhaav/dispatch/switch")
     public ResponseEntity<Object> switchDeliveryTime(@RequestParam(name = "id", required = false) Long id,
                                                      @RequestParam(name = "directSaudaId", required = false) Long directSaudaId) throws InvalidArgumentException, EntityNotFoundException {
@@ -130,6 +140,16 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.salesHeadProcess(productBhaavBookDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/commit-sauda/get-commit-sauda")
+    public ResponseEntity<Object> getAllCommitSauda(@RequestParam(name = "brokerId", required = false) Long brokerId,
+                                                 @RequestParam(name = "customerId", required = false) Long customerId) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.getAllCommitedSauda(new SuppliersId(brokerId, customerId)));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

@@ -399,10 +399,14 @@ public class ProductSaudaService {
                         directSaudaProduct.setFreightAmount(BigDecimal.ZERO);
                         directSaudaProduct.setAdditionalAmount(BigDecimal.ZERO);
                     } else {
+                        /*
                         Freight freight = freightRepo.findByStateIdAndDeletedFalse(purchaseOrderInformationDTO.getStateId()).orElse(Freight.builder().build());
                         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(product.id(), purchaseOrderInformationDTO.getStateId()).orElse(AdditionalExpenses.builder().pricePerQuintal(BigDecimal.ZERO).build());
                         directSaudaProduct.setFreightAmount(freight.getAmountPerQuintal());
                         directSaudaProduct.setAdditionalAmount(additionalExpenses.getPricePerQuintal());
+                        */
+                        directSaudaProduct.setFreightAmount(product.freightAmount());
+                        directSaudaProduct.setAdditionalAmount(product.additionalAmount());
                     }
 
                     directSaudaProductRepo.save(directSaudaProduct);
@@ -423,6 +427,17 @@ public class ProductSaudaService {
 
 //        notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation); // TODO:PENDING
 
+        return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
+    }
+
+    public PurchaseOrderInformationDTO getPurchaseOrderInformation(Long id) throws EntityNotFoundException {
+        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
     }
 
@@ -523,6 +538,18 @@ public class ProductSaudaService {
         productSaudaResponse.setDeliveryType(productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
         productSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
         return this.mapFromProductSaudaResponseEntity(productSaudaResponse);
+    }
+
+    public List<ProductSaudaResponseDTO> getAllCommitedSauda(SuppliersId suppliersId) {
+        List<ProductSaudaResponse> productSaudaResponses;
+        if (suppliersId.brokerId() != null)
+            productSaudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatus(suppliersId.brokerId(), ProductResponse.SCHEDULED);
+        else if (suppliersId.customerId() != null) {
+            productSaudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatus(suppliersId.customerId(), ProductResponse.SCHEDULED);
+        } else {
+            productSaudaResponses = new ArrayList<>();
+        }
+        return productSaudaResponses.stream().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
     //    Mapper methods
@@ -673,7 +700,7 @@ public class ProductSaudaService {
                         .build()
         );
 
-        DirectSaudaProduct directSaudaProduct =  DirectSaudaProduct.builder()
+        DirectSaudaProduct directSaudaProduct = DirectSaudaProduct.builder()
                 .purchaseOrderInformationId(purchaseOrderInformation)
                 .productId(productSaudaResponse.getProductId())
                 .productQuantityPerQuintal(productSaudaResponse.getQuantityPerQuintal())
