@@ -623,6 +623,7 @@ public class ProductSaudaService {
 
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
         List<ProductDTO> products = new ArrayList<>();
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
         PurchaseOrderInformationDTO response = modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class);
         // If the total amount isn't present then calculate total amount
         if (purchaseOrderInformation.getTotalAmount() == null)
@@ -657,6 +658,7 @@ public class ProductSaudaService {
                     products.add(product);
                 }
         );
+        response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);
         response.setSaudaTerm(productSaudaTermService.getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
         return response;
