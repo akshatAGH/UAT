@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
-import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -40,6 +39,10 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
     Optional<ProductSaudaResponse> findByProductBhaavBookIdAndBrokerIdAndProductId(Long productBhaavBookId, Long brokerId, Long productId);
 
     Optional<ProductSaudaResponse> findByProductBhaavBookIdAndCustomerIdAndProductId(Long productBhaavBookId, Long customerId, Long productId);
+
+    List<ProductSaudaResponse> findAllByBrokerIdAndOfficerStatus(Long brokerId, ProductResponse officerStatus);
+
+    List<ProductSaudaResponse> findAllByCustomerIdAndOfficerStatus(Long customerId, ProductResponse officerStatus);
 
     @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
             "WHERE b.productSaudaId IS NOT NULL")

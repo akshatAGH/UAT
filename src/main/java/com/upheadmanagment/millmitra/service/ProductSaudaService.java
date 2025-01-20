@@ -540,7 +540,17 @@ public class ProductSaudaService {
         return this.mapFromProductSaudaResponseEntity(productSaudaResponse);
     }
 
-
+    public List<ProductSaudaResponseDTO> getAllCommitedSauda(SuppliersId suppliersId) {
+        List<ProductSaudaResponse> productSaudaResponses;
+        if (suppliersId.brokerId() != null)
+            productSaudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatus(suppliersId.brokerId(), ProductResponse.COMMIT);
+        else if (suppliersId.customerId() != null) {
+            productSaudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatus(suppliersId.customerId(), ProductResponse.COMMIT);
+        } else {
+            productSaudaResponses = new ArrayList<>();
+        }
+        return productSaudaResponses.stream().map(this::mapFromProductSaudaResponseEntity).toList();
+    }
 
     //    Mapper methods
     public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
