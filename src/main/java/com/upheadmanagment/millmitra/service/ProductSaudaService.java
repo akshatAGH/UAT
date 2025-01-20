@@ -543,9 +543,9 @@ public class ProductSaudaService {
     public List<ProductSaudaResponseDTO> getAllCommitedSauda(SuppliersId suppliersId) {
         List<ProductSaudaResponse> productSaudaResponses;
         if (suppliersId.brokerId() != null)
-            productSaudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatus(suppliersId.brokerId(), ProductResponse.COMMIT);
+            productSaudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatus(suppliersId.brokerId(), ProductResponse.SCHEDULED);
         else if (suppliersId.customerId() != null) {
-            productSaudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatus(suppliersId.customerId(), ProductResponse.COMMIT);
+            productSaudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatus(suppliersId.customerId(), ProductResponse.SCHEDULED);
         } else {
             productSaudaResponses = new ArrayList<>();
         }
