@@ -74,6 +74,15 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/product-bhaav/get-po-form")
+    public ResponseEntity<Object> createDirectDispatch(@RequestParam(name="request-id") Long requestId) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.getPurchaseOrderInformation(requestId));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @GetMapping("/product-bhaav/dispatch/switch")
     public ResponseEntity<Object> switchDeliveryTime(@RequestParam(name = "id", required = false) Long id,
                                                      @RequestParam(name = "directSaudaId", required = false) Long directSaudaId) throws InvalidArgumentException, EntityNotFoundException {
