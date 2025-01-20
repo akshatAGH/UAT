@@ -24,7 +24,7 @@ public class InventoryLog extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long groupId;
+    private String groupId;
 
     @ManyToOne
     @JoinColumn(name = "inventory_id", referencedColumnName = "id")
@@ -34,4 +34,6 @@ public class InventoryLog extends BaseEntity{
     @Enumerated(EnumType.STRING)
     private InventoryEnums.ApprovalStatus status;
     private BigDecimal quantity;
+    @Column(unique = true)
+    private String stockKeepingUnit;
 }

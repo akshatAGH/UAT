@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.dto;
 
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
@@ -22,7 +23,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-public class SaudaBookDTO extends BaseDTO{
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class SaudaBookDTO extends BaseDTO {
 
 
     private String saudaId;
@@ -54,7 +56,7 @@ public class SaudaBookDTO extends BaseDTO{
     private int truck;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal price;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
