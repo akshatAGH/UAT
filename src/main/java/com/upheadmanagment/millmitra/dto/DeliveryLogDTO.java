@@ -1,6 +1,8 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means, including photocopying, recording, or other electronic or mechanical methods.
+ *  Copyright (c) Uphead Management 2025.  All rights reserved.
+ *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  including photocopying, recording, or other electronic or mechanical methods.
+ *
  */
 
 package com.upheadmanagment.millmitra.dto;
@@ -12,7 +14,6 @@ import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.time.LocalTime;
 
 @Data
 @AllArgsConstructor
@@ -23,9 +24,7 @@ public class DeliveryLogDTO extends BaseDTO {
     private Long dispatchDeliveryId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long productId;
-    private Long transportId;
-    private LocalTime inTime;
-    private LocalTime outTime;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Products product;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)

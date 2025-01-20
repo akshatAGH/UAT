@@ -60,31 +60,32 @@ public class DispatchDeliveryService {
         return mapFromEntity(dispatchDelivery);
     }
 
-    public DispatchDeliveryDTO updateDispatchDelivery(List<DeliveryLogDTO> deliveryLogDTO, Long dispatchDeliveryId) throws AppException {
+    public DispatchDeliveryDTO updateDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO, Long dispatchDeliveryId) throws AppException {
         DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findById(dispatchDeliveryId)
                 .orElseThrow(() -> new AppException("Invalid Dispatch Delivery Id: " + dispatchDeliveryId));
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId())
                 .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDelivery.getProductSaudaResponseId()));
+        Transport transport = transportRepo.findById(dispatchDeliveryDTO.getTransporterId())
+                .orElseThrow(() -> new AppException("Invalid Transporter Id: " + dispatchDeliveryDTO.getTransporterId()));
 
         productSaudaResponse.setOfficerStatus(ProductResponse.PENDING);
 
-        for (DeliveryLogDTO logDTO : deliveryLogDTO) {
+        for (DeliveryLogDTO logDTO : dispatchDeliveryDTO.getDeliveryLogDTO()) {
             Products products = productsRepo.findById(logDTO.getProductId())
                     .orElseThrow(() -> new AppException("Invalid Product Id: " + logDTO.getProductId()));
-            Transport transport = transportRepo.findById(logDTO.getTransportId())
-                    .orElseThrow(() -> new AppException("Invalid Transport Id: " + logDTO.getTransportId()));
             DeliveryLog deliveryLog = DeliveryLog.builder()
                     .dispatchDeliveryId(dispatchDeliveryId)
                     .productId(products.getId())
-                    .transporterId(transport.getId())
-                    .inTime(logDTO.getInTime())
-                    .outTime(logDTO.getOutTime())
                     .quantity(logDTO.getQuantity())
                     .build();
             deliveryLogRepo.save(deliveryLog);
         }
+
         productSaudaResponse.setOfficerStatus(ProductResponse.DISPATCHED);
         dispatchDelivery.setStatus(DispatchStatus.DISPATCHED);
+        dispatchDelivery.setTransporterId(transport.getId());
+        dispatchDelivery.setInTime(dispatchDeliveryDTO.getInTime());
+        dispatchDelivery.setOutTime(dispatchDeliveryDTO.getOutTime());
         dispatchDeliveryRepo.save(dispatchDelivery);
         productSaudaResponseRepo.save(productSaudaResponse);
 
@@ -109,10 +110,7 @@ public class DispatchDeliveryService {
                         .product(productsRepo.findById(log.getProductId())
                                 .map(product -> modelMapper.map(product, Products.class))
                                 .orElse(null))
-                        .inTime(log.getInTime())
-                        .outTime(log.getOutTime())
                         .quantity(log.getQuantity())
-                        .transportId(log.getTransporterId())
                         .build())
                 .toList();
 
