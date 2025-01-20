@@ -7,7 +7,6 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -21,8 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 
 @Slf4j
@@ -53,9 +50,9 @@ public class DispatchServiceController {
      * Update DispatchDelivery.
      */
     @PutMapping("/update")
-    public ResponseEntity<Object> updateDispatchDelivery(@RequestBody @Valid List<DeliveryLogDTO> deliveryLogDTO, Long dispatchDeliveryId) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> updateDispatchDelivery(@RequestBody @Valid DispatchDeliveryDTO dispatchDeliveryDTO, Long dispatchDeliveryId) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.updateDispatchDelivery(deliveryLogDTO, dispatchDeliveryId));
+        response.setData(dispatchDeliveryService.updateDispatchDelivery(dispatchDeliveryDTO, dispatchDeliveryId));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
