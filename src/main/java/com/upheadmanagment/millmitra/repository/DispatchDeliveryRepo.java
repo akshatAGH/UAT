@@ -15,4 +15,6 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
 
     List<DispatchDelivery> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
 
+
+
 }

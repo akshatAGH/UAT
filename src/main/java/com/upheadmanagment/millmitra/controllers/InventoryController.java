@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -66,6 +67,16 @@ public class InventoryController {
         GlobalResponse<List<GroupedInventoryLogRecord>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.getLogsGroupedByDate());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return ResponseEntity.ok(response);
+    }
+    @GetMapping("/log")
+    public ResponseEntity<Object> getLogByDate(
+            @RequestParam(name = "date", required = true) LocalDate date
+    ) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.getLogByDate(date));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return ResponseEntity.ok(response);
     }

@@ -5,11 +5,14 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 
 @Data
 @AllArgsConstructor
@@ -18,9 +21,13 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = false)
 public class DeliveryLogDTO extends BaseDTO {
     private Long dispatchDeliveryId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long productId;
+    private Long transportId;
+    private LocalTime inTime;
+    private LocalTime outTime;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Products product;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal freightAmount;
-    private BigDecimal deliveryQuantityPerQuintal;
-    private BigDecimal deliveryQuantityPerBag;
-    private String vehicleNumber;
+    private BigDecimal quantity;
 }

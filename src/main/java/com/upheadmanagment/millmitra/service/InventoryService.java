@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
@@ -124,5 +125,12 @@ public class InventoryService {
                                 .toList()
                 ))
                 .toList();
+    }
+
+    public InventoryLogDTO getLogByDate(LocalDate date) {
+        InventoryLog inventoryLog = inventoryLogRepo.findByCreatedAt(date)
+                .orElseThrow(() -> new IllegalArgumentException("Inventory log not found for this date"));
+
+        return modelMapper.map(inventoryLog, InventoryLogDTO.class);
     }
 }
