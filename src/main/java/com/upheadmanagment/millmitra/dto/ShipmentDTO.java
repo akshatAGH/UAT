@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -17,16 +18,17 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class ShipmentDTO extends BaseDTO{
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class ShipmentDTO extends BaseDTO {
     private String truckImage;
     private String truckNumber;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
-    private LocalDateTime arrivalDate;;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    private LocalDateTime arrivalDate;
     private String driverName;
     private String driverImage;
     private String invoiceNumber;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS",timezone = "Asia/Kolkata")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime invoiceDate;
     private String invoiceImage;
     private String supplier;

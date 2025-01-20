@@ -7,9 +7,13 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.ProductDTO;
+import com.upheadmanagment.millmitra.dto.ProductQuantityLogDTO;
+import com.upheadmanagment.millmitra.dto.records.LogsWithDate;
+import com.upheadmanagment.millmitra.entity.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.ProductQuantityLogRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -21,7 +25,8 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class ProductService {
@@ -31,6 +36,8 @@ public class ProductService {
     private MassagesUtil massagesUtil;
     @Autowired
     private ProductsRepo productsRepo;
+    @Autowired
+    private ProductQuantityLogRepo productQuantityLogRepo;
 
     @Transactional
     public ProductDTO createProduct(ProductDTO productDTO) {
@@ -45,7 +52,7 @@ public class ProductService {
         Products products = productsRepo.findByIdAndDeletedFalse(productDTO.getId())
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.updateProduct.EntityNotFoundException.message", null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
@@ -67,7 +74,7 @@ public class ProductService {
         Products products = productsRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.getProductById.EntityNotFoundException.message", null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
@@ -80,7 +87,7 @@ public class ProductService {
         Products products = productsRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> {
                     try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.deleteProduct.EntityNotFoundException.message", null));
+                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
                     } catch (InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
@@ -90,6 +97,82 @@ public class ProductService {
         Products updatedProducts = productsRepo.save(products);
         return mapFromProductEntity(updatedProducts);
     }
+
+    @Transactional
+    public ProductDTO addProductQuantity(Long productId, BigDecimal addedQuantity) throws EntityNotFoundException {
+        Products product = productsRepo.findByIdAndDeletedFalse(productId)
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(
+                                massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+
+        // Current quantity in product
+        BigDecimal presentQuantity = product.getQuantity();
+
+        // Calculate new quantity
+        BigDecimal newQuantity = presentQuantity.add(addedQuantity);
+
+        ProductQuantityLog quantityLog = ProductQuantityLog.builder()
+                .productId(productId)
+                .presentQuantity(presentQuantity)
+                .newQuantity(newQuantity)
+                .quantity(addedQuantity)
+                .build();
+        productQuantityLogRepo.save(quantityLog);
+
+        // Update product quantity
+        product.setQuantity(newQuantity);
+        Products updatedProduct = productsRepo.save(product);
+
+        // Return updated product as DTO
+        return mapFromProductEntity(updatedProduct);
+    }
+
+    public List<LogsWithDate> getLogsGroupedByDate() {
+        List<ProductQuantityLog> logs = productQuantityLogRepo.findAll();
+
+        List<LogsWithDate> result = new ArrayList<>();
+
+        // Iterate through all logs and group them by date
+        List<ProductQuantityLogDTO> currentLogGroup = new ArrayList<>();
+        String currentDate = "";
+
+        for (ProductQuantityLog log : logs) {
+            String logDate = log.getUpdatedAt().toLocalDate().toString();
+
+            // Check if the date has changed, meaning a new group needs to be started
+            if (!logDate.equals(currentDate)) {
+                // If there was a previous group, add it to the result
+                if (!currentLogGroup.isEmpty()) {
+                    result.add(new LogsWithDate(currentDate, currentLogGroup));
+                }
+
+                // Start a new group for the current date
+                currentDate = logDate;
+                currentLogGroup = new ArrayList<>();
+            }
+
+            // Add the current log to the current group (sorted by updatedAt)
+            ProductQuantityLogDTO logDTO = modelMapper.map(log, ProductQuantityLogDTO.class);
+            currentLogGroup.add(logDTO);
+        }
+
+        // Add the last group after the loop ends
+        if (!currentLogGroup.isEmpty()) {
+            result.add(new LogsWithDate(currentDate, currentLogGroup));
+        }
+
+        // Return the final result in the required structure
+        return result;
+    }
+
+
+
+
 
     public ProductDTO mapFromProductEntity(Products products) {
         ProductDTO response = modelMapper.map(products, ProductDTO.class);

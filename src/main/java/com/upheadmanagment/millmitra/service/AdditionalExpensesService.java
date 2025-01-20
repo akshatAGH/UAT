@@ -124,6 +124,12 @@ public class AdditionalExpensesService {
         );
     }
 
+    public List<AdditionalExpensesDTO> getAdditionalExpensesBaseOnState(Long stateId) {
+        return additionalExpensesRepo.findAllByStateIdAndDeletedFalse(stateId).stream()
+                .map(this::mapFromEntity)
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public AdditionalExpensesDTO deleteAdditionalExpenses(Long id) throws EntityNotFoundException {
         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(id)

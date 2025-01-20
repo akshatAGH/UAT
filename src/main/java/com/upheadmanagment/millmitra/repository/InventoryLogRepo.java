@@ -10,7 +10,13 @@ import com.upheadmanagment.millmitra.entity.InventoryLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
+
 @Repository
 public interface InventoryLogRepo extends JpaRepository<InventoryLog, Long> {
 
+    boolean existsByGroupId(String randomString);
+
+    Optional<InventoryLog> findByGroupId(String groupId);
 }

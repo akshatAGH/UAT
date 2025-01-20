@@ -1,12 +1,11 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto.records;
+package com.upheadmanagment.millmitra.dto;
 
-import com.upheadmanagment.millmitra.dto.BaseDTO;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -16,8 +15,10 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class InventoryDTO extends BaseDTO {
-    private String name;
-    private String stockKeepingUnit;
-    private BigDecimal stock;
+public class ProductQuantityLogDTO extends BaseDTO{
+
+    private Long  productId;
+    private BigDecimal presentQuantity;
+    private BigDecimal newQuantity;
+    private BigDecimal quantity;
 }
