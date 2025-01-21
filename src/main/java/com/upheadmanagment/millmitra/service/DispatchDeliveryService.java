@@ -9,19 +9,25 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
+import com.upheadmanagment.millmitra.dto.DispatchProductsRecordDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class DispatchDeliveryService {
 
@@ -38,55 +44,58 @@ public class DispatchDeliveryService {
     @Autowired
     private ProductsRepo productsRepo;
     @Autowired
-    private TransportRepo transportRepo;
+    private DispatchProductsRecordRepo dispatchProductsRecordRepo;
 
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
                 .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDeliveryDTO.getProductSaudaResponseId()));
 
-        productSaudaResponse.setOfficerStatus(ProductResponse.PENDING);
+        productSaudaResponse.setOfficerStatus(ProductResponse.SCHEDULED);
 
         DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                 .productSaudaResponseId(productSaudaResponse.getId())
                 .dispatchType(dispatchDeliveryDTO.getDispatchType())
-                .status(DispatchStatus.PENDING)
+                .status(DispatchStatus.DISPATCHED)
                 .deliveryType(dispatchDeliveryDTO.getDeliveryType())
                 .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
                 .build();
-
         dispatchDeliveryRepo.save(dispatchDelivery);
-        productSaudaResponseRepo.save(productSaudaResponse);
-        return mapFromEntity(dispatchDelivery);
-    }
 
-    public DispatchDeliveryDTO updateDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO, Long dispatchDeliveryId) throws AppException {
-        DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findById(dispatchDeliveryId)
-                .orElseThrow(() -> new AppException("Invalid Dispatch Delivery Id: " + dispatchDeliveryId));
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId())
-                .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDelivery.getProductSaudaResponseId()));
-        Transport transport = transportRepo.findById(dispatchDeliveryDTO.getTransporterId())
-                .orElseThrow(() -> new AppException("Invalid Transporter Id: " + dispatchDeliveryDTO.getTransporterId()));
+        List<DeliveryLog> deliveryLogs = new ArrayList<>();
+        List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
 
-        productSaudaResponse.setOfficerStatus(ProductResponse.PENDING);
+        List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
+                .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
+                .toList();
+        Map<Long, Products> productsMap = productsRepo.findAllById(productIds).stream()
+                .collect(Collectors.toMap(Products::getId, product -> product));
 
-        for (DeliveryLogDTO logDTO : dispatchDeliveryDTO.getDeliveryLogDTO()) {
-            Products products = productsRepo.findById(logDTO.getProductId())
-                    .orElseThrow(() -> new AppException("Invalid Product Id: " + logDTO.getProductId()));
+        for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
             DeliveryLog deliveryLog = DeliveryLog.builder()
-                    .dispatchDeliveryId(dispatchDeliveryId)
-                    .productId(products.getId())
-                    .quantity(logDTO.getQuantity())
+                    .dispatchDeliveryId(dispatchDelivery.getId())
+                    .truckName(deliveryLogDTO.getTruckName())
+                    .inTime(deliveryLogDTO.getInTime())
+                    .outTime(deliveryLogDTO.getOutTime())
                     .build();
-            deliveryLogRepo.save(deliveryLog);
+            deliveryLogs.add(deliveryLog);
+
+            for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                Products product = productsMap.get(dispatchProductsRecordDTO.getProductId());
+                if (product == null) {
+                    throw new AppException("Invalid Product Id: " + dispatchProductsRecordDTO.getProductId());
+                }
+                DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
+                        .productId(product.getId())
+                        .deliveryLogId(deliveryLog.getId())
+                        .quantity(dispatchProductsRecordDTO.getQuantity())
+                        .build();
+                dispatchProductsRecords.add(dispatchProductsRecord);
+            }
         }
 
-        productSaudaResponse.setOfficerStatus(ProductResponse.DISPATCHED);
-        dispatchDelivery.setStatus(DispatchStatus.DISPATCHED);
-        dispatchDelivery.setTransporterId(transport.getId());
-        dispatchDelivery.setInTime(dispatchDeliveryDTO.getInTime());
-        dispatchDelivery.setOutTime(dispatchDeliveryDTO.getOutTime());
-        dispatchDeliveryRepo.save(dispatchDelivery);
+        deliveryLogRepo.saveAll(deliveryLogs);
+        dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
         productSaudaResponseRepo.save(productSaudaResponse);
 
         return mapFromEntity(dispatchDelivery);
@@ -104,21 +113,9 @@ public class DispatchDeliveryService {
                 .map(productSaudaService::mapFromProductSaudaResponseEntity)
                 .orElse(null);
 
-        List<DeliveryLogDTO> deliveryLogDTOs = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId())
-                .stream()
-                .map(log -> DeliveryLogDTO.builder()
-                        .product(productsRepo.findById(log.getProductId())
-                                .map(product -> modelMapper.map(product, Products.class))
-                                .orElse(null))
-                        .quantity(log.getQuantity())
-                        .build())
-                .toList();
-
         DispatchDeliveryDTO dto = modelMapper.map(dispatchDelivery, DispatchDeliveryDTO.class);
         assert productSaudaResponseDTO != null;
         dto.setSenderName(getSenderName(productSaudaResponseDTO));
-        dto.setDispatchStatus(dispatchDelivery.getStatus());
-        dto.setDeliveryLogDTO(deliveryLogDTOs);
 
         return dto;
     }

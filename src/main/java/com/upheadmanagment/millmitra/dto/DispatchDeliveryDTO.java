@@ -17,7 +17,6 @@ import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.time.LocalTime;
 import java.util.List;
 
 @Data
@@ -41,10 +40,6 @@ public class DispatchDeliveryDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal loadingCharges;
 
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private List<DeliveryLogDTO> deliveryLogDTO;
+    private List<DeliveryLogDTO> deliveryLog;
 
-    private Long transporterId;
-    private LocalTime inTime;
-    private LocalTime outTime;
 }

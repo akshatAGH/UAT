@@ -13,7 +13,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import lombok.*;
 
-import java.math.BigDecimal;
+import java.time.LocalTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -27,7 +27,8 @@ public class DeliveryLog extends BaseEntity {
     private Long id;
     private Long dispatchDeliveryId;
 
-    private Long productId;
-    private BigDecimal quantity;
+    private String truckName;
+    private LocalTime inTime;
+    private LocalTime outTime;
 
 }

@@ -17,8 +17,6 @@ import jakarta.persistence.Id;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -34,13 +32,7 @@ public class DispatchDelivery extends BaseEntity {
     private DispatchType dispatchType;
     private DeliveryType deliveryType;
 
-    private String dispatchLocation;
-    private LocalDateTime dispatchDate;
     private BigDecimal loadingCharges;
-
-    private Long transporterId;
-    private LocalTime inTime;
-    private LocalTime outTime;
 
     private DispatchStatus status;
 

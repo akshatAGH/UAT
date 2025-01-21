@@ -47,18 +47,6 @@ public class DispatchServiceController {
     }
 
     /**
-     * Update DispatchDelivery.
-     */
-    @PutMapping("/update")
-    public ResponseEntity<Object> updateDispatchDelivery(@RequestBody @Valid DispatchDeliveryDTO dispatchDeliveryDTO, Long dispatchDeliveryId) throws InvalidArgumentException, AppException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.updateDispatchDelivery(dispatchDeliveryDTO, dispatchDeliveryId));
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-    /**
      * Fetch all DispatchDeliveries.
      */
     @GetMapping("/get")
