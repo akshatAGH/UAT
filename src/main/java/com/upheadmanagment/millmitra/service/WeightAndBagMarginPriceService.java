@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+// TODO: make services and controller
 @Service
 public class WeightAndBagMarginPriceService {
     @Autowired
