@@ -393,7 +393,8 @@ public class ProductSaudaService {
                             .productId(product.id())
                             .productQuantityPerQuintal(valuePerQuintal)
                             .productQuantityPerBag(valuePerBag)
-                            .unitPricePerQuintal(productsRepo.findById(product.id()).orElse(Products.builder().build()).getUnitPricePerQuintal())
+                            .unitPricePerQuintal(product.productUnitPrice() != null
+                                    ?product.productUnitPrice(): productsRepo.findById(product.id()).orElse(Products.builder().build()).getUnitPricePerQuintal())
                             .type(type)
                             .purchaseOrderInformationId(savepurchaseOrderInformation)
                             .build();
