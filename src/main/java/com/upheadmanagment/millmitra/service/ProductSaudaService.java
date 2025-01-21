@@ -1,13 +1,17 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
- * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- * including photocopying, recording, or other electronic or mechanical methods.
+ *  Copyright (c) Uphead Management 2025.  All rights reserved.
+ *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  including photocopying, recording, or other electronic or mechanical methods.
+ *
  */
 
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
+import com.upheadmanagment.millmitra.dto.ProductDTO;
+import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.records.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
@@ -93,6 +97,18 @@ public class ProductSaudaService {
     private ProductSaudaTermService productSaudaTermService;
     @Autowired
     private DirectSaudaProductRepo directSaudaProductRepo;
+
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
@@ -325,8 +341,6 @@ public class ProductSaudaService {
 
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                     .productSaudaResponseId(productSaudaResponse.getId())
-                    .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
-                    .dispatchDate(productSaudaResponseDTO.getExpectedDeliveryDate())
                     .status(DispatchStatus.PENDING)
                     .build();
             dispatchDeliveryRepo.save(dispatchDelivery);
@@ -419,8 +433,6 @@ public class ProductSaudaService {
                 (", " + stateRepo.findById(purchaseOrderInformationDTO.getStateId()).orElse(State.builder().build()).getStateName()) : "");
         DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                 .productSaudaResponseId(saveProductSaudaResponse.getId())
-                .dispatchLocation(address)
-                .dispatchDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
                 .status(DispatchStatus.PENDING)
                 .build();
         dispatchDeliveryRepo.save(dispatchDelivery);
@@ -506,8 +518,6 @@ public class ProductSaudaService {
             productSaudaTermService.createProductSaudaTerm(productSaudaResponseDTO.getSaudaTerm());
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                     .productSaudaResponseId(productSaudaResponse.getId())
-                    .dispatchLocation(stateRepo.findById(productSaudaResponse.getStateId()).orElse(State.builder().build()).getStateName())
-                    .dispatchDate(productSaudaResponseDTO.getExpectedDeliveryDate())
                     .status(DispatchStatus.PENDING)
                     .build();
             dispatchDeliveryRepo.save(dispatchDelivery);
@@ -621,6 +631,8 @@ public class ProductSaudaService {
         return response;
     }
 
+    //    Helper Methods
+
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
         List<ProductDTO> products = new ArrayList<>();
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
@@ -663,8 +675,6 @@ public class ProductSaudaService {
         response.setSaudaTerm(productSaudaTermService.getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
         return response;
     }
-
-    //    Helper Methods
 
     @Transactional
     private ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
@@ -814,18 +824,6 @@ public class ProductSaudaService {
             productSaudaIdParamsRepo.save(productSaudaIdParams);
             return saudaId;
         }
-    }
-
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
