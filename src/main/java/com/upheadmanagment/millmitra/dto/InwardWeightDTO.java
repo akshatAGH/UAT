@@ -42,4 +42,7 @@ public class InwardWeightDTO extends BaseDTO{
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private BigDecimal weightDifference; // Shipping weight - Inward Net weight
+
+    private BigDecimal suggestedAmount;
+    private BigDecimal acceptedAmount;
 }

@@ -36,4 +36,6 @@ public class InwardWeight extends BaseEntity {
     private BigDecimal grossWeight;
     private BigDecimal tareWeight;
     private BigDecimal netWeight;
+    
+    private BigDecimal acceptedAmount;
 }

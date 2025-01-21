@@ -7,11 +7,13 @@ import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.InwardWeight;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.entity.UnloadingReport;
+import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.UnloadingReportRepo;
+import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -38,6 +40,8 @@ public class UnloadingReportService {
     private MassagesUtil massagesUtil;
     @Autowired
     private ShipmentRepo shipmentRepo;
+    @Autowired
+    private WeightAndBagMarginPriceRepo weightAndBagMarginPriceRepo;
 
     // Create UnloadingReport data ---------------------------------------
     public UnloadingReportDTO createUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {
@@ -110,7 +114,12 @@ public class UnloadingReportService {
 
 
     public UnloadingReportDTO mapToInwardEntity(UnloadingReport unloadingReport) {
-        Shipment shipment = unloadingReport.getShipmentId() != null ? shipmentRepo.findById(unloadingReport.getShipmentId()).orElse(Shipment.builder().bags(0).build()) : Shipment.builder().bags(0).build();
+        Shipment shipment = unloadingReport.getShipmentId() != null
+                ? shipmentRepo.findById(unloadingReport.getShipmentId()).orElse(Shipment.builder().bags(0).build())
+                : Shipment.builder().bags(0).build();
+        WeightAndBagMarginPrice weightAndBagMarginPrice = weightAndBagMarginPriceRepo.findAll().stream().findFirst()
+                .orElse(WeightAndBagMarginPrice.builder().weightMarginPrice(BigDecimal.ZERO).bagMarginPrice(BigDecimal.ZERO).build());
+
         UnloadingReportDTO response = modelMapper.map(unloadingReport, UnloadingReportDTO.class);
         if (shipment.getBags() == null || unloadingReport.getTotalBags() == null) {
             response.setIsClaimed(false);
@@ -119,6 +128,7 @@ public class UnloadingReportService {
             if (shipment.getBags() > unloadingReport.getTotalBags()) {
                 response.setIsClaimed(true);
                 response.setBagDifference(shipment.getBags() - unloadingReport.getTotalBags());
+                response.setSuggestedAmount(weightAndBagMarginPrice.getBagMarginPrice().multiply(BigDecimal.valueOf(response.getBagDifference())));
             } else {
                 response.setIsClaimed(false);
                 response.setBagDifference(0L);

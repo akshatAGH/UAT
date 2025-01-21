@@ -17,13 +17,10 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 public class InventoryDTO extends BaseDTO {
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String name;
 
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String stockKeepingUnit;
 
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private BigDecimal stock;
 }
 

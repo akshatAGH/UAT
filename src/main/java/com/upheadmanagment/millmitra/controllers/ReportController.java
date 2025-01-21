@@ -32,15 +32,13 @@ public class ReportController {
 
     @GetMapping("/generate")
     public ResponseEntity<Object> generateSaudaReport(
-            @RequestParam(value = "startDate", required = true) LocalDateTime startDate,
-            @RequestParam(value = "endDate", required = true) LocalDateTime endDate,
-            @RequestParam(value = "id", required = true) Long id
-
+            @RequestParam(value = "startDate", required = false) LocalDateTime startDate,
+            @RequestParam(value = "endDate", required = false) LocalDateTime endDate
     ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(reportService.generateGroupedSaudaReport(startDate, endDate, id));
+        response.setData(reportService.generateGroupedSaudaReport(startDate, endDate));
         return ResponseEntity.ok(response);
     }
 }
