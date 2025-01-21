@@ -84,7 +84,7 @@ public class QualityCheckService {
         );
     }
 
-//    If isUpperLimit is true, the parameter should not exceed the mergingValue.
+    //    If isUpperLimit is true, the parameter should not exceed the mergingValue.
 //    If isUpperLimit is false, the parameter should not fall below the mergingValue.
     @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
@@ -252,7 +252,7 @@ public class QualityCheckService {
                                             mergingValue.getClaimUnitAmount(),
                                             mergingValue.isUpperLimit()
                                     )).orElse(BigDecimal.ZERO),
-                            null);
+                            qcClaim.get().getHectorLiterClaimAmount());
                 }
                 if (qcClaim.get().isMoistureClaim()) {
                     moistureQC = new QCAmount(
@@ -265,7 +265,7 @@ public class QualityCheckService {
                                             mergingValue.getClaimUnitAmount(),
                                             mergingValue.isUpperLimit()
                                     )).orElse(BigDecimal.ZERO),
-                            null);
+                            qcClaim.get().getMoistureClaimAmount());
                 }
                 if (qcClaim.get().isRefractionClaim()) {
                     refractionQC = new QCAmount(
@@ -278,7 +278,7 @@ public class QualityCheckService {
                                             mergingValue.getClaimUnitAmount(),
                                             mergingValue.isUpperLimit()
                                     )).orElse(BigDecimal.ZERO),
-                            null);
+                            qcClaim.get().getRefractionClaimAmount());
                 }
             }
             qualityCheckReportDTO.setSuggestedAmounts(List.of(hectorLiterQC, moistureQC, refractionQC));

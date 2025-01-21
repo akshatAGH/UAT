@@ -31,11 +31,20 @@ public class ReportingService {
     @Autowired
     private ShipmentService shipmentService;
 
-    public List<GroupedReportDTO> generateGroupedSaudaReport(LocalDateTime startDate, LocalDateTime endDate, Long id) {
-        List<SaudaBook> saudaBooks = saudaBookRepo.findAllByDateRangeAndEitherId(startDate, endDate, id).stream()
-                .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
-                        .contains(saudaBook.getStatus()))
-                .toList();
+    public List<GroupedReportDTO> generateGroupedSaudaReport(LocalDateTime startDate, LocalDateTime endDate) {
+        List<SaudaBook> saudaBooks;
+        if (startDate == null || endDate == null) {
+            saudaBooks = saudaBookRepo.findAll().stream()
+                    .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
+                            .contains(saudaBook.getStatus()))
+                    .toList();
+        } else{
+            saudaBooks = saudaBookRepo.findAllByCreatedAtBetween(startDate, endDate).stream()
+                    .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
+                            .contains(saudaBook.getStatus()))
+                    .toList();
+        }
+
 
         List<Shipment> shipments = shipmentRepo.findAllBySaudaBookIds(
                 saudaBooks.stream().map(SaudaBook::getId).collect(Collectors.toList())

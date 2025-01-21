@@ -35,4 +35,7 @@ public class UnloadingReportDTO extends BaseDTO {
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private Long bagDifference; // Shipping bags - UnloadingReport totalBags. If totalBags null then no changes.
+
+    BigDecimal suggestedAmount;
+    BigDecimal acceptedAmount;
 }

@@ -37,7 +37,6 @@ public class ProductBhaavBookController {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    // Grouping "/product-bhaav" for all product-related endpoints
     @PostMapping("/product-bhaav/create")
     public ResponseEntity<Object> createProductBhaav(@RequestBody ProductBhaavBookDTO productBhaavBookDTO)
             throws InvalidArgumentException, AppException {
