@@ -12,6 +12,7 @@ public record DirectProductRequest(
         Long id,
         BigDecimal quantityPerUnit,
         BigDecimal quantityPerBag,
+        BigDecimal productUnitPrice,
         BigDecimal freightAmount,
         BigDecimal additionalAmount
 ) {
