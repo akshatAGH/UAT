@@ -60,6 +60,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private boolean negotiationProcess;
     private boolean negotiationCommit;
     private boolean directDispatch;
+    private String type;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private BrokerDTO broker;

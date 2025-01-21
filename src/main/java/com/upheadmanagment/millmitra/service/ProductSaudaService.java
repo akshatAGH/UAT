@@ -92,8 +92,6 @@ public class ProductSaudaService {
     @Autowired
     private AdditionalExpensesRepo additionalExpensesRepo;
     @Autowired
-    private DispatchDeliveryRepo dispatchDeliveryRepo;
-    @Autowired
     private ProductSaudaTermService productSaudaTermService;
     @Autowired
     private DirectSaudaProductRepo directSaudaProductRepo;
@@ -327,11 +325,6 @@ public class ProductSaudaService {
             productSaudaResponseDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
             productSaudaTermService.createProductSaudaTerm(productSaudaResponseDTO.getSaudaTerm());
 
-            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
-                    .productSaudaResponseId(productSaudaResponse.getId())
-                    .status(DispatchStatus.PENDING)
-                    .build();
-            dispatchDeliveryRepo.save(dispatchDelivery);
         } else {
             productSaudaResponseRepo.save(productSaudaResponse);
         }
@@ -418,15 +411,6 @@ public class ProductSaudaService {
         );
         purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(saveProductSaudaResponse.getId());
         productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
-
-        String address = purchaseOrderInformationDTO.getAddress() + (purchaseOrderInformationDTO.getStateId() != null ?
-                (", " + stateRepo.findById(purchaseOrderInformationDTO.getStateId()).orElse(State.builder().build()).getStateName()) : "");
-        DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
-                .productSaudaResponseId(saveProductSaudaResponse.getId())
-                .status(DispatchStatus.PENDING)
-                .build();
-        dispatchDeliveryRepo.save(dispatchDelivery);
-
 //        notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation); // TODO:PENDING
 
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
@@ -506,11 +490,6 @@ public class ProductSaudaService {
             generatePurchaseOrderInformation(productSaudaResponse);
             productSaudaResponseDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
             productSaudaTermService.createProductSaudaTerm(productSaudaResponseDTO.getSaudaTerm());
-            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
-                    .productSaudaResponseId(productSaudaResponse.getId())
-                    .status(DispatchStatus.PENDING)
-                    .build();
-            dispatchDeliveryRepo.save(dispatchDelivery);
         } else {
             productSaudaResponseRepo.save(productSaudaResponse);
         }
