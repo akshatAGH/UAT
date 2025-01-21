@@ -98,18 +98,6 @@ public class ProductSaudaService {
     @Autowired
     private DirectSaudaProductRepo directSaudaProductRepo;
 
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
-    }
-
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         LocalDate today = LocalDate.now();
@@ -824,6 +812,18 @@ public class ProductSaudaService {
             productSaudaIdParamsRepo.save(productSaudaIdParams);
             return saudaId;
         }
+    }
+
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
