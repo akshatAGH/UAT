@@ -38,7 +38,7 @@ public class DispatchServiceController {
      * Create DispatchDelivery.
      */
     @PostMapping("/create")
-    public ResponseEntity<Object> createDispatchDelivery(@RequestBody @Valid DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> createDispatchDelivery(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO));
         response.setStatus(HttpStatus.OK.value());
