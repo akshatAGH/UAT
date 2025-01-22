@@ -59,6 +59,8 @@ public class DispatchDeliveryService {
                 .status(DispatchStatus.DISPATCHED)
                 .deliveryType(dispatchDeliveryDTO.getDeliveryType())
                 .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
+                .brokerId(dispatchDeliveryDTO.getBrokerId())
+                .customerId(dispatchDeliveryDTO.getCustomerId())
                 .build();
         dispatchDeliveryRepo.save(dispatchDelivery);
 

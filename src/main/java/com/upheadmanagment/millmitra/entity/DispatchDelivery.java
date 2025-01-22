@@ -32,6 +32,10 @@ public class DispatchDelivery extends BaseEntity {
     private DispatchType dispatchType;
     private DeliveryType deliveryType;
 
+    private Long brokerId;
+
+    private Long customerId;
+
     private BigDecimal loadingCharges;
 
     private DispatchStatus status;
