@@ -96,6 +96,18 @@ public class ProductSaudaService {
     @Autowired
     private DirectSaudaProductRepo directSaudaProductRepo;
 
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
+
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         LocalDate today = LocalDate.now();
@@ -387,7 +399,7 @@ public class ProductSaudaService {
                             .productQuantityPerQuintal(valuePerQuintal)
                             .productQuantityPerBag(valuePerBag)
                             .unitPricePerQuintal(product.productUnitPrice() != null
-                                    ?product.productUnitPrice(): productsRepo.findById(product.id()).orElse(Products.builder().build()).getUnitPricePerQuintal())
+                                    ? product.productUnitPrice() : productsRepo.findById(product.id()).orElse(Products.builder().build()).getUnitPricePerQuintal())
                             .type(type)
                             .purchaseOrderInformationId(savepurchaseOrderInformation)
                             .build();
@@ -539,6 +551,8 @@ public class ProductSaudaService {
         return productBhaavBookDTO;
     }
 
+    //    Helper Methods
+
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
         Map<Long, BigDecimal> freightPriceList;
         Map<Long, BigDecimal> additionalExpensesList;
@@ -599,8 +613,6 @@ public class ProductSaudaService {
         response.setPurchaseOrderInformation(purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
         return response;
     }
-
-    //    Helper Methods
 
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
         List<ProductDTO> products = new ArrayList<>();
@@ -793,18 +805,6 @@ public class ProductSaudaService {
             productSaudaIdParamsRepo.save(productSaudaIdParams);
             return saudaId;
         }
-    }
-
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
