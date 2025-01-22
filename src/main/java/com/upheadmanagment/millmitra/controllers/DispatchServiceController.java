@@ -14,7 +14,6 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.DispatchDeliveryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -38,7 +37,7 @@ public class DispatchServiceController {
      * Create DispatchDelivery.
      */
     @PostMapping("/create")
-    public ResponseEntity<Object> createDispatchDelivery(@RequestBody @Valid DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> createDispatchDelivery(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -53,6 +52,18 @@ public class DispatchServiceController {
     public ResponseEntity<Object> getAllDispatchDelivery() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.getAllDispatchDeliveries());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Fetch DispatchDelivery by id.
+     */
+    @GetMapping("/get/{id}")
+    public ResponseEntity<Object> getDispatchDeliveryById(@PathVariable Long id) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.getDispatchDeliveryById(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);

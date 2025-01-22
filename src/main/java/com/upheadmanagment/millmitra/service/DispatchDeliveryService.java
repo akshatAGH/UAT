@@ -62,7 +62,6 @@ public class DispatchDeliveryService {
                 .build();
         dispatchDeliveryRepo.save(dispatchDelivery);
 
-        List<DeliveryLog> deliveryLogs = new ArrayList<>();
         List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
 
         List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
@@ -78,8 +77,7 @@ public class DispatchDeliveryService {
                     .inTime(deliveryLogDTO.getInTime())
                     .outTime(deliveryLogDTO.getOutTime())
                     .build();
-            deliveryLogs.add(deliveryLog);
-
+            deliveryLog = deliveryLogRepo.save(deliveryLog);
             for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
                 Products product = productsMap.get(dispatchProductsRecordDTO.getProductId());
                 if (product == null) {
@@ -94,7 +92,7 @@ public class DispatchDeliveryService {
             }
         }
 
-        deliveryLogRepo.saveAll(deliveryLogs);
+
         dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
         productSaudaResponseRepo.save(productSaudaResponse);
 
@@ -108,14 +106,43 @@ public class DispatchDeliveryService {
                 .toList();
     }
 
+    public DispatchDeliveryDTO getDispatchDeliveryById(Long id) {
+        return dispatchDeliveryRepo.findById(id)
+                .map(this::mapFromEntity)
+                .orElse(null);
+    }
+
     public DispatchDeliveryDTO mapFromEntity(DispatchDelivery dispatchDelivery) {
         ProductSaudaResponseDTO productSaudaResponseDTO = productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId())
                 .map(productSaudaService::mapFromProductSaudaResponseEntity)
                 .orElse(null);
+        List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId());
+        List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(
+                deliveryLog.stream().map(DeliveryLog::getId).toList()
+        );
 
         DispatchDeliveryDTO dto = modelMapper.map(dispatchDelivery, DispatchDeliveryDTO.class);
         assert productSaudaResponseDTO != null;
         dto.setSenderName(getSenderName(productSaudaResponseDTO));
+        dto.setDeliveryLog(
+                deliveryLog.stream()
+                        .map(log -> {
+                            DeliveryLogDTO logDTO = modelMapper.map(log, DeliveryLogDTO.class);
+                            logDTO.setDispatchProducts(
+                                    dispatchProductsRecords.stream()
+                                            .filter(record -> record.getDeliveryLogId().equals(log.getId()))
+                                            .map(
+                                                    record -> DispatchProductsRecordDTO.builder()
+                                                            .productName(productsRepo.findById(record.getProductId()).isPresent() ? productsRepo.findById(record.getProductId()).get().getProductName() : null)
+                                                            .quantity(record.getQuantity())
+                                                            .build()
+                                            )
+                                            .toList()
+                            );
+                            return logDTO;
+                        })
+                        .toList()
+        );
 
         return dto;
     }

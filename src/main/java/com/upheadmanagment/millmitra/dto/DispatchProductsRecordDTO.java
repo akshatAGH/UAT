@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto;
 
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
@@ -22,7 +23,10 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DispatchProductsRecordDTO extends BaseDTO {
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long productId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String productName;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal quantity;
 }

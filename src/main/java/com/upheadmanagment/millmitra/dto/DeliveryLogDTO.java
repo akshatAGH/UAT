@@ -7,13 +7,9 @@
 
 package com.upheadmanagment.millmitra.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.upheadmanagment.millmitra.entity.Products;
-import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 
-import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -24,17 +20,13 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = false)
 public class DeliveryLogDTO extends BaseDTO {
     private Long dispatchDeliveryId;
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long productId;
-
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Products product;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal quantity;
 
     private List<DispatchProductsRecordDTO> dispatchProducts;
 
     private String truckName;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
     private LocalTime inTime;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
     private LocalTime outTime;
 }

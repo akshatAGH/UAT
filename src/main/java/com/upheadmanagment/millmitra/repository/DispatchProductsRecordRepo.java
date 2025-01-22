@@ -10,5 +10,8 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.DispatchProductsRecord;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
+
 public interface DispatchProductsRecordRepo extends JpaRepository<DispatchProductsRecord, Long> {
+    List<DispatchProductsRecord> findAllByDeliveryLogIdIn(List<Long> list);
 }
