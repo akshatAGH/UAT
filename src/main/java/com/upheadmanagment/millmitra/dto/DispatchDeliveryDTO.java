@@ -31,6 +31,10 @@ public class DispatchDeliveryDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String senderName;
 
+    private Long brokerId;
+
+    private Long customerId;
+
     private DispatchType dispatchType;
 
     private DeliveryType deliveryType;
