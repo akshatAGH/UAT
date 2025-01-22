@@ -58,4 +58,16 @@ public class DispatchServiceController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Fetch DispatchDelivery by id.
+     */
+    @GetMapping("/get/{id}")
+    public ResponseEntity<Object> getDispatchDeliveryById(@PathVariable Long id) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.getDispatchDeliveryById(id));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
 }
