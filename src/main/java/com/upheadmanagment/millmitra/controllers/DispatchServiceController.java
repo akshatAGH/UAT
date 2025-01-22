@@ -14,7 +14,6 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.DispatchDeliveryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -38,7 +37,7 @@ public class DispatchServiceController {
      * Create DispatchDelivery.
      */
     @PostMapping("/create")
-    public ResponseEntity<Object> createDispatchDelivery(@RequestBody @Valid DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> createDispatchDelivery(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO));
         response.setStatus(HttpStatus.OK.value());
