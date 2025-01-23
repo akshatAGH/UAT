@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Customer;
 import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -598,7 +599,7 @@ public class SalesBrokerCustomerAndSegmentationService {
             BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
 
             List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo
-                    .findAllByBrokerId(broker.getId())
+                    .findAllByBrokerIdAndOfficerStatus(broker.getId(), ProductResponse.SCHEDULED)
                     .stream()
                     .map(productSaudaResponse -> modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class))
                     .toList();
@@ -611,7 +612,7 @@ public class SalesBrokerCustomerAndSegmentationService {
             CustomerDto customerDTO = modelMapper.map(customer, CustomerDto.class);
 
             List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo
-                    .findAllByCustomerId(customer.getId())
+                    .findAllByCustomerIdAndOfficerStatus(customer.getId(), ProductResponse.SCHEDULED)
                     .stream()
                     .map(productSaudaResponse -> modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class))
                     .toList();

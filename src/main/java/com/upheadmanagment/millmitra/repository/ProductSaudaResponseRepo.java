@@ -52,7 +52,4 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
 
     List<ProductSaudaResponse> findAllByOfficerStatus(ProductResponse productResponse);
 
-    List<ProductSaudaResponse> findAllByBrokerId(Long id);
-
-    List<ProductSaudaResponse> findAllByCustomerId(Long id);
 }
