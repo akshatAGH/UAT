@@ -620,6 +620,9 @@ public class SalesBrokerCustomerAndSegmentationService {
             return customerDTO;
         }).toList();
 
+        brokerDTOList = brokerDTOList.stream().filter(brokerDTO -> !brokerDTO.getProductSaudaResponses().isEmpty()).toList();
+        customerDTOList = customerDTOList.stream().filter(customerDTO -> !customerDTO.getProductSaudaResponses().isEmpty()).toList();
+
         return Map.of(
                 "broker", brokerDTOList,
                 "customer", customerDTOList
