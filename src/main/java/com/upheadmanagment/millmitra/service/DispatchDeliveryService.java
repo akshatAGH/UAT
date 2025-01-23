@@ -153,8 +153,11 @@ public class DispatchDeliveryService {
 
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime date) {
-        LocalDateTime endDateTime = date.plusDays(1);
-        return dispatchDeliveryRepo.findAllByCreatedAtBetween(date, endDateTime)
+        LocalDate today = date.toLocalDate();
+
+        return dispatchDeliveryRepo.findAllByCreatedAtBetween(
+                today.atStartOfDay(),today.atTime(23,59,59)
+                )
                 .stream()
                 .map(this::mapFromEntity)
                 .toList();
