@@ -38,7 +38,7 @@ public class ReportingService {
                     .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
                             .contains(saudaBook.getStatus()))
                     .toList();
-        } else{
+        } else {
             saudaBooks = saudaBookRepo.findAllByCreatedAtBetween(startDate, endDate).stream()
                     .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
                             .contains(saudaBook.getStatus()))
@@ -70,6 +70,7 @@ public class ReportingService {
                                         .filter(shipment -> shipment.getSaudaId().equals(sauda.getId()))
                                         .toList();
                                 return ReportDTO.builder()
+                                        .date(sauda.getExpectedDeliveryDate().toLocalDate())
                                         .sauda(sauda)
                                         .shipment(saudaShipments)
                                         .build();
