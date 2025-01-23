@@ -10,8 +10,8 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.DispatchProductsRecordDTO;
-import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.DeliveryType;
 import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -48,17 +48,23 @@ public class DispatchDeliveryService {
 
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException {
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
-                .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDeliveryDTO.getProductSaudaResponseId()));
+        ProductSaudaResponse productSaudaResponse = null;
+        if (dispatchDeliveryDTO.getProductSaudaResponseId() != null) {
+             productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
+                    .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDeliveryDTO.getProductSaudaResponseId()));
 
-        productSaudaResponse.setOfficerStatus(ProductResponse.SCHEDULED);
+            productSaudaResponse.setOfficerStatus(ProductResponse.SCHEDULED);
+            productSaudaResponseRepo.save(productSaudaResponse);
+        }
+
 
         DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
-                .productSaudaResponseId(productSaudaResponse.getId())
+                .productSaudaResponseId(productSaudaResponse == null ? null : productSaudaResponse.getId())
                 .dispatchType(dispatchDeliveryDTO.getDispatchType())
                 .status(DispatchStatus.DISPATCHED)
-                .deliveryType(dispatchDeliveryDTO.getDeliveryType())
+                .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
                 .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
+                .senderName(dispatchDeliveryDTO.getSenderName())
                 .brokerId(dispatchDeliveryDTO.getBrokerId())
                 .customerId(dispatchDeliveryDTO.getCustomerId())
                 .build();
@@ -96,7 +102,6 @@ public class DispatchDeliveryService {
 
 
         dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
-        productSaudaResponseRepo.save(productSaudaResponse);
 
         return mapFromEntity(dispatchDelivery);
     }
@@ -115,17 +120,12 @@ public class DispatchDeliveryService {
     }
 
     public DispatchDeliveryDTO mapFromEntity(DispatchDelivery dispatchDelivery) {
-        ProductSaudaResponseDTO productSaudaResponseDTO = productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId())
-                .map(productSaudaService::mapFromProductSaudaResponseEntity)
-                .orElse(null);
         List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId());
         List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(
                 deliveryLog.stream().map(DeliveryLog::getId).toList()
         );
 
         DispatchDeliveryDTO dto = modelMapper.map(dispatchDelivery, DispatchDeliveryDTO.class);
-        assert productSaudaResponseDTO != null;
-        dto.setSenderName(getSenderName(productSaudaResponseDTO));
         dto.setDeliveryLog(
                 deliveryLog.stream()
                         .map(log -> {
@@ -149,13 +149,5 @@ public class DispatchDeliveryService {
         return dto;
     }
 
-    private String getSenderName(ProductSaudaResponseDTO productSaudaResponseDTO) {
-        if (productSaudaResponseDTO.getBroker() != null) {
-            return productSaudaResponseDTO.getBroker().getName();
-        } else if (productSaudaResponseDTO.getCustomer() != null) {
-            return productSaudaResponseDTO.getCustomer().getName();
-        }
-        return "";
-    }
 
 }

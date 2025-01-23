@@ -28,7 +28,6 @@ import java.util.List;
 public class DispatchDeliveryDTO extends BaseDTO {
     private Long productSaudaResponseId;
 
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String senderName;
 
     private Long brokerId;
@@ -44,6 +43,7 @@ public class DispatchDeliveryDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal loadingCharges;
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<DeliveryLogDTO> deliveryLog;
 
 }
