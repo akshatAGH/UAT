@@ -29,6 +29,7 @@ public class DispatchDelivery extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long productSaudaResponseId;
+    private String senderName;
     private DispatchType dispatchType;
     private DeliveryType deliveryType;
 
