@@ -22,6 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -150,4 +152,11 @@ public class DispatchDeliveryService {
     }
 
 
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime date) {
+        LocalDateTime endDateTime = date.plusDays(1);
+        return dispatchDeliveryRepo.findAllByCreatedAtBetween(date, endDateTime)
+                .stream()
+                .map(this::mapFromEntity)
+                .toList();
+    }
 }
