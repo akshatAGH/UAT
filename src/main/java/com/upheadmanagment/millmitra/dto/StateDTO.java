@@ -13,8 +13,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class StateDTO extends BaseDTO{
-
-    private  String stateName;
+public class StateDTO extends BaseDTO {
+    private String stateName;
     private String stateNameHindi;
 }

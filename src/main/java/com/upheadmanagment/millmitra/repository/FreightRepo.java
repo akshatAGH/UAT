@@ -7,8 +7,6 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Freight;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -19,11 +17,17 @@ import java.util.Optional;
 
 
 @Repository
-public interface FreightRepo extends JpaRepository<Freight,Long> {
+public interface FreightRepo extends JpaRepository<Freight, Long> {
     Optional<Freight> findByIdAndDeletedFalse(Long id);
+
     Optional<Freight> findByStateIdAndDeletedFalse(Long stateId);
+
     List<Freight> findAllByDeletedFalse();
+
     boolean existsByStateIdAndDeletedFalse(Long stateId);
+
     @Query("SELECT MAX(f.updatedAt) FROM Freight f")
     LocalDateTime findLastUpdateTime();
+
+    boolean existsByRegionIdAndDeletedFalse(Long regionId);
 }

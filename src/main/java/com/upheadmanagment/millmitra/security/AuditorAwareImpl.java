@@ -8,9 +8,7 @@ package com.upheadmanagment.millmitra.security;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.entity.User;
-import com.upheadmanagment.millmitra.exception.AppException;
 import jakarta.annotation.PostConstruct;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.AuditorAware;
@@ -34,7 +32,7 @@ public class AuditorAwareImpl implements AuditorAware<Long> {
     public Optional<Long> getCurrentAuditor() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
-            log.warn("No authenticated user found.");
+            log.warn("No authenticated user found.");//TODO: Getting null pointer exception here for /api/v1/mill-mitra/dispatch/product-bhaav/create route
             return Optional.empty(); // If no authenticated user, return empty
         }
 

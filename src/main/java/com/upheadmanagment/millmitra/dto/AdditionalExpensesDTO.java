@@ -16,16 +16,21 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class AdditionalExpensesDTO extends BaseDTO{
+public class AdditionalExpensesDTO extends BaseDTO {
+
+//    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+//    private Long stateId;  //TODO: changes for Region
+//    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+//    private StateDTO state;  //TODO: changes for Region
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long stateId;
-    @JsonProperty(access =JsonProperty.Access.READ_ONLY )
-    private StateDTO state;
+    private Long regionId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private RegionDTO region;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long productId;
-    @JsonProperty(access =JsonProperty.Access.READ_ONLY )
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private ProductDTO product;
 
     private BigDecimal pricePerQuintal;

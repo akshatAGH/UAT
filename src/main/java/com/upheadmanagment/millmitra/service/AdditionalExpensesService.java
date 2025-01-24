@@ -10,11 +10,12 @@ import com.upheadmanagment.millmitra.dto.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.Products;
-import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.entity.Region;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.AdditionalExpensesRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
+import com.upheadmanagment.millmitra.repository.RegionRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -42,10 +43,16 @@ public class AdditionalExpensesService {
     private ProductsRepo productRepo;
 
     @Autowired
+    private RegionRepo regionRepo;
+
+    @Autowired
     private ModelMapper modelMapper;
 
     @Autowired
     private StateService stateService;
+
+    @Autowired
+    private RegionService regionService;
 
     @Autowired
     private ProductService productService;
@@ -56,16 +63,16 @@ public class AdditionalExpensesService {
 
     @Transactional
     public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException {
-        if (additionalExpensesDTO.getStateId() != null) {
-            stateRepo.findById(additionalExpensesDTO.getStateId())
-                    .orElseThrow(() -> {
-                        try {
-                            return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.StateNotFound.message", null));
-                        } catch (InvalidArgumentException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
-        }
+//        if (additionalExpensesDTO.getStateId() != null) {
+//            stateRepo.findById(additionalExpensesDTO.getStateId())
+//                    .orElseThrow(() -> {
+//                        try {
+//                            return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.StateNotFound.message", null));
+//                        } catch (InvalidArgumentException e) {
+//                            throw new RuntimeException(e);
+//                        }
+//                    });
+//        }
         if (additionalExpensesDTO.getProductId() != null) {
             productRepo.findById(additionalExpensesDTO.getProductId())
                     .orElseThrow(() -> {
@@ -82,7 +89,8 @@ public class AdditionalExpensesService {
                         .pricePerQuintal(additionalExpensesDTO.getPricePerQuintal())
                         .pricePerBag(additionalExpensesDTO.getPricePerBag())
                         .percentage(additionalExpensesDTO.getPercentage())
-                        .stateId(additionalExpensesDTO.getStateId())
+//                        .stateId(additionalExpensesDTO.getStateId()) //TODO: changes for Region
+                        .regionId(additionalExpensesDTO.getRegionId())
                         .productId(additionalExpensesDTO.getProductId())
                         .build()
         );
@@ -104,7 +112,7 @@ public class AdditionalExpensesService {
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerQuintal(), additionalExpenses::setPricePerQuintal);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
-        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getStateId(), additionalExpenses::setStateId);
+//        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getStateId(), additionalExpenses::setStateId);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
 
         AdditionalExpenses updatedAdditionalExpenses = additionalExpensesRepo.save(additionalExpenses);
@@ -125,7 +133,7 @@ public class AdditionalExpensesService {
     }
 
     public List<AdditionalExpensesDTO> getAdditionalExpensesBaseOnState(Long stateId) {
-        return additionalExpensesRepo.findAllByStateIdAndDeletedFalse(stateId).stream()
+        return additionalExpensesRepo.findAllByRegionIdAndDeletedFalse(stateId).stream()
                 .map(this::mapFromEntity)
                 .collect(Collectors.toList());
     }
@@ -162,9 +170,13 @@ public class AdditionalExpensesService {
     private AdditionalExpensesDTO mapFromEntity(AdditionalExpenses additionalExpenses) {
         AdditionalExpensesDTO response = modelMapper.map(additionalExpenses, AdditionalExpensesDTO.class);
 
-        if (additionalExpenses.getStateId() != null) {
-            response.setState(stateService.mapFromEntity(stateRepo.findById(additionalExpenses.getStateId()).orElse(State.builder().build())));
+        if (additionalExpenses.getRegionId() != null) {
+            response.setRegion(regionService.mapFromEntity(regionRepo.findById(additionalExpenses.getRegionId()).orElse(Region.builder().build())));
         }
+//
+//        if (additionalExpenses.getStateId() != null) {
+//            response.setState(stateService.mapFromEntity(stateRepo.findById(additionalExpenses.getStateId()).orElse(State.builder().build())));
+//        }
         if (additionalExpenses.getProductId() != null) {
             response.setProduct(productService.mapFromProductEntity(productRepo.findById(additionalExpenses.getProductId()).orElse(Products.builder().build())));
         }
