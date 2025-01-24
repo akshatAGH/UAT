@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,7 +53,7 @@ public class DispatchDeliveryService {
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException {
         ProductSaudaResponse productSaudaResponse = null;
         if (dispatchDeliveryDTO.getProductSaudaResponseId() != null) {
-             productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
+            productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
                     .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDeliveryDTO.getProductSaudaResponseId()));
 
             productSaudaResponse.setOfficerStatus(ProductResponse.SCHEDULED);
@@ -121,6 +122,18 @@ public class DispatchDeliveryService {
                 .orElse(null);
     }
 
+
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime date) {
+        LocalDate today = date.toLocalDate();
+
+        return dispatchDeliveryRepo.findAllByCreatedAtBetween(
+                        today.atStartOfDay(), today.atTime(23, 59, 59)
+                )
+                .stream()
+                .map(this::mapFromEntity)
+                .toList();
+    }
+
     public DispatchDeliveryDTO mapFromEntity(DispatchDelivery dispatchDelivery) {
         List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId());
         List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(
@@ -137,7 +150,10 @@ public class DispatchDeliveryService {
                                             .filter(record -> record.getDeliveryLogId().equals(log.getId()))
                                             .map(
                                                     record -> DispatchProductsRecordDTO.builder()
-                                                            .productName(productsRepo.findById(record.getProductId()).isPresent() ? productsRepo.findById(record.getProductId()).get().getProductName() : null)
+                                                            .productName(productsRepo.findById(record.getProductId()).isPresent() ? LanguageDetect.getFieldValue(
+                                                                    modelMapper.map(productsRepo.findById(record.getProductId()).get(), Products.class),
+                                                                    "productName"
+                                                            ) : null)
                                                             .quantity(record.getQuantity())
                                                             .build()
                                             )
@@ -151,15 +167,4 @@ public class DispatchDeliveryService {
         return dto;
     }
 
-
-    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime date) {
-        LocalDate today = date.toLocalDate();
-
-        return dispatchDeliveryRepo.findAllByCreatedAtBetween(
-                today.atStartOfDay(),today.atTime(23,59,59)
-                )
-                .stream()
-                .map(this::mapFromEntity)
-                .toList();
-    }
 }
