@@ -23,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -99,6 +100,21 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+
+    @PutMapping("/product-bhaav/dispatch/for-to-exMill")
+    public ResponseEntity<Object> forToExMill(@RequestParam(name = "id", required = false) Long id,
+                                              @RequestParam(name = "directSaudaId") BigDecimal freightAmount) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        if (id == null && freightAmount == null) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
+        } else {
+            response.setData(productSaudaService.swapForToExMill(id, freightAmount));
+        }
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PostMapping("/process")
     public ResponseEntity<Object> callBackUrl(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -146,7 +162,7 @@ public class ProductBhaavBookController {
 
     @GetMapping("/commit-sauda/get-commit-sauda")
     public ResponseEntity<Object> getAllCommitSauda(@RequestParam(name = "brokerId", required = false) Long brokerId,
-                                                 @RequestParam(name = "customerId", required = false) Long customerId) throws InvalidArgumentException {
+                                                    @RequestParam(name = "customerId", required = false) Long customerId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllCommitedSauda(new SuppliersId(brokerId, customerId)));
         response.setStatus(HttpStatus.OK.value());
