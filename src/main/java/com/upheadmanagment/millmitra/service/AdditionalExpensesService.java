@@ -7,6 +7,9 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.AdditionalExpensesDTO;
+import com.upheadmanagment.millmitra.dto.AdditionalExpensesResponse;
+import com.upheadmanagment.millmitra.dto.records.AdditionalResponse;
+import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.Products;
@@ -17,6 +20,7 @@ import com.upheadmanagment.millmitra.repository.AdditionalExpensesRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.repository.RegionRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -25,8 +29,10 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.text.Format;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -35,28 +41,20 @@ public class AdditionalExpensesService {
 
     @Autowired
     private AdditionalExpensesRepo additionalExpensesRepo;
-
     @Autowired
     private StateRepo stateRepo;
-
     @Autowired
     private ProductsRepo productRepo;
-
     @Autowired
     private RegionRepo regionRepo;
-
     @Autowired
     private ModelMapper modelMapper;
-
     @Autowired
     private StateService stateService;
-
     @Autowired
     private RegionService regionService;
-
     @Autowired
     private ProductService productService;
-
     @Autowired
     private MassagesUtil massagesUtil;
 
@@ -136,6 +134,37 @@ public class AdditionalExpensesService {
         return additionalExpensesRepo.findAllByRegionIdAndDeletedFalse(stateId).stream()
                 .map(this::mapFromEntity)
                 .collect(Collectors.toList());
+    }
+
+    public AdditionalResponse getAllAdditionalExpenses() {
+        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
+        List<Products> products = productRepo.findAllByDeletedFalse();
+
+        return new AdditionalResponse(additionalExpensesRepo.findLastUpdateTime(), regionRepo.findAllByDeletedFalse().stream().map(region ->
+                AdditionalExpensesResponse.builder()
+                        .regionId(region.getId())
+                        .regionName(LanguageDetect.getFieldValue(region, "regionName"))
+                        .products(products.stream()
+                                .map(product -> {
+                                    // Find the first matching expense for the region and product
+                                    AdditionalExpenses expenses = additionalExpenses.stream()
+                                            .filter(e -> e.getRegionId().equals(region.getId()) && e.getProductId().equals(product.getId()))
+                                            .findFirst()
+                                            .orElse(null);
+
+                                    // Map product to ProductListForAdditionalExpenses
+                                    return new ProductListForAdditionalExpenses(
+                                            product.getId(),
+                                            LanguageDetect.getFieldValue(product, "productName"),
+                                            expenses != null ? expenses.getPricePerQuintal() : null,
+                                            expenses != null ? expenses.getPricePerBag() : null,
+                                            expenses != null ? expenses.getPercentage() : null
+                                    );
+                                })
+                                .collect(Collectors.toList()) // Collect the products into a list
+                        )
+                        .build()
+        ).toList());
     }
 
     @Transactional

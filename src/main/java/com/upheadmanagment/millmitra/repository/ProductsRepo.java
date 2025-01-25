@@ -18,5 +18,4 @@ import java.util.Optional;
 public interface ProductsRepo extends JpaRepository<Products, Long> {
     List<Products> findAllByDeletedFalse();
     Optional<Products> findByIdAndDeletedFalse(Long id);
-
 }
