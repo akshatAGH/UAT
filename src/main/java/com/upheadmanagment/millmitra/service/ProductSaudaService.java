@@ -95,6 +95,8 @@ public class ProductSaudaService {
     private ProductSaudaTermService productSaudaTermService;
     @Autowired
     private DirectSaudaProductRepo directSaudaProductRepo;
+    @Autowired
+    private PurchaseOrderLogRepo purchaseOrderInfoLogRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -437,6 +439,46 @@ public class ProductSaudaService {
             }
         });
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
+    }
+
+    public PurchaseOrderInformationDTO swapExMillToFor(Long id) throws EntityNotFoundException, InvalidArgumentException { //TODO: Check swap to Ex-Mill only
+        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.EX_MILL)) {
+            PurchaseOrderInfoLog purchaseOrderInfoLog = PurchaseOrderInfoLog.builder()
+                    .productSaudaResponseId(purchaseOrderInformation.getProductSaudaResponseId())
+                    .purchaseOrderInfoId(purchaseOrderInformation.getId())
+                    .purchaseOrderNumber(purchaseOrderInformation.getPurchaseOrderNumber())
+                    .purchaseOrderDate(purchaseOrderInformation.getPurchaseOrderDate())
+                    .brokerId(purchaseOrderInformation.getBrokerId())
+                    .customerId(purchaseOrderInformation.getCustomerId())
+                    .contactName(purchaseOrderInformation.getContactName())
+                    .mobileNumber(purchaseOrderInformation.getMobileNumber())
+                    .stateId(purchaseOrderInformation.getStateId())
+                    .address(purchaseOrderInformation.getAddress())
+                    .billingAmount(purchaseOrderInformation.getBillingAmount())
+                    .freightAmount(purchaseOrderInformation.getFreightAmount())
+                    .additionalAmount(purchaseOrderInformation.getAdditionalAmount())
+                    .discount(purchaseOrderInformation.getDiscount())
+                    .GST(purchaseOrderInformation.getGST())
+                    .totalAmount(purchaseOrderInformation.getTotalAmount())
+                    .deliveryType(purchaseOrderInformation.getDeliveryType())
+                    .expectedDeliveryDate(purchaseOrderInformation.getExpectedDeliveryDate())
+                    .networkSauda(purchaseOrderInformation.isNetworkSauda())
+                    .build();
+            purchaseOrderInfoLogRepo.save(purchaseOrderInfoLog);
+            purchaseOrderInformation.setDeliveryType(DeliveryType.FOR);
+            purchaseOrderInformation.setTotalAmount(purchaseOrderInformation.getTotalAmount().subtract(purchaseOrderInformation.getAdditionalAmount().add(purchaseOrderInformation.getFreightAmount())));
+            purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
+            return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
+        } else {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null));
+        }
     }
 
     public PurchaseOrderInformationDTO switchDeliveryTypeForDirectDispatch(Long id) throws EntityNotFoundException {
