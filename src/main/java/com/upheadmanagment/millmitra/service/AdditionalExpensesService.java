@@ -30,8 +30,10 @@ import org.springframework.stereotype.Service;
 
 import java.text.Format;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -114,6 +116,27 @@ public class AdditionalExpensesService {
 
         AdditionalExpenses updatedAdditionalExpenses = additionalExpensesRepo.save(additionalExpenses);
         return mapFromEntity(updatedAdditionalExpenses);
+    }
+
+    @Transactional
+    public List<AdditionalExpensesDTO> updateGroupAdditionalExpenses(List<AdditionalExpensesDTO> additionalExpensesList) {
+        List<AdditionalExpensesDTO> updatedList = new ArrayList<>();
+        for (AdditionalExpensesDTO additionalExpensesDTO : additionalExpensesList) {
+            Optional<AdditionalExpenses> additionalExpensesOptional = additionalExpensesRepo.findByIdAndDeletedFalse(additionalExpensesDTO.getId());
+            AdditionalExpenses additionalExpenses;
+            if (additionalExpensesOptional.isPresent()) {
+                additionalExpenses = additionalExpensesOptional.get();
+                PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerQuintal(), additionalExpenses::setPricePerQuintal);
+                PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
+                PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
+                PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
+                additionalExpenses = additionalExpensesRepo.save(additionalExpenses);
+            } else {
+                continue;
+            }
+            updatedList.add(mapFromEntity(additionalExpenses));
+        }
+        return updatedList;
     }
 
     public ResponseWithLastUpdate<AdditionalExpensesDTO> getAdditionalExpenses() {

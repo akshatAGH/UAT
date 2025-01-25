@@ -18,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/mill-mitra/additional-expenses")
 @Tag(name = "Additional Expenses APIs")
@@ -74,12 +76,20 @@ public class AdditionalExpensesController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-
     @PutMapping("/update")
     public ResponseEntity<Object> updateAdditionalExpenses(@RequestBody AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(additionalExpensesService.updateAdditionalExpenses(additionalExpensesDTO));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/update-all")
+    public ResponseEntity<Object> updateAllAdditionalExpenses(@RequestBody List<AdditionalExpensesDTO> additionalExpensesDTO) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(additionalExpensesService.updateGroupAdditionalExpenses(additionalExpensesDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
