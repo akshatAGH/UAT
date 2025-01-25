@@ -136,11 +136,11 @@ public class AdditionalExpensesService {
                 .collect(Collectors.toList());
     }
 
-    public AdditionalResponse getAllAdditionalExpenses() {
+    public ResponseWithLastUpdate getAllAdditionalExpenses() {
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
         List<Products> products = productRepo.findAllByDeletedFalse();
 
-        return new AdditionalResponse(additionalExpensesRepo.findLastUpdateTime(), regionRepo.findAllByDeletedFalse().stream().map(region ->
+        return new ResponseWithLastUpdate(regionRepo.findAllByDeletedFalse().stream().map(region ->
                 AdditionalExpensesResponse.builder()
                         .regionId(region.getId())
                         .regionName(LanguageDetect.getFieldValue(region, "regionName"))
@@ -164,7 +164,7 @@ public class AdditionalExpensesService {
                                 .collect(Collectors.toList()) // Collect the products into a list
                         )
                         .build()
-        ).toList());
+        ).toList(), additionalExpensesRepo.findLastUpdateTime());
     }
 
     @Transactional
