@@ -38,6 +38,15 @@ public class AdditionalExpensesController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/get-all")
+    public ResponseEntity<Object> getAllAdditionalExpenses() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(additionalExpensesService.getAllAdditionalExpenses());
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/get-by-regionId")
     public ResponseEntity<Object> getAdditionalExpensesByStateId(@RequestParam(name = "regionId") Long regionId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
