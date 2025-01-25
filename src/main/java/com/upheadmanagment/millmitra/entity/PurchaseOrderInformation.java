@@ -7,13 +7,11 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.DeliveryType;
-import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Map;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -50,4 +48,6 @@ public class PurchaseOrderInformation extends BaseEntity {
 
     private LocalDateTime expectedDeliveryDate;
     private boolean networkSauda;
+
 }
+
