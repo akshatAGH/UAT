@@ -65,6 +65,27 @@ public class ProductService {
         return mapFromProductEntity(products);
     }
 
+    @Transactional
+    public List<ProductDTO> bulkUpdateProduct(List<ProductDTO> productList) {
+        List<ProductDTO> updatedProducts = new ArrayList<>();
+        for (ProductDTO productDTO : productList) {
+            Optional<Products> productsOptional = productsRepo.findByIdAndDeletedFalse(productDTO.getId());
+            Products products;
+
+            if (productsOptional.isPresent()) {
+                products = productsOptional.get();
+            } else {
+                continue;
+            }
+            PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerQuintal(), products::setUnitPricePerQuintal);
+            products.setUnitPricePerBag(products.getUnitPricePerQuintal().divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+            products = productsRepo.save(products);
+            updatedProducts.add(mapFromProductEntity(products));
+
+        }
+        return updatedProducts;
+    }
+
     public List<ProductDTO> getAllProducts() {
         List<Products> products = productsRepo.findAllByDeletedFalse();
         return products.stream().map(this::mapFromProductEntity).toList();
@@ -169,10 +190,6 @@ public class ProductService {
         // Return the final result in the required structure
         return result;
     }
-
-
-
-
 
     public ProductDTO mapFromProductEntity(Products products) {
         ProductDTO response = modelMapper.map(products, ProductDTO.class);

@@ -20,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -111,6 +113,27 @@ public class FreightService {
 
         Freight updatedFreight = freightRepo.save(freight);
         return mapFromEntity(updatedFreight);
+    }
+
+    @Transactional
+    public List<FreightDTO> bulkUpdateFreight(List<FreightDTO> freightList) {
+        List<FreightDTO> updatedFreightList = new ArrayList<>();
+        for (FreightDTO freightDTO : freightList) {
+            Optional<Freight> freightOptional = freightRepo.findByIdAndDeletedFalse(freightDTO.getId());
+            Freight freight;
+            if (freightOptional.isPresent()) {
+                freight = freightOptional.get();
+            } else {
+                continue;
+            }
+            PartialUpdateUtil.updateIfNotNull(freightDTO.getAmountPerQuintal(), freight::setAmountPerQuintal);
+            PartialUpdateUtil.updateIfNotNull(freightDTO.getRegionId(), freight::setRegionId);
+            // PartialUpdateUtil.updateIfNotNull(freightDTO.getStateId(), freight::setStateId);
+            freight.setAmountPerBag(freight.getAmountPerQuintal() != null ? freight.getAmountPerQuintal().divide(new BigDecimal(100), 3, RoundingMode.DOWN) : null);
+            Freight updatedFreight = freightRepo.save(freight);
+            updatedFreightList.add(mapFromEntity(updatedFreight));
+        }
+        return updatedFreightList;
     }
 
     public ResponseWithLastUpdate<FreightDTO> getFreight() {

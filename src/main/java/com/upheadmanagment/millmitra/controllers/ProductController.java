@@ -60,6 +60,15 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        @PutMapping("/update-all")
+        public ResponseEntity<Object> updateBulkProduct(@RequestBody List<ProductDTO> productDTO) throws InvalidArgumentException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.bulkUpdateProduct(productDTO));
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
         @GetMapping("/get-by-id")
         public ResponseEntity<Object> getProductById(@RequestParam Long requestId) throws InvalidArgumentException, EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
