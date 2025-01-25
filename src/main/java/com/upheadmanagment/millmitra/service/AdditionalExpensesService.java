@@ -135,11 +135,11 @@ public class AdditionalExpensesService {
                 .collect(Collectors.toList());
     }
 
-    public ResponseWithLastUpdate getAllAdditionalExpenses() {
+    public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpenses() {
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
         List<Products> products = productRepo.findAllByDeletedFalse();
 
-        return new ResponseWithLastUpdate(regionRepo.findAllByDeletedFalse().stream().map(region ->
+        return new ResponseWithLastUpdate<>(regionRepo.findAllByDeletedFalse().stream().map(region ->
                 AdditionalExpensesResponse.builder()
                         .regionId(region.getId())
                         .regionName(LanguageDetect.getFieldValue(region, "regionName"))
