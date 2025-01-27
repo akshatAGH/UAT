@@ -6,10 +6,10 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -93,6 +93,15 @@ public class ProductBhaavBookController {
         } else {
             response.setData(productSaudaService.swapForToExMill(id, freightAmount));
         }
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/product-bhaav/dispatch/undo-for-to-exMill")
+    public ResponseEntity<Object> undoForToExMill(@RequestParam(name = "id", required = false) Long id) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.undoSwapForToExMill(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
