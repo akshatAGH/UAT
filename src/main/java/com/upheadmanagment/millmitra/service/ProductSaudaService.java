@@ -100,6 +100,10 @@ public class ProductSaudaService {
     private PurchaseOrderLogRepo purchaseOrderInfoLogRepo;
     @Autowired
     private DirectSaudaProductLogRepo directSaudaProductLogRepo;
+    @Autowired
+    private RegionRepo regionRepo;
+    @Autowired
+    private RegionService regionService;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -229,6 +233,7 @@ public class ProductSaudaService {
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getQuantityPerQuintal(), productSaudaResponse::setQuantityPerQuintal);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
+        PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getRegionId(), productSaudaResponse::setRegionId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
 
         if (productSaudaResponseDTO.getProductId() != null && productSaudaResponseDTO.getStateId() != null) {
@@ -667,6 +672,9 @@ public class ProductSaudaService {
         if (productSaudaResponse.getStateId() != null) {
             response.setState(stateRepo.findById(productSaudaResponse.getStateId()).map(stateService::mapFromEntity).orElse(null));
         }
+        if (productSaudaResponse.getRegionId() != null) {
+            response.setRegion(regionRepo.findById(productSaudaResponse.getRegionId()).map(regionService::mapFromEntity).orElse(null));
+        }
         if (productSaudaResponse.getResponseByUserId() != null) {
             response.setResponseBy(userRepo.findById(productSaudaResponse.getResponseByUserId()).map(userService::mapFromEntity).orElse(null));
         }
@@ -726,6 +734,9 @@ public class ProductSaudaService {
         if (purchaseOrderInformation.getStateId() != null) {
             response.setState(stateRepo.findById(purchaseOrderInformation.getStateId()).map(stateService::mapFromEntity).orElse(null));
         }
+        if (purchaseOrderInformation.getRegionId() != null) {
+            response.setRegion(regionRepo.findById(purchaseOrderInformation.getRegionId()).map(regionService::mapFromEntity).orElse(null));
+        }
         directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(
                 directSaudaProduct -> {
                     ProductDTO product = productsRepo.findById(directSaudaProduct.getProductId()).map(productService::mapFromProductEntity).orElse(ProductDTO.builder().build());
@@ -756,6 +767,7 @@ public class ProductSaudaService {
                 .brokerId(purchaseOrderInformationDTO.getBrokerId())
                 .customerId(purchaseOrderInformationDTO.getCustomerId())
                 .stateId(purchaseOrderInformationDTO.getStateId())
+                .regionId(purchaseOrderInformationDTO.getRegionId())
                 .directDispatch(true)
                 .officerStatus(ProductResponse.SCHEDULED)
                 .supplierStatus(ProductResponse.ACCEPT)
@@ -775,6 +787,7 @@ public class ProductSaudaService {
                         .brokerId(productSaudaResponse.getBrokerId())
                         .customerId(productSaudaResponse.getCustomerId())
                         .stateId(productSaudaResponse.getStateId())
+                        .regionId(productSaudaResponse.getRegionId())
                         .deliveryType(productSaudaResponse.getDeliveryType())
                         .billingAmount(productSaudaResponse.getQuantityPerQuintal().multiply(productSaudaResponse.getProductUnitPrice()))
                         .freightAmount(productSaudaResponse.getFreightUnitPrice())

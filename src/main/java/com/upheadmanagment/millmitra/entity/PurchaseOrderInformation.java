@@ -34,6 +34,7 @@ public class PurchaseOrderInformation extends BaseEntity {
     private String contactName;
     private String mobileNumber;
     private Long stateId;
+    private Long regionId;
     private String address;
 
     private BigDecimal billingAmount;
