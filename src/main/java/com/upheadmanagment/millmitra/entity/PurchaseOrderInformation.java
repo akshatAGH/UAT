@@ -49,6 +49,6 @@ public class PurchaseOrderInformation extends BaseEntity {
 
     private LocalDateTime expectedDeliveryDate;
     private boolean networkSauda;
-
+    private boolean swapSauda;
 }
 
