@@ -8,7 +8,8 @@ package com.upheadmanagment.millmitra.dto.records;
 import java.math.BigDecimal;
 
 public record AdditionalExpensivenessRecord(
-        Long stateId,
+//        Long stateId,
+        Long regionId,
         Long productId,
         BigDecimal pricePerQuintal,
         BigDecimal pricePerBag
