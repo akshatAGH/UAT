@@ -428,7 +428,8 @@ public class ProductSaudaService {
         );
         purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(saveProductSaudaResponse.getId());
         productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
-//        notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation); // TODO:PENDING
+        SuppliersId suppliersId = new SuppliersId(purchaseOrderInformationDTO.getBrokerId(), purchaseOrderInformationDTO.getCustomerId());
+        notificationServiceSales.sendDirectDispatchNotification(suppliersId ,purchaseOrderInformation);
 
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
     }
@@ -444,6 +445,7 @@ public class ProductSaudaService {
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
     }
 
+    // swapping method.
     public PurchaseOrderInformationDTO swapForToExMill(Long id, BigDecimal freightAmount) throws EntityNotFoundException, InvalidArgumentException {
         BigDecimal freightAmountPerBag = freightAmount.divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
@@ -513,28 +515,6 @@ public class ProductSaudaService {
         }
     }
 
-    public PurchaseOrderInformationDTO switchDeliveryTypeForDirectDispatch(Long id) throws EntityNotFoundException {
-        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
-        purchaseOrderInformation.setDeliveryType(purchaseOrderInformation.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
-        purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.ProductSaudaResponse.EntityNotFound.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
-        productSaudaResponse.setDeliveryType(purchaseOrderInformation.getDeliveryType());
-        productSaudaResponseRepo.save(productSaudaResponse);
-        return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
-    }
-
     public List<ProductSaudaResponseDTO> getAllRequestForSalesHead(LocalDateTime requestTime) {
         LocalDate today = requestTime.toLocalDate();
         return Stream.concat(
@@ -590,19 +570,6 @@ public class ProductSaudaService {
             notificationServiceSales.sendRejectNotification(supplier, productSaudaResponse); // Send reject massage
         }
         return dto;
-    }
-
-    public ProductSaudaResponseDTO switchDeliveryTypeForNetworkDispatch(Long id) throws EntityNotFoundException {
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.ProductSaudaResponse.EntityNotFound.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
-        productSaudaResponse.setDeliveryType(productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL) ? DeliveryType.FOR : DeliveryType.EX_MILL);
-        productSaudaResponse = productSaudaResponseRepo.save(productSaudaResponse);
-        return this.mapFromProductSaudaResponseEntity(productSaudaResponse);
     }
 
     public List<ProductSaudaResponseDTO> getAllCommitedSauda(SuppliersId suppliersId) {

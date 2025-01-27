@@ -84,23 +84,6 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/product-bhaav/dispatch/switch")
-    public ResponseEntity<Object> switchDeliveryTime(@RequestParam(name = "id", required = false) Long id,
-                                                     @RequestParam(name = "directSaudaId", required = false) Long directSaudaId) throws InvalidArgumentException, EntityNotFoundException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        if (id == null && directSaudaId == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        } else if (id != null) {
-            response.setData(productSaudaService.switchDeliveryTypeForNetworkDispatch(id));
-        } else {
-            response.setData(productSaudaService.switchDeliveryTypeForDirectDispatch(directSaudaId));
-        }
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-
     @PutMapping("/product-bhaav/dispatch/for-to-exMill")
     public ResponseEntity<Object> forToExMill(@RequestParam(name = "id", required = false) Long id,
                                               @RequestParam(name = "directSaudaId") BigDecimal freightAmount) throws InvalidArgumentException, EntityNotFoundException {
