@@ -515,6 +515,56 @@ public class ProductSaudaService {
         }
     }
 
+//    TODO:
+//    public PurchaseOrderInformationDTO undoSwapForToExMill(Long id) throws EntityNotFoundException, InvalidArgumentException {
+//        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
+//                .orElseThrow(() -> {
+//                    try {
+//                        return new EntityNotFoundException(massagesUtil.languageProcess(
+//                                "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null));
+//                    } catch (InvalidArgumentException e) {
+//                        throw new RuntimeException(e);
+//                    }
+//                });
+//
+//        if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
+//            // Update Product freight
+//            directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(directSaudaProduct -> {
+//                DirectSaudaProductLog directSaudaProductLog = directSaudaProductLogRepo.findByDirectSaudaProductId(directSaudaProduct.getId())
+//                        .orElseGet(() -> DirectSaudaProductLog.builder()
+//                                .directSaudaProductId(directSaudaProduct.getId())
+//                                .build());
+//                // Copy fields from directSaudaProduct to directSaudaProductLog
+//                BeanUtils.copyProperties(directSaudaProduct, directSaudaProductLog);
+//                directSaudaProductRepo.save(directSaudaProduct);
+//            });
+//
+//            PurchaseOrderInformation finalPurchaseOrderInformation = purchaseOrderInformation;
+//            PurchaseOrderInfoLog purchaseOrderInfoLog = purchaseOrderInfoLogRepo.findByPurchaseOrderInfoId(purchaseOrderInformation.getId())
+//                    .orElseGet(() -> PurchaseOrderInfoLog.builder()
+//                            .purchaseOrderInfoId(finalPurchaseOrderInformation.getId())
+//                            .build());
+//            // Copy fields from purchaseOrderInformation to purchaseOrderInfoLog
+//            BeanUtils.copyProperties(purchaseOrderInformation, purchaseOrderInfoLog);
+//
+//            purchaseOrderInformation.setDeliveryType(DeliveryType.EX_MILL);
+//            purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
+//            purchaseOrderInformation.setTotalAmount(ref.newTotalAmount.add(purchaseOrderInformation.getAdditionalAmount()));
+//            purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
+//
+//            productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
+//                    .ifPresent(response -> {
+//                        response.setDeliveryType(DeliveryType.EX_MILL);
+//                        productSaudaResponseRepo.save(response);
+//                    });
+//
+//            return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
+//        } else {
+//            throw new InvalidArgumentException(massagesUtil.languageProcess(
+//                    "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.InvalidDeliveryType.message", null));
+//        }
+//    }
+
     public List<ProductSaudaResponseDTO> getAllRequestForSalesHead(LocalDateTime requestTime) {
         LocalDate today = requestTime.toLocalDate();
         return Stream.concat(
