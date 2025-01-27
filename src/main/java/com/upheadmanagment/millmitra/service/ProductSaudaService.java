@@ -532,11 +532,6 @@ public class ProductSaudaService {
                 });
 
         if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.EX_MILL)) {
-            var ref = new Object() {
-                BigDecimal newTotalFreightAmount = BigDecimal.ZERO;
-                BigDecimal newTotalAmount = BigDecimal.ZERO;
-            };
-
             // Revert Product freight and prices
             directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(directSaudaProduct -> {
                 DirectSaudaProductLog directSaudaProductLog = null;
@@ -550,15 +545,6 @@ public class ProductSaudaService {
                 // Restore fields from the log
                 directSaudaProduct.setUnitPricePerQuintal(directSaudaProductLog.getUnitPricePerQuintal());
                 directSaudaProduct.setFreightAmount(directSaudaProductLog.getFreightAmount());
-
-                if (directSaudaProduct.getType().equalsIgnoreCase("BAG")) {
-                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(directSaudaProduct.getFreightAmount().multiply(directSaudaProduct.getProductQuantityPerBag()));
-                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(directSaudaProduct.getProductQuantityPerBag()));
-                } else {
-                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(directSaudaProduct.getFreightAmount().multiply(directSaudaProduct.getProductQuantityPerQuintal()));
-                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(directSaudaProduct.getProductQuantityPerQuintal()));
-                }
-
                 directSaudaProductRepo.save(directSaudaProduct);
             });
 
@@ -570,8 +556,8 @@ public class ProductSaudaService {
             // Restore fields from the log
             BeanUtils.copyProperties(purchaseOrderInfoLog, purchaseOrderInformation, "id");
             purchaseOrderInformation.setDeliveryType(DeliveryType.FOR);
-            purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
-            purchaseOrderInformation.setTotalAmount(ref.newTotalAmount.add(purchaseOrderInformation.getAdditionalAmount()));
+            purchaseOrderInformation.setFreightAmount(purchaseOrderInformation.getFreightAmount());
+            purchaseOrderInformation.setTotalAmount(purchaseOrderInformation.getTotalAmount());
             purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
 
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
