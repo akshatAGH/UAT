@@ -366,10 +366,10 @@ public class ProductSaudaService {
     // Get data for direct dispatch
     public DirectSalesParams getDirectSalesParams() {
         List<FreightRecord> freight = freightRepo.findAll().stream().map(
-                e -> new FreightRecord(e.getStateId(), e.getAmountPerQuintal(), e.getAmountPerBag())
+                e -> new FreightRecord(e.getRegionId(), e.getAmountPerQuintal(), e.getAmountPerBag())
         ).toList();
         List<AdditionalExpensivenessRecord> expensivenessRecords = additionalExpensesRepo.findAll().stream().map(
-                e -> new AdditionalExpensivenessRecord(e.getStateId(), e.getProductId(), e.getPricePerQuintal(), e.getPricePerBag())
+                e -> new AdditionalExpensivenessRecord(e.getRegionId(), e.getProductId(), e.getPricePerQuintal(), e.getPricePerBag())
         ).toList();
         return new DirectSalesParams(freight, expensivenessRecords);
     }
