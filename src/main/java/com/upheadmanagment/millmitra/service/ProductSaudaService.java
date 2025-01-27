@@ -100,6 +100,10 @@ public class ProductSaudaService {
     private PurchaseOrderLogRepo purchaseOrderInfoLogRepo;
     @Autowired
     private DirectSaudaProductLogRepo directSaudaProductLogRepo;
+    @Autowired
+    private RegionRepo regionRepo;
+    @Autowired
+    private RegionService regionService;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -137,7 +141,7 @@ public class ProductSaudaService {
 
         Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByDeletedFalse().stream()
                 .collect(Collectors.toMap(
-                        Freight::getStateId,
+                        Freight::getRegionId,
                         Freight::getAmountPerQuintal
                 ));
 
@@ -229,6 +233,7 @@ public class ProductSaudaService {
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getQuantityPerQuintal(), productSaudaResponse::setQuantityPerQuintal);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
+        PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getRegionId(), productSaudaResponse::setRegionId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
 
         if (productSaudaResponseDTO.getProductId() != null && productSaudaResponseDTO.getStateId() != null) {
@@ -361,10 +366,10 @@ public class ProductSaudaService {
     // Get data for direct dispatch
     public DirectSalesParams getDirectSalesParams() {
         List<FreightRecord> freight = freightRepo.findAll().stream().map(
-                e -> new FreightRecord(e.getStateId(), e.getAmountPerQuintal(), e.getAmountPerBag())
+                e -> new FreightRecord(e.getRegionId(), e.getAmountPerQuintal(), e.getAmountPerBag())
         ).toList();
         List<AdditionalExpensivenessRecord> expensivenessRecords = additionalExpensesRepo.findAll().stream().map(
-                e -> new AdditionalExpensivenessRecord(e.getStateId(), e.getProductId(), e.getPricePerQuintal(), e.getPricePerBag())
+                e -> new AdditionalExpensivenessRecord(e.getRegionId(), e.getProductId(), e.getPricePerQuintal(), e.getPricePerBag())
         ).toList();
         return new DirectSalesParams(freight, expensivenessRecords);
     }
@@ -446,6 +451,7 @@ public class ProductSaudaService {
     }
 
     // swapping method.
+    @Transactional
     public PurchaseOrderInformationDTO swapForToExMill(Long id, BigDecimal freightAmount) throws EntityNotFoundException, InvalidArgumentException {
         BigDecimal freightAmountPerBag = freightAmount.divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
@@ -504,6 +510,7 @@ public class ProductSaudaService {
             purchaseOrderInformation.setDeliveryType(DeliveryType.EX_MILL);
             purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
             purchaseOrderInformation.setTotalAmount(ref.newTotalAmount.add(purchaseOrderInformation.getAdditionalAmount()));
+            purchaseOrderInformation.setSwapSauda(true);
             purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
 
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
@@ -519,6 +526,7 @@ public class ProductSaudaService {
         }
     }
 
+    @Transactional
     public PurchaseOrderInformationDTO undoSwapForToExMill(Long id) throws EntityNotFoundException, InvalidArgumentException {
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
                 .orElseThrow(() -> {
@@ -531,11 +539,6 @@ public class ProductSaudaService {
                 });
 
         if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.EX_MILL)) {
-            var ref = new Object() {
-                BigDecimal newTotalFreightAmount = BigDecimal.ZERO;
-                BigDecimal newTotalAmount = BigDecimal.ZERO;
-            };
-
             // Revert Product freight and prices
             directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(directSaudaProduct -> {
                 DirectSaudaProductLog directSaudaProductLog = null;
@@ -549,15 +552,6 @@ public class ProductSaudaService {
                 // Restore fields from the log
                 directSaudaProduct.setUnitPricePerQuintal(directSaudaProductLog.getUnitPricePerQuintal());
                 directSaudaProduct.setFreightAmount(directSaudaProductLog.getFreightAmount());
-
-                if (directSaudaProduct.getType().equalsIgnoreCase("BAG")) {
-                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(directSaudaProduct.getFreightAmount().multiply(directSaudaProduct.getProductQuantityPerBag()));
-                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(directSaudaProduct.getProductQuantityPerBag()));
-                } else {
-                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(directSaudaProduct.getFreightAmount().multiply(directSaudaProduct.getProductQuantityPerQuintal()));
-                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(directSaudaProduct.getProductQuantityPerQuintal()));
-                }
-
                 directSaudaProductRepo.save(directSaudaProduct);
             });
 
@@ -569,8 +563,8 @@ public class ProductSaudaService {
             // Restore fields from the log
             BeanUtils.copyProperties(purchaseOrderInfoLog, purchaseOrderInformation, "id");
             purchaseOrderInformation.setDeliveryType(DeliveryType.FOR);
-            purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
-            purchaseOrderInformation.setTotalAmount(ref.newTotalAmount.add(purchaseOrderInformation.getAdditionalAmount()));
+            purchaseOrderInformation.setFreightAmount(purchaseOrderInformation.getFreightAmount());
+            purchaseOrderInformation.setTotalAmount(purchaseOrderInformation.getTotalAmount());
             purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
 
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
@@ -586,7 +580,6 @@ public class ProductSaudaService {
         }
     }
 
-
     public List<ProductSaudaResponseDTO> getAllRequestForSalesHead(LocalDateTime requestTime) {
         LocalDate today = requestTime.toLocalDate();
         return Stream.concat(
@@ -595,7 +588,8 @@ public class ProductSaudaService {
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
-    @Transactional // Sales Head Process
+    // Sales Head Process
+    @Transactional
     public ProductSaudaResponseDTO salesHeadProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws AppException, InvalidArgumentException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseDTO.getId()).orElseThrow(() -> {
             try {
@@ -664,8 +658,6 @@ public class ProductSaudaService {
         return productBhaavBookDTO;
     }
 
-    //    Helper Methods
-
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
         Map<Long, BigDecimal> freightPriceList;
         Map<Long, BigDecimal> additionalExpensesList;
@@ -675,7 +667,7 @@ public class ProductSaudaService {
             additionalExpensesList = productBhaavBook.getFreightPriceList();
         } else {
             freightPriceList = freightRepo.findAllByDeletedFalse().stream().map(
-                    e -> Map.entry(e.getStateId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                    e -> Map.entry(e.getRegionId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
             additionalExpensesList = additionalExpensesRepo.findAllByDeletedFalse().stream().map(
                     e -> Map.entry(e.getId(), e.getPricePerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         }
@@ -688,6 +680,9 @@ public class ProductSaudaService {
         }
         if (productSaudaResponse.getStateId() != null) {
             response.setState(stateRepo.findById(productSaudaResponse.getStateId()).map(stateService::mapFromEntity).orElse(null));
+        }
+        if (productSaudaResponse.getRegionId() != null) {
+            response.setRegion(regionRepo.findById(productSaudaResponse.getRegionId()).map(regionService::mapFromEntity).orElse(null));
         }
         if (productSaudaResponse.getResponseByUserId() != null) {
             response.setResponseBy(userRepo.findById(productSaudaResponse.getResponseByUserId()).map(userService::mapFromEntity).orElse(null));
@@ -748,6 +743,9 @@ public class ProductSaudaService {
         if (purchaseOrderInformation.getStateId() != null) {
             response.setState(stateRepo.findById(purchaseOrderInformation.getStateId()).map(stateService::mapFromEntity).orElse(null));
         }
+        if (purchaseOrderInformation.getRegionId() != null) {
+            response.setRegion(regionRepo.findById(purchaseOrderInformation.getRegionId()).map(regionService::mapFromEntity).orElse(null));
+        }
         directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(
                 directSaudaProduct -> {
                     ProductDTO product = productsRepo.findById(directSaudaProduct.getProductId()).map(productService::mapFromProductEntity).orElse(ProductDTO.builder().build());
@@ -764,6 +762,7 @@ public class ProductSaudaService {
                     products.add(product);
                 }
         );
+        response.setSwapSauda(purchaseOrderInformation.isSwapSauda());
         response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);
         response.setSaudaTerm(productSaudaTermService.getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
@@ -778,6 +777,7 @@ public class ProductSaudaService {
                 .brokerId(purchaseOrderInformationDTO.getBrokerId())
                 .customerId(purchaseOrderInformationDTO.getCustomerId())
                 .stateId(purchaseOrderInformationDTO.getStateId())
+                .regionId(purchaseOrderInformationDTO.getRegionId())
                 .directDispatch(true)
                 .officerStatus(ProductResponse.SCHEDULED)
                 .supplierStatus(ProductResponse.ACCEPT)
@@ -797,6 +797,7 @@ public class ProductSaudaService {
                         .brokerId(productSaudaResponse.getBrokerId())
                         .customerId(productSaudaResponse.getCustomerId())
                         .stateId(productSaudaResponse.getStateId())
+                        .regionId(productSaudaResponse.getRegionId())
                         .deliveryType(productSaudaResponse.getDeliveryType())
                         .billingAmount(productSaudaResponse.getQuantityPerQuintal().multiply(productSaudaResponse.getProductUnitPrice()))
                         .freightAmount(productSaudaResponse.getFreightUnitPrice())

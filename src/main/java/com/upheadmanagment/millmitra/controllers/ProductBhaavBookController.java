@@ -86,7 +86,7 @@ public class ProductBhaavBookController {
 
     @PutMapping("/product-bhaav/dispatch/for-to-exMill")
     public ResponseEntity<Object> forToExMill(@RequestParam(name = "id", required = false) Long id,
-                                              @RequestParam(name = "directSaudaId") BigDecimal freightAmount) throws InvalidArgumentException, EntityNotFoundException {
+                                              @RequestParam(name = "freightAmount") BigDecimal freightAmount) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (id == null && freightAmount == null) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));

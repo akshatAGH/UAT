@@ -262,7 +262,6 @@ public class SaudaService {
         );
     }
 
-
     // Deactivate a Bhaav
     @Transactional
     public BhaavBookDTO deActiveBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {

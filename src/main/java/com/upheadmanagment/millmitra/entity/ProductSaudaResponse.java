@@ -40,6 +40,7 @@ public class ProductSaudaResponse extends BaseEntity {
     private BigDecimal quantityPerQuintal;
     private BigDecimal quantityPerBag;
     private Long stateId;
+    private Long regionId;
 
     private BigDecimal productUnitPrice;
     private BigDecimal freightUnitPrice;
