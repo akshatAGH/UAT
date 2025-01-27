@@ -58,8 +58,6 @@ public class StateService {
         );
     }
 
-
-
     // 2. Create State
     public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException {
         if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
@@ -80,7 +78,8 @@ public class StateService {
                         throw new RuntimeException(e);
                     }
                 });
-        stateRepo.delete(state);
+        state.setDeleted(true);
+        stateRepo.save(state);
         return mapFromEntity(state);
     }
 
