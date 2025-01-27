@@ -141,7 +141,7 @@ public class ProductSaudaService {
 
         Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByDeletedFalse().stream()
                 .collect(Collectors.toMap(
-                        Freight::getStateId,
+                        Freight::getRegionId,
                         Freight::getAmountPerQuintal
                 ));
 
@@ -658,7 +658,7 @@ public class ProductSaudaService {
             additionalExpensesList = productBhaavBook.getFreightPriceList();
         } else {
             freightPriceList = freightRepo.findAllByDeletedFalse().stream().map(
-                    e -> Map.entry(e.getStateId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                    e -> Map.entry(e.getRegionId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
             additionalExpensesList = additionalExpensesRepo.findAllByDeletedFalse().stream().map(
                     e -> Map.entry(e.getId(), e.getPricePerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         }
