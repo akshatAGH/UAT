@@ -176,6 +176,7 @@ public class AdditionalExpensesService {
 
                                     // Map product to ProductListForAdditionalExpenses
                                     return new ProductListForAdditionalExpenses(
+                                            expenses != null ? expenses.getId() : null,
                                             product.getId(),
                                             LanguageDetect.getFieldValue(product, "productName"),
                                             expenses != null ? expenses.getPricePerQuintal() : null,
@@ -186,6 +187,7 @@ public class AdditionalExpensesService {
                                 .collect(Collectors.toList()) // Collect the products into a list
                         )
                         .build()
+
         ).toList(), additionalExpensesRepo.findLastUpdateTime());
     }
 
