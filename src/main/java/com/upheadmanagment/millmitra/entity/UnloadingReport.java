@@ -29,5 +29,9 @@ public class UnloadingReport extends BaseEntity{
     private Long plasticBags;
     private Long totalBags;
 
+    private BigDecimal dankiDamageAcceptedAmount;
+    private BigDecimal rezaAcceptedAmount;
+    private BigDecimal mixedBagsAcceptedAmount;
+    private BigDecimal plasticBagsAcceptedAmount;
     private BigDecimal acceptedAmount;
 }

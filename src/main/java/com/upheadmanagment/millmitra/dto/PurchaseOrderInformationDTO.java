@@ -41,8 +41,12 @@ public class PurchaseOrderInformationDTO extends BaseDTO{
     private String mobileNumber;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long stateId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long regionId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO state;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private RegionDTO region;
     private String address;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<DirectProductRequest> productRequests;
