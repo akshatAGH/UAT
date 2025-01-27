@@ -80,7 +80,8 @@ public class StateService {
                         throw new RuntimeException(e);
                     }
                 });
-        stateRepo.delete(state);
+        state.setDeleted(true);
+        stateRepo.save(state);
         return mapFromEntity(state);
     }
 
