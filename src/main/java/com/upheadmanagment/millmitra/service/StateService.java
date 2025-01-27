@@ -58,8 +58,6 @@ public class StateService {
         );
     }
 
-
-
     // 2. Create State
     public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException {
         if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
