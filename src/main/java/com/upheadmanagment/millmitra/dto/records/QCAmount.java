@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto.records;
 import java.math.BigDecimal;
 
 public record QCAmount(
+        Long id,
         String accessKey,
         boolean display,
         BigDecimal suggestedAmount,
