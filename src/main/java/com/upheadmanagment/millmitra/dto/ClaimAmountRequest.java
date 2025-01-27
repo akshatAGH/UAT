@@ -18,7 +18,7 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 public class ClaimAmountRequest extends BaseDTO {
-    private List<QCAmount> qcAmounts;
+//    private List<QCAmount> qcAmounts;
     private Long inwardWeightId;
     private BigDecimal inwardWeightAmount;
     private Long unloadingReportId;
