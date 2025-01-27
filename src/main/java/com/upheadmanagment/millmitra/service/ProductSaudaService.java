@@ -451,6 +451,7 @@ public class ProductSaudaService {
     }
 
     // swapping method.
+    @Transactional
     public PurchaseOrderInformationDTO swapForToExMill(Long id, BigDecimal freightAmount) throws EntityNotFoundException, InvalidArgumentException {
         BigDecimal freightAmountPerBag = freightAmount.divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
@@ -521,6 +522,7 @@ public class ProductSaudaService {
         }
     }
 
+    @Transactional
     public PurchaseOrderInformationDTO undoSwapForToExMill(Long id) throws EntityNotFoundException, InvalidArgumentException {
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
                 .orElseThrow(() -> {
@@ -574,7 +576,6 @@ public class ProductSaudaService {
         }
     }
 
-
     public List<ProductSaudaResponseDTO> getAllRequestForSalesHead(LocalDateTime requestTime) {
         LocalDate today = requestTime.toLocalDate();
         return Stream.concat(
@@ -583,7 +584,8 @@ public class ProductSaudaService {
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
-    @Transactional // Sales Head Process
+    // Sales Head Process
+    @Transactional
     public ProductSaudaResponseDTO salesHeadProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws AppException, InvalidArgumentException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseDTO.getId()).orElseThrow(() -> {
             try {
@@ -651,8 +653,6 @@ public class ProductSaudaService {
         productBhaavBookDTO.setMill(millRepo.findAllById(productBhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
         return productBhaavBookDTO;
     }
-
-    //    Helper Methods
 
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
         Map<Long, BigDecimal> freightPriceList;
