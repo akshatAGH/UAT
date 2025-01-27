@@ -511,7 +511,10 @@ public class ProductSaudaService {
             purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
             purchaseOrderInformation.setTotalAmount(ref.newTotalAmount.add(purchaseOrderInformation.getAdditionalAmount()));
             purchaseOrderInformation.setSwapSauda(true);
+
             purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
+
+            purchaseOrderInfoLogRepo.save(purchaseOrderInfoLog);
 
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
                     .ifPresent(response -> {
