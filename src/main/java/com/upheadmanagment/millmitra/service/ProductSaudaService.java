@@ -505,6 +505,7 @@ public class ProductSaudaService {
             purchaseOrderInformation.setDeliveryType(DeliveryType.EX_MILL);
             purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
             purchaseOrderInformation.setTotalAmount(ref.newTotalAmount.add(purchaseOrderInformation.getAdditionalAmount()));
+            purchaseOrderInformation.setSwapSauda(true);
             purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
 
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
@@ -757,6 +758,7 @@ public class ProductSaudaService {
                     products.add(product);
                 }
         );
+        response.setSwapSauda(purchaseOrderInformation.isSwapSauda());
         response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);
         response.setSaudaTerm(productSaudaTermService.getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
