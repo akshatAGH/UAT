@@ -458,6 +458,7 @@ public class ProductSaudaService {
                     }
                 });
 
+
         if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
             var ref = new Object() {
                 BigDecimal newTotalFreightAmount = BigDecimal.ZERO;
@@ -486,8 +487,10 @@ public class ProductSaudaService {
                     ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(directSaudaProduct.getProductQuantityPerQuintal()));
                 }
 
+                directSaudaProductLogRepo.save(directSaudaProductLog);
                 directSaudaProductRepo.save(directSaudaProduct);
             });
+
 
             PurchaseOrderInformation finalPurchaseOrderInformation = purchaseOrderInformation;
             PurchaseOrderInfoLog purchaseOrderInfoLog = purchaseOrderInfoLogRepo.findByPurchaseOrderInfoId(purchaseOrderInformation.getId())
@@ -496,6 +499,7 @@ public class ProductSaudaService {
                             .build());
             // Copy fields from purchaseOrderInformation to purchaseOrderInfoLog
             BeanUtils.copyProperties(purchaseOrderInformation, purchaseOrderInfoLog);
+
 
             purchaseOrderInformation.setDeliveryType(DeliveryType.EX_MILL);
             purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
