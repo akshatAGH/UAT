@@ -16,12 +16,15 @@ import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,10 +37,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class StateService {
-
     @Autowired
     private StateRepo stateRepo;
-
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
@@ -73,7 +74,7 @@ public class StateService {
     }
 
     // 3. Delete State
-    @CacheEvict(value = "student", key = "#id")
+    @CacheEvict(value = "state", key = "#id")
     public StateDTO deleteState(Long id) throws EntityNotFoundException {
         State state = stateRepo.findById(id)
                 .orElseThrow(() -> {
@@ -107,9 +108,13 @@ public class StateService {
 
     @Cacheable(value = "state", key = "#id")
     public State getStateFromCache(Long id) {
-        return stateRepo.findByIdAndDeletedFalse(id)
+        log.info("Fetching from DB for ID: {}", id);
+        State state = stateRepo.findByIdAndDeletedFalse(id)
                 .orElse(State.builder().build());
+        log.info("Storing in cache for ID: {}", id);
+        return state;
     }
+
 
     public StateDTO mapFromEntity(State state) {
         StateDTO response = modelMapper.map(state, StateDTO.class);
