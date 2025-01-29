@@ -742,7 +742,8 @@ public class BrokerPartyAndSegmentationService {
         BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(stateService.mapFromEntity(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build())));
+//        response.setStateName(stateService.mapFromEntity(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build())));
+        response.setStateName(stateService.mapFromEntityUsingId(broker.getState()));
         return response;
     }
 

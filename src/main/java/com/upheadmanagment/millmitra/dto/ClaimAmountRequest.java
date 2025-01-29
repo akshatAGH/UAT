@@ -5,12 +5,9 @@
  */
 
 package com.upheadmanagment.millmitra.dto;
-
-import com.upheadmanagment.millmitra.dto.records.QCAmount;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
