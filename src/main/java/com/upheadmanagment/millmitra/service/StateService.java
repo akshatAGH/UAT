@@ -19,6 +19,9 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +62,7 @@ public class StateService {
     }
 
     // 2. Create State
+    @CachePut(value = "state", key = "#result.id")
     public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException {
         if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
@@ -69,6 +73,7 @@ public class StateService {
     }
 
     // 3. Delete State
+    @CacheEvict(value = "student", key = "#id")
     public StateDTO deleteState(Long id) throws EntityNotFoundException {
         State state = stateRepo.findById(id)
                 .orElseThrow(() -> {
@@ -84,6 +89,7 @@ public class StateService {
     }
 
     // 4. Edit State by ID
+    @CachePut(value = "state", key = "#stateDTO.id")
     public StateDTO editState(StateDTO stateDTO) throws EntityNotFoundException {
         State state = stateRepo.findById(stateDTO.id)
                 .orElseThrow(() -> {
@@ -99,9 +105,25 @@ public class StateService {
         return mapFromEntity(updatedState);
     }
 
+    @Cacheable(value = "state", key = "#id")
+    public State getStateFromCache(Long id) {
+        return stateRepo.findByIdAndDeletedFalse(id)
+                .orElse(State.builder().build());
+    }
+
     public StateDTO mapFromEntity(State state) {
         StateDTO response = modelMapper.map(state, StateDTO.class);
         response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
         return response;
     }
+
+    public StateDTO mapFromEntityUsingId(Long stateId){
+        State state = getStateFromCache(stateId);
+        StateDTO response = modelMapper.map(state, StateDTO.class);
+        response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
+        return response;
+    }
+
+//    @Cacheable(value = "state", key = "#id") for getting
+//    @CachePut(value = "state", key = "#state.id") for updating
 }
