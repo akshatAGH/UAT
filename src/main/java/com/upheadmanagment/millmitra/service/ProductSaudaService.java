@@ -295,7 +295,7 @@ public class ProductSaudaService {
             return this.mapFromProductBookEntity(productBhaavBook);
         else
             return new ResponseWithWarning<>(
-                    "Freight Amount not detected by " + stateRepo.findById(productSaudaResponseDTO.getStateId()).orElse(State.builder().stateName("").build()).getStateName(),
+                    "Freight Amount not detected by " + regionRepo.findById(productSaudaResponseDTO.getRegionId()).orElse(Region.builder().regionName("").build()).getRegionName(),
                     this.mapFromProductBookEntity(productBhaavBook));
     }
 
@@ -675,7 +675,7 @@ public class ProductSaudaService {
             response.setCustomer(customerRepo.findById(productSaudaResponse.getCustomerId()).map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).orElse(null));
         }
         if (productSaudaResponse.getStateId() != null) {
-            response.setState(stateRepo.findById(productSaudaResponse.getStateId()).map(stateService::mapFromEntity).orElse(null));
+            response.setState(stateService.mapFromEntity(stateService.getStateFromCache(productSaudaResponse.getStateId())));
         }
         if (productSaudaResponse.getRegionId() != null) {
             response.setRegion(regionRepo.findById(productSaudaResponse.getRegionId()).map(regionService::mapFromEntity).orElse(null));
@@ -737,7 +737,7 @@ public class ProductSaudaService {
             response.setCustomer(customerRepo.findById(purchaseOrderInformation.getCustomerId()).map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).orElse(null));
         }
         if (purchaseOrderInformation.getStateId() != null) {
-            response.setState(stateRepo.findById(purchaseOrderInformation.getStateId()).map(stateService::mapFromEntity).orElse(null));
+            response.setState(stateService.mapFromEntity(stateService.getStateFromCache(purchaseOrderInformation.getStateId())));
         }
         if (purchaseOrderInformation.getRegionId() != null) {
             response.setRegion(regionRepo.findById(purchaseOrderInformation.getRegionId()).map(regionService::mapFromEntity).orElse(null));

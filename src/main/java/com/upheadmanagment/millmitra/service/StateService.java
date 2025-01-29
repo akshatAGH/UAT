@@ -108,27 +108,15 @@ public class StateService {
 
     @Cacheable(value = "state", key = "#id")
     public State getStateFromCache(Long id) {
-        log.info("Fetching from DB for ID: {}", id);
-        State state = stateRepo.findByIdAndDeletedFalse(id)
+        return stateRepo.findByIdAndDeletedFalse(id)
                 .orElse(State.builder().build());
-        log.info("Storing in cache for ID: {}", id);
-        return state;
     }
-
 
     public StateDTO mapFromEntity(State state) {
         StateDTO response = modelMapper.map(state, StateDTO.class);
         response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
         return response;
     }
-
-    public StateDTO mapFromEntityUsingId(Long stateId){
-        State state = getStateFromCache(stateId);
-        StateDTO response = modelMapper.map(state, StateDTO.class);
-        response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
-        return response;
-    }
-
 //    @Cacheable(value = "state", key = "#id") for getting
 //    @CachePut(value = "state", key = "#state.id") for updating
 }
