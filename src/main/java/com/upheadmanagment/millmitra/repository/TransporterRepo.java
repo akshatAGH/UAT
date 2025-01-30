@@ -11,15 +11,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Optional;
 
 @Repository
-public interface TransporterRepo extends JpaRepository<Transporter, Long> {
-    List<Transporter> findAllByRegionIdAndBlockFalse(Long regionId);
-
-    List<Transporter> findAllByBlockFalse();
-
-    List<Transporter> findAllByIsFavouriteTrueAndRegionIdAndBlockFalse(Long regionId);
-
-    Optional<Transporter> findByWhatsappNumber(String whatsappNumber);
+public interface TransportRepo extends JpaRepository<Transporter, Long> {
+    List<Transporter> findAllByWhatsappNumber(Long transporterId);
 }
