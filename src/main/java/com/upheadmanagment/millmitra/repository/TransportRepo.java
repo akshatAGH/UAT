@@ -16,9 +16,4 @@ import java.util.Optional;
 
 @Repository
 public interface TransportRepo extends JpaRepository<Transporter,Long> {
-
-
-    Optional<Transporter> findByIdAndDeletedFalse(Long id);
-    boolean existsByStateIdAndDeletedFalse(Long stateId);
-    Page<Transporter> findByDeletedFalse(Pageable pageable);
 }
