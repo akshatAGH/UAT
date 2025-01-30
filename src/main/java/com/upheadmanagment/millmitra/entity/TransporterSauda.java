@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.StringListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -25,12 +26,14 @@ import java.util.List;
 public class TransporterSauda extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id ;
+    private Long id;
 
-    private Long TransportRequestId;
-    private Long transporterId;
-//    @Column(columnDefinition = "json")
-//    @Convert(converter = ListToJsonConverter.class) // TODO: make for string StringListToJsonConverter
+    private Long transportRequestId;
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
+    private List<Long> transporterId;
+    @Column(columnDefinition = "json")
+    @Convert(converter = StringListToJsonConverter.class)
     private List<String> truckNumber;
     private int truckCount;
     private Boolean saudaTermAdvancePayment;

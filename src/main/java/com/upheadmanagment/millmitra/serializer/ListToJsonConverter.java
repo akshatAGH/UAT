@@ -38,7 +38,8 @@ public class ListToJsonConverter implements AttributeConverter<List<Long>, Strin
             return null;
         }
         try {
-            return objectMapper.readValue(dbData, new TypeReference<List<Long>>() {});
+            return objectMapper.readValue(dbData, new TypeReference<List<Long>>() {
+            });
         } catch (IOException e) {
             throw new RuntimeException("Failed to convert JSON string to list", e);
         }

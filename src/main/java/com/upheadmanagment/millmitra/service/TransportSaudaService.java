@@ -1,0 +1,176 @@
+/*
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.service;
+
+import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.repository.*;
+import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+
+@Slf4j
+@Service
+public class TransportSaudaService {
+    @Autowired
+    private TransportSaudaRepo transportSaudaRepo;
+    @Autowired
+    private ModelMapper modelMapper;
+    @Autowired
+    private TransportRequestRepo transportRequestRepo;
+    @Autowired
+    private TransportRepo transporterRepo;
+    @Autowired
+    private TransportService transportService;
+    @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private CustomerRepo customerRepo;
+    @Autowired
+    private RegionRepo regionRepo;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private ProductsRepo productsRepo;
+
+    public TransportRequestDTO createTransportRequest(TransportRequestDTO transportRequestDTO) {
+        Region region = regionRepo.findById(transportRequestDTO.getRegion().getId()).orElseThrow(
+                () -> new RuntimeException("Region not found")
+        );
+        TransportRequest transportRequest = new TransportRequest();
+        transportRequest.setRegionId(region.getId());
+        return mapFromTransportRequestEntity(
+                transportRequestRepo.save(transportRequest)
+        );
+    }
+
+    public TransportRequestDTO updateTransportRequest(TransportRequestDTO transportRequestDTO, Long transportId) {
+        TransportRequest transportRequest = transportRequestRepo.findById(transportId).orElseThrow(
+                () -> new RuntimeException("Transport request not found")
+        );
+        Mill mill = millRepo.findById(transportRequestDTO.getMillId()).orElseThrow(
+                () -> new RuntimeException("Mill not found")
+        );
+        List<Long> productsIds = productsRepo.findAllById(transportRequestDTO.getProductIds()).stream().map(
+                Products::getId
+        ).toList();
+        transportRequest.setMillId(mill.getId());
+        transportRequest.setProductIds(productsIds);
+        transportRequest.setTotalQuantity(transportRequestDTO.getTotalQuantity());
+        return mapFromTransportRequestEntity(
+                transportRequestRepo.save(transportRequest)
+        );
+    }
+
+    public TransportRequestDTO getTransportRequest(Long transportId) {
+        return mapFromTransportRequestEntity(
+                transportRequestRepo.findById(transportId).orElseThrow(
+                        () -> new RuntimeException("Transport request not found")
+                )
+        );
+    }
+
+    public List<TransportRequestDTO> getAllTransportRequests() {
+        return transportRequestRepo.findAll().stream().map(
+                this::mapFromTransportRequestEntity
+        ).toList();
+    }
+
+
+    public TransportSaudaDTO directTransportSauda(TransportSaudaDTO transportSaudaDTO) {
+        TransporterSauda transporterSauda = new TransporterSauda();
+        modelMapper.map(transportSaudaDTO, transporterSauda);
+        transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
+        transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
+        transporterSauda.setTruckCount(transportSaudaDTO.getTruckNumber().size());
+        transporterSauda = transportSaudaRepo.save(transporterSauda);
+        return mapFromEntity(transporterSauda);
+    }
+    //TODO: Implement this method
+//    @Async
+//    public void sendNotificationNetworkTransportSauda(TransportSaudaDTO transportSaudaDTO) {
+//        List<Transporter> transporters = transporterRepo.findAllById(transportSaudaDTO.getTransporterId());
+//        List<String> transporterNumbers = transporters.stream().map(Transporter::getWhatsappNumber).toList();
+//    }
+
+    @Transactional
+    public TransportSaudaDTO networkTransportSauda(TransportSaudaDTO transportSaudaDTO) {
+        TransporterSauda transporterSauda = new TransporterSauda();
+        modelMapper.map(transportSaudaDTO, transporterSauda);
+        transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
+        transporterSauda.setOfficerStatus(ResponseStatus.PENDING);
+        transporterSauda = transportSaudaRepo.save(transporterSauda);
+//        sendNotificationNetworkTransportSauda(transportSaudaDTO);
+        return mapFromEntity(transporterSauda);
+    }
+
+    public TransportSaudaDTO changeStatusNetworkTransport(TransportSaudaDTO transportSaudaDTO, ResponseStatus status) {
+        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
+
+        if (status == ResponseStatus.REJECT) {
+            transporterSauda.setOfficerStatus(ResponseStatus.REJECT);
+        }
+        if (status == ResponseStatus.COMMIT) {
+            transporterSauda.setTruckNumber(transportSaudaDTO.getTruckNumber());
+            transporterSauda.setTruckCount(transportSaudaDTO.getTruckNumber().size());
+            transporterSauda.setSaudaTermAdvancePayment(transportSaudaDTO.getSaudaTermAdvancePayment());
+            transporterSauda.setSaudaTermAdvancePaymentAmount(transportSaudaDTO.getSaudaTermAdvancePaymentAmount());
+            transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
+        }
+        if (status == ResponseStatus.NEGOTIATE) {
+            transporterSauda.setOfficerStatus(ResponseStatus.NEGOTIATE);
+            transporterSauda.setOfficerRequestFreightRate(transportSaudaDTO.getOfficerRequestFreightRate());
+        }
+
+        transporterSauda = transportSaudaRepo.save(transporterSauda);
+
+        return mapFromEntity(transporterSauda);
+    }
+
+    public TransportRequestDTO mapFromTransportRequestEntity(TransportRequest transportRequest) {
+        Mill mill = millRepo.findById(transportRequest.getMillId()).orElse(
+                null
+        );
+        Region region = regionRepo.findById(transportRequest.getRegionId()).orElse(
+                null
+        );
+        List<Products> products = productsRepo.findAllById(transportRequest.getProductIds());
+        List<ProductDTO> productDTOS = products.stream().map(
+                product -> modelMapper.map(product, ProductDTO.class)
+        ).toList();
+        TransportRequestDTO transportRequestDTO = new TransportRequestDTO();
+        modelMapper.map(transportRequest, transportRequestDTO);
+        transportRequestDTO.setMill(
+                modelMapper.map(mill, MillDTO.class)
+        );
+        transportRequestDTO.setRegion(
+                modelMapper.map(region, RegionDTO.class)
+        );
+        transportRequestDTO.setProducts(productDTOS);
+        return transportRequestDTO;
+    }
+
+    public TransportSaudaDTO mapFromEntity(TransporterSauda transporterSauda) {
+        List<Transporter> transporters = transporterRepo.findAllById(transporterSauda.getTransporterId());
+        List<TransportDTO> transportDTOS = transporters.stream().map(transportService::mapFromEntity).toList();
+        TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow();
+        TransportSaudaDTO transportSaudaDTO = new TransportSaudaDTO();
+        modelMapper.map(transporterSauda, transportSaudaDTO);
+        transportSaudaDTO.setTransportRequest(
+                mapFromTransportRequestEntity(transportRequest)
+        );
+        transportSaudaDTO.setTransport(transportDTOS);
+        return transportSaudaDTO;
+    }
+
+}
