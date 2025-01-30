@@ -1,11 +1,15 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means, including photocopying, recording, or other electronic or mechanical methods.
+ *  Copyright (c) Uphead Management 2025.  All rights reserved.
+ *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  including photocopying, recording, or other electronic or mechanical methods.
+ *
  */
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.DispatchDeliveryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -14,37 +18,71 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/dispatch-delivery-service")
+@RequestMapping("/api/v1/mill-mitra/dispatchDeliveryService")
 @Tag(name = "Dispatch Service APIs")
 public class DispatchServiceController {
 
+    private static final String successMessage = "global.success.message";
     @Autowired
     private DispatchDeliveryService dispatchDeliveryService;
-
     @Autowired
     private MassagesUtil massagesUtil;
 
     /**
-     * Fetch all DispatchDeliveries created today.
+     * Create DispatchDelivery.
      */
-    @GetMapping("/getAll")
-    public ResponseEntity<Object> getAllDispatchDeliveries(
-            @RequestParam(required = false) LocalDateTime requestDate)
-            throws InvalidArgumentException {
+    @PostMapping("/create")
+    public ResponseEntity<Object> createDispatchDelivery(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.getAllDispatchDeliveries(requestDate));
+        response.setData(dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO));
         response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Fetch all DispatchDeliveries.
+     */
+    @GetMapping("/get")
+    public ResponseEntity<Object> getAllDispatchDelivery() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.getAllDispatchDeliveries());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Fetch all DispatchDeliveries by date.
+     */
+    @GetMapping("/getByDate")
+    public ResponseEntity<Object> getAllDispatchDeliveryByDate(
+            @RequestParam(value = "date", required = false) LocalDateTime date
+    ) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * Fetch DispatchDelivery by id.
+     */
+    @GetMapping("/get/{id}")
+    public ResponseEntity<Object> getDispatchDeliveryById(@PathVariable Long id) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.getDispatchDeliveryById(id));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

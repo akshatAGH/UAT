@@ -1,17 +1,18 @@
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.UnloadingReportDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.entity.InwardWeight;
+import com.upheadmanagment.millmitra.dto.records.QCAmount;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.entity.UnloadingReport;
+import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.UnloadingReportRepo;
+import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -22,8 +23,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -38,6 +39,8 @@ public class UnloadingReportService {
     private MassagesUtil massagesUtil;
     @Autowired
     private ShipmentRepo shipmentRepo;
+    @Autowired
+    private WeightAndBagMarginPriceRepo weightAndBagMarginPriceRepo;
 
     // Create UnloadingReport data ---------------------------------------
     public UnloadingReportDTO createUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {
@@ -110,8 +113,21 @@ public class UnloadingReportService {
 
 
     public UnloadingReportDTO mapToInwardEntity(UnloadingReport unloadingReport) {
-        Shipment shipment = unloadingReport.getShipmentId() != null ? shipmentRepo.findById(unloadingReport.getShipmentId()).orElse(Shipment.builder().bags(0).build()) : Shipment.builder().bags(0).build();
+        Shipment shipment = unloadingReport.getShipmentId() != null
+                ? shipmentRepo.findById(unloadingReport.getShipmentId()).orElse(Shipment.builder().bags(0).build())
+                : Shipment.builder().bags(0).build();
+        WeightAndBagMarginPrice weightAndBagMarginPrice = weightAndBagMarginPriceRepo.findAll().stream().findFirst()
+                .orElse(WeightAndBagMarginPrice.builder()
+                        .dankiDamageMarginPrice(BigDecimal.ZERO)
+                        .rezaMarginPrice(BigDecimal.ZERO)
+                        .mixedBagsMarginPrice(BigDecimal.ZERO)
+                        .plasticBagsMarginPrice(BigDecimal.ZERO)
+                        .build());
+
+        List<QCAmount> suggestedAmount = getQcAmounts(unloadingReport, weightAndBagMarginPrice);
+
         UnloadingReportDTO response = modelMapper.map(unloadingReport, UnloadingReportDTO.class);
+        response.setSuggestedAmounts(suggestedAmount);
         if (shipment.getBags() == null || unloadingReport.getTotalBags() == null) {
             response.setIsClaimed(false);
             response.setBagDifference(null);
@@ -125,5 +141,58 @@ public class UnloadingReportService {
             }
         }
         return response;
+    }
+
+    private static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
+        List<QCAmount> suggestedAmount = new ArrayList<>();
+        if (unloadingReport.getDankiDamage() != null)
+            suggestedAmount.add(new QCAmount(
+                    "dankiDamage",
+                    true,
+                    weightAndBagMarginPrice.getDankiDamageMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getDankiDamage())),
+                    unloadingReport.getDankiDamageAcceptedAmount()));
+        else
+            suggestedAmount.add(new QCAmount(
+                    "dankiDamage",
+                    false,
+                    weightAndBagMarginPrice.getDankiDamageMarginPrice(),
+                    unloadingReport.getDankiDamageAcceptedAmount()));
+        if (unloadingReport.getReza() != null)
+            suggestedAmount.add(new QCAmount(
+                    "reza",
+                    true,
+                    weightAndBagMarginPrice.getRezaMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getReza())),
+                    unloadingReport.getRezaAcceptedAmount()));
+        else
+            suggestedAmount.add(new QCAmount(
+                    "reza",
+                    false,
+                    weightAndBagMarginPrice.getRezaMarginPrice(),
+                    unloadingReport.getRezaAcceptedAmount()));
+        if (unloadingReport.getMixedBags() != null)
+            suggestedAmount.add(new QCAmount(
+                    "mixedBags",
+                    true,
+                    weightAndBagMarginPrice.getMixedBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getMixedBags())),
+                    unloadingReport.getMixedBagsAcceptedAmount()));
+        else
+            suggestedAmount.add(new QCAmount(
+                    "mixedBags",
+                    false,
+                    weightAndBagMarginPrice.getMixedBagsMarginPrice(),
+                    unloadingReport.getMixedBagsAcceptedAmount()));
+        if (unloadingReport.getPlasticBags() != null)
+            suggestedAmount.add(new QCAmount(
+                    "plasticBags",
+                    true,
+                    weightAndBagMarginPrice.getPlasticBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getPlasticBags())),
+                    unloadingReport.getPlasticBagsAcceptedAmount()));
+        else
+            suggestedAmount.add(new QCAmount(
+                    "plasticBags",
+                    false,
+                    weightAndBagMarginPrice.getPlasticBagsMarginPrice(),
+                    unloadingReport.getPlasticBagsAcceptedAmount()));
+        return suggestedAmount;
     }
 }

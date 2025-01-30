@@ -4,21 +4,24 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
+
 package com.upheadmanagment.millmitra.dto;
 
-import com.upheadmanagment.millmitra.dto.records.InventoryDTO;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
-
-import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class InventoryLogDTO extends BaseDTO{
+public class InventoryLogDTO extends BaseDTO {
     private InventoryDTO inventory;
+
     private String type;
+
     private String status;
-    private BigDecimal quantity;
+
+    private String groupId;
 }
+

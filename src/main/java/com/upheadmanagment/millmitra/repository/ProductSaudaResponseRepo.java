@@ -1,14 +1,14 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
- * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- * including photocopying, recording, or other electronic or mechanical methods.
+ *  Copyright (c) Uphead Management 2025.  All rights reserved.
+ *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  including photocopying, recording, or other electronic or mechanical methods.
+ *
  */
 
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
-import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -27,12 +27,12 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
     @Query("SELECT b FROM ProductSaudaResponse b " +
             "WHERE b.productBhaavBookId IS NULL AND b.deleted = false AND b.createdAt BETWEEN :startDate AND :endDate")
     List<ProductSaudaResponse> findAllDirectSauda(@Param("startDate") LocalDateTime startDate,
-                                                            @Param("endDate") LocalDateTime endDate);
+                                                  @Param("endDate") LocalDateTime endDate);
 
     @Query("SELECT b FROM ProductSaudaResponse b " +
             "WHERE b.officerStatus IN :officerStatusList AND b.deleted = false AND b.createdAt BETWEEN :startDate AND :endDate")
     List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List<ProductResponse> officerStatusList, @Param("startDate") LocalDateTime startDate,
-                                                                         @Param("endDate") LocalDateTime endDate);
+                                                                                        @Param("endDate") LocalDateTime endDate);
 
     List<ProductSaudaResponse> findAllByNegotiationProcessTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
                                                                                   @Param("endDate") LocalDateTime endDate);
@@ -41,8 +41,15 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
 
     Optional<ProductSaudaResponse> findByProductBhaavBookIdAndCustomerIdAndProductId(Long productBhaavBookId, Long customerId, Long productId);
 
+    List<ProductSaudaResponse> findAllByBrokerIdAndOfficerStatus(Long brokerId, ProductResponse officerStatus);
+
+    List<ProductSaudaResponse> findAllByCustomerIdAndOfficerStatus(Long customerId, ProductResponse officerStatus);
+
     @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
             "WHERE b.productSaudaId IS NOT NULL")
     List<String> findAllSaudaIdsWhichAreNotNull();
+
+
+    List<ProductSaudaResponse> findAllByOfficerStatus(ProductResponse productResponse);
 
 }

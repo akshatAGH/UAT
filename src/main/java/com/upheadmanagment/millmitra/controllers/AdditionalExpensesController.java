@@ -18,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/mill-mitra/additional-expenses")
 @Tag(name = "Additional Expenses APIs")
@@ -30,7 +32,7 @@ public class AdditionalExpensesController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getAdditionalExpenses() throws  InvalidArgumentException {
+    public ResponseEntity<Object> getAdditionalExpenses() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -38,8 +40,26 @@ public class AdditionalExpensesController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/get-all")
+    public ResponseEntity<Object> getAllAdditionalExpenses() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(additionalExpensesService.getAllAdditionalExpenses());
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-by-regionId")
+    public ResponseEntity<Object> getAdditionalExpensesByStateId(@RequestParam(name = "regionId") Long regionId) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(additionalExpensesService.getAdditionalExpensesBaseOnState(regionId));
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/getById")
-    public ResponseEntity<Object> getAdditionalExpensesById(@RequestParam(name = "id") Long id) throws  InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> getAdditionalExpensesById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -56,12 +76,20 @@ public class AdditionalExpensesController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-
     @PutMapping("/update")
     public ResponseEntity<Object> updateAdditionalExpenses(@RequestBody AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(additionalExpensesService.updateAdditionalExpenses(additionalExpensesDTO));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/update-all")
+    public ResponseEntity<Object> updateAllAdditionalExpenses(@RequestBody List<AdditionalExpensesDTO> additionalExpensesDTO) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(additionalExpensesService.updateGroupAdditionalExpenses(additionalExpensesDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }

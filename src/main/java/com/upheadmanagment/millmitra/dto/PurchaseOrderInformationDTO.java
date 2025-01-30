@@ -41,13 +41,17 @@ public class PurchaseOrderInformationDTO extends BaseDTO{
     private String mobileNumber;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long stateId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long regionId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO state;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private RegionDTO region;
     private String address;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<DirectProductRequest> productRequests;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private ProductDTO product;
+    private List<ProductDTO> product;
 
     private BigDecimal billingAmount;
     private BigDecimal freightAmount;
@@ -64,4 +68,7 @@ public class PurchaseOrderInformationDTO extends BaseDTO{
 
     private ProductSaudaTermDTO saudaTerm;
     private String type;
+    private boolean networkSauda;
+    private boolean swapSauda;
+    private String saudaId;
 }

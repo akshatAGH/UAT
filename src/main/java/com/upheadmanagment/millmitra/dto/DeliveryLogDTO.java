@@ -1,15 +1,17 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
- *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means, including photocopying, recording, or other electronic or mechanical methods.
+ *  Copyright (c) Uphead Management 2025.  All rights reserved.
+ *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  including photocopying, recording, or other electronic or mechanical methods.
+ *
  */
 
 package com.upheadmanagment.millmitra.dto;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 
-import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -18,9 +20,13 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = false)
 public class DeliveryLogDTO extends BaseDTO {
     private Long dispatchDeliveryId;
-    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal freightAmount;
-    private BigDecimal deliveryQuantityPerQuintal;
-    private BigDecimal deliveryQuantityPerBag;
-    private String vehicleNumber;
+
+    private List<DispatchProductsRecordDTO> dispatchProducts;
+
+    private String truckName;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
+    private LocalTime inTime;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
+    private LocalTime outTime;
 }

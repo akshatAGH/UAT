@@ -9,11 +9,13 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.entity.InwardWeight;
 import com.upheadmanagment.millmitra.entity.Shipment;
+import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
+import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +39,8 @@ public class InwardWeightService {
     private MassagesUtil massagesUtil;
     @Autowired
     private ShipmentRepo shipmentRepo;
+    @Autowired
+    private WeightAndBagMarginPriceRepo weightAndBagMarginPriceRepo;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
@@ -103,7 +107,11 @@ public class InwardWeightService {
     }
 
     public InwardWeightDTO mapToInwardEntity(InwardWeight inwardWeight) {
-        Shipment shipment = inwardWeight.getShipmentId() != null ? shipmentRepo.findById(inwardWeight.getShipmentId()).orElse(Shipment.builder().weight(BigDecimal.ZERO).build()) : Shipment.builder().weight(BigDecimal.ZERO).build();
+        Shipment shipment = inwardWeight.getShipmentId() != null
+                ? shipmentRepo.findById(inwardWeight.getShipmentId()).orElse(Shipment.builder().weight(BigDecimal.ZERO).build())
+                : Shipment.builder().weight(BigDecimal.ZERO).build();
+        WeightAndBagMarginPrice weightAndBagMarginPrice = weightAndBagMarginPriceRepo.findAll().stream().findFirst()
+                .orElse(WeightAndBagMarginPrice.builder().weightMarginPrice(BigDecimal.ZERO).bagMarginPrice(BigDecimal.ZERO).build());
         InwardWeightDTO response = modelMapper.map(inwardWeight, InwardWeightDTO.class);
 
         if (shipment.getWeight() == null || inwardWeight.getNetWeight() == null) {
@@ -113,6 +121,7 @@ public class InwardWeightService {
             if (shipment.getWeight().compareTo(inwardWeight.getNetWeight()) > 0) {
                 response.setIsClaimed(true);
                 response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
+                response.setSuggestedAmount(response.getWeightDifference().multiply(weightAndBagMarginPrice.getWeightMarginPrice()));
             } else {
                 response.setIsClaimed(false);
                 response.setWeightDifference(BigDecimal.ZERO);

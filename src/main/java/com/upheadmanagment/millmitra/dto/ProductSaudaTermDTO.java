@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 public class ProductSaudaTermDTO extends BaseDTO {
     private Long productSaudaResponseId;
     private int paymentDays;
-    private boolean isAdvancePayment;
+    private boolean advancePayment;
     private LoadingChargesState loadingChargesState;
     private ProductDiscountState productDiscountState;
     private BigDecimal discount;

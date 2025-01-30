@@ -18,10 +18,17 @@ import java.util.Optional;
 @Repository
 public interface AdditionalExpensesRepo extends JpaRepository<AdditionalExpenses, Long> {
     List<AdditionalExpenses> findAllByStateIdAndDeletedFalse(Long stateId);
+
     Optional<AdditionalExpenses> findByProductIdAndStateIdAndDeletedFalse(Long productId, Long stateId);
+
     boolean existsByProductIdAndStateIdAndDeletedFalse(Long productId, Long stateId);
+
     Optional<AdditionalExpenses> findByIdAndDeletedFalse(Long id);
+
     List<AdditionalExpenses> findAllByDeletedFalse();
+
     @Query("SELECT MAX(a.updatedAt) FROM AdditionalExpenses a")
     LocalDateTime findLastUpdateTime();
+
+    List<AdditionalExpenses> findAllByRegionIdAndDeletedFalse(Long stateId);
 }

@@ -6,10 +6,11 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -22,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -36,7 +38,6 @@ public class ProductBhaavBookController {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    // Grouping "/product-bhaav" for all product-related endpoints
     @PostMapping("/product-bhaav/create")
     public ResponseEntity<Object> createProductBhaav(@RequestBody ProductBhaavBookDTO productBhaavBookDTO)
             throws InvalidArgumentException, AppException {
@@ -74,17 +75,33 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/product-bhaav/dispatch/switch")
-    public ResponseEntity<Object> switchDeliveryTime(@RequestParam(name = "id", required = false) Long id,
-                                                     @RequestParam(name = "directSaudaId", required = false) Long directSaudaId) throws InvalidArgumentException, EntityNotFoundException {
+    @GetMapping("/product-bhaav/get-po-form")
+    public ResponseEntity<Object> createDirectDispatch(@RequestParam(name = "request-id") Long requestId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        if (id == null && directSaudaId == null) {
+        response.setData(productSaudaService.getPurchaseOrderInformation(requestId));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/product-bhaav/dispatch/for-to-exMill")
+    public ResponseEntity<Object> forToExMill(@RequestParam(name = "id", required = false) Long id,
+                                              @RequestParam(name = "freightAmount") BigDecimal freightAmount) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        if (id == null && freightAmount == null) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        } else if (id != null) {
-            response.setData(productSaudaService.switchDeliveryTypeForNetworkDispatch(id));
         } else {
-            response.setData(productSaudaService.switchDeliveryTypeForDirectDispatch(directSaudaId));
+            response.setData(productSaudaService.swapForToExMill(id, freightAmount));
         }
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/product-bhaav/dispatch/undo-for-to-exMill")
+    public ResponseEntity<Object> undoForToExMill(@RequestParam(name = "id", required = false) Long id) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.undoSwapForToExMill(id));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -130,6 +147,16 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.salesHeadProcess(productBhaavBookDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/commit-sauda/get-commit-sauda")
+    public ResponseEntity<Object> getAllCommitSauda(@RequestParam(name = "brokerId", required = false) Long brokerId,
+                                                    @RequestParam(name = "customerId", required = false) Long customerId) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.getAllCommitedSauda(new SuppliersId(brokerId, customerId)));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);

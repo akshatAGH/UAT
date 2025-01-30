@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.QCAmount;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ElementType;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
@@ -17,6 +18,7 @@ import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -50,6 +53,8 @@ public class QualityCheckService {
     private ShipmentRepo shipmentRepo;
     @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    private QCClaimRepo qcClaimRepo;
 
     public List<Map<String, Serializable>> getShipmentList(LocalDateTime requestDate) {
         LocalDate dateOnly = requestDate.toLocalDate();
@@ -79,6 +84,8 @@ public class QualityCheckService {
         );
     }
 
+    //    If isUpperLimit is true, the parameter should not exceed the mergingValue.
+//    If isUpperLimit is false, the parameter should not fall below the mergingValue.
     @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
@@ -104,7 +111,6 @@ public class QualityCheckService {
         qualityCheckReport.setRefraction(refraction);
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim);
 
-
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
@@ -118,7 +124,13 @@ public class QualityCheckService {
         inboundDetailsRepo.save(inboundDetails);
 
         qualityCheckReport.setStateAt(qcStartedAt);
-        qualityCheckReportRepo.save(qualityCheckReport);
+        qualityCheckReport = qualityCheckReportRepo.save(qualityCheckReport);
+        qcClaimRepo.save(QCClaim.builder()
+                .qualityCheckReportId(qualityCheckReport.getId())
+                .hectorLiterClaim(isHectorLiterClaim)
+                .moistureClaim(isMoistureClaim)
+                .refractionClaim(isRefractionClaim)
+                .build());
 
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
@@ -195,6 +207,7 @@ public class QualityCheckService {
         QualityCheckReportDTO response;
         if (qualityCheckReport != null) {
             response = modelMapper.map(qualityCheckReport, QualityCheckReportDTO.class);
+            setSuggestedAmount(qualityCheckReport, response);
             response.setStatus("COMPLETE");
         } else {
             if (inProcess) {
@@ -218,5 +231,65 @@ public class QualityCheckService {
             }
         }
         return response;
+    }
+
+    private void setSuggestedAmount(QualityCheckReport qualityCheckReport, QualityCheckReportDTO qualityCheckReportDTO) {
+        List<QualityCheckMarginValues> mergingValues = qualityCheckMarginValuesRepo.findAll();
+        if (qualityCheckReport.isClaim()) {
+            Optional<QCClaim> qcClaim = qcClaimRepo.findByQualityCheckReportId(qualityCheckReport.getId());
+            QCAmount hectorLiterQC = new QCAmount("hectorLiter", false, BigDecimal.ZERO, null);
+            QCAmount moistureQC = new QCAmount("moisture", false, BigDecimal.ZERO, null);
+            QCAmount refractionQC = new QCAmount("refraction", false, BigDecimal.ZERO, null);
+            if (qcClaim.isPresent()) {
+                if (qcClaim.get().isHectorLiterClaim()) {
+                    hectorLiterQC = new QCAmount(
+                            "hectorLiter",
+                            true,
+                            mergingValues.stream().filter(entity -> entity.getAccessKey().equals("hectorLiter")).findFirst().map(
+                                    mergingValue -> qcClaimCalculation(
+                                            mergingValue.getMergingValue(),
+                                            qualityCheckReport.getHectorLiter(),
+                                            mergingValue.getClaimUnitAmount(),
+                                            mergingValue.isUpperLimit()
+                                    )).orElse(BigDecimal.ZERO),
+                            qcClaim.get().getHectorLiterClaimAmount());
+                }
+                if (qcClaim.get().isMoistureClaim()) {
+                    moistureQC = new QCAmount(
+                            "moisture",
+                            true,
+                            mergingValues.stream().filter(entity -> entity.getAccessKey().equals("moisture")).findFirst().map(
+                                    mergingValue -> qcClaimCalculation(
+                                            mergingValue.getMergingValue(),
+                                            qualityCheckReport.getMoisture(),
+                                            mergingValue.getClaimUnitAmount(),
+                                            mergingValue.isUpperLimit()
+                                    )).orElse(BigDecimal.ZERO),
+                            qcClaim.get().getMoistureClaimAmount());
+                }
+                if (qcClaim.get().isRefractionClaim()) {
+                    refractionQC = new QCAmount(
+                            "refraction",
+                            true,
+                            mergingValues.stream().filter(entity -> entity.getAccessKey().equals("refraction")).findFirst().map(
+                                    mergingValue -> qcClaimCalculation(
+                                            mergingValue.getMergingValue(),
+                                            qualityCheckReport.getRefraction(),
+                                            mergingValue.getClaimUnitAmount(),
+                                            mergingValue.isUpperLimit()
+                                    )).orElse(BigDecimal.ZERO),
+                            qcClaim.get().getRefractionClaimAmount());
+                }
+            }
+            qualityCheckReportDTO.setSuggestedAmounts(List.of(hectorLiterQC, moistureQC, refractionQC));
+        }
+    }
+
+    private BigDecimal qcClaimCalculation(BigDecimal mergingValue, BigDecimal presentValue, BigDecimal claimUnitAmount, boolean upperLimit) {
+        if (!upperLimit) {
+            return mergingValue.subtract(presentValue).multiply(claimUnitAmount);
+        } else {
+            return presentValue.subtract(mergingValue).multiply(claimUnitAmount);
+        }
     }
 }

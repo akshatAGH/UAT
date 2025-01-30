@@ -1,7 +1,8 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
- * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- * including photocopying, recording, or other electronic or mechanical methods.
+ *  Copyright (c) Uphead Management 2025.  All rights reserved.
+ *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  including photocopying, recording, or other electronic or mechanical methods.
+ *
  */
 
 package com.upheadmanagment.millmitra.dto;
@@ -11,7 +12,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.annotation.RequireField;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -44,6 +48,7 @@ public class BrokerDTO extends BaseDTO {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private BhaavResponseDTO saudaResponse;
+    private List<ProductSaudaResponseDTO> productSaudaResponses;
     private List<SegmentationDTO> segments;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -56,7 +61,7 @@ public class BrokerDTO extends BaseDTO {
     private Long totalSauda = 56L;
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal totalPrice= new BigDecimal(6142641);
+    private BigDecimal totalPrice = new BigDecimal(6142641);
 
     private boolean block;
 }

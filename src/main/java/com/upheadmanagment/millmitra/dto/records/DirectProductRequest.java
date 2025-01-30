@@ -11,6 +11,9 @@ import java.math.BigDecimal;
 public record DirectProductRequest(
         Long id,
         BigDecimal quantityPerUnit,
-        BigDecimal quantityPerBag
+        BigDecimal quantityPerBag,
+        BigDecimal productUnitPrice,
+        BigDecimal freightAmount,
+        BigDecimal additionalAmount
 ) {
 }

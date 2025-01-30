@@ -48,11 +48,20 @@ public class PriceBookController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<Object> getAllPriceBooks() throws InvalidArgumentException{
+    public ResponseEntity<Object> getAllPriceBooks() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(priceBookService.getAll());
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/delete")
+    public ResponseEntity<Object> deletePriceBooks(@RequestParam(name = "id") Long id) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(priceBookService.delete(id));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

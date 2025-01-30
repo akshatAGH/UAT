@@ -7,13 +7,11 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.DeliveryType;
-import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Map;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -36,11 +34,9 @@ public class PurchaseOrderInformation extends BaseEntity {
     private String contactName;
     private String mobileNumber;
     private Long stateId;
+    private Long regionId;
     private String address;
-    private Long productId;
-    private BigDecimal productQuantityPerQuintal;
-    private BigDecimal productQuantityPerBag;
-    
+
     private BigDecimal billingAmount;
     private BigDecimal freightAmount;
     private BigDecimal additionalAmount;
@@ -52,5 +48,7 @@ public class PurchaseOrderInformation extends BaseEntity {
     private DeliveryType deliveryType;
 
     private LocalDateTime expectedDeliveryDate;
-    private String type;
+    private boolean networkSauda;
+    private boolean swapSauda;
 }
+

@@ -22,5 +22,5 @@ public interface StateRepo extends JpaRepository<State,Long> {
     @Query("SELECT CASE WHEN COUNT(s) > 0 THEN TRUE ELSE FALSE END FROM State s WHERE LOWER(s.stateName) = LOWER(:stateName)")
     boolean existsByStateNameIgnoreCase(@Param("stateName") String stateName);
 
-
+    Optional<State> findByIdAndDeletedFalse(Long id);
 }

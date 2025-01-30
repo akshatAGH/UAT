@@ -15,8 +15,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
-
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/UnloadingReport")
@@ -51,7 +49,7 @@ public class UnloadingReportController {
     }
 
     @DeleteMapping("/deleteUnloadingReport")
-    public ResponseEntity<GlobalResponse<Object>> deleteUnloadingReport(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> deleteUnloadingReport(@RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(unloadingReportService.deleteUnloadingReport(id));
         response.setStatus(HttpStatus.OK.value());

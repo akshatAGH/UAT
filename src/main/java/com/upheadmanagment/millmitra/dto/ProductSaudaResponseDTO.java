@@ -34,12 +34,15 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long stateId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long regionId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long responseByUserId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long productId;
 
     private BigDecimal productUnitPrice;
     private BigDecimal freightUnitPrice;
+    private BigDecimal additionalExpensivenessPrice;
     private BigDecimal supplierRequestPrice;
     private BigDecimal officerNegotiatedPrice;
 
@@ -59,6 +62,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private boolean negotiationProcess;
     private boolean negotiationCommit;
     private boolean directDispatch;
+    private String type;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private BrokerDTO broker;
@@ -66,6 +70,8 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private CustomerDto customer;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO state;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private RegionDTO region;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private UserDTO responseBy;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

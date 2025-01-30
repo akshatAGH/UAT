@@ -6,7 +6,6 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.ReportingService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -33,16 +32,13 @@ public class ReportController {
 
     @GetMapping("/generate")
     public ResponseEntity<Object> generateSaudaReport(
-            @RequestParam(value = "startDate", required = true) LocalDateTime startDate,
-            @RequestParam(value = "endDate", required = true) LocalDateTime endDate,
-            @RequestParam(value = "brokerId", required = true) Long brokerId,
-            @RequestParam(value = "saudaStatus", required = true) SaudaStatus saudaStatus
-
+            @RequestParam(value = "startDate", required = false) LocalDateTime startDate,
+            @RequestParam(value = "endDate", required = false) LocalDateTime endDate
     ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(reportService.generateGroupedSaudaReport(startDate, endDate, brokerId, saudaStatus));
+        response.setData(reportService.generateGroupedSaudaReport(startDate, endDate));
         return ResponseEntity.ok(response);
     }
 }

@@ -4,9 +4,7 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto.records;
-
-import com.upheadmanagment.millmitra.dto.BaseDTO;
+package com.upheadmanagment.millmitra.dto;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -16,8 +14,10 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class InventoryDTO extends BaseDTO {
-    private String name;
-    private String stockKeepingUnit;
-    private BigDecimal stock;
+public class ClaimAmountRequest extends BaseDTO {
+//    private List<QCAmount> qcAmounts;
+    private Long inwardWeightId;
+    private BigDecimal inwardWeightAmount;
+    private Long unloadingReportId;
+
 }

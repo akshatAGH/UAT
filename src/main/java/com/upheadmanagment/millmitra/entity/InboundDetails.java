@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import jakarta.persistence.*;
 import lombok.*;

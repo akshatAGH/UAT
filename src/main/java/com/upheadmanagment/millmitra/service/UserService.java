@@ -64,13 +64,7 @@ public class UserService {
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Map and process mill details
             userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                    mill -> {
-                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                        return millDTO;
-                    }
+                    millService::mapFromEntity
             ).toList());
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
@@ -78,7 +72,6 @@ public class UserService {
             return userDTO;
         }).toList();
     }
-
 
     public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {
         User user = userRepository.findByUsername(credentialsDto.getUsername())
@@ -101,7 +94,6 @@ public class UserService {
         }
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
     }
-
 
     public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         User user = modelMapper.map(signUpDto, User.class);
@@ -139,13 +131,7 @@ public class UserService {
 
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
         userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                mill -> {
-                    MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                    millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                    millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                    millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                    return millDTO;
-                }
+                millService::mapFromEntity
         ).toList());
         userDTO.setRole(collectRoleBase(savedUser));
         return userDTO;
@@ -169,13 +155,7 @@ public class UserService {
             UserDTO userDTO = modelMapper.map(savedUser, UserDTO.class);
             userDTO.setRole(collectRoleBase(savedUser));
             userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                    mill -> {
-                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                        return millDTO;
-                    }
+                    millService::mapFromEntity
             ).toList());
             return userDTO;
         } catch (Exception e) {
@@ -202,13 +182,7 @@ public class UserService {
             User updatedUser = userRepository.save(checkUser);
             UserDTO userDTO = modelMapper.map(updatedUser, UserDTO.class);
             userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(updatedUser.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                    mill -> {
-                        MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                        millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                        millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                        millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                        return millDTO;
-                    }
+                    millService::mapFromEntity
             ).toList());
             userDTO.setRole(collectRoleBase(updatedUser));
             return userDTO;
@@ -259,13 +233,7 @@ public class UserService {
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
 
         responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                mill -> {
-                    MillDTO millDTO = modelMapper.map(mill, MillDTO.class);
-                    millDTO.setMillName(LanguageDetect.getFieldValue(millDTO, "millName"));
-                    millDTO.setMillAddress(LanguageDetect.getFieldValue(millDTO, "millAddress"));
-                    millDTO.setMillCity(LanguageDetect.getFieldValue(millDTO, "millCity"));
-                    return millDTO;
-                }
+                millService::mapFromEntity
         ).toList());
 
         responseDTO.setRole(collectRoleBase(updatedUser));

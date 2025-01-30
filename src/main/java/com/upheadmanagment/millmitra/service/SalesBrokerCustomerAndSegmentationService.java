@@ -1,13 +1,15 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
- * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- * including photocopying, recording, or other electronic or mechanical methods.
+ *  Copyright (c) Uphead Management 2025.  All rights reserved.
+ *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  including photocopying, recording, or other electronic or mechanical methods.
+ *
  */
 
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.CustomerDto;
+import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
@@ -15,6 +17,7 @@ import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Customer;
 import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -56,6 +59,8 @@ public class SalesBrokerCustomerAndSegmentationService {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private StateService stateService;
+    @Autowired
+    private ProductSaudaResponseRepo productSaudaResponseRepo;
 
     //    Broker Service
     @Transactional
@@ -586,6 +591,45 @@ public class SalesBrokerCustomerAndSegmentationService {
         );
     }
 
+    public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse() {
+        List<Broker> brokerList = brokerRepo.findAll();
+        List<Customer> customerList = customerRepo.findAll();
+
+        List<BrokerDTO> brokerDTOList = brokerList.stream().map(broker -> {
+            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+
+            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo
+                    .findAllByBrokerIdAndOfficerStatus(broker.getId(), ProductResponse.SCHEDULED)
+                    .stream()
+                    .map(productSaudaResponse -> modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class))
+                    .toList();
+
+            brokerDTO.setProductSaudaResponses(saudaResponses);
+            return brokerDTO;
+        }).toList();
+
+        List<CustomerDto> customerDTOList = customerList.stream().map(customer -> {
+            CustomerDto customerDTO = modelMapper.map(customer, CustomerDto.class);
+
+            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo
+                    .findAllByCustomerIdAndOfficerStatus(customer.getId(), ProductResponse.SCHEDULED)
+                    .stream()
+                    .map(productSaudaResponse -> modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class))
+                    .toList();
+
+            customerDTO.setProductSaudaResponses(saudaResponses);
+            return customerDTO;
+        }).toList();
+
+        brokerDTOList = brokerDTOList.stream().filter(brokerDTO -> !brokerDTO.getProductSaudaResponses().isEmpty()).toList();
+        customerDTOList = customerDTOList.stream().filter(customerDTO -> !customerDTO.getProductSaudaResponses().isEmpty()).toList();
+
+        return Map.of(
+                "broker", brokerDTOList,
+                "customer", customerDTOList
+        );
+    }
+
     private List<Long> updateList(List<Long> Ids, Long newId) {
         if (newId == null && Ids == null) {
             return List.of();
@@ -630,7 +674,7 @@ public class SalesBrokerCustomerAndSegmentationService {
         CustomerDto response = modelMapper.map(Customer, CustomerDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(stateService.mapFromEntity(stateRepo.findById(Customer.getState()).orElseGet(() -> State.builder().build())));
+        response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(Customer.getState())));
         return response;
     }
 
@@ -638,7 +682,7 @@ public class SalesBrokerCustomerAndSegmentationService {
         BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(stateService.mapFromEntity(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build())));
+        response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(broker.getState())));
         return response;
     }
 

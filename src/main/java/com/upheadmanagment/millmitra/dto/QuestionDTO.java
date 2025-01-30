@@ -7,11 +7,6 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.upheadmanagment.millmitra.enums.FieldType;
-import com.upheadmanagment.millmitra.enums.FormSuffix;
-import com.upheadmanagment.millmitra.enums.OptionType;
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
-import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

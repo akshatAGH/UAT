@@ -74,7 +74,7 @@ public class NotificationServiceSales {
 
     @Async
     public void negotiationMassageSend(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
                 .brokerIds(new ArrayList<>())
                 .customerIds(new ArrayList<>()).build());
         log.info("Sending negotiation message Supplier");
@@ -96,7 +96,7 @@ public class NotificationServiceSales {
 
     @Async
     public void sendApproveNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
                 .brokerIds(new ArrayList<>())
                 .customerIds(new ArrayList<>()).build());
         log.info("Sending Approve message to Supplier");
@@ -118,7 +118,7 @@ public class NotificationServiceSales {
 
     @Async
     public void sendRejectNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
                 .brokerIds(new ArrayList<>())
                 .customerIds(new ArrayList<>()).build());
         log.info("Sending Reject message to broker");
@@ -153,7 +153,19 @@ public class NotificationServiceSales {
         }
     }
 
-//    notificationServiceSales.sendDirectDispatchNotification(directDispatchInformation);
+    @Async
+    public void sendDirectDispatchNotification(SuppliersId suppliersId, PurchaseOrderInformation purchaseOrderInformation) {
+        if (suppliersId.brokerId() != null) {
+            brokerRepo.findById(suppliersId.brokerId()).ifPresent(broker -> {
+                log.info("Sending Direct Dispatch massage to broker: {}, Name : {}", broker.getId(), broker.getName());
+            });
+        }
+        if (suppliersId.customerId() != null) {
+            customerRepo.findById(suppliersId.customerId()).ifPresent(customer -> {
+                log.info("Sending Direct Dispatch massage to customer: {}, Name : {}", customer.getId(), customer.getName());
+            });
+        }
+    }
 
     private void convertSegmentToEntity(ArrayList<Long> brokerIds, ArrayList<Long> customerIds, Supplier supplier) {
         segmentationRepo.findAllById(supplier.segmentIds()).forEach(segmentation -> {

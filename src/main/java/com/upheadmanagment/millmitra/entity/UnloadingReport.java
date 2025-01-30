@@ -4,6 +4,8 @@ package com.upheadmanagment.millmitra.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
 @NoArgsConstructor
@@ -26,4 +28,10 @@ public class UnloadingReport extends BaseEntity{
     private Long mixedBags;
     private Long plasticBags;
     private Long totalBags;
+
+    private BigDecimal dankiDamageAcceptedAmount;
+    private BigDecimal rezaAcceptedAmount;
+    private BigDecimal mixedBagsAcceptedAmount;
+    private BigDecimal plasticBagsAcceptedAmount;
+    private BigDecimal acceptedAmount;
 }

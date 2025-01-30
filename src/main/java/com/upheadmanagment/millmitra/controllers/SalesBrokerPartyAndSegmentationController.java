@@ -1,7 +1,8 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
- * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- * including photocopying, recording, or other electronic or mechanical methods.
+ *  Copyright (c) Uphead Management 2025.  All rights reserved.
+ *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ *  including photocopying, recording, or other electronic or mechanical methods.
+ *
  */
 
 package com.upheadmanagment.millmitra.controllers;
@@ -43,6 +44,15 @@ public class SalesBrokerPartyAndSegmentationController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(salesBrokerCustomerAndSegmentationService.getAlleBrokerCustomerAndSegmentation(stateId));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-all-product-sauda-response")
+    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(salesBrokerCustomerAndSegmentationService.getAlleBrokerCustomerWithProductSaudaResponse());
         return ResponseEntity.ok(response);
     }
 }

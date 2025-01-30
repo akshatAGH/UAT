@@ -35,10 +35,8 @@ public class SaudaIdParameterService {
 
     @Autowired
     private SaudaIdParameterRepo saudaIdParameterRepo;
-
     @Autowired
     private ModelMapper modelMapper;
-
     @Autowired
     private MassagesUtil massagesUtil;
 

@@ -69,10 +69,10 @@ public class RoleService {
         }
     }
 
-    private List<PermissionDTO> assignPermission(Long roleId, List<Long> permissionIds) throws InvalidArgumentException {
+    private List<PermissionDTO> assignPermission(Long roleId, List<Long> permissionIds) {
         List<Permission> validPermissions = permissionRepo.findAllById(permissionIds);
         if (validPermissions.isEmpty()) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.assignPermission.InvalidArgumentException.noValidPermissions", null));
+            return List.of();
         }
 
         RolePermission rolePermission = rolePermissionRepo.findByRoleId(roleId).orElse(
@@ -86,7 +86,6 @@ public class RoleService {
                 .map(permission -> modelMapper.map(permission, PermissionDTO.class))
                 .collect(Collectors.toList());
     }
-
 
     public ContainWithPageInformation getRoles(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
@@ -103,7 +102,6 @@ public class RoleService {
                 new Pagination(rolesPage.getNumber(), rolesPage.getTotalElements(), rolesPage.getTotalPages())
         );
     }
-
 
     //    Update Role -----------------------
     public RoleDTO updateRole(RoleDTO roleDTO) throws InvalidArgumentException {
