@@ -6,21 +6,14 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.Freight;
-import com.upheadmanagment.millmitra.entity.Transport;
+import com.upheadmanagment.millmitra.entity.Transporter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
 @Repository
-public interface TransportRepo extends JpaRepository<Transport,Long> {
-
-
-    Optional<Transport> findByIdAndDeletedFalse(Long id);
-    boolean existsByStateIdAndDeletedFalse(Long stateId);
-    Page<Transport> findByDeletedFalse(Pageable pageable);
+public interface TransportRepo extends JpaRepository<Transporter,Long> {
 }

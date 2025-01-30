@@ -603,48 +603,7 @@ public class BrokerPartyAndSegmentationService {
         ).toList();
 
         List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByFavoriteAndBrokerIdAndPurchaseSupplierTrue(true, true).stream().map(
-                segment -> {
-                    SegmentationDTO segmentationDTO = modelMapper.map(segment, SegmentationDTO.class);
-                    segmentationDTO.setGroupName(LanguageDetect.getFieldValue(segmentationDTO, "groupName"));
-                    segmentationDTO.setDescription(LanguageDetect.getFieldValue(segmentationDTO, "description"));
-                    if (segmentationDTO.isPartyId()) {
-                        List<PartyDto> partyList = partyRepo.findAllByIdAndPurchaseSupplierTrue(segmentationDTO.getIds()).stream()
-                                .map(party -> {
-                                    PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-                                    partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-                                    partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-                                    StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                    partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-                                    partyDto.setStateName(partyState);
-                                    List<BrokerDTO> brokers = brokerRepo.findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds()).stream()
-                                            .map(broker1 -> {
-                                                BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
-                                                brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-                                                brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                                                StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                                broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
-                                                brokerDTO.setStateName(broker1State);
-                                                return brokerDTO;
-                                            }).toList();
-                                    partyDto.setBrokers(brokers);
-                                    return partyDto;
-                                }).toList();
-                        segmentationDTO.setParty(partyList);
-                    } else if (segmentationDTO.isBrokerId()) {
-                        List<BrokerDTO> brokerList = brokerRepo.findAllByIdAndPurchaseSupplierTrue(segmentationDTO.getIds()).stream()
-                                .map(broker1 -> {
-                                    BrokerDTO brokerDTO = modelMapper.map(broker1, BrokerDTO.class);
-                                    brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-                                    brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-                                    StateDTO broker1State = modelMapper.map(stateRepo.findById(broker1.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-                                    broker1State.setStateName(LanguageDetect.getFieldValue(broker1State, "stateName"));
-                                    brokerDTO.setStateName(broker1State);
-                                    return brokerDTO;
-                                }).toList();
-                        segmentationDTO.setBroker(brokerList);
-                    }
-                    return segmentationDTO;
-                }
+                this::mapFromSegmentEntity
         ).toList();
 
         return Map.of(
@@ -666,7 +625,7 @@ public class BrokerPartyAndSegmentationService {
         } else {
             segments = segmentationRepo.findAllByPartyIdAndPurchaseSupplierTrue(true);
         }
-        
+
         return segments.stream()
                 .map(this::mapFromSegmentEntity)
                 .toList();

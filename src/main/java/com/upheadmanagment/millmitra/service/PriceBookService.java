@@ -78,7 +78,7 @@ public class PriceBookService {
         try {
             existingPriceBook = priceBookRepo.save(existingPriceBook);
             PriceBookDTO responseDTO = mapper.map(existingPriceBook, PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(responseDTO.getStateId()).orElse(State.builder().build())));
+            responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
             return responseDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess(
@@ -100,7 +100,7 @@ public class PriceBookService {
         }
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAllByDeletedFalse().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
-            priceBookDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(priceBook.getStateId()).orElse(State.builder().build())));
+            priceBookDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(priceBook.getStateId())));
             return priceBookDTO;
         }).toList());
     }
@@ -118,7 +118,7 @@ public class PriceBookService {
         priceBook.setDeleted(true);
         priceBook = priceBookRepo.save(priceBook);
         PriceBookDTO responseDTO = mapper.map(priceBook, PriceBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(responseDTO.getStateId()).orElse(State.builder().build())));
+        responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
         return responseDTO;
     }
 
