@@ -14,7 +14,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +21,8 @@ import java.util.Optional;
 public interface BrokerRepo extends JpaRepository<Broker, Long> {
     //    For Purchase Part
     Optional<Broker> findByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
+
+    List<Broker> findAllByWhatsappNumberInAndPurchaseSupplierTrue(List<String> whatsappNumbers);
 
     boolean existsByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
@@ -44,8 +45,10 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.purchaseSupplier = true")
     List<Broker> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
+
     // Global
     long count();
+
     Optional<Broker> findByWhatsappNumber(String whatsappNumber);
 
     //    For Sales Part
