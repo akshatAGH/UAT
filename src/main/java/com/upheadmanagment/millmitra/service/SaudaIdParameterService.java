@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.SaudaIdParameterDTO;
-import com.upheadmanagment.millmitra.entity.Party;
 import com.upheadmanagment.millmitra.entity.SaudaIdParameter;
 import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
@@ -17,17 +16,12 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.SaudaIdParameterRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import jakarta.servlet.http.Part;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Service
@@ -42,8 +36,8 @@ public class SaudaIdParameterService {
 
     public SaudaIdParameterDTO createSaudaIdParameter(SaudaIdParameterDTO saudaIdParameterDTO) throws AppException, InvalidArgumentException {
         // Validate Separator value
-        if (!validSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSeparator.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getSeparator()}));
+        if (!validSeparator(String.valueOf(saudaIdParameterDTO.getFieldSeparator()))) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSeparator.invalidSeparator.message", new Object[]{saudaIdParameterDTO.getFieldSeparator()}));
         }
         // Validate SuffixFiledType values (for suffix and randomValue)
         if (!isValidSuffixFiledType(String.valueOf(saudaIdParameterDTO.getSuffix()))) {
@@ -56,7 +50,7 @@ public class SaudaIdParameterService {
 
         // Map DTO to entity
         SaudaIdParameter saudaIdParameter = modelMapper.map(saudaIdParameterDTO, SaudaIdParameter.class);
-        saudaIdParameter.setFieldSeparator(Separator.valueOf(saudaIdParameterDTO.getSeparator()));
+        saudaIdParameter.setFieldSeparator(Separator.valueOf(saudaIdParameterDTO.getFieldSeparator()));
 
         try {
             // Save entity to the database
@@ -90,8 +84,8 @@ public class SaudaIdParameterService {
         });
 
         // Validate Separator value
-        if (!validSeparator(String.valueOf(saudaIdParameterDTO.getSeparator()))){
-            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSeparator.invalidSeparator.message",new Object[]{saudaIdParameterDTO.getSeparator()}));
+        if (!validSeparator(String.valueOf(saudaIdParameterDTO.getFieldSeparator()))){
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaIdParameterService.global.getSeparator.invalidSeparator.message",new Object[]{saudaIdParameterDTO.getFieldSeparator()}));
         }
 
         // Validate SuffixFiledType values (for suffix and randomValue)
@@ -107,7 +101,7 @@ public class SaudaIdParameterService {
         PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getPrefix(), existingSaudaIdParameter::setPrefix);
         PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getRandomValue(), existingSaudaIdParameter::setRandomValue);
         PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getSuffix(), existingSaudaIdParameter::setSuffix);
-        PartialUpdateUtil.updateIfNotNull(Separator.valueOf(saudaIdParameterDTO.getSeparator()), existingSaudaIdParameter::setFieldSeparator);
+        PartialUpdateUtil.updateIfNotNull(Separator.valueOf(saudaIdParameterDTO.getFieldSeparator()), existingSaudaIdParameter::setFieldSeparator);
         PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getSuffixLength(), existingSaudaIdParameter::setSuffixLength);
         PartialUpdateUtil.updateIfNotNull(saudaIdParameterDTO.getValueLength(), existingSaudaIdParameter::setValueLength);
         existingSaudaIdParameter.setLastSuffixSequence(null);
