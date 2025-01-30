@@ -10,7 +10,7 @@ import com.upheadmanagment.millmitra.dto.TransportDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.State;
-import com.upheadmanagment.millmitra.entity.Transport;
+import com.upheadmanagment.millmitra.entity.Transporter;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.StateRepo;
@@ -64,21 +64,21 @@ public class TransportService {
         if(transportRepo.existsByStateIdAndDeletedFalse(transportDTO.getStateId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("TransportService.createTransport.EntityNotFoundException.message", null));
         }
-        Transport savedTransport = transportRepo.save(
-                Transport.builder()
+        Transporter savedTransporter = transportRepo.save(
+                Transporter.builder()
                         .name(transportDTO.getName())
                         .nameHindi(transportDTO.getNameHindi())
                         .trackNumber(transportDTO.getTrackNumber())
                         .stateId(transportDTO.getStateId())
                         .build()
         );
-        return mapFromEntity(savedTransport);
+        return mapFromEntity(savedTransporter);
     }
 
 
     @Transactional
     public TransportDTO updateTransport(TransportDTO transportDTO) throws EntityNotFoundException, InvalidArgumentException {
-        Transport transport = transportRepo.findByIdAndDeletedFalse(transportDTO.getId())
+        Transporter transporter = transportRepo.findByIdAndDeletedFalse(transportDTO.getId())
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("TransportService.updateTransport.EntityNotFoundException.message", null));
@@ -87,22 +87,22 @@ public class TransportService {
                     }
                 });
 
-        PartialUpdateUtil.updateIfNotNull(transportDTO.getName(), transport::setName);
-        PartialUpdateUtil.updateIfNotNull(transportDTO.getNameHindi(), transport::setNameHindi);
-        PartialUpdateUtil.updateIfNotNull(transportDTO.getTrackNumber(), transport::setTrackNumber);
-        PartialUpdateUtil.updateIfNotNull(transportDTO.getStateId(), transport::setStateId);
+        PartialUpdateUtil.updateIfNotNull(transportDTO.getName(), transporter::setName);
+        PartialUpdateUtil.updateIfNotNull(transportDTO.getNameHindi(), transporter::setNameHindi);
+        PartialUpdateUtil.updateIfNotNull(transportDTO.getTrackNumber(), transporter::setTrackNumber);
+        PartialUpdateUtil.updateIfNotNull(transportDTO.getStateId(), transporter::setStateId);
 
-        Transport updatedTransport = transportRepo.save(transport);
-        return mapFromEntity(updatedTransport);
+        Transporter updatedTransporter = transportRepo.save(transporter);
+        return mapFromEntity(updatedTransporter);
     }
 
     public ContainWithPageInformation getTransport(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Transport> transportPage = transportRepo.findByDeletedFalse(pageable);
+        Page<Transporter> transportPage = transportRepo.findByDeletedFalse(pageable);
 
         List<TransportDTO> transportDTOS = transportPage.getContent().stream()
-                .map(transport -> {
-                    TransportDTO dto = mapFromEntity(transport);
+                .map(transporter -> {
+                    TransportDTO dto = mapFromEntity(transporter);
                     return dto;
                 })
                 .collect(Collectors.toList());
@@ -114,7 +114,7 @@ public class TransportService {
 
     @Transactional
     public TransportDTO deleteTransport(Long id) throws EntityNotFoundException {
-        Transport transport = transportRepo.findByIdAndDeletedFalse(id)
+        Transporter transporter = transportRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("TransportService.deleteTransport.EntityNotFoundException.message", null));
@@ -123,13 +123,13 @@ public class TransportService {
                     }
                 });
 
-        transport.setDeleted(true);
-        Transport updatedTransport = transportRepo.save(transport);
-        return mapFromEntity(updatedTransport);
+        transporter.setDeleted(true);
+        Transporter updatedTransporter = transportRepo.save(transporter);
+        return mapFromEntity(updatedTransporter);
     }
 
     public TransportDTO getById(Long id) throws EntityNotFoundException {
-        Transport transport = transportRepo.findByIdAndDeletedFalse(id)
+        Transporter transporter = transportRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("TransportService.getById.EntityNotFoundException.message", null));
@@ -138,14 +138,14 @@ public class TransportService {
                     }
                 });
 
-        return mapFromEntity(transport);
+        return mapFromEntity(transporter);
     }
 
-    public TransportDTO mapFromEntity(Transport transport) {
-        TransportDTO response = modelMapper.map(transport, TransportDTO.class);
+    public TransportDTO mapFromEntity(Transporter transporter) {
+        TransportDTO response = modelMapper.map(transporter, TransportDTO.class);
         response.setName((LanguageDetect.getFieldValue(response, "name")));
-        if (transport.getStateId() != null) {
-            response.setState(stateService.mapFromEntity(stateRepo.findById(transport.getStateId()).orElse(State.builder().build())));
+        if (transporter.getStateId() != null) {
+            response.setState(stateService.mapFromEntity(stateRepo.findById(transporter.getStateId()).orElse(State.builder().build())));
         }
         return response;
     }
