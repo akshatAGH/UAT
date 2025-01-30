@@ -96,6 +96,7 @@ public class TransportSaudaService {
         transporterSauda = transportSaudaRepo.save(transporterSauda);
         return mapFromEntity(transporterSauda);
     }
+
     //TODO: Implement this method
 //    @Async
 //    public void sendNotificationNetworkTransportSauda(TransportSaudaDTO transportSaudaDTO) {
@@ -114,8 +115,8 @@ public class TransportSaudaService {
         return mapFromEntity(transporterSauda);
     }
 
-    public TransportSaudaDTO changeStatusNetworkTransport(TransportSaudaDTO transportSaudaDTO, ResponseStatus status) {
-        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
+    public TransportSaudaDTO changeStatusNetworkTransport(TransportSaudaDTO transportSaudaDTO, ResponseStatus status, Long transportId) {
+        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportId).orElseThrow();
 
         if (status == ResponseStatus.REJECT) {
             transporterSauda.setOfficerStatus(ResponseStatus.REJECT);
