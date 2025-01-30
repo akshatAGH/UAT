@@ -16,7 +16,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class TransportDTO extends BaseDTO{
+public class TransporterDTO extends BaseDTO{
 
     @RequireField(message = "Please provide name")
     private  String name;

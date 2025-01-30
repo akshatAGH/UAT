@@ -113,6 +113,9 @@ public class MillService {
     }
 
     public MillDTO mapFromEntity(Mill mill) {
+        if (mill == null) {
+            return null;
+        }
         MillDTO responseMill = modelMapper.map(mill, MillDTO.class);
         responseMill.setMillName(LanguageDetect.getFieldValue(responseMill, "millName"));
         responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));

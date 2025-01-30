@@ -192,6 +192,9 @@ public class ProductService {
     }
 
     public ProductDTO mapFromProductEntity(Products products) {
+        if (products == null) {
+            return null;
+        }
         ProductDTO response = modelMapper.map(products, ProductDTO.class);
         response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
         return response;
