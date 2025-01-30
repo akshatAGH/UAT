@@ -9,7 +9,12 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.annotation.RequireField;
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import lombok.*;
+
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -18,16 +23,26 @@ import lombok.*;
 @Builder
 public class TransporterDTO extends BaseDTO{
 
-    @RequireField(message = "Please provide name")
-    private  String name;
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private  String nameHindi;
-    private String trackNumber;
+    private String name;
+    private String nameHindi;
+    private String address;
+    private String addressHindi;
+    private String contactNumber;
+    @RequireField(message = "Whatsapp number is required")
+    private String whatsappNumber;
+
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long stateId;
-    @JsonProperty(access =JsonProperty.Access.READ_ONLY )
-    private StateDTO state;
+    private Long regionId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private RegionDTO region;
+    
+    private boolean isFavourite;
+    private String profileImage;
+    private boolean block;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private List<Long> segmentIds;
 
-
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<SegmentationDTO> segments;
 }

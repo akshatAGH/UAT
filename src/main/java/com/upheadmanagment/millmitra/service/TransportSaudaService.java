@@ -29,7 +29,7 @@ public class TransportSaudaService {
     @Autowired
     private TransportRequestRepo transportRequestRepo;
     @Autowired
-    private TransportRepo transporterRepo;
+    private TransporterRepo transporterRepo;
     @Autowired
     private TransportService transportService;
     @Autowired

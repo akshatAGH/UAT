@@ -31,7 +31,7 @@ public class Transporter extends BaseEntity{
     private String contactNumber;
     @Column(unique = true)
     private String whatsappNumber;
-    private Long state;
+    private Long regionId;
     private boolean isFavourite;
     private String profileImage;
     @Column(columnDefinition = "json")
