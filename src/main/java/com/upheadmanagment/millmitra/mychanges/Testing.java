@@ -14,13 +14,17 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SaudaService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/mill-mitra/test")
 @Tag(name = "Testing APIs")
@@ -32,14 +36,22 @@ public class Testing {
     private MassagesUtil massagesUtil;
     @Autowired
     private SaudaService saudaService;
+    @Autowired
+    private CacheManager cacheManager;
 //    @Autowired
 //    private TableColumnManager tableColumnManager;
 
     @GetMapping
-    public ResponseEntity<Object> Test(@RequestParam String text) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> Test(@RequestParam Long text) throws AppException, InvalidArgumentException {
+        Cache cache = cacheManager.getCache("state");
+        if (cache != null && cache.get(text) != null) {
+            log.info("Cache HIT: {}", cache.get(text).get());
+        } else {
+            log.info("Cache MISS");
+        }
         GlobalResponse<Object> response = new GlobalResponse<>();
         LocalDateTime instant = authProvider.getUser().getUpdatedAt();
-        response.setData(OptionType.getNotContains(text));
+//        response.setData(OptionType.getNotContains(text));
         response.setStatus(HttpStatus.OK.value());
         try {
             response.setMessage(massagesUtil.languageProcess("BrokerService.createBroker.AppException.message", null));

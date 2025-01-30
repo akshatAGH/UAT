@@ -674,7 +674,7 @@ public class SalesBrokerCustomerAndSegmentationService {
         CustomerDto response = modelMapper.map(Customer, CustomerDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(stateService.mapFromEntity(stateRepo.findById(Customer.getState()).orElseGet(() -> State.builder().build())));
+        response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(Customer.getState())));
         return response;
     }
 
@@ -682,7 +682,7 @@ public class SalesBrokerCustomerAndSegmentationService {
         BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(stateService.mapFromEntity(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build())));
+        response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(broker.getState())));
         return response;
     }
 

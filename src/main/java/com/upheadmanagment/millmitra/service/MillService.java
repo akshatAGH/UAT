@@ -38,16 +38,10 @@ public class MillService {
 
     @Autowired
     private MillRepo millRepo;
-
     @Autowired
     private ModelMapper modelMapper;
-
     @Autowired
     private MassagesUtil massagesUtil;
-
-    @Autowired
-    private StateRepo stateRepo;
-
     @Autowired
     private StateService stateService;
 
@@ -79,7 +73,6 @@ public class MillService {
                 new Pagination(millPage.getNumber(), millPage.getTotalElements(), millPage.getTotalPages())
         );
     }
-
 
     //    Update Mill -------------------------------
     @Transactional
@@ -124,7 +117,7 @@ public class MillService {
         responseMill.setMillName(LanguageDetect.getFieldValue(responseMill, "millName"));
         responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
         responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
-        responseMill.setState(stateService.mapFromEntity(stateRepo.findById(mill.getMillState()).orElseGet(() -> State.builder().build())));
+        responseMill.setState(stateService.mapFromEntity(stateService.getStateFromCache(mill.getMillState())));
         return responseMill;
     }
 }
