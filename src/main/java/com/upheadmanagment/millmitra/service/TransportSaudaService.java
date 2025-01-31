@@ -161,13 +161,31 @@ public class TransportSaudaService {
     }
 
     public TransportRequestDTO mapFromTransportRequestEntity(TransportRequest transportRequest) {
-        Mill mill = millRepo.findById(transportRequest.getMillId()).orElse(
-                null
-        );
-        Region region = regionRepo.findById(transportRequest.getRegionId()).orElse(
-                null
-        );
-        List<Products> products = productsRepo.findAllById(transportRequest.getProductIds());
+        Mill mill;
+        if (transportRequest.getMillId() != null) {
+            mill = millRepo.findById(transportRequest.getMillId()).orElse(
+                    null
+            );
+        } else {
+            mill = null;
+        }
+
+        Region region;
+        if (transportRequest.getRegionId() != null) {
+            region = regionRepo.findById(transportRequest.getRegionId()).orElse(
+                    null
+            );
+        } else {
+            region = null;
+        }
+
+        List<Products> products;
+        if (transportRequest.getProductIds() == null) {
+            products = List.of();
+        } else {
+            products = productsRepo.findAllById(transportRequest.getProductIds());
+        }
+
         TransportRequestDTO transportRequestDTO = modelMapper.map(transportRequest, TransportRequestDTO.class);
         transportRequestDTO.setMill(millService.mapFromEntity(mill));
         transportRequestDTO.setRegion(regionService.mapFromEntity(region));
