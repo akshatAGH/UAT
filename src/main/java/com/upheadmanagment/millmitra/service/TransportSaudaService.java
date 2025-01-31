@@ -12,15 +12,18 @@ import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
 import com.upheadmanagment.millmitra.dto.TransporterDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 
 @Slf4j
@@ -84,17 +87,20 @@ public class TransportSaudaService {
     }
 
     // Get All Transport Request
-    public List<TransportRequestDTO> getAllTransportRequests() {
-        return transportRequestRepo.findAll().stream().map(
+    public List<TransportRequestDTO> getAllTransportRequests(LocalDateTime requestDate) {
+        LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
+        LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
+        return transportRequestRepo.findAllByCreatedAtBetween(startDate, endDate).stream().map(
                 this::mapFromTransportRequestEntity
         ).toList();
     }
 
     // Direct Transport Sauda
+    @Transactional
     public TransportSaudaDTO directTransportSauda(DirectTransportSaudaDTO transportSaudaDTO) {
-        updateTransportRequest(transportSaudaDTO.getTransportRequest(), transportSaudaDTO.getTransporterRequestId());
-        TransporterSauda transporterSauda = new TransporterSauda();
-        modelMapper.map(transportSaudaDTO.getTransportSauda(), transporterSauda);
+        TransportRequestDTO transportRequestDTO = updateTransportRequest(transportSaudaDTO.getTransportRequest(), transportSaudaDTO.getTransportRequest().getId());
+        TransporterSauda transporterSauda = modelMapper.map(transportSaudaDTO.getTransportSauda(), TransporterSauda.class);
+        transporterSauda.setTransportRequestId(transportRequestDTO.getId());
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
         transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
         transporterSauda.setTruckCount(transportSaudaDTO.getTransportSauda().getTruckNumber().size());
@@ -102,26 +108,29 @@ public class TransportSaudaService {
         return mapFromEntity(transporterSauda);
     }
 
-    //TODO: Implement this method
-//    @Async
-//    public void sendNotificationNetworkTransportSauda(TransportSaudaDTO transportSaudaDTO) {
-//        List<Transporter> transporters = transporterRepo.findAllById(transportSaudaDTO.getTransporterId());
-//        List<String> transporterNumbers = transporters.stream().map(Transporter::getWhatsappNumber).toList();
-//    }
-
     // CallBackUrl
     @Transactional
-    public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) {
-        List<Long> transporterIds = transporterRepo.findAllByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).stream().map(
-                Transporter::getId
-        ).toList();
+    public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) throws EntityNotFoundException {
+        Transporter transporter = transporterRepo.findAllByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException("Transporter not found"));
         // Send notification to Transporter
-        TransporterSauda transporterSauda = new TransporterSauda();
-        modelMapper.map(transportSaudaDTO, transporterSauda);
+        TransporterSauda transporterSauda = modelMapper.map(transportSaudaDTO, TransporterSauda.class);
+        transporterSauda.setTransporterId(transporter.getId());
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
         transporterSauda.setOfficerStatus(ResponseStatus.PENDING);
         transporterSauda = transportSaudaRepo.save(transporterSauda);
         return mapFromEntity(transporterSauda);
+    }
+
+    public List<TransportSaudaDTO> getAllTransportSauda(LocalDateTime requestDate) {
+        LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
+        LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
+        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatus(startDate, endDate, ResponseStatus.COMMIT)
+                .stream().map(this::mapFromEntity).toList();
+    }
+
+    public List<TransportSaudaDTO> getAllTransportSaudaById(Long transportRequestId) {
+        return transportSaudaRepo.findAllByTransportRequestId(transportRequestId)
+                .stream().map(this::mapFromEntity).toList();
     }
 
     // Officer Action
@@ -167,13 +176,10 @@ public class TransportSaudaService {
     }
 
     public TransportSaudaDTO mapFromEntity(TransporterSauda transporterSauda) {
-        TransporterDTO transporterDTO = modelMapper.map(transporterRepo.findById(transporterSauda.getTransporterId()).orElseThrow(), TransporterDTO.class);
+        TransporterDTO transporterDTO = transportService.mapFromEntity(transporterRepo.findById(transporterSauda.getTransporterId()).orElseThrow());
         TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow();
-        TransportSaudaDTO transportSaudaDTO = new TransportSaudaDTO();
-        modelMapper.map(transporterSauda, transportSaudaDTO);
-        transportSaudaDTO.setTransportRequest(
-                mapFromTransportRequestEntity(transportRequest)
-        );
+        TransportSaudaDTO transportSaudaDTO = modelMapper.map(transporterSauda, TransportSaudaDTO.class);
+        transportSaudaDTO.setTransportRequest(mapFromTransportRequestEntity(transportRequest));
         transportSaudaDTO.setTransporter(transporterDTO);
         transportSaudaDTO.setTotalAmount(transporterSauda.getTransporterRequestFreightRate().multiply(transportRequest.getTotalQuantity()));
         return transportSaudaDTO;
