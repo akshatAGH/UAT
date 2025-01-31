@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -141,6 +142,14 @@ public class QualityCheckService {
 
     public QualityCheckMarginValuesDTO createQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) {
         return modelMapper.map(qualityCheckMarginValuesRepo.save(modelMapper.map(qualityCheckMarginValuesDTO, QualityCheckMarginValues.class)), QualityCheckMarginValuesDTO.class);
+    }
+
+    public QualityCheckMarginValuesDTO editQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) throws EntityNotFoundException {
+        QualityCheckMarginValues qualityCheckMarginValues = qualityCheckMarginValuesRepo.findById(qualityCheckMarginValuesDTO.getId()).orElseThrow(() -> new EntityNotFoundException("QualityCheckMarginValues not found"));
+        PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getMergingValue(), qualityCheckMarginValues::setMergingValue);
+        PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getClaimUnitAmount(), qualityCheckMarginValues::setClaimUnitAmount);
+        PartialUpdateUtil.updateBooleanIfNotNull(qualityCheckMarginValuesDTO.getUpperLimit(), qualityCheckMarginValues::setUpperLimit);
+        return modelMapper.map(qualityCheckMarginValuesRepo.save(qualityCheckMarginValues), QualityCheckMarginValuesDTO.class);
     }
 
     public List<QualityCheckMarginValuesDTO> getAllQualityCheckMarginValues() {

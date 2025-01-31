@@ -18,6 +18,6 @@ import java.math.BigDecimal;
 public class QualityCheckMarginValuesDTO extends BaseDTO {
     private String accessKey;
     private BigDecimal mergingValue;
-    private boolean upperLimit;
+    private Boolean upperLimit;
     private BigDecimal claimUnitAmount;
 }
