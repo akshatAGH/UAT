@@ -6,10 +6,14 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.DirectTransportSaudaDTO;
+import com.upheadmanagment.millmitra.dto.TransportRequestDTO;
+import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
+import com.upheadmanagment.millmitra.dto.TransporterDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -62,10 +66,9 @@ public class TransportSaudaService {
         List<Long> productsIds = productsRepo.findAllById(transportRequestDTO.getProductIds()).stream().map(
                 Products::getId
         ).toList();
-        // Use PartialUpdate
-        transportRequest.setMillId(mill.getId());
-        transportRequest.setProductIds(productsIds);
-        transportRequest.setTotalQuantity(transportRequestDTO.getTotalQuantity());
+        PartialUpdateUtil.updateIfNotNull(mill.getId(), transportRequest::setMillId);
+        PartialUpdateUtil.updateIfNotNull(productsIds, transportRequest::setProductIds);
+        PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getTotalQuantity(), transportRequest::setTotalQuantity);
         // sendNotificationNetworkTransportSauda(transporterSauda, transportSaudaDTO.getTransport());
         return mapFromTransportRequestEntity(
                 transportRequestRepo.save(transportRequest)
@@ -88,13 +91,13 @@ public class TransportSaudaService {
     }
 
     // Direct Transport Sauda
-    public TransportSaudaDTO directTransportSauda(TransportSaudaDTO transportSaudaDTO) {
-        //Initial updateTransportRequest()
+    public TransportSaudaDTO directTransportSauda(DirectTransportSaudaDTO transportSaudaDTO) {
+        updateTransportRequest(transportSaudaDTO.getTransportRequest(), transportSaudaDTO.getTransporterRequestId());
         TransporterSauda transporterSauda = new TransporterSauda();
-        modelMapper.map(transportSaudaDTO, transporterSauda);
+        modelMapper.map(transportSaudaDTO.getTransportSauda(), transporterSauda);
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
         transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
-        transporterSauda.setTruckCount(transportSaudaDTO.getTruckNumber().size());
+        transporterSauda.setTruckCount(transportSaudaDTO.getTransportSauda().getTruckNumber().size());
         transporterSauda = transportSaudaRepo.save(transporterSauda);
         return mapFromEntity(transporterSauda);
     }
@@ -109,7 +112,10 @@ public class TransportSaudaService {
     // CallBackUrl
     @Transactional
     public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) {
-        //        Add WhatsApp fetch for transporter id
+        List<Long> transporterIds = transporterRepo.findAllByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).stream().map(
+                Transporter::getId
+        ).toList();
+        // Send notification to Transporter
         TransporterSauda transporterSauda = new TransporterSauda();
         modelMapper.map(transportSaudaDTO, transporterSauda);
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
@@ -126,7 +132,7 @@ public class TransportSaudaService {
             transporterSauda.setOfficerStatus(ResponseStatus.REJECT);
             // Send SMS to Transporter
         }
-        if (status == ResponseStatus.COMMIT) {
+        if (status.equals(ResponseStatus.COMMIT)) {
             transporterSauda.setTruckNumber(transportSaudaDTO.getTruckNumber());
             transporterSauda.setTruckCount(transportSaudaDTO.getTruckNumber().size());
             transporterSauda.setSaudaTermAdvancePayment(transportSaudaDTO.getSaudaTermAdvancePayment());// Partial Update
@@ -134,7 +140,7 @@ public class TransportSaudaService {
             transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
             // Send SMS to Transporter
         }
-        if (status == ResponseStatus.NEGOTIATE) {
+        if (status.equals(ResponseStatus.NEGOTIATE)) {
             transporterSauda.setOfficerStatus(ResponseStatus.NEGOTIATE);
             transporterSauda.setOfficerRequestFreightRate(transportSaudaDTO.getOfficerRequestFreightRate());
             // Send SMS to Transporter
@@ -153,8 +159,7 @@ public class TransportSaudaService {
                 null
         );
         List<Products> products = productsRepo.findAllById(transportRequest.getProductIds());
-        TransportRequestDTO transportRequestDTO = new TransportRequestDTO();
-        modelMapper.map(transportRequest, transportRequestDTO);
+        TransportRequestDTO transportRequestDTO = modelMapper.map(transportRequest, TransportRequestDTO.class);
         transportRequestDTO.setMill(millService.mapFromEntity(mill));
         transportRequestDTO.setRegion(regionService.mapFromEntity(region));
         transportRequestDTO.setProducts(products.stream().map(productService::mapFromProductEntity).toList());
@@ -162,16 +167,15 @@ public class TransportSaudaService {
     }
 
     public TransportSaudaDTO mapFromEntity(TransporterSauda transporterSauda) {
-//        List<Transporter> transporters = transporterRepo.findAllById(transporterSauda.getTransporterId());
-//        List<TransporterDTO> transporterDTOS = transporters.stream().map(transportService::mapFromEntity).toList();
+        TransporterDTO transporterDTO = modelMapper.map(transporterRepo.findById(transporterSauda.getTransporterId()).orElseThrow(), TransporterDTO.class);
         TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow();
         TransportSaudaDTO transportSaudaDTO = new TransportSaudaDTO();
         modelMapper.map(transporterSauda, transportSaudaDTO);
         transportSaudaDTO.setTransportRequest(
                 mapFromTransportRequestEntity(transportRequest)
         );
-//        transportSaudaDTO.setTransporter(transporterDTOS);
-        // Total amount calculation
+        transportSaudaDTO.setTransporter(transporterDTO);
+        transportSaudaDTO.setTotalAmount(transporterSauda.getTransporterRequestFreightRate().multiply(transportRequest.getTotalQuantity()));
         return transportSaudaDTO;
     }
 
