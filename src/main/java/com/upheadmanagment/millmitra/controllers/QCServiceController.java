@@ -53,6 +53,15 @@ public class QCServiceController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @PutMapping("/QcParameter/update")
+    public ResponseEntity<Object> updateQCParameter(@RequestBody QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(qualityCheckService.editQualityCheckMarginValues(qualityCheckMarginValuesDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @GetMapping("/QcParameter/getAll")
     public ResponseEntity<Object> getAllQCParameter() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
