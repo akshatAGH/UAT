@@ -15,7 +15,7 @@ import java.util.Optional;
 
 @Repository
 public interface TransporterRepo extends JpaRepository<Transporter, Long> {
-    Optional<Transporter> findAllByWhatsappNumber(Long transporterId);
+    Optional<Transporter> findByWhatsappNumber(Long transporterId);
 
     List<Transporter> findAllByIsFavouriteTrueAndRegionIdAndBlockFalse(Long regionId);
 
