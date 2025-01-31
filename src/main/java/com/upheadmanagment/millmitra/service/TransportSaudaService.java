@@ -48,6 +48,8 @@ public class TransportSaudaService {
     private RegionService regionService;
     @Autowired
     private ProductService productService;
+    @Autowired
+    private NotificationServiceTransport notificationServiceTransport;
 
     // Update Transport Request For Network
     public TransportRequestDTO updateTransportRequest(TransportRequestDTO transportRequestDTO, Long transportId) {
