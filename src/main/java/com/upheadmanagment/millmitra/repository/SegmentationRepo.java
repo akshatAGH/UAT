@@ -46,4 +46,8 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
     Page<Segmentation> findAllAndSalesSupplierTrue(Pageable pageable);
     @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.salesSupplier = true")
     List<Segmentation> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
+
+    // Transporter Part
+    List<Segmentation> findAllByTransporterIdTrue();
+    Page<Segmentation> findAllByTransporterIdTrue(Pageable pageable);
 }

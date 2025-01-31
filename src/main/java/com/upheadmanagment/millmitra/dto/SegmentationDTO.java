@@ -34,6 +34,7 @@ public class SegmentationDTO extends BaseDTO{
     private boolean partyId;
     private boolean brokerId;
     private boolean customerId;
+    private boolean transporterId;
     private boolean favorite;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -42,6 +43,8 @@ public class SegmentationDTO extends BaseDTO{
     private List<BrokerDTO> broker;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<CustomerDto> customer;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<TransporterDTO> transporter;
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private boolean present;

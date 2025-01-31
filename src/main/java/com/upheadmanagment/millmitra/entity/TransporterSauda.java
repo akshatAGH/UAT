@@ -29,9 +29,7 @@ public class TransporterSauda extends BaseEntity {
     private Long id;
 
     private Long transportRequestId;
-    @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
-    private List<Long> transporterId;
+    private Long transporterId;
     @Column(columnDefinition = "json")
     @Convert(converter = StringListToJsonConverter.class)
     private List<String> truckNumber;
