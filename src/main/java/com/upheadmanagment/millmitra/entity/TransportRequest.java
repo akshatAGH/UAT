@@ -33,6 +33,8 @@ public class TransportRequest extends BaseEntity {
     @Convert(converter = ListToJsonConverter.class)
     private List<Long> productIds;
     private BigDecimal totalQuantity;
+
+    @Enumerated(EnumType.STRING)
     private ResponseStatus status;
 
     @Enumerated(EnumType.STRING)
