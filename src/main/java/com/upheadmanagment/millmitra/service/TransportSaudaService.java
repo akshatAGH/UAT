@@ -139,6 +139,10 @@ public class TransportSaudaService {
                 .stream().map(this::mapFromEntity).toList();
     }
 
+    public TransportSaudaDTO getTransportSaudaById(Long transportRequestId) {
+        return this.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatus(transportRequestId, ResponseStatus.COMMIT).orElseGet(null));
+    }
+
     // Officer Action
     public TransportSaudaDTO changeStatusNetworkTransport(TransportSaudaDTO transportSaudaDTO, ResponseStatus status, Long transportId) {
         TransporterSauda transporterSauda = transportSaudaRepo.findById(transportId).orElseThrow();
@@ -200,6 +204,9 @@ public class TransportSaudaService {
     }
 
     public TransportSaudaDTO mapFromEntity(TransporterSauda transporterSauda) {
+        if (transporterSauda == null) {
+            return null;
+        }
         TransporterDTO transporterDTO = transportService.mapFromEntity(transporterRepo.findById(transporterSauda.getTransporterId()).orElseThrow());
         TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow();
         TransportSaudaDTO transportSaudaDTO = modelMapper.map(transporterSauda, TransportSaudaDTO.class);
