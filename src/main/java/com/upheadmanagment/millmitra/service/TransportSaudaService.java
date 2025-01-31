@@ -60,6 +60,7 @@ public class TransportSaudaService {
     private NotificationServiceTransport notificationServiceTransport;
 
     // Update Transport Request For Network
+    @Transactional
     public TransportRequestDTO updateTransportRequest(TransportRequestDTO transportRequestDTO, Long transportId) {
         TransportRequest transportRequest = transportRequestRepo.findById(transportId).orElseThrow(
                 () -> new RuntimeException("Transport request not found")
@@ -171,6 +172,9 @@ public class TransportSaudaService {
     }
 
     public TransportRequestDTO mapFromTransportRequestEntity(TransportRequest transportRequest) {
+        if (transportRequest == null) {
+            return null;
+        }
         Mill mill;
         if (transportRequest.getMillId() != null) {
             mill = millRepo.findById(transportRequest.getMillId()).orElse(
@@ -207,8 +211,8 @@ public class TransportSaudaService {
         if (transporterSauda == null) {
             return null;
         }
-        TransporterDTO transporterDTO = transportService.mapFromEntity(transporterRepo.findById(transporterSauda.getTransporterId()).orElseThrow());
-        TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow();
+        TransporterDTO transporterDTO = transportService.mapFromEntity(transporterRepo.findById(transporterSauda.getTransporterId()).orElse(null));
+        TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElse(null);
         TransportSaudaDTO transportSaudaDTO = modelMapper.map(transporterSauda, TransportSaudaDTO.class);
         transportSaudaDTO.setTransportRequest(mapFromTransportRequestEntity(transportRequest));
         transportSaudaDTO.setTransporter(transporterDTO);
