@@ -111,7 +111,7 @@ public class TransportSaudaService {
     // CallBackUrl
     @Transactional
     public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) throws EntityNotFoundException {
-        Transporter transporter = transporterRepo.findAllByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException("Transporter not found"));
+        Transporter transporter = transporterRepo.findByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException("Transporter not found"));
         // Send notification to Transporter
         TransporterSauda transporterSauda = modelMapper.map(transportSaudaDTO, TransporterSauda.class);
         transporterSauda.setTransporterId(transporter.getId());
