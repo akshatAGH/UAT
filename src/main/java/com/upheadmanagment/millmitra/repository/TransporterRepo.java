@@ -15,11 +15,13 @@ import java.util.Optional;
 
 @Repository
 public interface TransporterRepo extends JpaRepository<Transporter, Long> {
-    List<Transporter> findAllByRegionIdAndBlockFalse(Long regionId);
+    Optional<Transporter> findAllByWhatsappNumber(Long transporterId);
+
+    List<Transporter> findAllByIsFavouriteTrueAndRegionIdAndBlockFalse(Long regionId);
 
     List<Transporter> findAllByBlockFalse();
 
-    List<Transporter> findAllByIsFavouriteTrueAndRegionIdAndBlockFalse(Long regionId);
+    List<Transporter> findAllByRegionIdAndBlockFalse(Long regionId);
 
     Optional<Transporter> findByWhatsappNumber(String whatsappNumber);
 }
