@@ -64,9 +64,9 @@ public class TransportSaudaService {
         List<Long> productsIds = productsRepo.findAllById(transportRequestDTO.getProductIds()).stream().map(
                 Products::getId
         ).toList();
-        PartialUpdateUtil.updateBooleanIfNotNull(mill.getId(), transportRequest::setMillId);
-        PartialUpdateUtil.updateBooleanIfNotNull(productsIds, transportRequest::setProductIds);
-        PartialUpdateUtil.updateBooleanIfNotNull(transportRequestDTO.getTotalQuantity(), transportRequest::setTotalQuantity);
+        PartialUpdateUtil.updateIfNotNull(mill.getId(), transportRequest::setMillId);
+        PartialUpdateUtil.updateIfNotNull(productsIds, transportRequest::setProductIds);
+        PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getTotalQuantity(), transportRequest::setTotalQuantity);
         // sendNotificationNetworkTransportSauda(transporterSauda, transportSaudaDTO.getTransport());
         return mapFromTransportRequestEntity(
                 transportRequestRepo.save(transportRequest)
@@ -130,7 +130,7 @@ public class TransportSaudaService {
             transporterSauda.setOfficerStatus(ResponseStatus.REJECT);
             // Send SMS to Transporter
         }
-        if (status == ResponseStatus.COMMIT) {
+        if (status.equals(ResponseStatus.COMMIT)) {
             transporterSauda.setTruckNumber(transportSaudaDTO.getTruckNumber());
             transporterSauda.setTruckCount(transportSaudaDTO.getTruckNumber().size());
             transporterSauda.setSaudaTermAdvancePayment(transportSaudaDTO.getSaudaTermAdvancePayment());// Partial Update
@@ -138,7 +138,7 @@ public class TransportSaudaService {
             transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
             // Send SMS to Transporter
         }
-        if (status == ResponseStatus.NEGOTIATE) {
+        if (status.equals(ResponseStatus.NEGOTIATE)) {
             transporterSauda.setOfficerStatus(ResponseStatus.NEGOTIATE);
             transporterSauda.setOfficerRequestFreightRate(transportSaudaDTO.getOfficerRequestFreightRate());
             // Send SMS to Transporter
