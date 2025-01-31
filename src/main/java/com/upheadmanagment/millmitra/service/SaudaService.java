@@ -385,6 +385,7 @@ public class SaudaService {
             if (s.getApproveStatus().equals(ResponseStatus.COMMIT)) {
                 dto.setSaudaId(saudaBookRepo.findByBhaavResponseId(s.getId()).orElse(SaudaBook.builder().build()).getSaudaId());
             }
+            dto.setDeliveryDate(s.getExpectedDeliveryDate());
             return dto;
         }).toList();
     }
@@ -493,6 +494,7 @@ public class SaudaService {
                     dto.setStateName(stateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
                     dto.setMill(millRepo.findAllById(bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()).stream().map(millService::mapFromEntity).toList());
                     dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+                    dto.setDeliveryDate(s.getExpectedDeliveryDate());
                     return dto;
                 })
                 .toList();
