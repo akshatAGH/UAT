@@ -456,7 +456,7 @@ public class SaudaService {
         }
         dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
-
+        dto.setDeliveryDate(bhaavResponse.getExpectedDeliveryDate());
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             notificationServicePurchase.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
