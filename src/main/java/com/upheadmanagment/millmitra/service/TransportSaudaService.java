@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
 import com.upheadmanagment.millmitra.dto.TransporterDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -72,6 +73,8 @@ public class TransportSaudaService {
         PartialUpdateUtil.updateIfNotNull(mill.getId(), transportRequest::setMillId);
         PartialUpdateUtil.updateIfNotNull(productsIds, transportRequest::setProductIds);
         PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getTotalQuantity(), transportRequest::setTotalQuantity);
+        PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getType(), transportRequest::setType);
+        PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getStatus(), transportRequest::setStatus);
         // sendNotificationNetworkTransportSauda(transporterSauda, transportSaudaDTO.getTransport());
         return mapFromTransportRequestEntity(
                 transportRequestRepo.save(transportRequest)
@@ -98,6 +101,9 @@ public class TransportSaudaService {
     // Direct Transport Sauda
     @Transactional
     public TransportSaudaDTO directTransportSauda(DirectTransportSaudaDTO transportSaudaDTO) {
+        transportSaudaDTO.getTransportRequest().setStatus(ResponseStatus.COMMIT);
+        transportSaudaDTO.getTransportRequest().setType(TransportSaudaType.DIRECT);
+
         TransportRequestDTO transportRequestDTO = updateTransportRequest(transportSaudaDTO.getTransportRequest(), transportSaudaDTO.getTransportRequest().getId());
         TransporterSauda transporterSauda = modelMapper.map(transportSaudaDTO.getTransportSauda(), TransporterSauda.class);
         transporterSauda.setTransportRequestId(transportRequestDTO.getId());
