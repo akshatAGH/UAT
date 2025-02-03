@@ -79,6 +79,16 @@ public class InboundController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/getInboundDetailsWithoutMill")
+    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        List<InboundResponseDTO> inboundResponseDTOs = inboundService.getInboundDetailsByDate(requestDate);
+        response.setData(inboundResponseDTOs);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PutMapping("/payment-complete")
     public ResponseEntity<Object> updatePaymentStatus(@RequestBody PaymentRequest paymentRequest) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

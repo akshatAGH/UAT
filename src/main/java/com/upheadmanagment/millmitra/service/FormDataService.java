@@ -71,6 +71,7 @@ public class FormDataService {
 
         ElementTemplate elementTemplate = elementTemplateRepo.save(ElementTemplate.builder()
                 .formName(elementTemplateDTO.getFormName())
+                .formNameHindi(elementTemplateDTO.getFormNameHindi())
                 .version(version)
                 .parentVersion(null)
                 .active(true)
@@ -90,8 +91,10 @@ public class FormDataService {
 
             QuestionsTemplate questionsTemplate = questionsTemplateRepo.save(QuestionsTemplate.builder()
                     .templateName(questionTemplate.getTemplateName())
+                    .templateNameHindi(questionTemplate.getTemplateNameHindi())
                     .elementTemplateId(elementTemplate.getId())
                     .templateDescription(questionTemplate.getTemplateDescription())
+                    .templateDescriptionHindi(questionTemplate.getTemplateDescriptionHindi())
                     .active(true)
                     .questionsTemplateType(QuestionsTemplateType.valueOf(questionTemplate.getQuestionsTemplateType()))
                     .mandatory(questionTemplate.getMandatory())
@@ -108,6 +111,8 @@ public class FormDataService {
                         .formSuffix(FormSuffix.valueOf(questionDTO.getFormSuffix()))
                         .valueType(OptionType.getNotContains(questionDTO.getOptionType()))
                         .placeHolder(questionDTO.getPlaceHolder())
+                        .questionHindi(questionDTO.getQuestionHindi())
+                        .placeHolderHindi(questionDTO.getPlaceHolderHindi())
                         .singleRow(questionDTO.isSingleRow())
                         .active(true)
                         .action(questionDTO.isAction())
@@ -121,9 +126,11 @@ public class FormDataService {
                 List<QuestionsAnswersDTO> questionAnswers = questionDTO.getQuestionsAnswersDTOS().stream().map(questionsAnswersDTO ->
                         modelMapper.map(questionsAnswersRepo.save(QuestionsAnswers.builder()
                                 .answer(questionsAnswersDTO.getAnswer())
+                                .answerHindi(questionsAnswersDTO.getAnswerHindi())
                                 .questionId(questions.getId())
                                 .active(true)
                                 .notes(questionsAnswersDTO.getNotes())
+                                .notesHindi(questionsAnswersDTO.getNotesHindi())
                                 .build()), QuestionsAnswersDTO.class)).toList();
 
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
@@ -162,21 +169,33 @@ public class FormDataService {
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
-                questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+                questionDTOResponse.setQuestionsAnswersDTOS(
+                        questionAnswers.stream().peek(questionsAnswersDTO -> {
+                            questionsAnswersDTO.setAnswer(LanguageDetect.getFieldValue(questionsAnswersDTO, "answer"));
+                            questionsAnswersDTO.setNotes(LanguageDetect.getFieldValue(questionsAnswersDTO, "notes"));
+                        }).toList()
+                );
+                questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
+                questionDTOResponse.setPlaceHolder(LanguageDetect.getFieldValue(questions, "placeHolder"));
                 if (StringUtils.hasLength(questions.getDynamicContentKey()))
                     questionDTOResponse.setQuestionsAnswersDTOS(this.getDynamicValues(questions.getDynamicContentKey()));
                 if (questions.getFieldType().equals(FieldType.BUTTON))
                     questionDTOResponse.setDynamicContentValue(baseUrl + "/api/v1/mill-mitra/form/get-template?id=" + questionTemplate.getId());
+                questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
+                questionDTOResponse.setPlaceHolder(LanguageDetect.getFieldValue(questions, "placeHolder"));
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
+            questionsTemplateResponseDTO.setTemplateDescription(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
+            questionsTemplateResponseDTO.setTemplateName(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
             return questionsTemplateResponseDTO;
         }).toList();
 
         ElementTemplateDTO elementTemplateDTOResponse = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
         elementTemplateDTOResponse.setElementType(elementTemplate.getElementType().name()); // Explicit conversion to String cause modelmapper map wrong value
         elementTemplateDTOResponse.setQuestionsTemplateDTOS(questionsTemplateDTOS);
+        elementTemplateDTOResponse.setFormNameHindi(LanguageDetect.getFieldValue(elementTemplate, "formName"));
         return elementTemplateDTOResponse;
     }
 
@@ -200,21 +219,31 @@ public class FormDataService {
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
-                questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+                questionDTOResponse.setQuestionsAnswersDTOS(
+                        questionAnswers.stream().peek(questionsAnswersDTO -> {
+                            questionsAnswersDTO.setAnswer(LanguageDetect.getFieldValue(questionsAnswersDTO, "answer"));
+                            questionsAnswersDTO.setNotes(LanguageDetect.getFieldValue(questionsAnswersDTO, "notes"));
+                        }).toList()
+                );
                 if (StringUtils.hasLength(questions.getDynamicContentKey()))
                     questionDTOResponse.setQuestionsAnswersDTOS(this.getDynamicValues(questions.getDynamicContentKey()));
                 if (questions.getFieldType().equals(FieldType.BUTTON))
                     questionDTOResponse.setDynamicContentValue(baseUrl + "/api/v1/mill-mitra/form/get-template?id=" + questionTemplate.getId());
+                questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
+                questionDTOResponse.setPlaceHolder(LanguageDetect.getFieldValue(questions, "placeHolder"));
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
+            questionsTemplateResponseDTO.setTemplateDescription(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
+            questionsTemplateResponseDTO.setTemplateName(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
             return questionsTemplateResponseDTO;
         }).toList();
 
         ElementTemplateDTO elementTemplateDTOResponse = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
         elementTemplateDTOResponse.setElementType(elementTemplate.getElementType().name()); // Explicit conversion to String cause modelmapper map wrong value
         elementTemplateDTOResponse.setQuestionsTemplateDTOS(questionsTemplateDTOS);
+        elementTemplateDTOResponse.setFormName(LanguageDetect.getFieldValue(elementTemplate, "formName"));
         return elementTemplateDTOResponse;
     }
 
@@ -222,6 +251,7 @@ public class FormDataService {
         return elementTemplateRepo.findAll().stream().map(elementTemplate -> {
             ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
             elementTemplateDTO.setElementType(elementTemplate.getElementType().name());
+            elementTemplateDTO.setFormName(LanguageDetect.getFieldValue(elementTemplate, "formName"));
             return elementTemplateDTO;
         }).toList();
     }
@@ -238,6 +268,8 @@ public class FormDataService {
             questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
             questionDTOResponse.setOptionType(questions.getValueType().name());
             questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+            questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
+            questionDTOResponse.setPlaceHolder(LanguageDetect.getFieldValue(questions, "placeHolder"));
             if (StringUtils.hasLength(questions.getDynamicContentKey()))
                 questionDTOResponse.setQuestionsAnswersDTOS(this.getDynamicValues(questions.getDynamicContentKey()));
             if (questions.getFieldType().equals(FieldType.BUTTON))
@@ -311,7 +343,9 @@ public class FormDataService {
             QuestionsTemplate questionsTemplate = questionsTemplateRepo.findById(questionTemplate.getId()).orElse(QuestionsTemplate.builder().elementTemplateId(elementTemplate.getId()).build());
 
             questionsTemplate.setTemplateName(questionTemplate.getTemplateName());
+            questionsTemplate.setTemplateNameHindi(questionTemplate.getTemplateNameHindi());
             questionsTemplate.setTemplateDescription(questionTemplate.getTemplateDescription());
+            questionsTemplate.setTemplateDescriptionHindi(questionTemplate.getTemplateDescriptionHindi());
             questionsTemplate.setActive(questionTemplate.getActive());
             questionsTemplate.setQuestionsTemplateType(QuestionsTemplateType.valueOf(questionTemplate.getQuestionsTemplateType()));
             questionsTemplate.setMandatory(questionTemplate.getMandatory());
@@ -324,11 +358,13 @@ public class FormDataService {
 
                 questions.setFieldType(FieldType.valueOf(questionDTO.getFieldType()));
                 questions.setQuestion(questionDTO.getQuestion());
+                questions.setQuestionHindi(questionDTO.getQuestionHindi());
                 questions.setRequired(questionDTO.getRequired());
                 questions.setActive(questionDTO.getActive());
                 questions.setFormSuffix(FormSuffix.valueOf(questionDTO.getFormSuffix()));
                 questions.setValueType(OptionType.getNotContains(questionDTO.getOptionType()));
                 questions.setPlaceHolder(questionDTO.getPlaceHolder());
+                questions.setPlaceHolderHindi(questionDTO.getPlaceHolderHindi());
                 questions.setAction(questionDTO.isAction());
                 questions.setQuestionIDs(questionDTO.getQuestionIDs());
                 questions.setSingleRow(questionDTO.isSingleRow());
@@ -343,8 +379,10 @@ public class FormDataService {
                     QuestionsAnswers questionsAnswers = questionsAnswersRepo.findById(questionsAnswersDTO.getId()).orElse(QuestionsAnswers.builder().questionId(finalQuestions.getId()).build());
 
                     questionsAnswers.setAnswer(questionsAnswersDTO.getAnswer());
+                    questionsAnswers.setAnswerHindi(questionsAnswersDTO.getAnswerHindi());
                     questionsAnswers.setActive(questionsAnswersDTO.getActive());
                     questionsAnswers.setNotes(questionsAnswersDTO.getNotes());
+                    questionsAnswers.setNotesHindi(questionsAnswersDTO.getNotesHindi());
 
                     return modelMapper.map(questionsAnswersRepo.save(questionsAnswers), QuestionsAnswersDTO.class);
                 }).toList();
@@ -392,7 +430,14 @@ public class FormDataService {
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
-            questionsTemplateResponseDTO.setQuestions(questionDTOS);
+            questionsTemplateResponseDTO.setQuestions(
+                    questionDTOS.stream().peek(questionDTO -> {
+                        questionDTO.setQuestion(LanguageDetect.getFieldValue(questionDTO, "question"));
+                        questionDTO.setPlaceHolder(LanguageDetect.getFieldValue(questionDTO, "placeHolder"));
+                    }).toList()
+            );
+            questionsTemplateResponseDTO.setTemplateName(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
+            questionsTemplateResponseDTO.setTemplateDescription(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
             return questionsTemplateResponseDTO;
         }).toList();
 
@@ -402,7 +447,7 @@ public class FormDataService {
         }
 
         elementTemplateDTO.setQuestionsTemplateDTOS(questionsTemplateDTOS);
-
+        elementTemplateDTO.setFormName(LanguageDetect.getFieldValue(elementTemplate, "formName"));
         return elementTemplateDTO;
     }
 
@@ -412,19 +457,28 @@ public class FormDataService {
         List<UserAnswers> userAnswers = userAnswersRepo.findAllByAnswerMappingIdAndElementId(answerMappingId, elementTemplateId);
 
         ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
-
         List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(questionTemplate -> {
             List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
-                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
+                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers ->
+                {
+                    QuestionsAnswersDTO response = modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class);
+                    response.setAnswer(LanguageDetect.getFieldValue(questionsAnswers, "answer"));
+                    response.setNotes(LanguageDetect.getFieldValue(questionsAnswers, "notes"));
+                    return response;
+                }).toList();
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
                 questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
 
                 questionDTOResponse.setUserAnswer(popUserAnswer(userAnswers, questions.getId()).getAnswer());
+                questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
+                questionDTOResponse.setPlaceHolderHindi(LanguageDetect.getFieldValue(questions, "placeHolder"));
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
+            questionsTemplateResponseDTO.setTemplateDescriptionHindi(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
+            questionsTemplateResponseDTO.setTemplateNameHindi(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
             return questionsTemplateResponseDTO;
         }).toList();
@@ -432,6 +486,7 @@ public class FormDataService {
         ElementTemplateDTO elementTemplateDTOResponse = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
         elementTemplateDTOResponse.setElementType(elementTemplate.getElementType().name()); // Explicit conversion to String cause modelmapper map wrong value
         elementTemplateDTOResponse.setQuestionsTemplateDTOS(questionsTemplateDTOS);
+        elementTemplateDTO.setFormName(LanguageDetect.getFieldValue(elementTemplate, "formName"));
         return elementTemplateDTOResponse;
     }
 

@@ -15,7 +15,9 @@ import lombok.*;
 @Builder
 public class QuestionsAnswersDTO extends BaseDTO{
     private String answer;
+    private String answerHindi;
     private Long questionId;
     private Boolean active;
     private String notes;
+    private String notesHindi;
 }
