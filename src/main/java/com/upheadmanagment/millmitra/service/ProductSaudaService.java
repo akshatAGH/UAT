@@ -773,7 +773,7 @@ public class ProductSaudaService {
     }
 
     @Transactional
-    private ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
+    protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
 
         ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
@@ -793,7 +793,7 @@ public class ProductSaudaService {
     }
 
     @Transactional
-    private void generatePurchaseOrderInformation(ProductSaudaResponse productSaudaResponse) {
+    protected void generatePurchaseOrderInformation(ProductSaudaResponse productSaudaResponse) {
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.save(
                 PurchaseOrderInformation.builder()
                         .productSaudaResponseId(productSaudaResponse.getId())
