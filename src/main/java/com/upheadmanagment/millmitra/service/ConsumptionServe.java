@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -62,5 +63,47 @@ public class ConsumptionServe {
                             .build();
                 }
         ).toList();
+    }
+
+    @Transactional
+    public ConsumptionDTO createConsumption(Long productId, ConsumptionContain consumptionContain) {
+        LocalDate fourMonthsAgo = LocalDate.now().minusMonths(4);
+        ConsumptionData consumptionData = ConsumptionData.builder()
+                .monthDate(LocalDate.now().withDayOfMonth(1))
+                .opening(consumptionContain.opening())
+                .received(consumptionContain.received())
+                .used(consumptionContain.used())
+                .palti(consumptionContain.palti())
+                .closing(consumptionContain.closing())
+                .productId(productId).build();
+
+        consumptionDataRepo.save(consumptionData);
+        List<ConsumptionContain> consumptionContainList = consumptionDataRepo.findAllByProductIdAndMonthDateAfterOrderByMonthDateAsc(productId, fourMonthsAgo).stream().map(
+                consumptionDataEntity -> new ConsumptionContain(
+                        consumptionDataEntity.getMonthDate(),
+                        consumptionDataEntity.getOpening(),
+                        consumptionDataEntity.getReceived(),
+                        consumptionDataEntity.getUsed(),
+                        consumptionDataEntity.getPalti(),
+                        consumptionDataEntity.getClosing())
+        ).toList();
+
+        if (consumptionContainList.isEmpty()) {
+            consumptionContainList = List.of(
+                    new ConsumptionContain(
+                            LocalDate.now().withDayOfMonth(1),
+                            BigDecimal.ZERO,
+                            BigDecimal.ZERO,
+                            BigDecimal.ZERO,
+                            BigDecimal.ZERO,
+                            BigDecimal.ZERO
+                    )
+            );
+        }
+
+        return ConsumptionDTO.builder()
+                .product(productService.mapFromProductEntity(productsRepo.findById(productId).orElse(null)))
+                .consumptionContains(consumptionContainList)
+                .build();
     }
 }
