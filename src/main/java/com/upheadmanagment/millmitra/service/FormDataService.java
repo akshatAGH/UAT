@@ -169,17 +169,26 @@ public class FormDataService {
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
-                questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
+                questionDTOResponse.setQuestionsAnswersDTOS(
+                        questionAnswers.stream().peek(questionsAnswersDTO -> {
+                            questionsAnswersDTO.setAnswer(LanguageDetect.getFieldValue(questionsAnswersDTO, "answer"));
+                            questionsAnswersDTO.setNotes(LanguageDetect.getFieldValue(questionsAnswersDTO, "notes"));
+                        }).toList()
+                );
                 questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
                 questionDTOResponse.setPlaceHolder(LanguageDetect.getFieldValue(questions, "placeHolder"));
                 if (StringUtils.hasLength(questions.getDynamicContentKey()))
                     questionDTOResponse.setQuestionsAnswersDTOS(this.getDynamicValues(questions.getDynamicContentKey()));
                 if (questions.getFieldType().equals(FieldType.BUTTON))
                     questionDTOResponse.setDynamicContentValue(baseUrl + "/api/v1/mill-mitra/form/get-template?id=" + questionTemplate.getId());
+                questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
+                questionDTOResponse.setPlaceHolder(LanguageDetect.getFieldValue(questions, "placeHolder"));
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
             questionsTemplateResponseDTO.setQuestions(questionDTOS);
+            questionsTemplateResponseDTO.setTemplateDescription(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
+            questionsTemplateResponseDTO.setTemplateName(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
             return questionsTemplateResponseDTO;
         }).toList();
 
@@ -242,6 +251,7 @@ public class FormDataService {
         return elementTemplateRepo.findAll().stream().map(elementTemplate -> {
             ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
             elementTemplateDTO.setElementType(elementTemplate.getElementType().name());
+            elementTemplateDTO.setFormName(LanguageDetect.getFieldValue(elementTemplate, "formName"));
             return elementTemplateDTO;
         }).toList();
     }
@@ -420,7 +430,14 @@ public class FormDataService {
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
-            questionsTemplateResponseDTO.setQuestions(questionDTOS);
+            questionsTemplateResponseDTO.setQuestions(
+                    questionDTOS.stream().peek(questionDTO -> {
+                        questionDTO.setQuestion(LanguageDetect.getFieldValue(questionDTO, "question"));
+                        questionDTO.setPlaceHolder(LanguageDetect.getFieldValue(questionDTO, "placeHolder"));
+                    }).toList()
+            );
+            questionsTemplateResponseDTO.setTemplateName(LanguageDetect.getFieldValue(questionTemplate, "templateName"));
+            questionsTemplateResponseDTO.setTemplateDescription(LanguageDetect.getFieldValue(questionTemplate, "templateDescription"));
             return questionsTemplateResponseDTO;
         }).toList();
 
@@ -430,7 +447,7 @@ public class FormDataService {
         }
 
         elementTemplateDTO.setQuestionsTemplateDTOS(questionsTemplateDTOS);
-
+        elementTemplateDTO.setFormName(LanguageDetect.getFieldValue(elementTemplate, "formName"));
         return elementTemplateDTO;
     }
 
