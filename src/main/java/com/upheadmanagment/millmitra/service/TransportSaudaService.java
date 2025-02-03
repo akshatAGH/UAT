@@ -23,7 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 
@@ -58,6 +60,8 @@ public class TransportSaudaService {
     private ProductService productService;
     @Autowired
     private NotificationServiceTransport notificationServiceTransport;
+    @Autowired
+    private TransportSMSRecordRepo transportSMSRecordRepo;
 
     // Update Transport Request For Network
     @Transactional
@@ -142,6 +146,14 @@ public class TransportSaudaService {
 
     public TransportSaudaDTO getTransportSaudaById(Long transportRequestId) {
         return this.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatus(transportRequestId, ResponseStatus.COMMIT).orElseGet(null));
+    }
+
+    // Collect count of send SMS
+    public Map<String, Object> collectGetSMSCount(Long transportId) {
+        TransportSMSRecord smsRecord = transportSMSRecordRepo.findByTransportRequestId(transportId).orElse( TransportSMSRecord.builder().transportIds(new ArrayList<>()).build());
+        return Map.of(
+                "smsCount", (smsRecord.getTransportIds().size())
+        );
     }
 
     // Officer Action
