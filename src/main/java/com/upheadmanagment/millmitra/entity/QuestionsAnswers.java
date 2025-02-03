@@ -36,6 +36,8 @@ public class QuestionsAnswers extends BaseEntity {
 
     @Column(name = "answer")
     private String answer;
+    @Column(name = "answer_hindi")
+    private String answerHindi;
 
     @Column(name = "question_id")
     private Long questionId;
@@ -45,4 +47,6 @@ public class QuestionsAnswers extends BaseEntity {
 
     @Column(name = "notes")
     private String notes;
+    @Column(name = "notes_hindi")
+    private String notesHindi;
 }
