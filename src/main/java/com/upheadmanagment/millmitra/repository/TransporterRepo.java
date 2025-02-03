@@ -25,5 +25,5 @@ public interface TransporterRepo extends JpaRepository<Transporter, Long> {
 
     Optional<Transporter> findByWhatsappNumber(String whatsappNumber);
 
-    Page<Transporter> findAllDeletedFalse(Pageable pageable);
+    Page<Transporter> findAllByDeletedFalse(Pageable pageable);
 }
