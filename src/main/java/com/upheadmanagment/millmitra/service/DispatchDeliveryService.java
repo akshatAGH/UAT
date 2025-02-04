@@ -137,7 +137,6 @@ public class DispatchDeliveryService {
                 .orElse(null);
     }
 
-
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime date) {
         LocalDate today = date.toLocalDate();
 
