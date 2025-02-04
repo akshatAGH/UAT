@@ -201,7 +201,7 @@ public class TransportSaudaService {
 
     // Direct Sauda
     public TransportSaudaDTO directSauda(TransportSaudaDTO transportSaudaDTO) throws InvalidArgumentException, AppException {
-        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
+        TransporterSauda transporterSauda = new TransporterSauda();
 
         transporterSauda.setTransportRequestId(transportSaudaDTO.getTransportRequestId());
         transporterSauda.setTransporterId(transportSaudaDTO.getTransporterId());
