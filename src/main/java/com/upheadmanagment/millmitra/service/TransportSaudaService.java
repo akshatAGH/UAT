@@ -6,14 +6,14 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.DirectTransportSaudaDTO;
-import com.upheadmanagment.millmitra.dto.TransportRequestDTO;
-import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
-import com.upheadmanagment.millmitra.dto.TransporterDTO;
+import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.TransporterIds;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -148,9 +148,15 @@ public class TransportSaudaService {
         return this.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatus(transportRequestId, ResponseStatus.COMMIT).orElseGet(null));
     }
 
+    public Map<String, Object> sendSMSToUnReceivedUser(TransportRequestDTO transportRequestDTO) throws EntityNotFoundException {
+        TransportRequest transporterSauda = transportRequestRepo.findById(transportRequestDTO.getId()).orElseThrow(() -> new EntityNotFoundException("Transport Request not found"));
+        notificationServiceTransport.sendNotification(transporterSauda, transportRequestDTO.getTransporters());
+        return Map.of();
+    }
+
     // Collect count of send SMS
     public Map<String, Object> collectGetSMSCount(Long transportId) {
-        TransportSMSRecord smsRecord = transportSMSRecordRepo.findByTransportRequestId(transportId).orElse( TransportSMSRecord.builder().transportIds(new ArrayList<>()).build());
+        TransportSMSRecord smsRecord = transportSMSRecordRepo.findByTransportRequestId(transportId).orElse(TransportSMSRecord.builder().transportIds(new ArrayList<>()).build());
         return Map.of(
                 "smsCount", (smsRecord.getTransportIds().size())
         );

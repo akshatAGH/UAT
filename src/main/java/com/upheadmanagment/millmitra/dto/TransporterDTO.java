@@ -45,4 +45,9 @@ public class TransporterDTO extends BaseDTO{
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<SegmentationDTO> segments;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<String> allowActions;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private boolean smsSent;
 }
