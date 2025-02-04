@@ -46,6 +46,10 @@ public class TransportSaudaService {
     @Autowired
     private TransportService transportService;
     @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private CustomerRepo customerRepo;
+    @Autowired
     private RegionRepo regionRepo;
     @Autowired
     private MillRepo millRepo;
@@ -201,7 +205,7 @@ public class TransportSaudaService {
 
     // Direct Sauda
     public TransportSaudaDTO directSauda(TransportSaudaDTO transportSaudaDTO) throws InvalidArgumentException, AppException {
-        TransporterSauda transporterSauda = new TransporterSauda();
+        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
 
         transporterSauda.setTransportRequestId(transportSaudaDTO.getTransportRequestId());
         transporterSauda.setTransporterId(transportSaudaDTO.getTransporterId());
@@ -223,6 +227,11 @@ public class TransportSaudaService {
         transporterSauda = transportSaudaRepo.save(transporterSauda);
 
         return mapFromEntity(transporterSauda);
+    }
+
+    public boolean allowActions(Long transportRequestId) {
+        TransportRequest transportRequest =  transportRequestRepo.findById(transportRequestId).orElseThrow(null);
+        return transportRequest== null || transportRequest.getStatus().equals(ResponseStatus.COMMIT);
     }
 
     public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate,LocalDateTime toDate) {
@@ -318,4 +327,5 @@ public class TransportSaudaService {
                 e -> e.setOfficerStatus(ResponseStatus.REJECT)
         ).toList());
     }
+
 }
