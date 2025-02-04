@@ -204,6 +204,7 @@ public class TransportSaudaService {
     }
 
     // Direct Sauda
+    @Transactional
     public TransportSaudaDTO directSauda(TransportSaudaDTO transportSaudaDTO) throws InvalidArgumentException, AppException {
         TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
 
