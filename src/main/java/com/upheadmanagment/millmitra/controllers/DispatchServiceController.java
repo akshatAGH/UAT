@@ -60,6 +60,16 @@ public class DispatchServiceController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/getByMill")
+    public ResponseEntity<Object> getAllDispatchDeliveryByMill(
+    ) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesFilteredMIll());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     /**
      * Fetch all DispatchDeliveries by date.
      */

@@ -6,10 +6,13 @@
 
 package com.upheadmanagment.millmitra.repository;
 
+import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.entity.UserMill;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -17,4 +20,6 @@ public interface UserMillRepo extends JpaRepository<UserMill, Long> {
     List<UserMill> findAllByUserId(Long userId);
     List<UserMill> findByMillId(Long millId);
     boolean existsByUserIdAndMillId(Long userId, Long millId);
+
+    List<UserMill> findAllByMillIdIn(Collection<Long> millIds);
 }

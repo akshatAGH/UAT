@@ -6,6 +6,7 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.DispatchDelivery;
+import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
@@ -17,4 +18,7 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
 
     List<DispatchDelivery> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
 
+    List<DispatchDelivery> findAllByCreatedByIn(List<Long> userIds);
+
+    List<DispatchDelivery> findAllByStatus(DispatchStatus status);
 }
