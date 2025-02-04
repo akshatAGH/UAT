@@ -19,8 +19,10 @@ import java.util.List;
 public class QuestionsTemplateDTO extends BaseDTO {
 
     private String templateName;
+    private String templateNameHindi;
     private Long ElementTemplateId;
     private String templateDescription;
+    private String templateDescriptionHindi;
     private Boolean active;
     private String questionsTemplateType;
     private Boolean mandatory;

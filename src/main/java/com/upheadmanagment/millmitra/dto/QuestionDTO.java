@@ -23,12 +23,14 @@ public class QuestionDTO extends BaseDTO {
     private Long questionsTemplateId;
     private String fieldType;
     private String question;
+    private String questionHindi;
     private Boolean required;
     private String formSuffix;
     private String optionType;
     private Boolean active;
     private boolean singleRow;
     private String placeHolder;
+    private String placeHolderHindi;
     private List<QuestionsAnswersDTO> questionsAnswersDTOS;
     private String userAnswer;
     private boolean action;

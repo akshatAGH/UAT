@@ -23,6 +23,7 @@ public class ElementTemplateDTO extends BaseDTO {
     private String version;
     private String parentVersion;
     private String formName;
+    private String formNameHindi;
     private boolean active;
     private List<QuestionsTemplateDTO> questionsTemplateDTOS;
 }
