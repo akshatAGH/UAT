@@ -51,7 +51,7 @@ public class DispatchServiceController {
     /**
      * Fetch all DispatchDeliveries.
      */
-    @GetMapping("/get")
+    @GetMapping("/get-dispatch-report")
     public ResponseEntity<Object> getAllDispatchDelivery() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.getAllDispatchDeliveries());
@@ -60,7 +60,7 @@ public class DispatchServiceController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/getByMill")
+    @GetMapping("/get")
     public ResponseEntity<Object> getAllDispatchDeliveryByMill(
     ) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();

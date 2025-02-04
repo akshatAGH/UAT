@@ -107,7 +107,7 @@ public class NotificationServiceTransport {
     }
 
     @Async
-    public void sendDirectDispatchNotification(Long transportId, TransporterSauda transporterSauda, TransporterIds transporterIds) {
+    public void sendDirectDispatchNotification(Long transportId, TransporterSauda transporterSauda) {
         if (transportId != null) {
             transporterRepo.findById(transportId).ifPresent(transporter -> {
                 log.info("Sending Direct Dispatch massage to broker: {}, Name : {}", transporter.getId(), transporter.getName());
