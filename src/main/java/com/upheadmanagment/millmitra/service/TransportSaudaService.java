@@ -228,6 +228,11 @@ public class TransportSaudaService {
         return mapFromEntity(transporterSauda);
     }
 
+    public boolean allowActions(Long transportRequestId) {
+        TransportRequest transportRequest =  transportRequestRepo.findById(transportRequestId).orElseThrow(null);
+        return transportRequest== null || transportRequest.getStatus().equals(ResponseStatus.COMMIT);
+    }
+
     public TransportRequestDTO mapFromTransportRequestEntity(TransportRequest transportRequest) {
         if (transportRequest == null) {
             return null;
@@ -284,4 +289,5 @@ public class TransportSaudaService {
                 e -> e.setOfficerStatus(ResponseStatus.REJECT)
         ).toList());
     }
+
 }
