@@ -132,7 +132,6 @@ public class SaudaService {
         return responseDTO;
     }
 
-    //TODO:Pending Mill Ids implementation require
     public List<BhaavBookDTO> getAllDraft(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
         List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
