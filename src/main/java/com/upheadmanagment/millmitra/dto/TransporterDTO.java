@@ -50,4 +50,6 @@ public class TransporterDTO extends BaseDTO{
     private List<String> allowActions;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean smsSent;
+
+    private TransportSaudaDTO transportSauda;
 }
