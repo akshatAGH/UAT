@@ -49,4 +49,6 @@ public class Shipment extends BaseEntity {
     private Long saudaId;
     private Long brokerId;
     private Long partyId;
+
+//    private Long mill; // TODO: Require to add mill details
 }

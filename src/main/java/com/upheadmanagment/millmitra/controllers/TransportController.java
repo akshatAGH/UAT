@@ -155,7 +155,7 @@ public class TransportController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/get-all-merchant-details") // TODO: ADD IN INSOMNIA
+    @GetMapping("/get-all-merchant-details")
     public ResponseEntity<Object> getAllMerchantDetails(@RequestParam(name = "transporterRequestId") Long transporterRequestId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -164,7 +164,7 @@ public class TransportController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/get-all-merchant-sms-status") // TODO: ADD IN INSOMNIA
+    @GetMapping("/get-all-merchant-sms-status")
     public ResponseEntity<Object> getAllMerchantDetailsWithSMS(@RequestParam(name = "transporterRequestId") Long transporterRequestId,
                                                                @RequestParam(name = "regionId", required = false) Long regionId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

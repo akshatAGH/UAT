@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.TransportSaudaType;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -164,7 +165,7 @@ public class TransportSaudaService {
     }
 
     // Officer Action
-    public TransportSaudaDTO changeStatusNetworkTransport(TransportSaudaDTO transportSaudaDTO, ResponseStatus status, Long transportId) {
+    public TransportSaudaDTO changeStatusNetworkTransport(TransportSaudaDTO transportSaudaDTO, ResponseStatus status, Long transportId) throws InvalidArgumentException {
         TransporterSauda transporterSauda = transportSaudaRepo.findById(transportId).orElseThrow();
 
         if (status.equals(ResponseStatus.REJECT)) {
@@ -178,6 +179,10 @@ public class TransportSaudaService {
             transporterSauda.setSaudaTermAdvancePaymentAmount(transportSaudaDTO.getSaudaTermAdvancePaymentAmount());// Partial Update
             transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
             notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
+
+            TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow(()-> new InvalidArgumentException("Transport Request not found"));
+            transportRequest.setStatus(ResponseStatus.COMMIT);
+            transportRequestRepo.save(transportRequest);
         }
         if (status.equals(ResponseStatus.NEGOTIATE)) {
             transporterSauda.setOfficerStatus(ResponseStatus.NEGOTIATE);
