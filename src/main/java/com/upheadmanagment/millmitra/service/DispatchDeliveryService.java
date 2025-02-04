@@ -7,6 +7,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.DispatchProductsRecordDTO;
@@ -15,6 +16,7 @@ import com.upheadmanagment.millmitra.enums.DeliveryType;
 import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import lombok.extern.slf4j.Slf4j;
@@ -41,13 +43,15 @@ public class DispatchDeliveryService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
     @Autowired
-    private ProductSaudaService productSaudaService;
+    private UserMillRepo userMillRepo;
     @Autowired
     private DeliveryLogRepo deliveryLogRepo;
     @Autowired
     private ProductsRepo productsRepo;
     @Autowired
     private DispatchProductsRecordRepo dispatchProductsRecordRepo;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException {
@@ -114,6 +118,17 @@ public class DispatchDeliveryService {
                 .stream()
                 .map(this::mapFromEntity)
                 .toList();
+    }
+
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() throws AppException, InvalidArgumentException {
+       List<Long> millIds =userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+       List<Long> userIds = userMillRepo.findAllByMillIdIn(millIds).stream().map(UserMill::getUserId).toList();
+
+        return dispatchDeliveryRepo.findAllByCreatedByIn(userIds)
+                 .stream()
+                 .map(this::mapFromEntity)
+                 .toList();
+
     }
 
     public DispatchDeliveryDTO getDispatchDeliveryById(Long id) {

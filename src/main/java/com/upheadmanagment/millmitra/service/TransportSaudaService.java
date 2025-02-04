@@ -80,7 +80,7 @@ public class TransportSaudaService {
         PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getTotalQuantity(), transportRequest::setTotalQuantity);
         PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getType(), transportRequest::setType);
         PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getStatus(), transportRequest::setStatus);
-        // sendNotificationNetworkTransportSauda(transporterSauda, transportSaudaDTO.getTransport());
+        notificationServiceTransport.sendNotification(transportRequest, transportRequestDTO.getTransporters());
         return mapFromTransportRequestEntity(
                 transportRequestRepo.save(transportRequest)
         );
@@ -116,6 +116,7 @@ public class TransportSaudaService {
         transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
         transporterSauda.setTruckCount(transportSaudaDTO.getTransportSauda().getTruckNumber().size());
         transporterSauda = transportSaudaRepo.save(transporterSauda);
+        notificationServiceTransport.sendDirectDispatchNotification(transporterSauda.getTransporterId(), transporterSauda);
         return mapFromEntity(transporterSauda);
     }
 
@@ -168,7 +169,7 @@ public class TransportSaudaService {
 
         if (status.equals(ResponseStatus.REJECT)) {
             transporterSauda.setOfficerStatus(ResponseStatus.REJECT);
-            // Send SMS to Transporter
+            notificationServiceTransport.sendRejectNotification(transporterSauda.getTransporterId(), transporterSauda);
         }
         if (status.equals(ResponseStatus.COMMIT)) {
             transporterSauda.setTruckNumber(transportSaudaDTO.getTruckNumber());
@@ -176,12 +177,12 @@ public class TransportSaudaService {
             transporterSauda.setSaudaTermAdvancePayment(transportSaudaDTO.getSaudaTermAdvancePayment());// Partial Update
             transporterSauda.setSaudaTermAdvancePaymentAmount(transportSaudaDTO.getSaudaTermAdvancePaymentAmount());// Partial Update
             transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
-            // Send SMS to Transporter
+            notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
         }
         if (status.equals(ResponseStatus.NEGOTIATE)) {
             transporterSauda.setOfficerStatus(ResponseStatus.NEGOTIATE);
             transporterSauda.setOfficerRequestFreightRate(transportSaudaDTO.getOfficerRequestFreightRate());
-            // Send SMS to Transporter
+            notificationServiceTransport.negotiationMassageSend(transporterSauda.getTransporterId(), transporterSauda);
         }
 
         transporterSauda = transportSaudaRepo.save(transporterSauda);
