@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,10 +45,6 @@ public class TransportSaudaService {
     private TransporterRepo transporterRepo;
     @Autowired
     private TransportService transportService;
-    @Autowired
-    private BrokerRepo brokerRepo;
-    @Autowired
-    private CustomerRepo customerRepo;
     @Autowired
     private RegionRepo regionRepo;
     @Autowired
@@ -204,7 +201,7 @@ public class TransportSaudaService {
 
     // Direct Sauda
     public TransportSaudaDTO directSauda(TransportSaudaDTO transportSaudaDTO) throws InvalidArgumentException, AppException {
-        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
+        TransporterSauda transporterSauda = new TransporterSauda();
 
         transporterSauda.setTransportRequestId(transportSaudaDTO.getTransportRequestId());
         transporterSauda.setTransporterId(transportSaudaDTO.getTransporterId());
@@ -226,6 +223,42 @@ public class TransportSaudaService {
         transporterSauda = transportSaudaRepo.save(transporterSauda);
 
         return mapFromEntity(transporterSauda);
+    }
+
+    public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate,LocalDateTime toDate) {
+        if (fromDate == null || toDate == null) {
+            fromDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
+            toDate = LocalDateTime.now().withHour(23).withMinute(59).withSecond(59);
+        } else {
+            fromDate = fromDate.withHour(0).withMinute(0).withSecond(0);
+            toDate = toDate.withHour(23).withMinute(59).withSecond(59);
+        }
+        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatus(fromDate, toDate, ResponseStatus.COMMIT);
+        List<TransporterRegisterDTO> transporterRegisterDTOS = new ArrayList<>();
+        for (TransporterSauda transporterSauda : transporterSaudas) {
+            StringBuilder stringBuilder = new StringBuilder();
+            TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow();
+            BigDecimal totalAmount = transporterSauda.getTransporterRequestFreightRate().multiply(transportRequest.getTotalQuantity());
+            BigDecimal totalQuantity = transportRequest.getTotalQuantity();
+            BigDecimal freightRate = transporterSauda.getTransporterRequestFreightRate();
+
+            TransporterRegisterDTO transporterRegisterDTO = new TransporterRegisterDTO();
+            transporterRegisterDTO.setSerialNo(transporterSauda.getId());
+            transporterRegisterDTO.setDate(transporterSauda.getCreatedAt());
+            transporterRegisterDTO.setVehicleNo(transporterSauda.getTruckNumber());
+            transporterRegisterDTO.setInvoiceNo("INV021");
+            transporterRegisterDTO.setTransporterName(transporterRepo.findById(transporterSauda.getTransporterId()).orElseThrow().getName());
+            transporterRegisterDTO.setRate(stringBuilder.append(totalQuantity).append("MT@").append(freightRate).append("Rs/MT").toString());
+            transporterRegisterDTO.setFreightAmount(totalAmount);
+            transporterRegisterDTO.setAdvanceDate(transporterSauda.getCreatedAt());
+            transporterRegisterDTO.setAdvanceAmount(transporterSauda.getSaudaTermAdvancePaymentAmount());
+            transporterRegisterDTO.setBalance(transporterSauda.getSaudaTermAdvancePaymentAmount());
+            transporterRegisterDTO.setDateOfPayment(transporterSauda.getCreatedAt());
+            transporterRegisterDTO.setPaidToTDS("Yes");
+            transporterRegisterDTO.setRemarks("Remarks");
+            transporterRegisterDTOS.add(transporterRegisterDTO);
+        }
+        return transporterRegisterDTOS;
     }
 
     public TransportRequestDTO mapFromTransportRequestEntity(TransportRequest transportRequest) {
@@ -273,6 +306,7 @@ public class TransportSaudaService {
         TransportSaudaDTO transportSaudaDTO = modelMapper.map(transporterSauda, TransportSaudaDTO.class);
         transportSaudaDTO.setTransportRequest(mapFromTransportRequestEntity(transportRequest));
         transportSaudaDTO.setTransporter(transporterDTO);
+        assert transportRequest != null;
         transportSaudaDTO.setTotalAmount(transporterSauda.getTransporterRequestFreightRate().multiply(transportRequest.getTotalQuantity()));
         return transportSaudaDTO;
     }
