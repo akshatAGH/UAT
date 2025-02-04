@@ -6,6 +6,8 @@
 
 package com.upheadmanagment.millmitra.repository;
 
+import com.upheadmanagment.millmitra.entity.Broker;
+import com.upheadmanagment.millmitra.entity.Party;
 import com.upheadmanagment.millmitra.entity.Transporter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,6 +20,12 @@ import java.util.Optional;
 @Repository
 public interface TransporterRepo extends JpaRepository<Transporter, Long> {
     List<Transporter> findAllByIsFavouriteTrueAndRegionIdAndBlockFalse(Long regionId);
+
+    List<Transporter> findAllByIdInAndRegionIdAndBlockFalse(Iterable<Long> ids, Long regionId);
+
+    List<Transporter> findAllByIdNotInAndRegionIdAndBlockFalse(Iterable<Long> ids, Long regionId);
+
+    List<Transporter> findAllByIdNotInAndBlockFalse(Iterable<Long> ids);
 
     List<Transporter> findAllByBlockFalse();
 
