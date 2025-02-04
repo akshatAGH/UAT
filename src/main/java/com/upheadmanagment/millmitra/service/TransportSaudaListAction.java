@@ -41,6 +41,8 @@ public class TransportSaudaListAction {
     private RegionService regionService;
     @Autowired
     private TransportService transportService;
+    @Autowired
+    private TransportSaudaService transportSaudaService;
 
     public Map<String, Object> getTransporterListWithAction(Long transporterRequestId) {
         TransportSMSRecord transportSMSRecord = transportSMSRecordRepo.findByTransportRequestId(transporterRequestId).orElse(TransportSMSRecord.builder().transportIds(new ArrayList<>()).build());
@@ -86,6 +88,7 @@ public class TransportSaudaListAction {
             if (m.getSegmentIds() != null)
                 dto.setSegments(segmentationRepo.findAllById(m.getSegmentIds()).stream().map(transportService::mapFromSegmentEntity).toList());
             dto.setAllowActions(collectAllowActions(transportSaudaRepo.findByTransportRequestIdAndTransporterId(transporterRequestId, m.getId()).orElse(null)));
+            dto.setTransportSauda(transportSaudaService.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndTransporterId(transporterRequestId, m.getId()).orElse(null)));
             return dto;
         }).toList();
     }

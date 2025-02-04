@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.TransporterIds;
 import com.upheadmanagment.millmitra.entity.*;
@@ -60,6 +61,8 @@ public class TransportSaudaService {
     private NotificationServiceTransport notificationServiceTransport;
     @Autowired
     private TransportSMSRecordRepo transportSMSRecordRepo;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     // Update Transport Request For Network
     @Transactional
@@ -162,7 +165,7 @@ public class TransportSaudaService {
     }
 
     // Officer Action
-    public TransportSaudaDTO changeStatusNetworkTransport(TransportSaudaDTO transportSaudaDTO, ResponseStatus status, Long transportId) throws InvalidArgumentException {
+    public TransportSaudaDTO changeStatusNetworkTransport(TransportSaudaDTO transportSaudaDTO, ResponseStatus status, Long transportId) throws InvalidArgumentException, AppException {
         TransporterSauda transporterSauda = transportSaudaRepo.findById(transportId).orElseThrow();
 
         if (status.equals(ResponseStatus.REJECT)) {
@@ -177,7 +180,7 @@ public class TransportSaudaService {
             transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
             notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
 
-            TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow(()-> new InvalidArgumentException("Transport Request not found"));
+            TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow(() -> new InvalidArgumentException("Transport Request not found"));
             transportRequest.setStatus(ResponseStatus.COMMIT);
             transportRequestRepo.save(transportRequest);
         }
@@ -186,6 +189,34 @@ public class TransportSaudaService {
             transporterSauda.setOfficerRequestFreightRate(transportSaudaDTO.getOfficerRequestFreightRate());
             notificationServiceTransport.negotiationMassageSend(transporterSauda.getTransporterId(), transporterSauda);
         }
+        transporterSauda.setOfficerId(userAuthProvider.getUser().getId());
+        transporterSauda.setOfficerResponseTime(LocalDateTime.now());
+
+        transporterSauda = transportSaudaRepo.save(transporterSauda);
+
+        return mapFromEntity(transporterSauda);
+    }
+
+    // Direct Sauda
+    public TransportSaudaDTO directSauda(TransportSaudaDTO transportSaudaDTO) throws InvalidArgumentException, AppException {
+        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
+
+        transporterSauda.setTransportRequestId(transportSaudaDTO.getTransportRequestId());
+        transporterSauda.setTransporterId(transportSaudaDTO.getTransporterId());
+        transporterSauda.setTruckNumber(transportSaudaDTO.getTruckNumber());
+        transporterSauda.setTruckCount(transportSaudaDTO.getTruckNumber().size());
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getSaudaTermAdvancePayment(), transporterSauda::setSaudaTermAdvancePayment);
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getSaudaTermAdvancePaymentAmount(), transporterSauda::setSaudaTermAdvancePaymentAmount);
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTransporterRequestFreightRate(), transporterSauda::setOfficerRequestFreightRate);
+        transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
+        transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
+        transporterSauda.setOfficerId(userAuthProvider.getUser().getId());
+        transporterSauda.setOfficerResponseTime(LocalDateTime.now());
+        notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
+
+        TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow(() -> new InvalidArgumentException("Transport Request not found"));
+        transportRequest.setStatus(ResponseStatus.COMMIT);
+        transportRequestRepo.save(transportRequest);
 
         transporterSauda = transportSaudaRepo.save(transporterSauda);
 
