@@ -180,6 +180,8 @@ public class TransportSaudaService {
             transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
             notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
 
+            makeOtherReject(transporterSauda);
+
             TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow(() -> new InvalidArgumentException("Transport Request not found"));
             transportRequest.setStatus(ResponseStatus.COMMIT);
             transportRequestRepo.save(transportRequest);
@@ -309,4 +311,11 @@ public class TransportSaudaService {
         return transportSaudaDTO;
     }
 
+    protected void makeOtherReject(TransporterSauda transporterSauda) {
+        transportSaudaRepo.saveAllAndFlush(transportSaudaRepo.findAllByTransportRequestId(transporterSauda.getTransportRequestId()).stream().filter(
+                e -> !e.getId().equals(transporterSauda.getId())
+        ).peek(
+                e -> e.setOfficerStatus(ResponseStatus.REJECT)
+        ).toList());
+    }
 }
