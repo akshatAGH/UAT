@@ -20,6 +20,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.UserRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.persistence.EntityNotFoundException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -30,7 +31,7 @@ import org.springframework.stereotype.Component;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 
-
+@Slf4j
 @RequiredArgsConstructor
 @Component
 public class UserAuthProvider {
@@ -75,6 +76,7 @@ public class UserAuthProvider {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.exception.unknownUser.message", null));
         } else {
             try {
+                log.info("authentication: {}", authentication.getPrincipal());
                 return (User) authentication.getPrincipal();
             } catch (Exception e) {
                 throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.message", null));
