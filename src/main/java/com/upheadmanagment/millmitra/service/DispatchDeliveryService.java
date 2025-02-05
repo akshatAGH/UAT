@@ -164,6 +164,7 @@ public class DispatchDeliveryService {
                                             .filter(record -> record.getDeliveryLogId().equals(log.getId()))
                                             .map(
                                                     record -> DispatchProductsRecordDTO.builder()
+                                                            .productId(record.getProductId())
                                                             .productName(productsRepo.findById(record.getProductId()).isPresent() ? LanguageDetect.getFieldValue(
                                                                     modelMapper.map(productsRepo.findById(record.getProductId()).get(), Products.class),
                                                                     "productName"
