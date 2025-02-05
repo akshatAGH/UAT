@@ -15,4 +15,7 @@ public enum Roles {
     SALE_HEAD,
     SALE_MANAGER,
     DISPATCH_SUPERVISOR,
+    STORE_KEEPER,
+    STORE_HEAD,
+    DEPT_HEAD,
 }
