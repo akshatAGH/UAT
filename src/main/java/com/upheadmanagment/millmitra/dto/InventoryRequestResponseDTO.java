@@ -1,0 +1,33 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.enums.InventoryEnums;
+import lombok.Builder;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.util.List;
+
+@EqualsAndHashCode(callSuper = true)
+@Data
+@Builder
+public class InventoryRequestResponseDTO extends BaseDTO {
+    private String purpose;
+    private boolean urgent;
+    
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private List<Long> millIds;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<MillDTO> mills;
+
+    private String requisitionID;
+    private InventoryEnums.StockType type;
+    private InventoryEnums.ApprovalStatus status;
+    private List<InventoryRequestDTO> inventoryList;
+}
