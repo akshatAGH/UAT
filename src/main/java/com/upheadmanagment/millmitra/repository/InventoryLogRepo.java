@@ -16,10 +16,4 @@ import java.util.Optional;
 
 @Repository
 public interface InventoryLogRepo extends JpaRepository<InventoryLog, Long> {
-
-    boolean existsByGroupId(String randomString);
-
-    Optional<InventoryLog> findByGroupId(String groupId);
-
-    Optional<InventoryLog> findByCreatedAt(LocalDate date);
 }
