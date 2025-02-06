@@ -203,7 +203,7 @@ public class InventoryActionService {
             e.setRequestStatus(InventoryEnums.ApprovalStatus.SH_APPROVED);
         }).collect(Collectors.toList());
         log.info("inventoryRequests: {}", inventoryRequests);
-        inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.DRAFT, requisitionID);
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.SH_APPROVED, requisitionID);
         return mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
@@ -265,11 +265,11 @@ public class InventoryActionService {
         inventoryRequestResponseDTO.setPurpose(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getPurpose());
         inventoryRequestResponseDTO.setUrgent(!inventoryRequests.isEmpty() && inventoryRequests.get(0).isUrgent());
         inventoryRequestResponseDTO.setMills(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getMillIds().stream().map(e -> millService.mapFromEntity(millRepo.findById(e).orElse(null))).toList());
-        inventoryRequestResponseDTO.setInventoryList(inventoryRequests.stream().peek(inventoryRequest -> {
-            inventoryRequest.setRequestStatus(null);
+        inventoryRequestResponseDTO.setInventoryList(inventoryRequests.stream().map(this::mapFromInventoryRequest).peek(inventoryRequest -> {
+            inventoryRequest.setStatus(null);
             inventoryRequest.setType(null);
             inventoryRequest.setRequisitionID(null);
-        }).map(this::mapFromInventoryRequest).toList());
+        }).toList());
         return inventoryRequestResponseDTO;
     }
 
