@@ -15,6 +15,10 @@ import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
 @Builder
 public class InventoryRequestDTO extends BaseDTO {
     @JsonInclude(JsonInclude.Include.NON_NULL)
