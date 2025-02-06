@@ -32,10 +32,6 @@ public class BhaavBookDTO extends BaseDTO {
     private Long state; //TODO: Changes
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName; //TODO: Changes
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long region;
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private RegionDTO regionName;
     private Boolean active;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
