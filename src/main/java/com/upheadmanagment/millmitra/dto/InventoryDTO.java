@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -24,5 +25,6 @@ public class InventoryDTO extends BaseDTO {
     private List<String> make;
     private String stockKeepingUnit;
     private BigDecimal stockQuantity;
+    private InventoryEnums.QuantityType quantityType;
 }
 

@@ -35,5 +35,6 @@ public class Inventory extends BaseEntity{
     @Column(unique = true)
     private String stockKeepingUnit;
     private BigDecimal stockQuantity;
+    @Enumerated(EnumType.STRING)
     private InventoryEnums.QuantityType quantityType;
 }

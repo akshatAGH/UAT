@@ -49,28 +49,28 @@ public class InventoryController {
     @GetMapping("/all")
     public ResponseEntity<Object> getAllInventory() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.CREATED.value());
+        response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.getAllInventory());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
     @GetMapping("/info")
     public ResponseEntity<Object> getInventoryInfo() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.CREATED.value());
+        response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.getInventoryInformation());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
     @PutMapping("/update")
     public ResponseEntity<Object> updateInventory(
             @RequestBody InventoryDTO inventoryDTO
     ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.CREATED.value());
+        response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.updateInventory(inventoryDTO));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
 }
