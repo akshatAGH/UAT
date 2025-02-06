@@ -56,6 +56,8 @@ public class UserService {
     private UserMillRepo userMillRepo;
     @Autowired
     private MillService millService;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
 
     public List<UserDTO> findAllUser() {
@@ -71,6 +73,14 @@ public class UserService {
 
             return userDTO;
         }).toList();
+    }
+
+    public UserDTO getUserProfile() throws InvalidArgumentException, EntityNotFoundException, AppException {
+        Optional<User> user = userRepository.findById(userAuthProvider.getUser().getId());
+        if (user.isEmpty()) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
+        }
+        return modelMapper.map(user.get(), UserDTO.class);
     }
 
     public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {
