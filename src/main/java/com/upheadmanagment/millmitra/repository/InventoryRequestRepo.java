@@ -33,10 +33,7 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
 
     List<InventoryRequest> findAllByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 
-    @Query(value = "SELECT * FROM inventory_request ir " +
-            "WHERE ir.status IN :statuses " +
-            "AND ir.created_at BETWEEN :startDate AND :endDate",
-            nativeQuery = true)
+    @Query("SELECT ir FROM InventoryRequest ir WHERE ir.createdAt BETWEEN :startDate AND :endDate AND ir.status IN :statuses")
     List<InventoryRequest> findAllByCreatedAtBetweenAndStatusIn(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
