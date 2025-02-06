@@ -138,8 +138,12 @@ public class DispatchDeliveryService {
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime date) {
-        LocalDate today = date.toLocalDate();
-
+         LocalDate today;
+        if (date == null){
+           today = LocalDate.now();
+       }else {
+           today = date.toLocalDate();
+       }
         return dispatchDeliveryRepo.findAllByCreatedAtBetween(
                         today.atStartOfDay(), today.atTime(23, 59, 59)
                 )
