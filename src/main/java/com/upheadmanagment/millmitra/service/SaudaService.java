@@ -95,7 +95,8 @@ public class SaudaService {
     @Transactional
     public BhaavBookDTO createDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = modelMapper.map(bhaavBookDTO, DraftBhaav.class);
-
+        draftBhaav.setPrice(bhaavBookDTO.getPrice());
+        draftBhaav.setState(bhaavBookDTO.getState());
         Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAll().stream()
                 .collect(Collectors.toMap(
                         PriceBook::getStateId,
