@@ -33,8 +33,10 @@ public class InventoryRequest extends BaseEntity{
     private Inventory inventory;
     @Enumerated(EnumType.STRING)
     private InventoryEnums.StockType type;
+
+    @Column(name = "request_status", length = 50)
     @Enumerated(EnumType.STRING)
-    private InventoryEnums.ApprovalStatus status;
+    private InventoryEnums.ApprovalStatus requestStatus;
     private BigDecimal quantity;
     private String stockKeepingUnit;
     @Enumerated(EnumType.STRING)

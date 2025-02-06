@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
+import com.upheadmanagment.millmitra.dto.records.InventoryRequestBody;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.InventoryActionService;
@@ -33,37 +34,28 @@ public class InventoryActionController {
     private static final String successMessage = "global.success.message";
 
     @PostMapping("/raise-request")
-    public ResponseEntity<Object> createInventoryRequest(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO,
-                                                         @RequestParam(name = "mills") List<Long> mills,
-                                                         @RequestParam(name = "urgent") boolean urgent,
-                                                         @RequestParam(name = "purpose") String purpose) throws InvalidArgumentException {
+    public ResponseEntity<Object> createInventoryRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(inventoryActionService.createInventoryRequest(inventoryRequestDTO, InventoryEnums.ApprovalStatus.PENDING, mills, urgent, purpose));
+        response.setData(inventoryActionService.createInventoryRequest(requestBody.inventoryRequestDTO(), InventoryEnums.ApprovalStatus.PENDING, requestBody.mills(), requestBody.urgent(), requestBody.purpose()));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @PostMapping("/create-draft")
-    public ResponseEntity<Object> createInventoryDraft(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO,
-                                                       @RequestParam(name = "mills") List<Long> mills,
-                                                       @RequestParam(name = "urgent") boolean urgent,
-                                                       @RequestParam(name = "purpose") String purpose) throws InvalidArgumentException {
+    public ResponseEntity<Object> createInventoryDraft(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(inventoryActionService.createInventoryRequest(inventoryRequestDTO, InventoryEnums.ApprovalStatus.DRAFT, mills, urgent, purpose));
+        response.setData(inventoryActionService.createInventoryRequest(requestBody.inventoryRequestDTO(), InventoryEnums.ApprovalStatus.DRAFT,  requestBody.mills(), requestBody.urgent(), requestBody.purpose()));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
 
     @PostMapping("/process-draft")
-    public ResponseEntity<Object> processDraft(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO,
-                                               @RequestParam(name = "requisitionID") String requisitionID,
-                                               @RequestParam(name = "mills") List<Long> mills,
-                                               @RequestParam(name = "urgent") boolean urgent,
-                                               @RequestParam(name = "purpose") String purpose) throws InvalidArgumentException {
-        inventoryActionService.processDraft(inventoryRequestDTO, requisitionID, mills, urgent, purpose);
+    public ResponseEntity<Object> processDraft(@RequestBody InventoryRequestBody requestBody,
+                                               @RequestParam(name = "requisitionID") String requisitionID) throws InvalidArgumentException {
+        inventoryActionService.processDraft(requestBody.inventoryRequestDTO(), requisitionID,  requestBody.mills(), requestBody.urgent(), requestBody.purpose());
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));

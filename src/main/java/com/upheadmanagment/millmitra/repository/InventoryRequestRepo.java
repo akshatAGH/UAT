@@ -10,9 +10,11 @@ import com.upheadmanagment.millmitra.entity.Inventory;
 import com.upheadmanagment.millmitra.entity.InventoryRequest;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -26,20 +28,25 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
 
     boolean existsByInventory(Inventory inventory);
 
-    Optional<InventoryRequest> findByInventory(Inventory inventory);
+    Optional<InventoryRequest> findByInventoryAndRequisitionID(Inventory inventory, String requisitionID);
 
     @Query("SELECT ir FROM InventoryRequest ir WHERE ir.id NOT in :ids AND ir.requisitionID = :requisitionID")
     List<InventoryRequest> findAllByRequisitionIDAndIdsNotIn(String requisitionID, List<Long> ids);
 
-    List<InventoryRequest> findAllByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+    List<InventoryRequest> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
 
-    @Query(value = "SELECT * FROM inventory_request ir " +
-            "WHERE ir.status IN :statuses " +
-            "AND ir.created_at BETWEEN :startDate AND :endDate",
-            nativeQuery = true)
-    List<InventoryRequest> findAllByCreatedAtBetweenAndStatusIn(
+    @Query("SELECT ir FROM InventoryRequest ir " +
+            "WHERE ir.requestStatus IN :requestStatus " +
+            "AND ir.createdAt BETWEEN :startDate AND :endDate")
+    List<InventoryRequest> findAllByCreatedAtBetweenAndRequestStatusIn(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
-            @Param("statuses") List<InventoryEnums.ApprovalStatus> statuses
+            @Param("requestStatus") List<InventoryEnums.ApprovalStatus> requestStatus
     );
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE InventoryRequest ir SET ir.requestStatus = :requestStatus WHERE ir.requisitionID = :requisitionID")
+    void updateRequestStatusByRequisitionID(@Param("requestStatus") InventoryEnums.ApprovalStatus requestStatus,
+                                            @Param("requisitionID") String requisitionID);
 }

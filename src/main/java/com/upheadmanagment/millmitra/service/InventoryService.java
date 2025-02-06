@@ -48,7 +48,7 @@ public class InventoryService {
                 List<Inventory> productInventories = productEntry.getValue();
 
                 List<InventoryProductSpec> productSpecs = productInventories.stream()
-                        .map(inventory -> new InventoryProductSpec(inventory.getProductSpecs(), inventory.getMake()))
+                        .map(inventory -> new InventoryProductSpec(inventory.getProductSpecs(),inventory.getStockKeepingUnit(),inventory.getQuantityType(), inventory.getMake()))
                         .collect(Collectors.toList());
 
                 return new InventoryProduct(productName, productSpecs);
