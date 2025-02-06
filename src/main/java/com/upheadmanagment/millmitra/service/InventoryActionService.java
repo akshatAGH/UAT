@@ -162,6 +162,7 @@ public class InventoryActionService {
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING));
 
+        log.info("inventoryRequests: {}", inventoryRequests);
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
 

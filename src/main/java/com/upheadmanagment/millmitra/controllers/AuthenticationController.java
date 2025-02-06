@@ -41,6 +41,15 @@ public class AuthenticationController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/user/get/profile")
+    public ResponseEntity<Object> getUserProfile() throws InvalidArgumentException, EntityNotFoundException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(userService.getUserProfile());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PostMapping("/auth/login")
     public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException{
         GlobalResponse<Object> response = new GlobalResponse<>();

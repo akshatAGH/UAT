@@ -63,7 +63,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all")
-    public ResponseEntity<Object> getLogsGroupedByDate(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDate(@RequestParam(name = "requestDate",required = false) LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -72,7 +72,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all-delivered")
-    public ResponseEntity<Object> getLogsGroupedByDateAccept(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDateAccept(@RequestParam(name = "requestDate",required = false) LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -81,7 +81,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all-dept-head")
-    public ResponseEntity<Object> getLogsGroupedByDateSaleHead(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDateSaleHead(@RequestParam(name = "requestDate",required = false) LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -90,7 +90,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all-pending")
-    public ResponseEntity<Object> getLogsGroupedByDatePending(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDatePending(@RequestParam(name = "requestDate",required = false) LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
