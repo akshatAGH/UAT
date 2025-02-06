@@ -21,6 +21,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -61,14 +62,14 @@ public class InventoryActionService {
                     Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
                     request.setInventory(inventory);
                     request.setRequisitionID(requisitionID);
-                    request.setStatus(status);
+                    request.setRequestStatus(status);
                     request.setType(InventoryEnums.StockType.BUY);
                     request.setMillIds(millIds);
                     request.setUrgent(urgent);
                     request.setPurpose(purpose);
                     return request;
                 }).toList());
-        return this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getStatus());
+        return this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
     }
 
     // process draft
@@ -82,18 +83,18 @@ public class InventoryActionService {
                         .map(e -> {
                             InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
                             Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
-                            Optional<InventoryRequest> inventoryRequest = inventoryRequestRepo.findByInventory(inventory);
+                            Optional<InventoryRequest> inventoryRequest = inventoryRequestRepo.findByInventoryAndRequisitionID(inventory,requisitionID);
                             if (inventoryRequest.isEmpty()) {
                                 request.setInventory(inventory);
                                 request.setRequisitionID(requisitionID);
-                                request.setStatus(InventoryEnums.ApprovalStatus.PENDING);
+                                request.setRequestStatus(InventoryEnums.ApprovalStatus.PENDING);
                                 request.setType(InventoryEnums.StockType.BUY);
                             } else if (inventoryRequest.get().getQuantity().equals(request.getQuantity())) {
                                 request = inventoryRequest.get();
-                                request.setStatus(InventoryEnums.ApprovalStatus.PENDING);
+                                request.setRequestStatus(InventoryEnums.ApprovalStatus.PENDING);
                             } else {
                                 request = inventoryRequest.get();
-                                request.setStatus(InventoryEnums.ApprovalStatus.PENDING);
+                                request.setRequestStatus(InventoryEnums.ApprovalStatus.PENDING);
                                 request.setQuantity(request.getQuantity());
                             }
                             request.setMillIds(millIds);
@@ -121,7 +122,7 @@ public class InventoryActionService {
         return groupedRequests.entrySet().stream().map(entry -> {
             List<InventoryRequest> requests = entry.getValue();
             InventoryEnums.StockType type = requests.get(0).getType();
-            InventoryEnums.ApprovalStatus status = requests.get(0).getStatus();
+            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
             return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
         }).collect(Collectors.toList());
     }
@@ -135,7 +136,7 @@ public class InventoryActionService {
         }
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndStatusIn(requestDate, endDate, List.of(
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
                 InventoryEnums.ApprovalStatus.DH_APPROVED, InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED
         ));
 
@@ -145,7 +146,7 @@ public class InventoryActionService {
         return groupedRequests.entrySet().stream().map(entry -> {
             List<InventoryRequest> requests = entry.getValue();
             InventoryEnums.StockType type = requests.get(0).getType();
-            InventoryEnums.ApprovalStatus status = requests.get(0).getStatus();
+            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
             return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
         }).collect(Collectors.toList());
     }
@@ -159,7 +160,7 @@ public class InventoryActionService {
         }
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING));
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
@@ -167,7 +168,7 @@ public class InventoryActionService {
         return groupedRequests.entrySet().stream().map(entry -> {
             List<InventoryRequest> requests = entry.getValue();
             InventoryEnums.StockType type = requests.get(0).getType();
-            InventoryEnums.ApprovalStatus status = requests.get(0).getStatus();
+            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
             return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
         }).collect(Collectors.toList());
     }
@@ -181,7 +182,7 @@ public class InventoryActionService {
         }
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED));
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
@@ -189,19 +190,20 @@ public class InventoryActionService {
         return groupedRequests.entrySet().stream().map(entry -> {
             List<InventoryRequest> requests = entry.getValue();
             InventoryEnums.StockType type = requests.get(0).getType();
-            InventoryEnums.ApprovalStatus status = requests.get(0).getStatus();
+            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
             return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
         }).collect(Collectors.toList());
     }
 
     // Approve by store head
+    @Transactional
     public InventoryRequestResponseDTO approveByStoreHead(String requisitionID) {
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID);
-        inventoryRequests.forEach(inventoryRequest -> {
-            inventoryRequest.setStatus(InventoryEnums.ApprovalStatus.SH_APPROVED);
-        });
-        inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
-        return mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getStatus());
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID).stream().peek(e -> {
+            e.setRequestStatus(InventoryEnums.ApprovalStatus.SH_APPROVED);
+        }).collect(Collectors.toList());
+        log.info("inventoryRequests: {}", inventoryRequests);
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.DRAFT, requisitionID);
+        return mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
     // edit request by store head & dept head
@@ -220,17 +222,17 @@ public class InventoryActionService {
                 .collect(Collectors.toList());
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
         return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(),
-                inventoryRequests.get(0).getType(), inventoryRequests.get(0).getStatus());
+                inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
     // Approve by Dept head
     public InventoryRequestResponseDTO approveByDeptHead(String requisitionID) {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID);
         inventoryRequests.forEach(inventoryRequest -> {
-            inventoryRequest.setStatus(InventoryEnums.ApprovalStatus.DH_APPROVED);
+            inventoryRequest.setRequestStatus(InventoryEnums.ApprovalStatus.DH_APPROVED);
         });
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
-        return mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getStatus());
+        return mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
     // partial delivery or full delivery
@@ -238,7 +240,7 @@ public class InventoryActionService {
 //        List<InventoryRequest> inventoryRequests = inventoryRequestResponseDTO.getInventoryList().stream().map(
 //                e -> {
 //                   InventoryRequest inventoryRequest = inventoryRequestRepo.findById(e.getId()).orElse(null);
-//                   inventoryRequest.setStatus(status);
+//                   inventoryRequest.setRequestStatus(status);
 //                }
 //        );
 //
@@ -258,12 +260,12 @@ public class InventoryActionService {
         InventoryRequestResponseDTO inventoryRequestResponseDTO = InventoryRequestResponseDTO.builder().build();
         inventoryRequestResponseDTO.setRequisitionID(requisitionID);
         inventoryRequestResponseDTO.setType(type);
-        inventoryRequestResponseDTO.setStatus(status);
+        inventoryRequestResponseDTO.setRequestStatus(status);
         inventoryRequestResponseDTO.setPurpose(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getPurpose());
         inventoryRequestResponseDTO.setUrgent(!inventoryRequests.isEmpty() && inventoryRequests.get(0).isUrgent());
         inventoryRequestResponseDTO.setMills(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getMillIds().stream().map(e -> millService.mapFromEntity(millRepo.findById(e).orElse(null))).toList());
         inventoryRequestResponseDTO.setInventoryList(inventoryRequests.stream().peek(inventoryRequest -> {
-            inventoryRequest.setStatus(null);
+            inventoryRequest.setRequestStatus(null);
             inventoryRequest.setType(null);
             inventoryRequest.setRequisitionID(null);
         }).map(this::mapFromInventoryRequest).toList());

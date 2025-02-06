@@ -30,6 +30,6 @@ public class InventoryRequestResponseDTO{
 
     private String requisitionID;
     private InventoryEnums.StockType type;
-    private InventoryEnums.ApprovalStatus status;
+    private InventoryEnums.ApprovalStatus requestStatus;
     private List<InventoryRequestDTO> inventoryList;
 }
