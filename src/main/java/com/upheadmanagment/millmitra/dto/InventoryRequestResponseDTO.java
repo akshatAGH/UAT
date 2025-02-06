@@ -8,16 +8,18 @@ package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.*;
 
 import java.util.List;
 
-@EqualsAndHashCode(callSuper = true)
+//@EqualsAndHashCode(callSuper = true)
 @Data
 @Builder
-public class InventoryRequestResponseDTO extends BaseDTO {
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class InventoryRequestResponseDTO{
     private String purpose;
     private boolean urgent;
     

@@ -30,22 +30,28 @@ public class InventoryActionController {
     private InventoryActionService inventoryActionService;
     @Autowired
     private MassagesUtil massagesUtil;
-    private static final  String successMessage = "global.success.message";
+    private static final String successMessage = "global.success.message";
 
     @PostMapping("/raise-request")
-    public ResponseEntity<Object> createInventoryRequest(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createInventoryRequest(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO,
+                                                         @RequestParam(name = "mills") List<Long> mills,
+                                                         @RequestParam(name = "urgent") boolean urgent,
+                                                         @RequestParam(name = "purpose") String purpose) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(inventoryActionService.createInventoryRequest(inventoryRequestDTO, InventoryEnums.ApprovalStatus.PENDING));
+        response.setData(inventoryActionService.createInventoryRequest(inventoryRequestDTO, InventoryEnums.ApprovalStatus.PENDING, mills, urgent, purpose));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @PostMapping("/create-draft")
-    public ResponseEntity<Object> createInventoryDraft(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createInventoryDraft(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO,
+                                                       @RequestParam(name = "mills") List<Long> mills,
+                                                       @RequestParam(name = "urgent") boolean urgent,
+                                                       @RequestParam(name = "purpose") String purpose) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(inventoryActionService.createInventoryRequest(inventoryRequestDTO, InventoryEnums.ApprovalStatus.DRAFT));
+        response.setData(inventoryActionService.createInventoryRequest(inventoryRequestDTO, InventoryEnums.ApprovalStatus.DRAFT, mills, urgent, purpose));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
@@ -53,8 +59,11 @@ public class InventoryActionController {
 
     @PostMapping("/process-draft")
     public ResponseEntity<Object> processDraft(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO,
-                                               @RequestParam(name = "requisitionID") String requisitionID) throws InvalidArgumentException {
-        inventoryActionService.processDraft(inventoryRequestDTO, requisitionID);
+                                               @RequestParam(name = "requisitionID") String requisitionID,
+                                               @RequestParam(name = "mills") List<Long> mills,
+                                               @RequestParam(name = "urgent") boolean urgent,
+                                               @RequestParam(name = "purpose") String purpose) throws InvalidArgumentException {
+        inventoryActionService.processDraft(inventoryRequestDTO, requisitionID, mills, urgent, purpose);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -62,7 +71,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all")
-    public ResponseEntity<Object> getLogsGroupedByDate(@RequestParam(name = "requestDate")LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDate(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -71,7 +80,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all-delivered")
-    public ResponseEntity<Object> getLogsGroupedByDateAccept(@RequestParam(name = "requestDate")LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDateAccept(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -80,7 +89,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all-dept-head")
-    public ResponseEntity<Object> getLogsGroupedByDateSaleHead(@RequestParam(name = "requestDate")LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDateSaleHead(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -89,7 +98,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all-pending")
-    public ResponseEntity<Object> getLogsGroupedByDatePending(@RequestParam(name = "requestDate")LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDatePending(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -98,7 +107,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/approve-store-head")
-    public ResponseEntity<Object> approveStoreHead(@RequestParam(name = "requisitionID")String requisitionID) throws InvalidArgumentException {
+    public ResponseEntity<Object> approveStoreHead(@RequestParam(name = "requisitionID") String requisitionID) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -107,7 +116,7 @@ public class InventoryActionController {
     }
 
     @GetMapping("/approve-dept-head")
-    public ResponseEntity<Object> approveDeptHead(@RequestParam(name = "requisitionID")String requisitionID) throws InvalidArgumentException {
+    public ResponseEntity<Object> approveDeptHead(@RequestParam(name = "requisitionID") String requisitionID) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));

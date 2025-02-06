@@ -47,7 +47,11 @@ public class InventoryActionService {
     private MillRepo millRepo;
 
     // raise request
-    public InventoryRequestResponseDTO createInventoryRequest(List<InventoryRequestDTO> inventoryRequestDTO, InventoryEnums.ApprovalStatus status) {
+    public InventoryRequestResponseDTO createInventoryRequest(List<InventoryRequestDTO> inventoryRequestDTO,
+                                                              InventoryEnums.ApprovalStatus status,
+                                                              List<Long> millIds,
+                                                              boolean urgent,
+                                                              String purpose) {
         String requisitionID = generateRequisitionID();
         List<InventoryRequest> inventoryRequest = inventoryRequestRepo.saveAllAndFlush(
                 inventoryRequestDTO.stream().filter(
@@ -59,13 +63,19 @@ public class InventoryActionService {
                     request.setRequisitionID(requisitionID);
                     request.setStatus(status);
                     request.setType(InventoryEnums.StockType.BUY);
+                    request.setMillIds(millIds);
+                    request.setUrgent(urgent);
+                    request.setPurpose(purpose);
                     return request;
                 }).toList());
         return this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getStatus());
     }
 
     // process draft
-    public void processDraft(List<InventoryRequestDTO> inventoryRequestDTO, String requisitionID) {
+    public void processDraft(List<InventoryRequestDTO> inventoryRequestDTO, String requisitionID,
+                             List<Long> millIds,
+                             boolean urgent,
+                             String purpose) {
         List<Long> keepIds = inventoryRequestRepo.saveAllAndFlush(
                 inventoryRequestDTO.stream().filter(
                                 e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()))
@@ -86,6 +96,9 @@ public class InventoryActionService {
                                 request.setStatus(InventoryEnums.ApprovalStatus.PENDING);
                                 request.setQuantity(request.getQuantity());
                             }
+                            request.setMillIds(millIds);
+                            request.setUrgent(urgent);
+                            request.setPurpose(purpose);
                             return request;
                         }).toList()).stream().map(InventoryRequest::getId).toList();
         inventoryRequestRepo.deleteAll(inventoryRequestRepo.findAllByRequisitionIDAndIdsNotIn(requisitionID, keepIds));
