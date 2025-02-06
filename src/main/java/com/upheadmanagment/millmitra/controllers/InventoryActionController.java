@@ -115,7 +115,7 @@ public class InventoryActionController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/edit-by-request")
+    @PutMapping("/edit-by-request")
     public ResponseEntity<Object> editByRequest(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
