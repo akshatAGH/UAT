@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto.records;
 import java.util.List;
 
 public record InventoryProductSpec(
+        String name,
         List<String> makes
 ) {
 }
