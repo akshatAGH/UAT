@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import lombok.*;
@@ -29,6 +30,7 @@ public class InventoryRequestResponseDTO{
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<MillDTO> mills;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime latestTimeStamp;
     private String requisitionID;
     private InventoryEnums.StockType type;
