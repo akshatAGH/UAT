@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
+import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
 import com.upheadmanagment.millmitra.dto.records.InventoryRequestBody;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -121,6 +122,15 @@ public class InventoryActionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         response.setData(inventoryActionService.approveByDeptHead(requisitionID));
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/edit-delivery")
+    public ResponseEntity<Object> editDelivery(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        response.setData(inventoryActionService.updateDelivery(inventoryRequestResponseDTO,inventoryRequestResponseDTO.getRequestStatus()));
         return ResponseEntity.ok(response);
     }
 
