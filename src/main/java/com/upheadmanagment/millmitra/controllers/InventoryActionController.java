@@ -53,9 +53,8 @@ public class InventoryActionController {
 
 
     @PostMapping("/process-draft")
-    public ResponseEntity<Object> processDraft(@RequestBody InventoryRequestBody requestBody,
-                                               @RequestParam(name = "requisitionID") String requisitionID) throws InvalidArgumentException {
-        inventoryActionService.processDraft(requestBody.inventoryRequestDTO(), requisitionID, requestBody.mills(), requestBody.urgent(), requestBody.purpose());
+    public ResponseEntity<Object> processDraft(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
+        inventoryActionService.processDraft(requestBody.inventoryRequestDTO(), requestBody.requisitionID(), requestBody.mills(), requestBody.urgent(), requestBody.purpose());
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -68,6 +67,15 @@ public class InventoryActionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         response.setData(inventoryActionService.getAllInventoryRequestResponseByDate(requestDate));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-all-receive-goods")
+    public ResponseEntity<Object> getReceiveGoodsByDate() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        response.setData(inventoryActionService.getAllInventoryReceiveGoodsResponseByDate());
         return ResponseEntity.ok(response);
     }
 

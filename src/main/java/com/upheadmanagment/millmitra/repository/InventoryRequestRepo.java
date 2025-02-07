@@ -47,6 +47,10 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
             @Param("requestStatus") List<InventoryEnums.ApprovalStatus> requestStatus
     );
 
+    @Query("SELECT ir FROM InventoryRequest ir " +
+            "WHERE ir.requestStatus IN :requestStatus")
+    List<InventoryRequest> findAllByRequestStatusIn(@Param("requestStatus") List<InventoryEnums.ApprovalStatus> requestStatus);
+
     @Modifying
     @Transactional
     @Query("UPDATE InventoryRequest ir SET ir.requestStatus = :requestStatus WHERE ir.requisitionID = :requisitionID")
