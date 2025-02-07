@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 @Builder
 @Entity
 @Table
-public class InventoryLog extends BaseEntity{
+public class InventoryLog extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -28,5 +28,6 @@ public class InventoryLog extends BaseEntity{
     @ManyToOne
     private InventoryRequest inventoryRequest;
     private BigDecimal deliveredQuantity;
+    @Enumerated(EnumType.STRING)
     private InventoryEnums.QuantityType quantityType;
 }
