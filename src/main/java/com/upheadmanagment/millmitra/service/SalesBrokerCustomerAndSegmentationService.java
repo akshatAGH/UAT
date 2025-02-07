@@ -16,7 +16,6 @@ import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Customer;
 import com.upheadmanagment.millmitra.entity.Segmentation;
-import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -560,7 +559,7 @@ public class SalesBrokerCustomerAndSegmentationService {
     public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long customerId) throws InvalidArgumentException {
         // Step 1: Check if both brokerId and CustomerId are provided
         if (brokerId == null && customerId == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess(" BrokerCustomerAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
+            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerCustomerAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
         }
         List<Segmentation> segments;
         // Fetch segments based on brokerId or CustomerId
