@@ -8,10 +8,8 @@ package com.upheadmanagment.millmitra.mychanges;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.enums.OptionType;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.SaudaService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +18,10 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
 
@@ -35,11 +36,9 @@ public class Testing {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private SaudaService saudaService;
-    @Autowired
     private CacheManager cacheManager;
-//    @Autowired
-//    private TableColumnManager tableColumnManager;
+
+    @Autowired
 
     @GetMapping
     public ResponseEntity<Object> Test(@RequestParam Long text) throws AppException, InvalidArgumentException {
@@ -55,10 +54,11 @@ public class Testing {
         response.setStatus(HttpStatus.OK.value());
         try {
             response.setMessage(massagesUtil.languageProcess("BrokerService.createBroker.AppException.message", null));
-        } catch (InvalidArgumentException  e) {
+        } catch (InvalidArgumentException e) {
             throw new RuntimeException(e);
         }
-        return  new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
 }
 

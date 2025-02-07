@@ -30,12 +30,14 @@ public class LanguageDetect {
         String hindiField = primaryField + "Hindi";
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            assert attributes != null;
-            HttpServletRequest request = attributes.getRequest();
-            String processLanguage = request.getHeader("Process_language");
+            String processLanguage = "en";
+            if (attributes != null) {
+                HttpServletRequest request = attributes.getRequest();
+                processLanguage = request.getHeader("Process_language");
+            }
             Field primary = obj.getClass().getDeclaredField(primaryField);
             primary.setAccessible(true);
-            String engValue= (String) primary.get(obj);
+            String engValue = (String) primary.get(obj);
             String value;
 
             try {
@@ -43,12 +45,12 @@ public class LanguageDetect {
                     Field alt = obj.getClass().getDeclaredField(hindiField);
                     alt.setAccessible(true);
                     value = (String) alt.get(obj);
-                } else {;
+                } else {
                     value = engValue;
                 }
                 if (StringUtils.hasLength(value)) {
                     return value;
-                }else {
+                } else {
                     return engValue;
                 }
             } catch (Exception e) {

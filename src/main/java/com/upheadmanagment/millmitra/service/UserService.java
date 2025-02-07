@@ -76,11 +76,24 @@ public class UserService {
     }
 
     public UserDTO getUserProfile() throws InvalidArgumentException, EntityNotFoundException, AppException {
-        Optional<User> user = userRepository.findById(userAuthProvider.getUser().getId());
-        if (user.isEmpty()) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-        }
-        return modelMapper.map(user.get(), UserDTO.class);
+        return Optional.ofNullable(authProvider.getUser())
+                .map(
+                        user -> {
+                            UserDTO userDTO = modelMapper.map(user, UserDTO.class);
+                            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+                                    millService::mapFromEntity
+                            ).toList());
+                            userDTO.setRole(collectRoleBase(user));
+                            return userDTO;
+                        }
+                )
+                .orElseThrow(() -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
     }
 
     public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {

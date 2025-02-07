@@ -9,7 +9,10 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.BaseDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.Inventory;
+import com.upheadmanagment.millmitra.entity.InventoryLog;
+import com.upheadmanagment.millmitra.entity.InventoryRequest;
+import com.upheadmanagment.millmitra.entity.RequisitionIdParameter;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
@@ -28,7 +31,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -53,6 +58,18 @@ public class InventoryActionService {
     @Autowired
     private RequisitionIdParameterRepo requisitionIdParameterRepo;
 
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
+
     // raise request
     public InventoryRequestResponseDTO createInventoryRequest(List<InventoryRequestDTO> inventoryRequestDTO,
                                                               InventoryEnums.ApprovalStatus status,
@@ -70,6 +87,37 @@ public class InventoryActionService {
                     request.setInventory(inventory);
                     request.setRequisitionID(requisitionID);
                     request.setRequestStatus(status);
+                    request.setType(InventoryEnums.StockType.BUY);
+                    request.setMillIds(millIds);
+                    request.setUrgent(urgent);
+                    request.setPurpose(purpose);
+                    return request;
+                }).toList());
+        return this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
+    }
+
+    // Create Draft
+    public InventoryRequestResponseDTO createInventoryDraft(List<InventoryRequestDTO> inventoryRequestDTO,
+                                                            String requisitionID,
+                                                            List<Long> millIds,
+                                                            boolean urgent,
+                                                            String purpose) {
+        if (!StringUtils.hasLength(requisitionID)) {
+            List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
+            requisitionID = generateRequisitionID(allDistinctRequisitionID);
+        } else {
+            inventoryRequestRepo.deleteAll(inventoryRequestRepo.findAllByRequisitionID(requisitionID));
+        }
+        String finalRequisitionID = requisitionID;
+        List<InventoryRequest> inventoryRequest = inventoryRequestRepo.saveAllAndFlush(
+                inventoryRequestDTO.stream().filter(
+                        e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
+                ).map(e -> {
+                    InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
+                    Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
+                    request.setInventory(inventory);
+                    request.setRequisitionID(finalRequisitionID);
+                    request.setRequestStatus(InventoryEnums.ApprovalStatus.DRAFT);
                     request.setType(InventoryEnums.StockType.BUY);
                     request.setMillIds(millIds);
                     request.setUrgent(urgent);
@@ -285,6 +333,14 @@ public class InventoryActionService {
         return inventoryRequestDTO;
     }
 
+//    private String generateRequisitionID() {
+//        String randomString;
+//        do {
+//            randomString = UUID.randomUUID().toString();
+//        } while (inventoryRequestRepo.existsByRequisitionID(randomString));
+//        return randomString;
+//    }
+
     private InventoryRequestResponseDTO mapInInventoryGroupRequest(List<InventoryRequest> inventoryRequests,
                                                                    String requisitionID,
                                                                    InventoryEnums.StockType type,
@@ -305,14 +361,6 @@ public class InventoryActionService {
         }).toList());
         return inventoryRequestResponseDTO;
     }
-
-//    private String generateRequisitionID() {
-//        String randomString;
-//        do {
-//            randomString = UUID.randomUUID().toString();
-//        } while (inventoryRequestRepo.existsByRequisitionID(randomString));
-//        return randomString;
-//    }
 
     private String generateRequisitionID(List<String> ids) {
         List<RequisitionIdParameter> idParameterRepoAll = requisitionIdParameterRepo.findAll();
@@ -365,18 +413,6 @@ public class InventoryActionService {
             requisitionIdParameterRepo.save(idParameter);
             return requisitionId;
         }
-    }
-
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
