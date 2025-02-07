@@ -26,6 +26,9 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
 
     boolean existsByRequisitionID(String requisitionID);
 
+    @Query("SELECT DISTINCT i.requisitionID FROM InventoryRequest i")
+    List<String> findAllDistinctRequisitionID();
+
     boolean existsByInventory(Inventory inventory);
 
     Optional<InventoryRequest> findByInventoryAndRequisitionID(Inventory inventory, String requisitionID);

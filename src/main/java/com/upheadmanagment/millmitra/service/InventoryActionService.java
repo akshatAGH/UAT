@@ -9,23 +9,25 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.BaseDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
-import com.upheadmanagment.millmitra.entity.Inventory;
-import com.upheadmanagment.millmitra.entity.InventoryLog;
-import com.upheadmanagment.millmitra.entity.InventoryRequest;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
-import com.upheadmanagment.millmitra.repository.InventoryLogRepo;
-import com.upheadmanagment.millmitra.repository.InventoryRepo;
-import com.upheadmanagment.millmitra.repository.InventoryRequestRepo;
-import com.upheadmanagment.millmitra.repository.MillRepo;
+import com.upheadmanagment.millmitra.enums.Separator;
+import com.upheadmanagment.millmitra.enums.SuffixFiledType;
+import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -48,6 +50,8 @@ public class InventoryActionService {
     private MillService millService;
     @Autowired
     private MillRepo millRepo;
+    @Autowired
+    private RequisitionIdParameterRepo requisitionIdParameterRepo;
 
     // raise request
     public InventoryRequestResponseDTO createInventoryRequest(List<InventoryRequestDTO> inventoryRequestDTO,
@@ -55,7 +59,8 @@ public class InventoryActionService {
                                                               List<Long> millIds,
                                                               boolean urgent,
                                                               String purpose) {
-        String requisitionID = generateRequisitionID();
+        List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
+        String requisitionID = generateRequisitionID(allDistinctRequisitionID);
         List<InventoryRequest> inventoryRequest = inventoryRequestRepo.saveAllAndFlush(
                 inventoryRequestDTO.stream().filter(
                         e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
@@ -299,11 +304,129 @@ public class InventoryActionService {
         return inventoryRequestResponseDTO;
     }
 
-    private String generateRequisitionID() {
-        String randomString;
-        do {
-            randomString = UUID.randomUUID().toString();
-        } while (inventoryRequestRepo.existsByRequisitionID(randomString));
-        return randomString;
+//    private String generateRequisitionID() {
+//        String randomString;
+//        do {
+//            randomString = UUID.randomUUID().toString();
+//        } while (inventoryRequestRepo.existsByRequisitionID(randomString));
+//        return randomString;
+//    }
+
+    private String generateRequisitionID(List<String> ids) {
+        List<RequisitionIdParameter> idParameterRepoAll = requisitionIdParameterRepo.findAll();
+        RequisitionIdParameter idParameter;
+        if (idParameterRepoAll.isEmpty()) {
+            idParameter = RequisitionIdParameter.builder()
+                    .prefix("RI")
+                    .suffix(SuffixFiledType.TEXT)
+                    .suffixLength(2L)
+                    .fieldSeparator(Separator.NONE)
+                    .randomValue(SuffixFiledType.NUMBER)
+                    .valueLength(4L)
+                    .build();
+        } else {
+            idParameter = idParameterRepoAll.get(0);
+        }
+        String value;
+        if (idParameter.getRandomValue().equals(SuffixFiledType.NUMBER)) {
+            value = String.valueOf((int) (Math.random() * Math.pow(10, idParameter.getValueLength())));
+        } else if (idParameter.getRandomValue().equals(SuffixFiledType.TEXT)) {
+            value = generateRandomString(idParameter.getValueLength());
+        } else if (idParameter.getRandomValue().equals(SuffixFiledType.DATE)) {
+            value = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        } else if (idParameter.getRandomValue().equals(SuffixFiledType.DATE_TIME)) {
+            value = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        } else {
+            value = String.valueOf(LocalDateTime.now().atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli());
+        }
+
+        String suffix;
+        if (idParameter.getSuffix().equals(SuffixFiledType.DATE_TIME)) {
+            suffix = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        } else if (idParameter.getSuffix().equals(SuffixFiledType.DATE)) {
+            suffix = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        } else if (idParameter.getSuffix().equals(SuffixFiledType.NUMBER)) {
+            String sequenceValue = nextSequentialNumerical(idParameter.getLastSuffixSequence(), idParameter.getSuffixLength(), idParameter.getUpdatedAt());
+            suffix = sequenceValue.substring((int) (sequenceValue.length() + 1 - idParameter.getSuffixLength()));
+        } else if (idParameter.getSuffix().equals(SuffixFiledType.TEXT)) {
+            suffix = nextSequentialAlphabetisation(idParameter.getLastSuffixSequence(), idParameter.getSuffixLength(), idParameter.getUpdatedAt());
+        } else {
+            suffix = String.valueOf(LocalDateTime.now().atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli());
+        }
+
+        String requisitionId = idParameter.getPrefix() + idParameter.getFieldSeparator().getValue() + value + idParameter.getFieldSeparator().getValue() + suffix;
+
+        if (ids.contains(requisitionId)) {
+            return generateRequisitionID(ids);
+        } else {
+            idParameter.setLastSuffixSequence(suffix);
+            requisitionIdParameterRepo.save(idParameter);
+            return requisitionId;
+        }
+    }
+
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
+
+    private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
+        if (!lastUpdatedAt.toLocalDate().isEqual(LocalDate.now())) {
+            lastSuffixSequence = null;
+        }
+        if (!StringUtils.hasLength(lastSuffixSequence)) {
+            return String.format("%0" + length + "d", 0);
+        } else {
+            Long nextValue = Long.parseLong(lastSuffixSequence) + 1;
+            if (nextValue.toString().length() >= length) {
+                return nextValue.toString().substring(nextValue.toString().length() - Math.toIntExact(length));
+            } else {
+                return String.format("%0" + length + "d", nextValue);
+            }
+        }
+    }
+
+    private String nextSequentialAlphabetisation(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
+        if (lastUpdatedAt == null) {
+            lastUpdatedAt = LocalDateTime.now();
+        }
+        if (!lastUpdatedAt.toLocalDate().isEqual(LocalDate.now())) {
+            lastSuffixSequence = null;
+        }
+
+        if (lastSuffixSequence == null || lastSuffixSequence.isEmpty()) {
+            return "A".repeat(Math.toIntExact(length));
+        }
+        char[] chars = lastSuffixSequence.toCharArray();
+        int i = chars.length - 1;
+        while (i >= 0) {
+            if (chars[i] < 'Z') {
+                chars[i]++;
+                break;
+            } else {
+                chars[i] = 'A';
+                i--;
+            }
+        }
+        if (i == -1) {
+            char[] newChars = new char[chars.length + 1];
+            newChars[0] = 'A';
+            System.arraycopy(chars, 0, newChars, 1, chars.length);
+            chars = newChars;
+        }
+        String result = new String(chars);
+        if (result.length() > length) {
+            return result.substring(0, Math.toIntExact(length));
+        } else if (result.length() < length) {
+            return "A".repeat((int) (length - result.length())) + result;
+        }
+        return result;
     }
 }
