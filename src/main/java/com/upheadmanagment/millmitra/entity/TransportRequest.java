@@ -6,6 +6,8 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
@@ -20,10 +22,10 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 @Table
-public class TransportRequest extends BaseEntity{
+public class TransportRequest extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id ;
+    private Long id;
 
     private Long regionId;
     private Long millId;
@@ -31,4 +33,11 @@ public class TransportRequest extends BaseEntity{
     @Convert(converter = ListToJsonConverter.class)
     private List<Long> productIds;
     private BigDecimal totalQuantity;
+
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private TransportSaudaType type = TransportSaudaType.INITIAL;
 }

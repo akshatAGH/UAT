@@ -1,15 +1,13 @@
 /*
- *  Copyright (c) Uphead Management 2025.  All rights reserved.
- *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.InventoryLogDTO;
-import com.upheadmanagment.millmitra.dto.records.GroupedInventoryLogRecord;
+import com.upheadmanagment.millmitra.dto.InventoryDTO;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.InventoryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -19,7 +17,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -29,55 +26,51 @@ public class InventoryController {
 
     @Autowired
     private InventoryService inventoryService;
-
     @Autowired
     private MassagesUtil massagesUtil;
-
     private static final  String successMessage = "global.success.message";
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createInventoryLog(@RequestBody InventoryLogDTO inventoryLogDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(inventoryService.createInventoryLog(inventoryLogDTO));
+        response.setData(inventoryService.createInventory(inventoryDTO));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
-
-    @PutMapping("/approve")
-    public ResponseEntity<Object> approveInventoryLog(@RequestParam(name = "groupId") String groupId) throws InvalidArgumentException {
+    @PostMapping("/create-batch")
+    public ResponseEntity<Object> createInventoryBatch(@RequestBody List<InventoryDTO> inventoryDTO) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.CREATED.value());
+        response.setData(inventoryService.createBatchInventory(inventoryDTO));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+    @GetMapping("/all")
+    public ResponseEntity<Object> getAllInventory() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.approveInventoryLog(groupId));
+        response.setData(inventoryService.getAllInventory());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
-
-    @PutMapping("/reject")
-    public ResponseEntity<Object> rejectInventoryLog(@RequestParam(name = "groupId") String groupId) throws InvalidArgumentException {
+    @GetMapping("/info")
+    public ResponseEntity<Object> getInventoryInfo() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.rejectInventoryLog(groupId));
+        response.setData(inventoryService.getInventoryInformation());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
-
-    @GetMapping("/logs/grouped")
-    public ResponseEntity<Object> getLogsGroupedByDate() throws InvalidArgumentException {
-        GlobalResponse<List<GroupedInventoryLogRecord>> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getLogsGroupedByDate());
-        response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return ResponseEntity.ok(response);
-    }
-    @GetMapping("/log")
-    public ResponseEntity<Object> getLogByDate(
-            @RequestParam(name = "date", required = true) LocalDate date
+    @PutMapping("/update")
+    public ResponseEntity<Object> updateInventory(
+            @RequestBody InventoryDTO inventoryDTO
     ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getLogByDate(date));
+        response.setData(inventoryService.updateInventory(inventoryDTO));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
 }

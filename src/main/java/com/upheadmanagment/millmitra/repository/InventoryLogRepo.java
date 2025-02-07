@@ -7,19 +7,16 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.InventoryLog;
+import com.upheadmanagment.millmitra.entity.InventoryRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 
 @Repository
 public interface InventoryLogRepo extends JpaRepository<InventoryLog, Long> {
-
-    boolean existsByGroupId(String randomString);
-
-    Optional<InventoryLog> findByGroupId(String groupId);
-
-    Optional<InventoryLog> findByCreatedAt(LocalDate date);
+    List<InventoryLog> findAllByInventoryRequest(InventoryRequest inventoryRequest);
 }

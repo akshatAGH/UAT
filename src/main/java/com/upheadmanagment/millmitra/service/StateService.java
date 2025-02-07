@@ -63,14 +63,23 @@ public class StateService {
     }
 
     // 2. Create State
-    @CachePut(value = "state", key = "#result.id")
     public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException {
+//        if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
+//            throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
+//        }
+//        State state = modelMapper.map(stateDTO, State.class);
+//        State savedState = stateRepo.save(state);
+        State savedState = saveAndStoreCatch(stateDTO);
+        return mapFromEntity(savedState);
+    }
+
+    @CachePut(value = "state", key = "#result.id")
+    public State saveAndStoreCatch(StateDTO stateDTO)throws InvalidArgumentException {
         if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
         }
         State state = modelMapper.map(stateDTO, State.class);
-        State savedState = stateRepo.save(state);
-        return mapFromEntity(savedState);
+        return stateRepo.save(state);
     }
 
     // 3. Delete State
@@ -89,9 +98,8 @@ public class StateService {
         return mapFromEntity(state);
     }
 
-    // 4. Edit State by ID
     @CachePut(value = "state", key = "#stateDTO.id")
-    public StateDTO editState(StateDTO stateDTO) throws EntityNotFoundException {
+    public State editAndStoreCatch(StateDTO stateDTO) throws EntityNotFoundException {
         State state = stateRepo.findById(stateDTO.id)
                 .orElseThrow(() -> {
                     try {
@@ -102,7 +110,13 @@ public class StateService {
                 });
         PartialUpdateUtil.updateIfNotNull(stateDTO.getStateName(), state::setStateName);
         PartialUpdateUtil.updateIfNotNull(stateDTO.getStateNameHindi(), state::setStateNameHindi);
-        State updatedState = stateRepo.save(state);
+        return stateRepo.save(state);
+    }
+
+    // 4. Edit State by ID
+
+    public StateDTO editState(StateDTO stateDTO) throws EntityNotFoundException {
+        State updatedState = editAndStoreCatch(stateDTO);
         return mapFromEntity(updatedState);
     }
 

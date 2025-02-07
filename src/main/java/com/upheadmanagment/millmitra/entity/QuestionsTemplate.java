@@ -38,6 +38,8 @@ public class QuestionsTemplate extends BaseEntity {
 
     @Column(name = "template_name")
     private String templateName;
+    @Column(name = "template_name_hindi")
+    private String templateNameHindi;
 
     @Column(name = "element_template_id")
     private Long elementTemplateId;
@@ -45,6 +47,9 @@ public class QuestionsTemplate extends BaseEntity {
     @Lob
     @Column(name = "template_description")
     private String templateDescription;
+    @Lob
+    @Column(name = "template_description_hindi")
+    private String templateDescriptionHindi;
 
     @Column(name = "active")
     private Boolean active;

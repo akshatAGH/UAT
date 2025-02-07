@@ -104,6 +104,8 @@ public class ProductSaudaService {
     private RegionRepo regionRepo;
     @Autowired
     private RegionService regionService;
+    @Autowired
+    private TransportRequestRepo transportRequestRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -435,6 +437,15 @@ public class ProductSaudaService {
         productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
         SuppliersId suppliersId = new SuppliersId(purchaseOrderInformationDTO.getBrokerId(), purchaseOrderInformationDTO.getCustomerId());
         notificationServiceSales.sendDirectDispatchNotification(suppliersId, purchaseOrderInformation);
+
+        if (purchaseOrderInformationDTO.getDeliveryType().equals(DeliveryType.FOR)) {
+            transportRequestRepo.save(TransportRequest.builder()
+                    .regionId(purchaseOrderInformationDTO.getRegionId())
+                    .productIds(List.of())
+                    .status(ResponseStatus.PENDING)
+                    .type(TransportSaudaType.INITIAL)
+                    .build());
+        }
 
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
     }
@@ -773,7 +784,7 @@ public class ProductSaudaService {
     }
 
     @Transactional
-    private ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
+    protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
 
         ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
@@ -793,7 +804,7 @@ public class ProductSaudaService {
     }
 
     @Transactional
-    private void generatePurchaseOrderInformation(ProductSaudaResponse productSaudaResponse) {
+    protected void generatePurchaseOrderInformation(ProductSaudaResponse productSaudaResponse) {
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.save(
                 PurchaseOrderInformation.builder()
                         .productSaudaResponseId(productSaudaResponse.getId())
@@ -822,6 +833,15 @@ public class ProductSaudaService {
                 .build();
 
         directSaudaProductRepo.save(directSaudaProduct);
+
+        if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
+            transportRequestRepo.save(TransportRequest.builder()
+                    .regionId(purchaseOrderInformation.getRegionId())
+                    .productIds(List.of())
+                    .status(ResponseStatus.PENDING)
+                    .type(TransportSaudaType.INITIAL)
+                    .build());
+        }
     }
 
     private BigDecimal getTotalPrice(PurchaseOrderInformation purchaseOrderInformation, PurchaseOrderInformationDTO response) {

@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.TransporterDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.service.TransportSaudaListAction;
 import com.upheadmanagment.millmitra.service.TransportService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +31,8 @@ public class TransportController {
     private TransportService transportService;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private TransportSaudaListAction transportSaudaListAction;
 
     @GetMapping("/global/get-all")
     public ResponseEntity<Object> getTransportAndSegmentation(@RequestParam(name = "regionId", required = false) Long regionId) throws InvalidArgumentException {
@@ -151,4 +154,24 @@ public class TransportController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/get-all-merchant-details")
+    public ResponseEntity<Object> getAllMerchantDetails(@RequestParam(name = "transporterRequestId") Long transporterRequestId) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(transportSaudaListAction.getTransporterListWithAction(transporterRequestId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-all-merchant-sms-status")
+    public ResponseEntity<Object> getAllMerchantDetailsWithSMS(@RequestParam(name = "transporterRequestId") Long transporterRequestId,
+                                                               @RequestParam(name = "regionId", required = false) Long regionId) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(transportSaudaListAction.getTransportersListWithMassageStatus(transporterRequestId, regionId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
 }

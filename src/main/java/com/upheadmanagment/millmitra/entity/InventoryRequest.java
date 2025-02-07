@@ -1,0 +1,56 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.entity;
+
+import com.upheadmanagment.millmitra.enums.InventoryEnums;
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.StringListToJsonConverter;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@EqualsAndHashCode(callSuper = true)
+@Data
+@Builder
+@Entity
+@Table
+@NoArgsConstructor
+@AllArgsConstructor
+public class InventoryRequest extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String requisitionID;
+    @ManyToOne
+    @JoinColumn(name = "inventory_id", referencedColumnName = "id")
+    private Inventory inventory;
+    @Enumerated(EnumType.STRING)
+    private InventoryEnums.StockType type;
+
+    @Column(name = "request_status", length = 50)
+    @Enumerated(EnumType.STRING)
+    private InventoryEnums.ApprovalStatus requestStatus;
+    private BigDecimal quantity;
+    private String stockKeepingUnit;
+    @Enumerated(EnumType.STRING)
+    private InventoryEnums.QuantityType quantityType;
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListToJsonConverter.class)
+    private List<Long> millIds;
+    private boolean urgent;
+    private String purpose;
+
+    @Builder.Default
+    private Long categoryIndex = -1L;
+    @Builder.Default
+    private Long productIndex = -1L;
+    @Builder.Default
+    private Long specsIndex = -1L;
+}

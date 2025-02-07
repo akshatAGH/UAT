@@ -47,6 +47,7 @@ public class ElementTemplate extends BaseEntity {
     private String parentVersion;
 
     private String formName;
+    private String formNameHindi;
 
     private boolean active;
 }

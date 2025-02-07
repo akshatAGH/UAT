@@ -24,16 +24,9 @@ public class InventoryLog extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String groupId;
-
+    @JoinColumn(name = "inventory_request_id", referencedColumnName = "id")
     @ManyToOne
-    @JoinColumn(name = "inventory_id", referencedColumnName = "id")
-    private Inventory inventory;
-    @Enumerated(EnumType.STRING)
-    private InventoryEnums.StockType type;
-    @Enumerated(EnumType.STRING)
-    private InventoryEnums.ApprovalStatus status;
-    private BigDecimal quantity;
-    @Column(unique = true)
-    private String stockKeepingUnit;
+    private InventoryRequest inventoryRequest;
+    private BigDecimal deliveredQuantity;
+    private InventoryEnums.QuantityType quantityType;
 }

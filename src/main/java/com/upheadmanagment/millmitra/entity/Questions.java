@@ -49,6 +49,9 @@ public class Questions extends BaseEntity {
     @Column(name = "question")
     private String question;
 
+    @Column(name = "question_hindi")
+    private String questionHindi;
+
     @Column(name = "required")
     private Boolean required;
 
@@ -70,6 +73,7 @@ public class Questions extends BaseEntity {
 
     private boolean singleRow;
     private String placeHolder;
+    private String placeHolderHindi;
     private String accessKey;
     private boolean edit;
 }

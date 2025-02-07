@@ -40,6 +40,9 @@ public class DispatchDeliveryDTO extends BaseDTO {
 
     private DispatchStatus dispatchStatus;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<MillDTO> mills;
+
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal loadingCharges;
 

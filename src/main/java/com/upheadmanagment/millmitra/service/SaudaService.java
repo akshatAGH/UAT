@@ -95,7 +95,8 @@ public class SaudaService {
     @Transactional
     public BhaavBookDTO createDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = modelMapper.map(bhaavBookDTO, DraftBhaav.class);
-
+        draftBhaav.setPrice(bhaavBookDTO.getPrice());
+        draftBhaav.setState(bhaavBookDTO.getState());
         Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAll().stream()
                 .collect(Collectors.toMap(
                         PriceBook::getStateId,
@@ -132,7 +133,6 @@ public class SaudaService {
         return responseDTO;
     }
 
-    //TODO:Pending Mill Ids implementation require
     public List<BhaavBookDTO> getAllDraft(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
         List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();

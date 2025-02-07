@@ -7,8 +7,6 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.InboundDetails;
-import com.upheadmanagment.millmitra.entity.InwardWeight;
-import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
