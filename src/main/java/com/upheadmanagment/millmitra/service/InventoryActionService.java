@@ -318,11 +318,12 @@ public class InventoryActionService {
                 e -> {
                     InventoryRequest inventoryRequest = inventoryRequestRepo.findById(e.getId()).orElse(null);
                     assert inventoryRequest != null;
-                    inventoryRequest.setRequestStatus(status);
                     storeLog(inventoryRequest, e);
                     return inventoryRequest;
                 }).toList();
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(status, inventoryRequestResponseDTO.getRequisitionID());
+
         return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
@@ -334,8 +335,9 @@ public class InventoryActionService {
                 .quantityType(inventoryRequestDTO.getQuantityType())
                 .build();
         inventoryLogRepo.saveAndFlush(inventoryLog);
-        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity()));
-        inventoryRepo.saveAndFlush(inventory);
+//        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity()));
+        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
+        inventoryRequest.setInventory(inventoryRepo.saveAndFlush(inventory));
     }
 
     //Mapper functions.
