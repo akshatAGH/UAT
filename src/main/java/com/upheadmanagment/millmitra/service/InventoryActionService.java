@@ -330,13 +330,12 @@ public class InventoryActionService {
         Inventory inventory = inventoryRequest.getInventory();
         InventoryLog inventoryLog = InventoryLog.builder()
                 .inventoryRequest(inventoryRequest)
-                .deliveredQuantity(inventoryRequestDTO.getDeliveryQuantity())
+                .deliveredQuantity(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity())
                 .quantityType(inventoryRequestDTO.getQuantityType())
                 .build();
         inventoryLogRepo.saveAndFlush(inventoryLog);
-        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
+        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity()));
         inventoryRepo.saveAndFlush(inventory);
-        inventoryRequest.setQuantity(inventoryRequest.getQuantity().subtract(inventoryRequestDTO.getDeliveryQuantity()));
     }
 
     //Mapper functions.
@@ -345,7 +344,7 @@ public class InventoryActionService {
         inventoryRequestDTO.setInventory(inventoryService.mapFromInventoryEntity(inventoryRequest.getInventory()));
         List<InventoryLog> logList = inventoryLogRepo.findAllByInventoryRequest(inventoryRequest);
         BigDecimal deliveredQuantity = logList.stream().map(InventoryLog::getDeliveredQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-        inventoryRequestDTO.setDeliveryQuantity(deliveredQuantity);
+        inventoryRequestDTO.setPartialDeliveryQuantity(deliveredQuantity);
         return inventoryRequestDTO;
     }
 
