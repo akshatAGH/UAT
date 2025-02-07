@@ -121,7 +121,9 @@ public class InventoryActionService {
         }
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetween(requestDate, endDate);
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
+                InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+        ));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
@@ -144,7 +146,7 @@ public class InventoryActionService {
         LocalDateTime endDate = requestDate.plusDays(1);
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
-                InventoryEnums.ApprovalStatus.DH_APPROVED, InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED
+                InventoryEnums.ApprovalStatus.DH_APPROVED, InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.FULL_DELIVERED, InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED
         ));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
@@ -429,4 +431,5 @@ public class InventoryActionService {
         }
         return result;
     }
+
 }
