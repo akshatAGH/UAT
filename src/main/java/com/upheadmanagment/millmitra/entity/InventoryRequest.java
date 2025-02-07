@@ -22,7 +22,7 @@ import java.util.List;
 @Table
 @NoArgsConstructor
 @AllArgsConstructor
-public class InventoryRequest extends BaseEntity{
+public class InventoryRequest extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -46,4 +46,11 @@ public class InventoryRequest extends BaseEntity{
     private List<Long> millIds;
     private boolean urgent;
     private String purpose;
+
+    @Builder.Default
+    private Long categoryIndex = -1L;
+    @Builder.Default
+    private Long productIndex = -1L;
+    @Builder.Default
+    private Long specsIndex = -1L;
 }

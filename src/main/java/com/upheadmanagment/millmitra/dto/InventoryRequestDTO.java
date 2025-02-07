@@ -38,4 +38,8 @@ public class InventoryRequestDTO extends BaseDTO {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private BigDecimal partialDeliveryQuantity;
+
+    private Long categoryIndex;
+    private Long productIndex;
+    private Long specsIndex;
 }
