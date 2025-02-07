@@ -184,6 +184,22 @@ public class InventoryActionService {
         }).collect(Collectors.toList());
     }
 
+    // get all request base on date
+    public List<InventoryRequestResponseDTO> getAllInventoryReceiveGoodsResponseByDate() {
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequestStatusIn(List.of(
+                InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED, InventoryEnums.ApprovalStatus.FULL_DELIVERED, InventoryEnums.ApprovalStatus.DH_APPROVED));
+
+        Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
+                .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
+
+        return groupedRequests.entrySet().stream().map(entry -> {
+            List<InventoryRequest> requests = entry.getValue();
+            InventoryEnums.StockType type = requests.get(0).getType();
+            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
+            return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
+        }).collect(Collectors.toList());
+    }
+
     // get all requests that on accept or delivered
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDateAccept(LocalDateTime requestDate) {
         if (requestDate == null) {
