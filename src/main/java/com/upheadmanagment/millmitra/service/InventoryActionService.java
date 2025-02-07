@@ -282,7 +282,9 @@ public class InventoryActionService {
                                                                    String requisitionID,
                                                                    InventoryEnums.StockType type,
                                                                    InventoryEnums.ApprovalStatus status) {
+        LocalDateTime latestCreatedAt = inventoryRequestRepo.findLatestCreatedAtBasedOnRequisitionID(requisitionID);
         InventoryRequestResponseDTO inventoryRequestResponseDTO = InventoryRequestResponseDTO.builder().build();
+        inventoryRequestResponseDTO.setLatestTimeStamp(latestCreatedAt != null ? latestCreatedAt : LocalDateTime.now());
         inventoryRequestResponseDTO.setRequisitionID(requisitionID);
         inventoryRequestResponseDTO.setType(type);
         inventoryRequestResponseDTO.setRequestStatus(status);

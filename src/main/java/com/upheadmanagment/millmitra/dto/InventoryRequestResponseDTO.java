@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import lombok.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 //@EqualsAndHashCode(callSuper = true)
@@ -28,6 +29,7 @@ public class InventoryRequestResponseDTO{
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<MillDTO> mills;
 
+    private LocalDateTime latestTimeStamp;
     private String requisitionID;
     private InventoryEnums.StockType type;
     private InventoryEnums.ApprovalStatus requestStatus;
