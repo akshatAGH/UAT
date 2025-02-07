@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.BaseDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
 import com.upheadmanagment.millmitra.entity.Inventory;
+import com.upheadmanagment.millmitra.entity.InventoryLog;
 import com.upheadmanagment.millmitra.entity.InventoryRequest;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.repository.InventoryLogRepo;
@@ -23,6 +24,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -83,7 +85,7 @@ public class InventoryActionService {
                         .map(e -> {
                             InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
                             Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
-                            Optional<InventoryRequest> inventoryRequest = inventoryRequestRepo.findByInventoryAndRequisitionID(inventory,requisitionID);
+                            Optional<InventoryRequest> inventoryRequest = inventoryRequestRepo.findByInventoryAndRequisitionID(inventory, requisitionID);
                             if (inventoryRequest.isEmpty()) {
                                 request.setInventory(inventory);
                                 request.setRequisitionID(requisitionID);
@@ -239,21 +241,40 @@ public class InventoryActionService {
         return mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
-    // partial delivery or full delivery
-//    public InventoryRequestResponseDTO updateDelivery(InventoryRequestResponseDTO inventoryRequestResponseDTO, InventoryEnums.ApprovalStatus status){
-//        List<InventoryRequest> inventoryRequests = inventoryRequestResponseDTO.getInventoryList().stream().map(
-//                e -> {
-//                   InventoryRequest inventoryRequest = inventoryRequestRepo.findById(e.getId()).orElse(null);
-//                   inventoryRequest.setRequestStatus(status);
-//                }
-//        );
-//
-//    }
+    // partial delivery or full delivery //TODO: Test Required also controller pending
+    public InventoryRequestResponseDTO updateDelivery(InventoryRequestResponseDTO inventoryRequestResponseDTO, InventoryEnums.ApprovalStatus status) {
+        List<InventoryRequest> inventoryRequests = inventoryRequestResponseDTO.getInventoryList().stream().filter(e -> inventoryRequestRepo.existsById(e.getId())).map(
+                e -> {
+                    InventoryRequest inventoryRequest = inventoryRequestRepo.findById(e.getId()).orElse(null);
+                    assert inventoryRequest != null;
+                    inventoryRequest.setRequestStatus(status);
+                    storeLog(inventoryRequest, e);
+                    return inventoryRequest;
+                }).toList();
+        inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
+        return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+    }
+
+    protected void storeLog(InventoryRequest inventoryRequest, InventoryRequestDTO inventoryRequestDTO) {
+        Inventory inventory = inventoryRequest.getInventory();
+        InventoryLog inventoryLog = InventoryLog.builder()
+                .inventoryRequest(inventoryRequest)
+                .deliveredQuantity(inventoryRequestDTO.getDeliveryQuantity())
+                .quantityType(inventoryRequestDTO.getQuantityType())
+                .build();
+        inventoryLogRepo.saveAndFlush(inventoryLog);
+        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
+        inventoryRepo.saveAndFlush(inventory);
+        inventoryRequest.setQuantity(inventoryRequest.getQuantity().subtract(inventoryRequestDTO.getDeliveryQuantity()));
+    }
 
     //Mapper functions.
     private InventoryRequestDTO mapFromInventoryRequest(InventoryRequest inventoryRequest) {
         InventoryRequestDTO inventoryRequestDTO = modelMapper.map(inventoryRequest, InventoryRequestDTO.class);
         inventoryRequestDTO.setInventory(inventoryService.mapFromInventoryEntity(inventoryRequest.getInventory()));
+        List<InventoryLog> logList = inventoryLogRepo.findAllByInventoryRequest(inventoryRequest);
+        BigDecimal deliveredQuantity = logList.stream().map(InventoryLog::getDeliveredQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
+        inventoryRequestDTO.setDeliveryQuantity(deliveredQuantity);
         return inventoryRequestDTO;
     }
 
