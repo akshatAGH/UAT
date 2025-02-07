@@ -70,6 +70,15 @@ public class InventoryActionController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/get-all-receive-goods")
+    public ResponseEntity<Object> getReceiveGoodsByDate() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        response.setData(inventoryActionService.getAllInventoryReceiveGoodsResponseByDate());
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/get-all-delivered")
     public ResponseEntity<Object> getLogsGroupedByDateAccept(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
