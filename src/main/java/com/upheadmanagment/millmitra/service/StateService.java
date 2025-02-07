@@ -98,9 +98,8 @@ public class StateService {
         return mapFromEntity(state);
     }
 
-    // 4. Edit State by ID
     @CachePut(value = "state", key = "#stateDTO.id")
-    public StateDTO editState(StateDTO stateDTO) throws EntityNotFoundException {
+    public State editAndStoreCatch(StateDTO stateDTO) throws EntityNotFoundException {
         State state = stateRepo.findById(stateDTO.id)
                 .orElseThrow(() -> {
                     try {
@@ -111,7 +110,13 @@ public class StateService {
                 });
         PartialUpdateUtil.updateIfNotNull(stateDTO.getStateName(), state::setStateName);
         PartialUpdateUtil.updateIfNotNull(stateDTO.getStateNameHindi(), state::setStateNameHindi);
-        State updatedState = stateRepo.save(state);
+        return stateRepo.save(state);
+    }
+
+    // 4. Edit State by ID
+
+    public StateDTO editState(StateDTO stateDTO) throws EntityNotFoundException {
+        State updatedState = editAndStoreCatch(stateDTO);
         return mapFromEntity(updatedState);
     }
 
