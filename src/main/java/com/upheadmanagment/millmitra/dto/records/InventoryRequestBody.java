@@ -14,6 +14,7 @@ public record InventoryRequestBody(
         List<InventoryRequestDTO> inventoryRequestDTO,
         List<Long> mills,
         boolean urgent,
-        String purpose
+        String purpose,
+        String requisitionID
 ) {
 }
