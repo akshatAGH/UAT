@@ -63,14 +63,23 @@ public class StateService {
     }
 
     // 2. Create State
-    @CachePut(value = "state", key = "#result.id")
     public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException {
+//        if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
+//            throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
+//        }
+//        State state = modelMapper.map(stateDTO, State.class);
+//        State savedState = stateRepo.save(state);
+        State savedState = saveAndStoreCatch(stateDTO);
+        return mapFromEntity(savedState);
+    }
+
+    @CachePut(value = "state", key = "#result.id")
+    public State saveAndStoreCatch(StateDTO stateDTO)throws InvalidArgumentException {
         if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
         }
         State state = modelMapper.map(stateDTO, State.class);
-        State savedState = stateRepo.save(state);
-        return mapFromEntity(savedState);
+        return stateRepo.save(state);
     }
 
     // 3. Delete State

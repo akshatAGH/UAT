@@ -49,4 +49,7 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
     @Query("UPDATE InventoryRequest ir SET ir.requestStatus = :requestStatus WHERE ir.requisitionID = :requisitionID")
     void updateRequestStatusByRequisitionID(@Param("requestStatus") InventoryEnums.ApprovalStatus requestStatus,
                                             @Param("requisitionID") String requisitionID);
+
+    @Query("SELECT MAX(i.createdAt) FROM InventoryRequest i WHERE i.requisitionID = :requisitionID")
+    LocalDateTime findLatestCreatedAtBasedOnRequisitionID(String requisitionID);
 }
