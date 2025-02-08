@@ -235,14 +235,14 @@ public class InventoryActionService {
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING));
 
-        log.info("inventoryRequests: {}", inventoryRequests);
+//        log.info("inventoryRequests: {}", inventoryRequests);
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
 
         return groupedRequests.entrySet().stream().map(entry -> {
             List<InventoryRequest> requests = entry.getValue();
             InventoryEnums.StockType type = requests.get(0).getType();
-            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
+            InventoryEnums.ApprovalStatus status = InventoryEnums.ApprovalStatus.PENDING;
             return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
         }).collect(Collectors.toList());
     }
@@ -264,7 +264,8 @@ public class InventoryActionService {
         return groupedRequests.entrySet().stream().map(entry -> {
             List<InventoryRequest> requests = entry.getValue();
             InventoryEnums.StockType type = requests.get(0).getType();
-            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
+//            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
+            InventoryEnums.ApprovalStatus status = InventoryEnums.ApprovalStatus.PENDING;
             return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
         }).collect(Collectors.toList());
     }
