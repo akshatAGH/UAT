@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.LastModifiedBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -57,6 +58,7 @@ public class ProductSaudaResponse extends BaseEntity {
 
 
     private LocalDateTime responseTimeStamps;
+    @LastModifiedBy
     private Long responseByUserId;
     private boolean negotiationProcess;
 

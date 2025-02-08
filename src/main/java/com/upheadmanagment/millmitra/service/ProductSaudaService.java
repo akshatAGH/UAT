@@ -330,7 +330,7 @@ public class ProductSaudaService {
                                         productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.REQUEST : ProductResponse.PENDING);
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
-        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
+//        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
 
         if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
             productSaudaResponse.setOfficerNegotiatedPrice(productSaudaResponseDTO.getOfficerNegotiatedPrice());
@@ -618,7 +618,7 @@ public class ProductSaudaService {
                                 productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
-        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
+//        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
 
         if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
             productSaudaResponse.setOfficerNegotiatedPrice(productSaudaResponseDTO.getOfficerNegotiatedPrice());

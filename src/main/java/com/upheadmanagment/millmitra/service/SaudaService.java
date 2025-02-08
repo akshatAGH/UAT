@@ -92,6 +92,18 @@ public class SaudaService {
     @Autowired
     private StateService stateService;
 
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
+
     @Transactional
     public BhaavBookDTO createDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = modelMapper.map(bhaavBookDTO, DraftBhaav.class);
@@ -241,7 +253,7 @@ public class SaudaService {
         }).toList();
     }
 
-// Get all Bhaav with pagination
+    // Get all Bhaav with pagination
     public ContainWithPageInformation getAllBhaav(int page, int size) {
         // Create a Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
@@ -409,7 +421,7 @@ public class SaudaService {
                                         bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name()) ? ResponseStatus.NEGOTIATE : ResponseStatus.PENDING);
 
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
-        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
+//        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
         bhaavResponse.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
 
         if (bhaavResponseDTO.isNegotiationCommit()) {
@@ -527,7 +539,7 @@ public class SaudaService {
                                 bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name()) ? ResponseStatus.NEGOTIATE : ResponseStatus.REQUEST);
 
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
-        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
+//        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
         bhaavResponse.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT) || bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
@@ -719,7 +731,7 @@ public class SaudaService {
         } else {
             bhaavResponse.setBrokerStatus(ResponseStatus.ACCEPT);
         }
-        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
+//        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
         bhaavResponse.setState(bhaavResponseDTO.getState());
         bhaavResponse.setExpectedDeliveryDate(LocalDateTime.now().plusDays(deliveryDate.getDeliveryDate()));
@@ -890,6 +902,8 @@ public class SaudaService {
         return dto;
     }
 
+    // Helper Methods
+
     // Get all commited sauda reports
     public List<DeliveryTrackingDTO> getAllSaudaWithoutDateAndTime() throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
@@ -907,8 +921,6 @@ public class SaudaService {
                 .trafficColor(this.getTrafficColor(s, deliveryDate))
                 .build()).toList();
     }
-
-    // Helper Methods
 
     private boolean commitSaudaGenerate(BhaavResponse bhaavResponse) {
         try {
@@ -975,18 +987,6 @@ public class SaudaService {
             saudaIdParameterRepo.save(saudaIdParameter);
             return saudaId;
         }
-    }
-
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {

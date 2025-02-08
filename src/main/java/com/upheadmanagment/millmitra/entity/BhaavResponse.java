@@ -8,9 +8,9 @@ package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
-import com.upheadmanagment.millmitra.enums.SaudaTermEnums;
 import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.LastModifiedBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -48,6 +48,7 @@ public class BhaavResponse extends BaseEntity {
     private int officerNegotiatedTruck;
 
     private LocalDateTime responseTimeStamps;
+    @LastModifiedBy
     private Long responseBy;
     private boolean inNegotiationProcess;
 
