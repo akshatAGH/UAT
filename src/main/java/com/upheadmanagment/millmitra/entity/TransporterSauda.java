@@ -7,10 +7,10 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import com.upheadmanagment.millmitra.serializer.StringListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.LastModifiedBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -45,6 +45,7 @@ public class TransporterSauda extends BaseEntity {
     private ResponseStatus officerStatus;
     private BigDecimal officerRequestFreightRate;
 
+    @LastModifiedBy
     private Long officerId;
     private LocalDateTime officerResponseTime;
 

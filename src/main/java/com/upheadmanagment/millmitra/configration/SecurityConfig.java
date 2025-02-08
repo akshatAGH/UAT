@@ -51,6 +51,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/img/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/media/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/sauda/make-a-request").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/transport-request/sauda/network/callback").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/process").permitAll()
                         .requestMatchers(
                                 "/v3/api-docs/**",       // OpenAPI docs endpoint
                                 "/swagger-ui/**",        // Swagger UI path

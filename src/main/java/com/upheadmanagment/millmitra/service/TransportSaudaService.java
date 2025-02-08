@@ -8,9 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.configration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.dto.records.TransporterIds;
 import com.upheadmanagment.millmitra.entity.*;
-import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -29,7 +27,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 
 @Slf4j
@@ -130,8 +127,12 @@ public class TransportSaudaService {
     public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) throws EntityNotFoundException {
         Transporter transporter = transporterRepo.findByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException("Transporter not found"));
         // Send notification to Transporter
-        TransporterSauda transporterSauda = modelMapper.map(transportSaudaDTO, TransporterSauda.class);
-        transporterSauda.setTransporterId(transporter.getId());
+        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterId(transportSaudaDTO.getTransportRequestId(), transporter.getId()).orElse(TransporterSauda.builder()
+                .transporterId(transporter.getId())
+                .transportRequestId(transportSaudaDTO.getTransportRequestId())
+                .build());
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTransporterRequestFreightRate(), transporterSauda::setTransporterRequestFreightRate);
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTruckCount(), transporterSauda::setTruckCount);
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
         transporterSauda.setOfficerStatus(ResponseStatus.PENDING);
         transporterSauda = transportSaudaRepo.save(transporterSauda);
@@ -195,7 +196,7 @@ public class TransportSaudaService {
             transporterSauda.setOfficerRequestFreightRate(transportSaudaDTO.getOfficerRequestFreightRate());
             notificationServiceTransport.negotiationMassageSend(transporterSauda.getTransporterId(), transporterSauda);
         }
-        transporterSauda.setOfficerId(userAuthProvider.getUser().getId());
+//        transporterSauda.setOfficerId(userAuthProvider.getUser().getId());
         transporterSauda.setOfficerResponseTime(LocalDateTime.now());
 
         transporterSauda = transportSaudaRepo.save(transporterSauda);
@@ -217,7 +218,7 @@ public class TransportSaudaService {
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTransporterRequestFreightRate(), transporterSauda::setOfficerRequestFreightRate);
         transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
-        transporterSauda.setOfficerId(userAuthProvider.getUser().getId());
+//        transporterSauda.setOfficerId(userAuthProvider.getUser().getId());
         transporterSauda.setOfficerResponseTime(LocalDateTime.now());
         notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
 
@@ -231,11 +232,11 @@ public class TransportSaudaService {
     }
 
     public boolean allowActions(Long transportRequestId) {
-        TransportRequest transportRequest =  transportRequestRepo.findById(transportRequestId).orElseThrow(null);
-        return transportRequest== null || transportRequest.getStatus().equals(ResponseStatus.COMMIT);
+        TransportRequest transportRequest = transportRequestRepo.findById(transportRequestId).orElseThrow(null);
+        return transportRequest == null || transportRequest.getStatus().equals(ResponseStatus.COMMIT);
     }
 
-    public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate,LocalDateTime toDate) {
+    public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate) {
         if (fromDate == null || toDate == null) {
             fromDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
             toDate = LocalDateTime.now().withHour(23).withMinute(59).withSecond(59);
