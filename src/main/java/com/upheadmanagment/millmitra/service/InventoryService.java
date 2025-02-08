@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.records.InventoryProduct;
 import com.upheadmanagment.millmitra.dto.records.InventoryProductSpec;
 import com.upheadmanagment.millmitra.entity.Inventory;
 import com.upheadmanagment.millmitra.repository.InventoryRepo;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,7 @@ public class InventoryService {
     private ModelMapper modelMapper;
 
     public List<Category> getInventoryInformation() {
-        List<Inventory> inventories = inventoryRepo.findAll();
+        List<Inventory> inventories = inventoryRepo.findAllByDeletedFalse();
 
         Map<String, Map<String, List<Inventory>>> groupedData = inventories.stream()
                 .collect(Collectors.groupingBy(
@@ -48,7 +49,7 @@ public class InventoryService {
                 List<Inventory> productInventories = productEntry.getValue();
 
                 List<InventoryProductSpec> productSpecs = productInventories.stream()
-                        .map(inventory -> new InventoryProductSpec(inventory.getProductSpecs(),inventory.getStockKeepingUnit(),inventory.getQuantityType(), inventory.getMake()))
+                        .map(inventory -> new InventoryProductSpec(inventory.getProductSpecs(), inventory.getStockKeepingUnit(), inventory.getQuantityType(), inventory.getMake()))
                         .collect(Collectors.toList());
 
                 return new InventoryProduct(productName, productSpecs);
@@ -59,7 +60,7 @@ public class InventoryService {
     }
 
     public List<InventoryDTO> getAllInventory() {
-        return inventoryRepo.findAll().stream()
+        return inventoryRepo.findAllByDeletedFalse().stream()
                 .map(this::mapFromInventoryEntity)
                 .collect(Collectors.toList());
     }
@@ -87,11 +88,22 @@ public class InventoryService {
                 () -> new RuntimeException("Inventory not found")
         );
 
-        modelMapper.map(inventoryDTO, inventory);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getCategory(), inventory::setCategory);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getName(), inventory::setName);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getProductSpecs(), inventory::setProductSpecs);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMake(), inventory::setMake);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getQuantityType(), inventory::setQuantityType);
 
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
     }
 
+    public InventoryDTO deleteInventory(Long id) {
+        Inventory inventory = inventoryRepo.findByIdAndDeletedFalse(id).orElseThrow(
+                () -> new RuntimeException("Inventory not found")
+        );
+        inventory.setDeleted(true);
+        return mapFromInventoryEntity(inventoryRepo.save(inventory));
+    }
 
     private String createSKUKey(Inventory inventory) {
         return inventory.getName() + inventory.getProductSpecs() + inventory.getId();
