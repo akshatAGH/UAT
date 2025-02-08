@@ -4,7 +4,7 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.configration;
+package com.upheadmanagment.millmitra.configuration;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -21,12 +21,12 @@ import java.util.List;
 public class SwaggerConfig {
 
     @Bean
-    public OpenAPI myCustomConfig(){
-        return  new OpenAPI()
+    public OpenAPI myCustomConfig() {
+        return new OpenAPI()
                 .info(
-                new Info().title("MillMitra-APIs")
-                        .description("By Uphead Strategy")
-        ).servers(List.of(new Server().url("http://localhost:8080").description("local"),new Server().url("http://74.225.148.84:8080").description("Live")))
+                        new Info().title("MillMitra-APIs")
+                                .description("By Uphead Strategy")
+                ).servers(List.of(new Server().url("http://localhost:8080").description("local"), new Server().url("http://74.225.148.84:8080").description("Live")))
                 .tags(List.of(new Tag().name("Authentication APIs")))
                 .components(new Components().addSecuritySchemes(
                         "BearerAuth", new SecurityScheme()

@@ -6,19 +6,20 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.configration.UserAuthProvider;
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.configuration.UserAuthProvider;
+import com.upheadmanagment.millmitra.dto.ChangePasswordDTO;
+import com.upheadmanagment.millmitra.dto.CredentialsDTO;
+import com.upheadmanagment.millmitra.dto.SignUpDTO;
+import com.upheadmanagment.millmitra.dto.UserDTO;
 import com.upheadmanagment.millmitra.entity.Role;
 import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.entity.UserMill;
 import com.upheadmanagment.millmitra.entity.UserRoles;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
-import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.UserRolesRepo;
-import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;

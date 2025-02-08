@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.security;
 
-import com.upheadmanagment.millmitra.configration.UserAuthProvider;
+import com.upheadmanagment.millmitra.configuration.UserAuthProvider;
 import com.upheadmanagment.millmitra.entity.User;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;

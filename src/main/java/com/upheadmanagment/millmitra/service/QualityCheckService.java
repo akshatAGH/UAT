@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.configration.UserAuthProvider;
+import com.upheadmanagment.millmitra.configuration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.QCAmount;
 import com.upheadmanagment.millmitra.entity.*;
@@ -19,7 +19,6 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,6 +55,30 @@ public class QualityCheckService {
     private InboundDetailsRepo inboundDetailsRepo;
     @Autowired
     private QCClaimRepo qcClaimRepo;
+
+    public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
+        if (startDateTime == null || endDateTime == null) {
+            return "00:00 mins";
+        }
+
+        Duration duration = Duration.between(startDateTime, endDateTime);
+
+        long days = duration.toDays();
+        long hours = duration.toHours() % 24; // hours after days are removed
+        long minutes = duration.toMinutes() % 60; // minutes after hours are removed
+        long seconds = duration.getSeconds() % 60; // seconds after minutes are removed
+
+        // Format based on duration
+        if (days > 0) {
+            return String.format("%d days %02d:%02d mins", days, hours, minutes);
+        } else if (hours > 0) {
+            return String.format("%02d:%02d:%02d hours", hours, minutes, seconds);
+        } else if (minutes > 0) {
+            return String.format("%02d:%02d mins", minutes, seconds);
+        } else {
+            return String.format("%d sec", seconds);
+        }
+    }
 
     public List<Map<String, Serializable>> getShipmentList(LocalDateTime requestDate) {
         LocalDate dateOnly = requestDate.toLocalDate();
@@ -186,30 +209,6 @@ public class QualityCheckService {
         BigDecimal moistureDeduction = netWeightReceived.multiply(deductionPercentage).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
         BigDecimal claimAmount = moistureDeduction.multiply(purchaseRatePerKg);
         return claimAmount.setScale(3, RoundingMode.DOWN);
-    }
-
-    public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
-        if (startDateTime == null || endDateTime == null) {
-            return "00:00 mins";
-        }
-
-        Duration duration = Duration.between(startDateTime, endDateTime);
-
-        long days = duration.toDays();
-        long hours = duration.toHours() % 24; // hours after days are removed
-        long minutes = duration.toMinutes() % 60; // minutes after hours are removed
-        long seconds = duration.getSeconds() % 60; // seconds after minutes are removed
-
-        // Format based on duration
-        if (days > 0) {
-            return String.format("%d days %02d:%02d mins", days, hours, minutes);
-        } else if (hours > 0) {
-            return String.format("%02d:%02d:%02d hours", hours, minutes, seconds);
-        } else if (minutes > 0) {
-            return String.format("%02d:%02d mins", minutes, seconds);
-        } else {
-            return String.format("%d sec", seconds);
-        }
     }
 
     public QualityCheckReportDTO mapFromQualityCheckReportEntity(QualityCheckReport qualityCheckReport, boolean inProcess) {
