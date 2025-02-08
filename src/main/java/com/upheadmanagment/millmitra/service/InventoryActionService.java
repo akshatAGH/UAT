@@ -282,7 +282,7 @@ public class InventoryActionService {
 
     // edit request by store head & dept head
     @Transactional
-    public InventoryRequestResponseDTO editByRequest(List<InventoryRequestDTO> inventoryRequestDTO) {
+    public InventoryRequestResponseDTO editByRequest(List<InventoryRequestDTO> inventoryRequestDTO, String requisitionID, InventoryEnums.ApprovalStatus status) {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllById(
                         inventoryRequestDTO.stream().map(BaseDTO::getId).distinct().toList())
                 .stream()
@@ -296,6 +296,7 @@ public class InventoryActionService {
                 })
                 .collect(Collectors.toList());
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(status, requisitionID);
         return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(),
                 inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }

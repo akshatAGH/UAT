@@ -8,7 +8,6 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
 import com.upheadmanagment.millmitra.dto.records.InventoryRequestBody;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
@@ -22,7 +21,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inventory-actions")
@@ -130,16 +128,16 @@ public class InventoryActionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.updateDelivery(inventoryRequestResponseDTO,inventoryRequestResponseDTO.getRequestStatus()));
+        response.setData(inventoryActionService.updateDelivery(inventoryRequestResponseDTO, inventoryRequestResponseDTO.getRequestStatus()));
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/edit-by-request")
-    public ResponseEntity<Object> editByRequest(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> editByRequest(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.editByRequest(inventoryRequestDTO));
+        response.setData(inventoryActionService.editByRequest(inventoryRequestResponseDTO.getInventoryList(), inventoryRequestResponseDTO.getRequisitionID(), inventoryRequestResponseDTO.getRequestStatus()));
         return ResponseEntity.ok(response);
     }
 }

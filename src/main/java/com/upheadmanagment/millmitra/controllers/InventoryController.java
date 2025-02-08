@@ -29,7 +29,7 @@ public class InventoryController {
     private InventoryService inventoryService;
     @Autowired
     private MassagesUtil massagesUtil;
-
+    
     @PostMapping("/create")
     public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
