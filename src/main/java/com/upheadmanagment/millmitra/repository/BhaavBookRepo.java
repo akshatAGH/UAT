@@ -45,4 +45,6 @@ public interface BhaavBookRepo extends JpaRepository<BhaavBook, Long> {
 
     @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
     List<BhaavBook> findAllByMillId(@Param("millId") Long millId);
+
+    Page<BhaavBook> findAllByDeletedFalse(Pageable pageable);
 }

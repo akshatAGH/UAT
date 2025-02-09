@@ -121,8 +121,8 @@ public class DispatchDeliveryService {
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() throws AppException, InvalidArgumentException {
-        List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
-        List<Long> userIds = userMillRepo.findAllByMillIdIn(millIds).stream().map(UserMill::getUserId).toList();
+        List<Long> millIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(UserMill::getUserId).toList();
 
         return dispatchDeliveryRepo.findAllByCreatedByIn(userIds)
                 .stream()
@@ -144,7 +144,7 @@ public class DispatchDeliveryService {
         } else {
             today = date.toLocalDate();
         }
-        return dispatchDeliveryRepo.findAllByCreatedAtBetween(
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(
                         today.atStartOfDay(), today.atTime(23, 59, 59)
                 )
                 .stream()

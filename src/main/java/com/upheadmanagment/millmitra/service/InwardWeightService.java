@@ -60,7 +60,7 @@ public class InwardWeightService {
 
     // Get All ShipmentWeights ---------------------------------------
     public List<InwardWeightDTO> getAllShipmentWeights() {
-        List<InwardWeight> inwardWeights = inwardWeightRepo.findAll();
+        List<InwardWeight> inwardWeights = inwardWeightRepo.findAllByDeletedFalse();
         return inwardWeights.stream()
                 .map(inwardWeight -> modelMapper.map(inwardWeight, InwardWeightDTO.class))
                 .collect(Collectors.toList());
@@ -102,7 +102,8 @@ public class InwardWeightService {
                 throw new RuntimeException(e);
             }
         });
-        inwardWeightRepo.delete(inwardWeight);
+        inwardWeight.setDeleted(true);
+        inwardWeightRepo.save(inwardWeight);
         return modelMapper.map(inwardWeight, InwardWeightDTO.class);
     }
 

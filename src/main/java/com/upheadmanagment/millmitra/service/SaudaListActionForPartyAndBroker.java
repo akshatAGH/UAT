@@ -10,7 +10,6 @@ import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.repository.*;
-import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,13 +57,13 @@ public class SaudaListActionForPartyAndBroker {
             List<BrokerDTO> brokerList = new ArrayList<>(brokerListSMSUpdate(brokerRepo.findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds(), stateId), true));
             brokerList.addAll(brokerListSMSUpdate(brokerRepo.findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds(), stateId), false));
             if (brokerList.isEmpty()) {
-                brokerList.addAll(brokerListSMSUpdate(brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrue(stateId), false));
+                brokerList.addAll(brokerListSMSUpdate(brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(stateId), false));
             }
 
             List<PartyDto> partyList = new ArrayList<>(partyListSMSUpdate(partyRepo.findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getPartiesIds(), stateId), true));
             partyList.addAll(partyListSMSUpdate(partyRepo.findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getPartiesIds(), stateId), false));
             if (partyList.isEmpty()) {
-                partyList.addAll(partyListSMSUpdate(partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrue(stateId), false));
+                partyList.addAll(partyListSMSUpdate(partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(stateId), false));
             }
             return Map.of("brokers", brokerList, "parties", partyList);
         } else {
@@ -72,13 +71,13 @@ public class SaudaListActionForPartyAndBroker {
             List<BrokerDTO> brokerList = new ArrayList<>(brokerListSMSUpdate(brokerRepo.findAllById(smsRecord.getBrokerIds()), true));
             brokerList.addAll(brokerListSMSUpdate(brokerRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()), false));
             if (brokerList.isEmpty()) {
-                brokerList.addAll(brokerListSMSUpdate(brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrue(), false));
+                brokerList.addAll(brokerListSMSUpdate(brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(), false));
             }
 
             List<PartyDto> partyList = new ArrayList<>(partyListSMSUpdate(partyRepo.findAllById(smsRecord.getPartiesIds()), true));
             partyList.addAll(partyListSMSUpdate(partyRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getPartiesIds()), false));
             if (partyList.isEmpty()) {
-                partyList.addAll(partyListSMSUpdate(partyRepo.findAllByBlockFalseAndPurchaseSupplierTrue(), false));
+                partyList.addAll(partyListSMSUpdate(partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(), false));
             }
 
             return Map.of("brokers", brokerList, "parties", partyList);

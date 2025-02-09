@@ -33,7 +33,7 @@ public interface ProductBhaavBookRepo extends JpaRepository<ProductBhaavBook, Lo
                                                                  @Param("startDate") LocalDateTime startDate,
                                                                  @Param("endDate") LocalDateTime endDate);
 
-    List<ProductBhaavBook> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
+    List<ProductBhaavBook> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
 
     @Query("SELECT p.id FROM ProductBhaavBook p " +
             "WHERE p.active = true AND p.deleted = false AND p.createdAt BETWEEN :startDate AND :endDate")

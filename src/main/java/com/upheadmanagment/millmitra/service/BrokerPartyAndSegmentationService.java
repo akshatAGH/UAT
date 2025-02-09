@@ -129,7 +129,7 @@ public class BrokerPartyAndSegmentationService {
 
     public ContainWithPageInformation getAllBroker(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Broker> brokerPage = brokerRepo.findAllAndPurchaseSupplierTrue(pageable);
+        Page<Broker> brokerPage = brokerRepo.findAllAndPurchaseSupplierTrueAndDeletedFalse(pageable);
 
         List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream()
                 .map(broker -> {
@@ -153,7 +153,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public BrokerDTO getBrokerById(Long id) throws EntityNotFoundException {
-        Broker broker = brokerRepo.findById(id).orElseThrow(() -> {
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
@@ -170,7 +170,7 @@ public class BrokerPartyAndSegmentationService {
 
     private List<BrokerDTO> getAllFavoriteBroker(Long stateId) {
         if (stateId != null) {
-            return brokerRepo.findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrue(true, stateId).stream().map(
+            return brokerRepo.findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, stateId).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntity(m);
                         if (m.getSegmentIds() != null)
@@ -192,7 +192,7 @@ public class BrokerPartyAndSegmentationService {
 
     public List<BrokerDTO> getAllBroker(Long stateId) {
         if (stateId != null) {
-            return brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrue(stateId).stream().map(
+            return brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(stateId).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntity(m);
                         if (m.getSegmentIds() != null)
@@ -203,7 +203,7 @@ public class BrokerPartyAndSegmentationService {
                     }
             ).toList();
         } else {
-            return brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrue().stream().map(
+            return brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntity(m);
                         if (m.getSegmentIds() != null)
@@ -334,7 +334,7 @@ public class BrokerPartyAndSegmentationService {
 
 
     public PartyDto partGetById(Long id) throws EntityNotFoundException {
-        Party party = partyRepo.findById(id).orElseThrow(() -> {
+        Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
@@ -357,7 +357,7 @@ public class BrokerPartyAndSegmentationService {
 
     private List<PartyDto> getAllFavoriteParty(Long stateId) {
         if (stateId != null) {
-            return partyRepo.findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrue(true, stateId).stream().map(
+            return partyRepo.findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, stateId).stream().map(
                     m -> {
                         PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
@@ -393,7 +393,7 @@ public class BrokerPartyAndSegmentationService {
 
     public List<PartyDto> getAllParty(Long stateId) {
         if (stateId != null) {
-            return partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrue(stateId).stream().map(
+            return partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(stateId).stream().map(
                     m -> {
                         PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
@@ -409,7 +409,7 @@ public class BrokerPartyAndSegmentationService {
                     }
             ).toList();
         } else {
-            return partyRepo.findAllByBlockFalseAndPurchaseSupplierTrue().stream().map(
+            return partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(
                     m -> {
                         PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
@@ -548,7 +548,8 @@ public class BrokerPartyAndSegmentationService {
                 throw new RuntimeException(e);
             }
         });
-        segmentationRepo.delete(segmentation);
+        segmentation.setDeleted(true);
+        segmentationRepo.save(segmentation);
 
         if (segmentation.isPartyId()) {
             partyRepo.saveAll(partyRepo.findAllByIdAndPurchaseSupplierTrue(segmentation.getIds()).stream().peek(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId()))).toList());
@@ -585,11 +586,11 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public Map<String, List<SegmentationDTO>> getAllSegmentation() {
-        List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByPartyIdAndPurchaseSupplierTrue(true).stream().map(
+        List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByPartyIdAndPurchaseSupplierTrueAndDeletedFalse(true).stream().map(
                 this::mapFromSegmentEntity
         ).toList();
 
-        List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByBrokerIdAndPurchaseSupplierTrue(true).stream().map(this::mapFromSegmentEntity).toList();
+        List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByBrokerIdAndPurchaseSupplierTrueAndDeletedFalse(true).stream().map(this::mapFromSegmentEntity).toList();
 
         return Map.of(
                 "partySegmentationList", partySegmentationList,
@@ -598,11 +599,11 @@ public class BrokerPartyAndSegmentationService {
     }
 
     private Map<String, List<SegmentationDTO>> getAllFavoriteSegmentation() {
-        List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByFavoriteAndPartyIdAndPurchaseSupplierTrue(true, true).stream().map(
+        List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByFavoriteAndPartyIdAndPurchaseSupplierTrueAndDeletedFalse(true, true).stream().map(
                 this::mapFromSegmentEntity
         ).toList();
 
-        List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByFavoriteAndBrokerIdAndPurchaseSupplierTrue(true, true).stream().map(
+        List<SegmentationDTO> brokerSegmentationList = segmentationRepo.findAllByFavoriteAndBrokerIdAndPurchaseSupplierTrueAndDeletedFalse(true, true).stream().map(
                 this::mapFromSegmentEntity
         ).toList();
 
@@ -621,9 +622,9 @@ public class BrokerPartyAndSegmentationService {
         List<Segmentation> segments;
         // Fetch segments based on brokerId or partyId
         if (brokerId != null) {
-            segments = segmentationRepo.findAllByBrokerIdAndPurchaseSupplierTrue(true);
+            segments = segmentationRepo.findAllByBrokerIdAndPurchaseSupplierTrueAndDeletedFalse(true);
         } else {
-            segments = segmentationRepo.findAllByPartyIdAndPurchaseSupplierTrue(true);
+            segments = segmentationRepo.findAllByPartyIdAndPurchaseSupplierTrueAndDeletedFalse(true);
         }
 
         return segments.stream()
@@ -641,7 +642,7 @@ public class BrokerPartyAndSegmentationService {
         );
     }
 
-    public Map<String, Object> getAlleBrokerPartyAndSegmentation(Long stateId) {
+    public Map<String, Object> getAllBrokerPartyAndSegmentation(Long stateId) {
         return Map.of(
                 "broker", getAllBroker(stateId),
                 "party", getAllParty(stateId),

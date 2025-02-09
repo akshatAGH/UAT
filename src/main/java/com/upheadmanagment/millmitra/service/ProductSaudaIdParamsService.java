@@ -51,7 +51,7 @@ public class ProductSaudaIdParamsService {
     }
 
     public List<ProductSaudaIdParamsDTO> getAllProductSaudaIdParams() {
-        return productSaudaIdParamsRepo.findAll().stream()
+        return productSaudaIdParamsRepo.findAllByDeletedFalse().stream()
                 .map(entity -> modelMapper.map(entity, ProductSaudaIdParamsDTO.class))
                 .toList();
     }
@@ -100,7 +100,8 @@ public class ProductSaudaIdParamsService {
                         throw new RuntimeException(e);
                     }
                 });
-        productSaudaIdParamsRepo.delete(productSaudaIdParams);
+        productSaudaIdParams.setDeleted(true);
+        productSaudaIdParamsRepo.save(productSaudaIdParams);
     }
 
     private boolean validSeparator(Separator separatorValue) {

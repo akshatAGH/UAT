@@ -37,19 +37,23 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     List<Customer> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
 
-    List<Customer> findAllByBlockFalseAndSalesSupplierTrue();
+    List<Customer> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
 
-    List<Customer> findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrue(boolean isFavourite);
+    List<Customer> findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite);
 
-    List<Customer> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(boolean isFavourite, Long state);
+    List<Customer> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
 
-    List<Customer> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
+    List<Customer> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(Long state);
 
     @Query("SELECT b FROM Customer b WHERE b.id IN :ids AND b.salesSupplier = true")
     List<Customer> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 
-    @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true")
+    @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Customer> findAllAndSalesSupplierTrue(Pageable pageable);
 
     List<Customer> findAllBySalesSupplierTrue();
+
+    List<Customer> findAllByDeletedFalse();
+
+    Optional<Customer> findByIdAndDeletedFalse(Long id);
 }

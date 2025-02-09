@@ -9,14 +9,12 @@ import com.upheadmanagment.millmitra.entity.DispatchDelivery;
 import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 
 public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Long> {
 
-    List<DispatchDelivery> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
+    List<DispatchDelivery> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
 
     List<DispatchDelivery> findAllByCreatedByIn(List<Long> userIds);
 
