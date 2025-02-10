@@ -44,8 +44,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint))
-                .addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
+        http.addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(
@@ -64,7 +63,8 @@ public class SecurityConfig {
                                 "/webjars/**"
                         ).permitAll()
                         .anyRequest()
-                        .authenticated());
+                        .authenticated())
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));
         return http.build();
     }
 

@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.annotation.RequireField;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -33,8 +34,11 @@ public class AdditionalExpensesDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private ProductDTO product;
 
+    @RequireField(message = "Please provide price per quintal")
     private BigDecimal pricePerQuintal;
+    @RequireField(message = "Please provide price per bag")
     private BigDecimal pricePerBag;
+    @RequireField(message = "Please provide percentage")
     private BigDecimal percentage;
 
 }

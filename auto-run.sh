@@ -8,7 +8,7 @@
 
 # Step 1: Perform git pull with Personal Access Token (PAT)
 GIT_USERNAME="UpheadStrategy"
-GIT_TOKEN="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"
+GIT_TOKEN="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"
 REPO_URL="https://$GIT_USERNAME:$GIT_TOKEN@github.com/UpheadStrategy/millmitra.git"
 
 echo "Performing git pull..."
