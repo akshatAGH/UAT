@@ -96,6 +96,50 @@ public class InventoryActionService {
         return this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
     }
 
+    // update request
+    public InventoryRequestResponseDTO updateInventoryRequest(List<InventoryRequestDTO> inventoryRequestDTO,
+                                                              InventoryEnums.ApprovalStatus status,
+                                                              List<Long> millIds,
+                                                              boolean urgent,
+                                                              String purpose) {
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllById(
+                inventoryRequestDTO.stream()
+                        .map(BaseDTO::getId)
+                        .distinct()
+                        .toList()
+        );
+
+        if (inventoryRequests.isEmpty()) {
+            throw new RuntimeException("No inventory requests found for the provided IDs.");
+        }
+
+        List<InventoryRequest> updatedRequests = inventoryRequests.stream()
+                .map(request -> {
+                    InventoryRequestDTO matchingDTO = inventoryRequestDTO.stream()
+                            .filter(dto -> dto.getId().equals(request.getId()))
+                            .findFirst()
+                            .orElse(null);
+
+                    if (matchingDTO != null) {
+                        request.setQuantity(matchingDTO.getQuantity());
+                    }
+
+                    request.setType(InventoryEnums.StockType.USED); // Set as USED for updates
+                    return request;
+                })
+                .collect(Collectors.toList());
+
+        inventoryRequestRepo.saveAllAndFlush(updatedRequests);
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(status, inventoryRequests.get(0).getRequisitionID());
+
+        return mapInInventoryGroupRequest(
+                updatedRequests,
+                inventoryRequests.get(0).getRequisitionID(),
+                inventoryRequests.get(0).getType(),
+                inventoryRequests.get(0).getRequestStatus()
+        );
+    }
+
     // Create Draft
     public InventoryRequestResponseDTO createInventoryDraft(List<InventoryRequestDTO> inventoryRequestDTO,
                                                             String requisitionID,

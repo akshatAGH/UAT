@@ -40,6 +40,14 @@ public class InventoryActionController {
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+    @PostMapping("/update-request")
+    public ResponseEntity<Object> updateInventoryRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.CREATED.value());
+        response.setData(inventoryActionService.updateInventoryRequest(requestBody.inventoryRequestDTO(), InventoryEnums.ApprovalStatus.PENDING, requestBody.mills(), requestBody.urgent(), requestBody.purpose()));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
 
     @PostMapping("/create-draft")
     public ResponseEntity<Object> createInventoryDraft(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {

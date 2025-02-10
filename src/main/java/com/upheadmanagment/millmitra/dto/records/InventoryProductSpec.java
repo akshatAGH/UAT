@@ -8,12 +8,14 @@ package com.upheadmanagment.millmitra.dto.records;
 
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record InventoryProductSpec(
         String name,
         String stockKeepingUnit,
         InventoryEnums.QuantityType quantityType,
-        List<String> makes
+        List<String> makes,
+        BigDecimal quantity
 ) {
 }
