@@ -147,13 +147,15 @@ public class ProductSaudaService {
                         Freight::getAmountPerQuintal
                 ));
 
-        Map<Long, BigDecimal> additionalExpensesListPerQuintal = additionalExpensesRepo.findAllByDeletedFalse().stream()
+        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
+
+        Map<Long, BigDecimal> additionalExpensesListPerQuintal = additionalExpenses.stream()
                 .collect(Collectors.toMap(
                         AdditionalExpenses::getId,
                         AdditionalExpenses::getPricePerQuintal
                 ));
 
-        Map<Long, BigDecimal> additionalExpensesListListPerBag = additionalExpensesRepo.findAllByDeletedFalse().stream()
+        Map<Long, BigDecimal> additionalExpensesListListPerBag = additionalExpenses.stream()
                 .collect(Collectors.toMap(
                         AdditionalExpenses::getId,
                         AdditionalExpenses::getPricePerBag
