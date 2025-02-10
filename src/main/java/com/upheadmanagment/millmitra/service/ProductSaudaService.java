@@ -7,7 +7,6 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.configuration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
@@ -19,6 +18,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -147,13 +147,15 @@ public class ProductSaudaService {
                         Freight::getAmountPerQuintal
                 ));
 
-        Map<Long, BigDecimal> additionalExpensesListPerQuintal = additionalExpensesRepo.findAllByDeletedFalse().stream()
+        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
+
+        Map<Long, BigDecimal> additionalExpensesListPerQuintal = additionalExpenses.stream()
                 .collect(Collectors.toMap(
                         AdditionalExpenses::getId,
                         AdditionalExpenses::getPricePerQuintal
                 ));
 
-        Map<Long, BigDecimal> additionalExpensesListListPerBag = additionalExpensesRepo.findAllByDeletedFalse().stream()
+        Map<Long, BigDecimal> additionalExpensesListListPerBag = additionalExpenses.stream()
                 .collect(Collectors.toMap(
                         AdditionalExpenses::getId,
                         AdditionalExpenses::getPricePerBag
@@ -161,7 +163,7 @@ public class ProductSaudaService {
 
         ProductBhaavBook productBhaavBook = ProductBhaavBook.builder()
                 .productIds(productBhaavBookDTO.getProductIds())
-                .millIds(userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList())
+                .millIds(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList())
                 .freightPriceList(todayFreightBook)
                 .productPriceListListPerBag(unitPricePerBag)
                 .productPriceListPerQuintal(unitPricePerQuintal)
@@ -177,7 +179,7 @@ public class ProductSaudaService {
 
     public List<ProductBhaavBookDTO> getAllProductBhaavBook() {
         LocalDate today = LocalDate.now();
-        return productBhaavBookRepo.findAllByCreatedAtBetween(
+        return productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(
                 today.atStartOfDay(),
                 today.atTime(23, 59, 59)
         ).stream().map(this::mapFromProductBookEntity).toList();
@@ -367,7 +369,7 @@ public class ProductSaudaService {
 
     // Get data for direct dispatch
     public DirectSalesParams getDirectSalesParams() {
-        List<FreightRecord> freight = freightRepo.findAll().stream().map(
+        List<FreightRecord> freight = freightRepo.findAllByDeletedFalse().stream().map(
                 e -> new FreightRecord(e.getRegionId(), e.getAmountPerQuintal(), e.getAmountPerBag())
         ).toList();
         List<AdditionalExpensivenessRecord> expensivenessRecords = additionalExpensesRepo.findAll().stream().map(
@@ -451,7 +453,7 @@ public class ProductSaudaService {
     }
 
     public PurchaseOrderInformationDTO getPurchaseOrderInformation(Long id) throws EntityNotFoundException {
-        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id).orElseThrow(() -> {
+        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null));
             } catch (InvalidArgumentException e) {
@@ -655,9 +657,9 @@ public class ProductSaudaService {
     public List<ProductSaudaResponseDTO> getAllCommitedSauda(SuppliersId suppliersId) {
         List<ProductSaudaResponse> productSaudaResponses;
         if (suppliersId.brokerId() != null)
-            productSaudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatus(suppliersId.brokerId(), ProductResponse.SCHEDULED);
+            productSaudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatusAndDeletedFalse(suppliersId.brokerId(), ProductResponse.SCHEDULED);
         else if (suppliersId.customerId() != null) {
-            productSaudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatus(suppliersId.customerId(), ProductResponse.SCHEDULED);
+            productSaudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatusAndDeletedFalse(suppliersId.customerId(), ProductResponse.SCHEDULED);
         } else {
             productSaudaResponses = new ArrayList<>();
         }

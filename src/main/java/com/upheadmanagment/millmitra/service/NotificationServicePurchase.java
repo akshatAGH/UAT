@@ -51,12 +51,12 @@ public class NotificationServicePurchase {
                 .brokerIds(new ArrayList<>())
                 .partiesIds(new ArrayList<>()).build());
         if (requestType == NotificationRequestType.BROADCAST) {
-            brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrue().forEach(broker -> {
+            brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().forEach(broker -> {
                         smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
                         log.info("Sending notification to broker: {}, Name : {} from sendNotification", broker.getId(), broker.getName());
                     }
             );
-            partyRepo.findAllByBlockFalseAndPurchaseSupplierTrue().forEach(party -> {
+            partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().forEach(party -> {
                 smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
                 log.info("Sending notification to party: {}, Name : {} from sendNotification", party.getId(), party.getName());
             });

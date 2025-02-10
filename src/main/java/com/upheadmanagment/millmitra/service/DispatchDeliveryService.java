@@ -7,7 +7,6 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.configuration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.DispatchProductsRecordDTO;
@@ -18,6 +17,7 @@ import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -121,8 +121,8 @@ public class DispatchDeliveryService {
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() throws AppException, InvalidArgumentException {
-        List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
-        List<Long> userIds = userMillRepo.findAllByMillIdIn(millIds).stream().map(UserMill::getUserId).toList();
+        List<Long> millIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(UserMill::getUserId).toList();
 
         return dispatchDeliveryRepo.findAllByCreatedByIn(userIds)
                 .stream()
@@ -144,7 +144,7 @@ public class DispatchDeliveryService {
         } else {
             today = date.toLocalDate();
         }
-        return dispatchDeliveryRepo.findAllByCreatedAtBetween(
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(
                         today.atStartOfDay(), today.atTime(23, 59, 59)
                 )
                 .stream()

@@ -6,9 +6,7 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Party;
-import jakarta.servlet.http.Part;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,7 +14,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,13 +31,13 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     List<Party> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids, Long state);
 
-    List<Party> findAllByBlockFalseAndPurchaseSupplierTrue();
+    List<Party> findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse();
 
     List<Party> findAllByIsFavouriteAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite);
 
-    List<Party> findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite, Long state);
+    List<Party> findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
 
-    List<Party> findAllByStateAndBlockFalseAndPurchaseSupplierTrue(Long state);
+    List<Party> findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(Long state);
 
     @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchase_supplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndPurchaseSupplierTrue(@Param("brokerId") Long brokerId);
@@ -82,4 +79,6 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     @Query("SELECT b FROM Party b WHERE b.salesSupplier = true")
     Page<Party> findAllAndSalesSupplierTrue(Pageable pageable);
+
+    Optional<Party> findByIdAndDeletedFalse(Long id);
 }

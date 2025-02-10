@@ -10,6 +10,9 @@ import com.upheadmanagment.millmitra.entity.ProductQuantityLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface ProductQuantityLogRepo extends JpaRepository<ProductQuantityLog,Long> {
+    List<ProductQuantityLog> findAllByDeletedFalse();
 }

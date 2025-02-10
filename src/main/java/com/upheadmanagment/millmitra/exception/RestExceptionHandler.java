@@ -171,7 +171,7 @@ public class RestExceptionHandler {
     public GlobalResponse<Object> handleNullPointerException(NullPointerException ex) {
         log.error("NullPointerException occurred: ", ex);
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
-        globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        globalResponse.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
         globalResponse.setMessage("A server error occurred. Please contact support.");
         globalResponse.setData(Map.of("details", ex.getMessage()));
         return globalResponse;

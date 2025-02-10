@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.configuration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.ChangePasswordDTO;
 import com.upheadmanagment.millmitra.dto.CredentialsDTO;
 import com.upheadmanagment.millmitra.dto.SignUpDTO;
@@ -20,6 +19,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -62,11 +62,11 @@ public class UserService {
 
 
     public List<UserDTO> findAllUser() {
-        return userRepository.findAll().stream().map(user -> {
+        return userRepository.findAllByDeletedFalse().stream().map(user -> {
             // Map User to UserDTO
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Map and process mill details
-            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                     millService::mapFromEntity
             ).toList());
             // Set user roles
@@ -81,7 +81,7 @@ public class UserService {
                 .map(
                         user -> {
                             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
-                            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+                            userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                                     millService::mapFromEntity
                             ).toList());
                             userDTO.setRole(collectRoleBase(user));
@@ -154,7 +154,7 @@ public class UserService {
         }
 
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
-        userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+        userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                 millService::mapFromEntity
         ).toList());
         userDTO.setRole(collectRoleBase(savedUser));
@@ -178,7 +178,7 @@ public class UserService {
             User savedUser = userRepository.save(user);
             UserDTO userDTO = modelMapper.map(savedUser, UserDTO.class);
             userDTO.setRole(collectRoleBase(savedUser));
-            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                     millService::mapFromEntity
             ).toList());
             return userDTO;
@@ -205,7 +205,7 @@ public class UserService {
             PartialUpdateUtil.updateIfNotNull(passwordEncoder.encode(CharBuffer.wrap(changePasswordDTO.getNewPassword())), checkUser::setPassword);
             User updatedUser = userRepository.save(checkUser);
             UserDTO userDTO = modelMapper.map(updatedUser, UserDTO.class);
-            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(updatedUser.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(updatedUser.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                     millService::mapFromEntity
             ).toList());
             userDTO.setRole(collectRoleBase(updatedUser));
@@ -256,7 +256,7 @@ public class UserService {
 
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
 
-        responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+        responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                 millService::mapFromEntity
         ).toList());
 
@@ -285,7 +285,7 @@ public class UserService {
 
     public UserDTO mapFromEntity(User user) {
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
-        userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserId(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+        userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                 millService::mapFromEntity
         ).toList());
         userDTO.setRole(collectRoleBase(user));

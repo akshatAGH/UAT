@@ -194,7 +194,7 @@ public class InboundService {
     }
 
     public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException {
-        InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() -> {
+        InboundDetails inboundDetails = inboundDetailsRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
@@ -209,7 +209,7 @@ public class InboundService {
         LocalDate dateOnly = dateTime.toLocalDate();
 
         // Fetching all inbound details based on the provided date range
-        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetween(
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
                         dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
                 .stream()
                 .map(this::mapFromInboundDetailsEntity)

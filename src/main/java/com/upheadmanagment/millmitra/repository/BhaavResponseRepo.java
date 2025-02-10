@@ -18,7 +18,7 @@ import java.util.Optional;
 
 @Repository
 public interface BhaavResponseRepo extends JpaRepository<BhaavResponse, Long> {
-    List<BhaavResponse> findAllByBhaavBookId(Long bhaavBookId);
+    List<BhaavResponse> findAllByBhaavBookIdAndDeletedFalse(Long bhaavBookId);
 
     List<BhaavResponse> findAllByApproveStatus(ResponseStatus approveStatus);
 

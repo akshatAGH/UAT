@@ -7,13 +7,24 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Mill;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface MillRepo extends JpaRepository<Mill,Long> {
 
     @Query("SELECT COUNT(r) > 0 FROM Mill r WHERE r.id = :id")
     boolean millDataExist(Long id);
+
+    @Query("SELECT r FROM Mill r WHERE r.id IN :ids AND r.deleted = false")
+    List<Mill> findAllByIdAndDeletedFalse(@Param("ids") List<Long> ids);
+
+    Page<Mill> findAllByDeletedFalse(Pageable pageable);
 }

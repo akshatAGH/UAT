@@ -42,7 +42,7 @@ public class BrokerPartyAndSegmentationController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(brokerPartyAndSegmentationService.getAlleBrokerPartyAndSegmentation(stateId));
+        response.setData(brokerPartyAndSegmentationService.getAllBrokerPartyAndSegmentation(stateId));
         return ResponseEntity.ok(response);
     }
 }

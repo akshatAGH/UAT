@@ -13,4 +13,6 @@ import java.util.Optional;
 
 public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrderInformation, Long> {
     Optional<PurchaseOrderInformation> findByProductSaudaResponseId(Long productSaudaResponseId);
+
+    Optional<PurchaseOrderInformation> findByIdAndDeletedFalse(Long id);
 }
