@@ -7,7 +7,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.configration.UserAuthProvider;
+import com.upheadmanagment.millmitra.configuration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.DispatchProductsRecordDTO;
@@ -121,13 +121,13 @@ public class DispatchDeliveryService {
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() throws AppException, InvalidArgumentException {
-       List<Long> millIds =userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
-       List<Long> userIds = userMillRepo.findAllByMillIdIn(millIds).stream().map(UserMill::getUserId).toList();
+        List<Long> millIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(UserMill::getUserId).toList();
 
         return dispatchDeliveryRepo.findAllByCreatedByIn(userIds)
-                 .stream()
-                 .map(this::mapFromEntity)
-                 .toList();
+                .stream()
+                .map(this::mapFromEntity)
+                .toList();
 
     }
 
@@ -138,13 +138,13 @@ public class DispatchDeliveryService {
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime date) {
-         LocalDate today;
-        if (date == null){
-           today = LocalDate.now();
-       }else {
-           today = date.toLocalDate();
-       }
-        return dispatchDeliveryRepo.findAllByCreatedAtBetween(
+        LocalDate today;
+        if (date == null) {
+            today = LocalDate.now();
+        } else {
+            today = date.toLocalDate();
+        }
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(
                         today.atStartOfDay(), today.atTime(23, 59, 59)
                 )
                 .stream()

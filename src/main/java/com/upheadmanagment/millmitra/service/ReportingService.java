@@ -34,7 +34,7 @@ public class ReportingService {
     public List<GroupedReportDTO> generateGroupedSaudaReport(LocalDateTime startDate, LocalDateTime endDate) {
         List<SaudaBook> saudaBooks;
         if (startDate == null || endDate == null) {
-            saudaBooks = saudaBookRepo.findAll().stream()
+            saudaBooks = saudaBookRepo.findAllByDeletedFalse().stream()
                     .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
                             .contains(saudaBook.getStatus()))
                     .toList();

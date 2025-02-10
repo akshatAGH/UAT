@@ -28,11 +28,10 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.text.Format;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -85,8 +84,8 @@ public class AdditionalExpensesService {
 
         AdditionalExpenses savedAdditionalExpenses = additionalExpensesRepo.save(
                 AdditionalExpenses.builder()
-                        .pricePerQuintal(additionalExpensesDTO.getPricePerQuintal())
-                        .pricePerBag(additionalExpensesDTO.getPricePerBag())
+                        .pricePerQuintal(additionalExpensesDTO.getPricePerQuintal() == null ? BigDecimal.ZERO : additionalExpensesDTO.getPricePerQuintal())
+                        .pricePerBag(additionalExpensesDTO.getPricePerBag() == null ? BigDecimal.ZERO : additionalExpensesDTO.getPricePerBag())
                         .percentage(additionalExpensesDTO.getPercentage())
 //                        .stateId(additionalExpensesDTO.getStateId()) //TODO: changes for Region
                         .regionId(additionalExpensesDTO.getRegionId())

@@ -12,12 +12,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ElementTemplateRepo extends JpaRepository<ElementTemplate,Long> {
     boolean existsByFormNameAndVersionAndElementType(String formName, String version, ElementType elementType);
-    List<ElementTemplate> findAllByActive(boolean active);
-    List<ElementTemplate> findAllByElementTypeAndActiveTrue(ElementType elementType);
+    List<ElementTemplate> findAllByActiveAndDeletedFalse(boolean active);
+    List<ElementTemplate> findAllByElementTypeAndActiveTrueAndDeletedFalse(ElementType elementType);
     List<ElementTemplate> findAllByElementTypeOrderByIdDesc(ElementType elementType);
+
+    Optional<ElementTemplate> findByIdAndDeletedFalse(Long elementTemplateId);
+
+    List<ElementTemplate> findAllByDeletedFalse();
 }
 

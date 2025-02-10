@@ -24,12 +24,12 @@ import java.util.List;
 @Tag(name = "Inventory APIs")
 public class InventoryController {
 
+    private static final String successMessage = "global.success.message";
     @Autowired
     private InventoryService inventoryService;
     @Autowired
     private MassagesUtil massagesUtil;
-    private static final  String successMessage = "global.success.message";
-
+    
     @PostMapping("/create")
     public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -38,6 +38,7 @@ public class InventoryController {
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+
     @PostMapping("/create-batch")
     public ResponseEntity<Object> createInventoryBatch(@RequestBody List<InventoryDTO> inventoryDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -46,6 +47,7 @@ public class InventoryController {
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+
     @GetMapping("/all")
     public ResponseEntity<Object> getAllInventory() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -54,6 +56,7 @@ public class InventoryController {
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
     @GetMapping("/info")
     public ResponseEntity<Object> getInventoryInfo() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -62,6 +65,7 @@ public class InventoryController {
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
     @PutMapping("/update")
     public ResponseEntity<Object> updateInventory(
             @RequestBody InventoryDTO inventoryDTO
@@ -69,6 +73,15 @@ public class InventoryController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.updateInventory(inventoryDTO));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @DeleteMapping("/delete")
+    public ResponseEntity<Object> deleteInventory(@RequestParam Long id) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.deleteInventory(id));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

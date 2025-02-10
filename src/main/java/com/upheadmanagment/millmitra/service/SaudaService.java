@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.configration.UserAuthProvider;
+import com.upheadmanagment.millmitra.configuration.UserAuthProvider;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
@@ -92,6 +92,18 @@ public class SaudaService {
     @Autowired
     private StateService stateService;
 
+    private static String generateRandomString(Long length) {
+        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        SecureRandom RANDOM = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < length; i++) {
+            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
+            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
+        }
+        return stringBuilder.toString();
+    }
+
     @Transactional
     public BhaavBookDTO createDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = modelMapper.map(bhaavBookDTO, DraftBhaav.class);
@@ -103,7 +115,7 @@ public class SaudaService {
                         PriceBook::getPrice
                 ));
         draftBhaav.setPriceBook(todayPriceBook);
-        draftBhaav.setMillIds(userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList());
+        draftBhaav.setMillIds(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList());
         draftBhaav.setActive(true);
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
 
@@ -117,7 +129,7 @@ public class SaudaService {
     public BhaavBookDTO editDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElse(DraftBhaav.builder().build());
 
-        PartialUpdateUtil.updateIfNotNull(userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList(), draftBhaav::setMillIds);
+        PartialUpdateUtil.updateIfNotNull(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList(), draftBhaav::setMillIds);
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), draftBhaav::setActive);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getPrice(), draftBhaav::setPrice);
@@ -135,7 +147,7 @@ public class SaudaService {
 
     public List<BhaavBookDTO> getAllDraft(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
-        List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+        List<Long> millIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
 
         return draftBhaavRepo.findAllByMillIdAndCreatedAtBetween(millIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(draftBhaav -> {
             BhaavBookDTO responseDTO = modelMapper.map(draftBhaav, BhaavBookDTO.class);
@@ -147,7 +159,7 @@ public class SaudaService {
 
     public List<BhaavBookDTO> getAllRequestDraft(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
-        List<Long> millIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+        List<Long> millIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
 
         return draftBhaavRepo.findByApprovedFalseAndDraftFalseAndActiveTrueAndCreatedAtBetween(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
                 .filter(draftBhaav -> ListUtils.isContain(millIds, draftBhaav.getMillIds()))
@@ -211,7 +223,7 @@ public class SaudaService {
                 .expectedDeliveryDate(bhaavBookDTO.getExpectedDeliveryDate())
                 .state(bhaavBookDTO.getState())
                 .active(true)
-                .millIds(userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList())
+                .millIds(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList())
                 .priceBook(todayPriceBook)
                 .build();
         try {
@@ -230,7 +242,7 @@ public class SaudaService {
     public List<BhaavBookDTO> getAllBhaavBaseOnDate(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
 //        Long millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId();
-        List<Long> millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
+        List<Long> millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
         List<BhaavBook> bhaavBook = bhaavBookRepo.findAllByMillIdAndCreatedAtBetween(millId, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay());
 
         return bhaavBook.stream().map(s -> {
@@ -241,11 +253,11 @@ public class SaudaService {
         }).toList();
     }
 
-// Get all Bhaav with pagination
+    // Get all Bhaav with pagination
     public ContainWithPageInformation getAllBhaav(int page, int size) {
         // Create a Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
-        Page<BhaavBook> bhaavBookPage = bhaavBookRepo.findAll(pageable);
+        Page<BhaavBook> bhaavBookPage = bhaavBookRepo.findAllByDeletedFalse(pageable);
 
         // Convert each BhaavBook entity to BhaavBookDTO
         List<BhaavBookDTO> bhaavBookDTOs = bhaavBookPage.getContent().stream().map(bhaavBook -> {
@@ -370,7 +382,7 @@ public class SaudaService {
 
     // Purpose executive collect all request information
     public List<BhaavResponseDTO> getAllRequest(Long bhaavBookId) {
-        return bhaavResponseRepo.findAllByBhaavBookId(bhaavBookId).stream().map(s -> {
+        return bhaavResponseRepo.findAllByBhaavBookIdAndDeletedFalse(bhaavBookId).stream().map(s -> {
             BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
 
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
@@ -400,7 +412,7 @@ public class SaudaService {
                 throw new RuntimeException(e);
             }
         });
-        Long millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
+        Long millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
         bhaavResponse.setApproveStatus(
                 bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
@@ -409,7 +421,7 @@ public class SaudaService {
                                         bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name()) ? ResponseStatus.NEGOTIATE : ResponseStatus.PENDING);
 
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
-        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
+//        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
         bhaavResponse.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
 
         if (bhaavResponseDTO.isNegotiationCommit()) {
@@ -470,7 +482,7 @@ public class SaudaService {
 
     // Purchase Head sauda climes information
     public List<BhaavResponseDTO> getAllForwardRequest(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
-        Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
+        Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
                 .map(BhaavBook::getId)
@@ -527,7 +539,7 @@ public class SaudaService {
                                 bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name()) ? ResponseStatus.NEGOTIATE : ResponseStatus.REQUEST);
 
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
-        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
+//        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
         bhaavResponse.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT) || bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
@@ -592,7 +604,7 @@ public class SaudaService {
 
     // Get all commited sauda reports
     public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
-        Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
+        Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
                 .map(BhaavBook::getId)
@@ -611,7 +623,7 @@ public class SaudaService {
 
     // Get all commited sauda reports
     public List<DeliveryTrackingDTO> getAllSaudaByPartyOrBroker(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
-        Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
+        Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
                 .map(BhaavBook::getId)
@@ -641,7 +653,7 @@ public class SaudaService {
 
     // Generate sauda request & commit via phone
     public BhaavResponseDTO requestWithCommit(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
-        Long millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
+        Long millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> {
             try {
@@ -719,7 +731,7 @@ public class SaudaService {
         } else {
             bhaavResponse.setBrokerStatus(ResponseStatus.ACCEPT);
         }
-        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
+//        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
         bhaavResponse.setState(bhaavResponseDTO.getState());
         bhaavResponse.setExpectedDeliveryDate(LocalDateTime.now().plusDays(deliveryDate.getDeliveryDate()));
@@ -799,13 +811,13 @@ public class SaudaService {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBookDTO.getId()).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).partiesIds(new ArrayList<>()).build());
         List<Long> brokerIds;
         if (smsRecord.getBrokerIds() == null || smsRecord.getBrokerIds().isEmpty())
-            brokerIds = brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrue().stream().map(Broker::getId).toList();
+            brokerIds = brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(Broker::getId).toList();
         else
             brokerIds = brokerRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()).stream().map(Broker::getId).toList();
 
         List<Long> partyIds;
         if (smsRecord.getPartiesIds() == null || smsRecord.getPartiesIds().isEmpty())
-            partyIds = partyRepo.findAllByBlockFalseAndPurchaseSupplierTrue().stream().map(Party::getId).toList();
+            partyIds = partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(Party::getId).toList();
         else
             partyIds = partyRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()).stream().map(Party::getId).toList();
 
@@ -890,9 +902,11 @@ public class SaudaService {
         return dto;
     }
 
+    // Helper Methods
+
     // Get all commited sauda reports
     public List<DeliveryTrackingDTO> getAllSaudaWithoutDateAndTime() throws AppException, InvalidArgumentException {
-        Set<Long> allowBhaavIds = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId())
+        Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
                 .map(BhaavBook::getId)
@@ -907,8 +921,6 @@ public class SaudaService {
                 .trafficColor(this.getTrafficColor(s, deliveryDate))
                 .build()).toList();
     }
-
-    // Helper Methods
 
     private boolean commitSaudaGenerate(BhaavResponse bhaavResponse) {
         try {
@@ -975,18 +987,6 @@ public class SaudaService {
             saudaIdParameterRepo.save(saudaIdParameter);
             return saudaId;
         }
-    }
-
-    private static String generateRandomString(Long length) {
-        String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        SecureRandom RANDOM = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < length; i++) {
-            int randomIndex = RANDOM.nextInt(ALPHABETIC_CHARACTERS.length());
-            stringBuilder.append(ALPHABETIC_CHARACTERS.charAt(randomIndex));
-        }
-        return stringBuilder.toString();
     }
 
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {

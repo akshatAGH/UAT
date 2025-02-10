@@ -8,7 +8,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
+import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
 import com.upheadmanagment.millmitra.dto.records.InventoryRequestBody;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -21,7 +21,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inventory-actions")
@@ -53,9 +52,8 @@ public class InventoryActionController {
 
 
     @PostMapping("/process-draft")
-    public ResponseEntity<Object> processDraft(@RequestBody InventoryRequestBody requestBody,
-                                               @RequestParam(name = "requisitionID") String requisitionID) throws InvalidArgumentException {
-        inventoryActionService.processDraft(requestBody.inventoryRequestDTO(), requisitionID, requestBody.mills(), requestBody.urgent(), requestBody.purpose());
+    public ResponseEntity<Object> processDraft(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
+        inventoryActionService.processDraft(requestBody.inventoryRequestDTO(), requestBody.requisitionID(), requestBody.mills(), requestBody.urgent(), requestBody.purpose());
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -68,6 +66,15 @@ public class InventoryActionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         response.setData(inventoryActionService.getAllInventoryRequestResponseByDate(requestDate));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-all-receive-goods")
+    public ResponseEntity<Object> getReceiveGoodsByDate() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        response.setData(inventoryActionService.getAllInventoryReceiveGoodsResponseByDate());
         return ResponseEntity.ok(response);
     }
 
@@ -116,12 +123,21 @@ public class InventoryActionController {
         return ResponseEntity.ok(response);
     }
 
-    @PutMapping("/edit-by-request")
-    public ResponseEntity<Object> editByRequest(@RequestBody List<InventoryRequestDTO> inventoryRequestDTO) throws InvalidArgumentException {
+    @PutMapping("/edit-delivery")
+    public ResponseEntity<Object> editDelivery(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.editByRequest(inventoryRequestDTO));
+        response.setData(inventoryActionService.updateDelivery(inventoryRequestResponseDTO, inventoryRequestResponseDTO.getRequestStatus()));
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/edit-by-request")
+    public ResponseEntity<Object> editByRequest(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        response.setData(inventoryActionService.editByRequest(inventoryRequestResponseDTO.getInventoryList(), inventoryRequestResponseDTO.getRequisitionID(), inventoryRequestResponseDTO.getRequestStatus()));
         return ResponseEntity.ok(response);
     }
 }

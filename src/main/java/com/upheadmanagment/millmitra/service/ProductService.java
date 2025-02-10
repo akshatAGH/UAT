@@ -154,7 +154,7 @@ public class ProductService {
     }
 
     public List<LogsWithDate> getLogsGroupedByDate() {
-        List<ProductQuantityLog> logs = productQuantityLogRepo.findAll();
+        List<ProductQuantityLog> logs = productQuantityLogRepo.findAllByDeletedFalse();
 
         List<LogsWithDate> result = new ArrayList<>();
 

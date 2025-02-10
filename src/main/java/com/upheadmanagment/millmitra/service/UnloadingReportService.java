@@ -107,7 +107,8 @@ public class UnloadingReportService {
                 throw new RuntimeException(e);
             }
         });
-        unloadingReportRepo.delete(unloadingReport);
+        unloadingReport.setDeleted(true);
+        unloadingReportRepo.save(unloadingReport);
         return modelMapper.map(unloadingReport, UnloadingReportDTO.class);
     }
 

@@ -20,4 +20,7 @@ import java.util.Optional;
 @Repository
 public interface InwardWeightRepo extends JpaRepository<InwardWeight, Long> {
     boolean existsByShipmentId(Long shipmentId);
+
+    List<InwardWeight> findAllByDeletedFalse();
+
 }

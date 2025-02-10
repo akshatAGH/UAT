@@ -47,13 +47,13 @@ public class NotificationServiceSales {
                 .brokerIds(new ArrayList<>())
                 .customerIds(new ArrayList<>()).build());
         if (requestType == NotificationRequestType.BROADCAST) {
-            brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrue().forEach(broker -> {
+            brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().forEach(broker -> {
 
                         salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), broker.getId()));
                         log.info("Sending notification to broker: {}, Name : {} from sendNotification", broker.getId(), broker.getName());
                     }
             );
-            customerRepo.findAllByBlockFalseAndSalesSupplierTrue().forEach(customer -> {
+            customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse().forEach(customer -> {
                 salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
                 log.info("Sending notification to customer: {}, Name : {} from sendNotification", customer.getId(), customer.getName());
             });

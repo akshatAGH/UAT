@@ -127,7 +127,8 @@ public class SaudaIdParameterService {
                 throw new RuntimeException(e);
             }
         });
-        saudaIdParameterRepo.delete(saudaIdParameter);
+        saudaIdParameter.setDeleted(true);
+        saudaIdParameter = saudaIdParameterRepo.save(saudaIdParameter);
         return modelMapper.map(saudaIdParameter, SaudaIdParameterDTO.class);
     }
 

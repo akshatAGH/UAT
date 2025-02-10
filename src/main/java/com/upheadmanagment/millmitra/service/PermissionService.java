@@ -54,7 +54,7 @@ public class PermissionService {
 
     // Read Permission by ID
     public Permission getPermission(Long id) {
-        return permissionRepo.findById(id)
+        return permissionRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> {
                     try {
                         return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message",null));
@@ -100,12 +100,13 @@ public class PermissionService {
                         throw new RuntimeException(e);
                     }
                 });
-        permissionRepo.delete(permission);
+        permission.setDeleted(true);
+        permissionRepo.save(permission);
     }
 
     // Get Full Hierarchy
     public Map<String, Object> getHierarchy() {
-        List<Permission> rootPermissions = permissionRepo.findByParentIsNull();
+        List<Permission> rootPermissions = permissionRepo.findByParentIsNullAndDeletedFalse();
         Map<String, Object> result = new LinkedHashMap<>();
         for (Permission root : rootPermissions) {
             result.put(root.getName(), buildHierarchy(root));

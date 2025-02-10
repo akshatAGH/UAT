@@ -10,6 +10,10 @@ import com.upheadmanagment.millmitra.entity.ProductSaudaIdParams;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Arrays;
+import java.util.List;
+
 @Repository
 public interface ProductSaudaIdParamsRepo extends JpaRepository<ProductSaudaIdParams, Long> {
+    List<ProductSaudaIdParams> findAllByDeletedFalse();
 }

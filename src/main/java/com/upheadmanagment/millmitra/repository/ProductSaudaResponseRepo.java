@@ -41,9 +41,9 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
 
     Optional<ProductSaudaResponse> findByProductBhaavBookIdAndCustomerIdAndProductId(Long productBhaavBookId, Long customerId, Long productId);
 
-    List<ProductSaudaResponse> findAllByBrokerIdAndOfficerStatus(Long brokerId, ProductResponse officerStatus);
+    List<ProductSaudaResponse> findAllByBrokerIdAndOfficerStatusAndDeletedFalse(Long brokerId, ProductResponse officerStatus);
 
-    List<ProductSaudaResponse> findAllByCustomerIdAndOfficerStatus(Long customerId, ProductResponse officerStatus);
+    List<ProductSaudaResponse> findAllByCustomerIdAndOfficerStatusAndDeletedFalse(Long customerId, ProductResponse officerStatus);
 
     @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
             "WHERE b.productSaudaId IS NOT NULL")
