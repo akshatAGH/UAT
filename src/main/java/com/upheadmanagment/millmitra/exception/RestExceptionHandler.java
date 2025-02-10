@@ -167,14 +167,13 @@ public class RestExceptionHandler {
     }
 
     @ExceptionHandler(NullPointerException.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public GlobalResponse<Object> handleNullPointerException(NullPointerException ex) {
+    public ResponseEntity<Object> handleNullPointerException(NullPointerException ex) {
         log.error("NullPointerException occurred: ", ex);
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
-        globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        globalResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         globalResponse.setMessage("A server error occurred. Please contact support.");
         globalResponse.setData(Map.of("details", ex.getMessage()));
-        return globalResponse;
+        return new ResponseEntity<>(globalResponse, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
