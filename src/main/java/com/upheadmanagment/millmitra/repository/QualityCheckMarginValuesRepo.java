@@ -16,4 +16,5 @@ import java.util.Optional;
 public interface QualityCheckMarginValuesRepo extends JpaRepository<QualityCheckMarginValues, Long> {
     Optional<QualityCheckMarginValues> findByAccessKey(String accessKey);
 
+    Optional<QualityCheckMarginValues> findAllByDeletedFalse();
 }

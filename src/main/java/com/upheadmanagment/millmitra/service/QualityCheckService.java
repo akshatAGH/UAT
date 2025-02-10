@@ -176,7 +176,7 @@ public class QualityCheckService {
     }
 
     public List<QualityCheckMarginValuesDTO> getAllQualityCheckMarginValues() {
-        return qualityCheckMarginValuesRepo.findAll().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
+        return qualityCheckMarginValuesRepo.findAllByDeletedFalse().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
     }
 
     public void qcStartAt(Long shipmentId, Long saudaId) {

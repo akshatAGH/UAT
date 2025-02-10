@@ -30,5 +30,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     Optional<InboundDetails> findByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
 
-    List<InboundDetails> findByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
+    List<InboundDetails> findByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
+
+    Optional<InboundDetails> findByIdAndDeletedFalse(Long id);
 }

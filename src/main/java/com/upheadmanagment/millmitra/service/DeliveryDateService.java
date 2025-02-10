@@ -114,7 +114,7 @@ public class DeliveryDateService {
 //    }
 
     public List<DeliveryDateDTO> getAllDeliveryDate(int page, int size) {
-        List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
+        List<DeliveryDate> deliveryDates = deliveryDateRepo.findAllByDeletedFalse();
         // Convert data into DTOs
 
         return deliveryDates.stream()
@@ -195,7 +195,8 @@ public class DeliveryDateService {
                 throw new RuntimeException(e);
             }
         });
-        deliveryDateRepo.delete(deliveryDate);
+        deliveryDate.setDeleted(true);
+        deliveryDate = deliveryDateRepo.save(deliveryDate);
         DeliveryDateDTO response = modelMapper.map(deliveryDate, DeliveryDateDTO.class);
         response.setMills(millRepo.findAllById(deliveryDate.getMillIds()).stream()
                 .map(mill -> {

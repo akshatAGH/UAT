@@ -10,10 +10,14 @@ import com.upheadmanagment.millmitra.entity.Permission;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PermissionRepo extends JpaRepository<Permission, Long> {
-    List<Permission> findByParentIsNull();
+    List<Permission> findByParentIsNullAndDeletedFalse();
     List<Permission> findByParent(Permission parent);
+
+    Optional<Permission> findByIdAndDeletedFalse(Long id);
 }

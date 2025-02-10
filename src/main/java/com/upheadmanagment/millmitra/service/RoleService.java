@@ -89,7 +89,7 @@ public class RoleService {
 
     public ContainWithPageInformation getRoles(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Role> rolesPage = roleRepo.findAll(pageable);
+        Page<Role> rolesPage = roleRepo.findAllByDeletedFalse(pageable);
 
         // Convert each Role entity to RoleDTO
         List<RoleDTO> roleDTOs = rolesPage.getContent().stream()

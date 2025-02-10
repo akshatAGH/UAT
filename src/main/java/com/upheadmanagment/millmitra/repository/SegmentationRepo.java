@@ -15,39 +15,42 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
     //    For Purchase Part
-    List<Segmentation> findAllByFavoriteAndPartyIdAndPurchaseSupplierTrue(boolean favorite, boolean partyId);
+    List<Segmentation> findAllByFavoriteAndPartyIdAndPurchaseSupplierTrueAndDeletedFalse(boolean favorite, boolean partyId);
 
-    List<Segmentation> findAllByPartyIdAndPurchaseSupplierTrue(boolean partyId);
+    List<Segmentation> findAllByPartyIdAndPurchaseSupplierTrueAndDeletedFalse(boolean partyId);
 
-    List<Segmentation> findAllByFavoriteAndBrokerIdAndPurchaseSupplierTrue(boolean favorite, boolean brokerId);
+    List<Segmentation> findAllByFavoriteAndBrokerIdAndPurchaseSupplierTrueAndDeletedFalse(boolean favorite, boolean brokerId);
 
-    List<Segmentation> findAllByBrokerIdAndPurchaseSupplierTrue(boolean brokerId);
+    List<Segmentation> findAllByBrokerIdAndPurchaseSupplierTrueAndDeletedFalse(boolean brokerId);
 
     @Query("SELECT b FROM Segmentation b WHERE b.purchaseSupplier = true")
     Page<Segmentation> findAllAndPurchaseSupplierTrue(Pageable pageable);
 
-    @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.purchaseSupplier = true")
+    @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.purchaseSupplier = true AND b.deleted = false")
     List<Segmentation> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
     //    For Sales Part
-    List<Segmentation> findAllByFavoriteAndCustomerIdAndSalesSupplierTrue(boolean favorite, boolean customerId);
+    List<Segmentation> findAllByFavoriteAndCustomerIdAndSalesSupplierTrueAndDeletedFalse(boolean favorite, boolean customerId);
 
-    List<Segmentation> findAllByFavoriteAndBrokerIdAndSalesSupplierTrue(boolean favorite, boolean brokerId);
+    List<Segmentation> findAllByFavoriteAndBrokerIdAndSalesSupplierTrueAndDeletedFalse(boolean favorite, boolean brokerId);
 
-    List<Segmentation> findAllByBrokerIdAndSalesSupplierTrue(boolean brokerId);
+    List<Segmentation> findAllByBrokerIdAndSalesSupplierTrueAndDeletedFalse(boolean brokerId);
 
-    List<Segmentation> findAllByCustomerIdAndSalesSupplierTrue(boolean customerId);
+    List<Segmentation> findAllByCustomerIdAndSalesSupplierTrueAndDeletedFalse(boolean customerId);
 
-    @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true")
+    @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Segmentation> findAllAndSalesSupplierTrue(Pageable pageable);
-    @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.salesSupplier = true")
+    @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.salesSupplier = true AND b.deleted = false")
     List<Segmentation> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 
     // Transporter Part
     List<Segmentation> findAllByTransporterIdTrue();
     Page<Segmentation> findAllByTransporterIdTrue(Pageable pageable);
+
+    Optional<Segmentation> findByIdAndDeletedFalse(Long id);
 }

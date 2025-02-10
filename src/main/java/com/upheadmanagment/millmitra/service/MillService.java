@@ -62,7 +62,7 @@ public class MillService {
 
     public ContainWithPageInformation getMill(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Mill> millPage = millRepo.findAll(pageable);
+        Page<Mill> millPage = millRepo.findAllByDeletedFalse(pageable);
 
         List<MillDTO> millDTOS = millPage.getContent().stream()
                 .map(this::mapFromEntity)
@@ -108,8 +108,9 @@ public class MillService {
             }
         });
 
-        millRepo.delete(mill);
-        return mapFromEntity(mill);
+        mill.setDeleted(true);
+        Mill deletedMill = millRepo.save(mill);
+        return mapFromEntity(deletedMill);
     }
 
     public MillDTO mapFromEntity(Mill mill) {
