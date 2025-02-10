@@ -124,7 +124,7 @@ public class InventoryActionService {
                         request.setQuantity(matchingDTO.getQuantity());
                     }
 
-                    request.setType(InventoryEnums.StockType.USED); // Set as USED for updates
+                    request.setType(InventoryEnums.StockType.USED);
                     return request;
                 })
                 .collect(Collectors.toList());
