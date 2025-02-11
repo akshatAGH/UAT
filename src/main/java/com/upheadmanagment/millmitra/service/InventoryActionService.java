@@ -363,7 +363,7 @@ public class InventoryActionService {
         return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
-
+    @Transactional
     protected void storeLog(InventoryRequest inventoryRequest, InventoryRequestDTO inventoryRequestDTO) {
         Inventory inventory = inventoryRequest.getInventory();
         InventoryLog inventoryLog = InventoryLog.builder()
