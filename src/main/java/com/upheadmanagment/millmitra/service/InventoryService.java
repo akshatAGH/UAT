@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2025. All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.records.InventoryProduct;
 import com.upheadmanagment.millmitra.dto.records.InventoryProductSpec;
 import com.upheadmanagment.millmitra.entity.Inventory;
 import com.upheadmanagment.millmitra.repository.InventoryRepo;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,25 +32,36 @@ public class InventoryService {
     @Autowired
     private ModelMapper modelMapper;
 
+    /**
+     * Retrieves inventory information grouped by category and product name.
+     * Supports multi-language retrieval of category and product names.
+     *
+     * @return List of categories with products and their specifications.
+     */
     public List<Category> getInventoryInformation() {
         List<Inventory> inventories = inventoryRepo.findAllByDeletedFalse();
 
         Map<String, Map<String, List<Inventory>>> groupedData = inventories.stream()
-                .collect(Collectors.groupingBy(
-                        Inventory::getCategory,
-                        Collectors.groupingBy(Inventory::getName)
-                ));
+                .collect(Collectors.groupingBy(Inventory::getCategory, Collectors.groupingBy(Inventory::getName)));
 
-        return groupedData.entrySet().stream().map(categoryEntry -> {
-            String categoryName = categoryEntry.getKey();
-            Map<String, List<Inventory>> productsMap = categoryEntry.getValue();
+        return groupedData.values().stream().map(stringListMap -> {
+            Inventory sampleInventory = stringListMap.values().stream().flatMap(List::stream).findFirst().orElse(null);
+            if (sampleInventory == null) return null;
 
-            List<InventoryProduct> products = productsMap.entrySet().stream().map(productEntry -> {
-                String productName = productEntry.getKey();
-                List<Inventory> productInventories = productEntry.getValue();
+            String categoryName = LanguageDetect.getFieldValue(sampleInventory, "category");
 
-                List<InventoryProductSpec> productSpecs = productInventories.stream()
-                        .map(inventory -> new InventoryProductSpec(inventory.getProductSpecs(), inventory.getStockKeepingUnit(), inventory.getQuantityType(), inventory.getMake()))
+            List<InventoryProduct> products = stringListMap.values().stream().map(inventoryList -> {
+                Inventory sampleProduct = inventoryList.get(0);
+                String productName = LanguageDetect.getFieldValue(sampleProduct, "name");
+
+                List<InventoryProductSpec> productSpecs = inventoryList.stream()
+                        .map(inventory -> new InventoryProductSpec(
+                                LanguageDetect.getFieldValue(inventory, "productSpecs"),
+                                inventory.getStockKeepingUnit(),
+                                inventory.getQuantityType(),
+                                LanguageDetect.getListFieldValue(inventory, "make"),
+                                inventory.getStockQuantity()
+                        ))
                         .collect(Collectors.toList());
 
                 return new InventoryProduct(productName, productSpecs);
@@ -59,12 +71,63 @@ public class InventoryService {
         }).collect(Collectors.toList());
     }
 
+    /**
+     * Retrieves inventory information for a specific category.
+     * Supports multi-language retrieval of product names and specifications.
+     *
+     * @return List of inventory products belonging to the specified category.
+     */
+    public List<InventoryProduct> getProductInfo() {
+        List<Inventory> inventories = inventoryRepo.findAllByDeletedFalse();
+
+        Map<String, List<Inventory>> groupedData = inventories.stream()
+                .collect(Collectors.groupingBy(Inventory::getName));
+
+        return groupedData.values().stream().map(inventoryList -> {
+            Inventory sampleProduct = inventoryList.get(0);
+            String productName = LanguageDetect.getFieldValue(sampleProduct, "name");
+
+            List<InventoryProductSpec> productSpecs = inventoryList.stream()
+                    .map(inventory -> new InventoryProductSpec(
+                            LanguageDetect.getFieldValue(inventory, "productSpecs"),
+                            inventory.getStockKeepingUnit(),
+                            inventory.getQuantityType(),
+                            LanguageDetect.getListFieldValue(inventory, "make"),
+                            inventory.getStockQuantity()
+                    ))
+                    .collect(Collectors.toList());
+
+            return new InventoryProduct(productName, productSpecs);
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * Retrieves all inventory items.
+     *
+     * @return List of all inventory DTOs.
+     */
     public List<InventoryDTO> getAllInventory() {
         return inventoryRepo.findAllByDeletedFalse().stream()
-                .map(this::mapFromInventoryEntity)
+                .map(inventory -> {
+                    InventoryDTO inventoryDTO = mapFromInventoryEntity(inventory);
+
+                    // Apply Language Detection for category, name, productSpecs, and make
+                    inventoryDTO.setCategory(LanguageDetect.getFieldValue(inventory, "category"));
+                    inventoryDTO.setName(LanguageDetect.getFieldValue(inventory, "name"));
+                    inventoryDTO.setProductSpecs(LanguageDetect.getFieldValue(inventory, "productSpecs"));
+                    inventoryDTO.setMake(LanguageDetect.getListFieldValue(inventory, "make"));
+
+                    return inventoryDTO;
+                })
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Creates a new inventory record.
+     *
+     * @param inventoryDTO The inventory data transfer object.
+     * @return The created inventory DTO.
+     */
     public InventoryDTO createInventory(InventoryDTO inventoryDTO) {
         Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
         Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
@@ -72,6 +135,12 @@ public class InventoryService {
         return mapFromInventoryEntity(inventoryRepo.save(newInventory));
     }
 
+    /**
+     * Creates multiple inventory records in batch.
+     *
+     * @param inventoryDTOList List of inventory DTOs.
+     * @return List of created inventory DTOs.
+     */
     public List<InventoryDTO> createBatchInventory(List<InventoryDTO> inventoryDTOList) {
         List<InventoryDTO> inventoryDtos = new ArrayList<>();
         inventoryDTOList.forEach(inventoryDTO -> {
@@ -83,6 +152,12 @@ public class InventoryService {
         return inventoryDtos;
     }
 
+    /**
+     * Updates an existing inventory record.
+     *
+     * @param inventoryDTO The inventory data transfer object with updated values.
+     * @return The updated inventory DTO.
+     */
     public InventoryDTO updateInventory(InventoryDTO inventoryDTO) {
         Inventory inventory = inventoryRepo.findById(inventoryDTO.getId()).orElseThrow(
                 () -> new RuntimeException("Inventory not found")
@@ -97,6 +172,12 @@ public class InventoryService {
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
     }
 
+    /**
+     * Soft deletes an inventory record by marking it as deleted.
+     *
+     * @param id The inventory ID.
+     * @return The deleted inventory DTO.
+     */
     public InventoryDTO deleteInventory(Long id) {
         Inventory inventory = inventoryRepo.findByIdAndDeletedFalse(id).orElseThrow(
                 () -> new RuntimeException("Inventory not found")
@@ -105,10 +186,22 @@ public class InventoryService {
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
     }
 
+    /**
+     * Generates a unique Stock Keeping Unit (SKU) key.
+     *
+     * @param inventory The inventory entity.
+     * @return The generated SKU key.
+     */
     private String createSKUKey(Inventory inventory) {
         return inventory.getName() + inventory.getProductSpecs() + inventory.getId();
     }
 
+    /**
+     * Maps an Inventory entity to an InventoryDTO.
+     *
+     * @param inventory The inventory entity.
+     * @return The mapped InventoryDTO.
+     */
     public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
         return modelMapper.map(inventory, InventoryDTO.class);
     }

@@ -27,14 +27,19 @@ public class Inventory extends BaseEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String category;
+    private String categoryHindi;
     private String name;
+    private String nameHindi;
     private String productSpecs;
-    @Column(name = "make", columnDefinition = "json")
+    private String productSpecsHindi;
     @Convert(converter = StringListToJsonConverter.class)
     private List<String> make;
+    @Convert(converter = StringListToJsonConverter.class)
+    private List<String> makeHindi;
     @Column(unique = true)
     private String stockKeepingUnit;
     private BigDecimal stockQuantity;
     @Enumerated(EnumType.STRING)
     private InventoryEnums.QuantityType quantityType;
 }
+

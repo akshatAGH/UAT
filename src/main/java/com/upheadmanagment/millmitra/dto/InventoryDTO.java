@@ -8,6 +8,9 @@ package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
+import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.StringListToJsonConverter;
+import jakarta.persistence.Convert;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -20,9 +23,13 @@ import java.util.List;
 @Builder
 public class InventoryDTO extends BaseDTO {
     private String name;
+    private String nameHindi;
     private String category;
+    private String categoryHindi;
     private String productSpecs;
+    private String productSpecsHindi;
     private List<String> make;
+    private List<String> makeHindi;
     private String stockKeepingUnit;
     private BigDecimal stockQuantity;
     private InventoryEnums.QuantityType quantityType;
