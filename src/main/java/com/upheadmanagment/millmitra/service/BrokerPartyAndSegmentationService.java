@@ -219,6 +219,19 @@ public class BrokerPartyAndSegmentationService {
         }
     }
 
+    public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
+        Broker broker = brokerRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        broker.setDeleted(true);
+        brokerRepo.save(broker);
+        return mapFromBrokerEntity(broker);
+    }
+
     // Party Service
     @Transactional
     public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
@@ -274,6 +287,19 @@ public class BrokerPartyAndSegmentationService {
             throw new AppException(massagesUtil.languageProcess("PartyService.updateBroker.AppException.message", null));
         }
         return mapFromPartyEntity(existingParty);
+    }
+
+    public PartyDto deleteParty(Long id) throws EntityNotFoundException {
+        Party party = partyRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        party.setDeleted(true);
+        partyRepo.save(party);
+        return mapFromPartyEntity(party);
     }
 
     @Transactional
