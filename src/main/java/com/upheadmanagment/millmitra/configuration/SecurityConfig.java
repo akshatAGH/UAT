@@ -6,6 +6,9 @@
 
 package com.upheadmanagment.millmitra.configuration;
 
+import com.upheadmanagment.millmitra.security.JwtAuthFilter;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.security.UserAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -41,8 +44,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint))
-                .addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
+        http.addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(
@@ -61,7 +63,8 @@ public class SecurityConfig {
                                 "/webjars/**"
                         ).permitAll()
                         .anyRequest()
-                        .authenticated());
+                        .authenticated())
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));
         return http.build();
     }
 

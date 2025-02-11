@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.AdditionalExpensesService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -68,7 +69,7 @@ public class AdditionalExpensesController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createAdditionalExpenses(@RequestBody AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> createAdditionalExpenses(@RequestBody @Valid AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(additionalExpensesService.createAdditionalExpenses(additionalExpensesDTO));

@@ -1,0 +1,139 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.security;
+
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.JWTVerifier;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import com.upheadmanagment.millmitra.dto.records.AuthUserDetails;
+import com.upheadmanagment.millmitra.entity.Role;
+import com.upheadmanagment.millmitra.entity.User;
+import com.upheadmanagment.millmitra.entity.UserMill;
+import com.upheadmanagment.millmitra.entity.UserRoles;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.RoleRepo;
+import com.upheadmanagment.millmitra.repository.UserMillRepo;
+import com.upheadmanagment.millmitra.repository.UserRepo;
+import com.upheadmanagment.millmitra.repository.UserRolesRepo;
+import com.upheadmanagment.millmitra.utils.EncryptionAndDecryption;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Date;
+import java.util.List;
+import java.util.stream.Stream;
+
+@Slf4j
+@RequiredArgsConstructor
+@Component
+public class UserAuthProvider {
+
+    @Value("${mill_mitra.jwt.token.jwt-secret}")
+    private String secretKey;
+    @Value("${mill_mitra.jwt.token.expire-length}")
+    private Long validityInMilliseconds;
+
+    @Autowired
+    private UserMillRepo userMillRepo;
+    @Autowired
+    private UserRepo userRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
+    @Autowired
+    private UserInformationFromCache userInformationFromCache;
+    @Autowired
+    private UserRolesRepo userRolesRepo;
+    @Autowired
+    private RoleRepo roleRepo;
+    @Autowired
+    private EncryptionAndDecryption encryptionAndDecryption;
+
+
+    @PostConstruct
+    protected void init() {
+        secretKey = Base64.getEncoder().encodeToString(secretKey.getBytes());
+    }
+
+    public String createToken(String username) {
+        Date now = new Date();
+        Date validity = new Date(now.getTime() + validityInMilliseconds);
+        List<String> role;
+        User user = userInformationFromCache.getUserFromCache(username);
+        UserRoles userRoleMapper = userRolesRepo.findByUserId(user.getId()).orElse(null);
+        if (userRoleMapper == null) {
+            role = List.of();
+        } else {
+            Role userRole = roleRepo.findById(userRoleMapper.getRoleId()).orElse(null);
+            if (userRole == null) {
+                role = List.of();
+            } else {
+                role = List.of(userRole.getRoleName().name());
+            }
+        }
+        List<Long> mills = userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList();
+        return JWT.create()
+                .withIssuer(username)
+                .withIssuedAt(now)
+                .withExpiresAt(validity)
+                .withClaim("role", encryptionAndDecryption.encrypt(String.valueOf(role)))
+                .withClaim("mills", encryptionAndDecryption.encrypt(String.valueOf(mills)))
+                .sign(Algorithm.HMAC256(secretKey));
+    }
+
+    public Authentication validateToken(String token) {
+        JWTVerifier verifier = JWT.require(Algorithm.HMAC256(secretKey)).build();
+        DecodedJWT decoded = verifier.verify(token);
+//        User user = userRepo.findByUsername(decoded.getIssuer()).orElseThrow(() -> new EntityNotFoundException("Unknown user"));
+        String roleClaim = encryptionAndDecryption.decrypt(decoded.getClaim("role").asString()).replaceAll("[\\[\\]]", "");
+        String millsClaim = encryptionAndDecryption.decrypt(decoded.getClaim("mills").asString()).replaceAll("[\\[\\]]", "");
+        List<String> roles = StringUtils.hasLength(roleClaim) ? Stream.of(roleClaim.split(",\\s*")).toList() : List.of();
+        List<Long> mills = StringUtils.hasLength(millsClaim) ? Stream.of(millsClaim.split(",\\s*")).map(Long::parseLong).toList() : List.of();
+
+        AuthUserDetails details = new AuthUserDetails(roles, mills);
+        User user = userInformationFromCache.getUserFromCache(decoded.getIssuer());
+        UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(user, null, new ArrayList<>());
+        usernamePasswordAuthenticationToken.setDetails(details);
+        return usernamePasswordAuthenticationToken;
+    }
+
+    public User getUser() throws AppException, InvalidArgumentException {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.exception.unknownUser.message", null));
+        } else {
+            try {
+                log.info("authentication: {}", authentication.getPrincipal());
+                return (User) authentication.getPrincipal();
+            } catch (Exception e) {
+                throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.message", null));
+            }
+        }
+    }
+
+    public AuthUserDetails getUserDetails() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
+            return AuthUserDetails.builder().roles(List.of()).mills(List.of()).build();
+        } else {
+            return (AuthUserDetails) authentication.getDetails();
+        }
+    }
+}

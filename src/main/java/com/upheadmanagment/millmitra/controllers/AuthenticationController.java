@@ -51,9 +51,9 @@ public class AuthenticationController {
     }
 
     @PostMapping("/auth/login")
-    public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException{
+    public ResponseEntity<Object> userLogin(@RequestBody CredentialsDTO credentialsDto, @RequestHeader(name = "FCM-Token", required = false) String fcmToken) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(userService.userLogin(credentialsDto));
+        response.setData(userService.userLogin(credentialsDto, fcmToken));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -70,7 +70,7 @@ public class AuthenticationController {
 
 
     @PutMapping("/user/change-password")
-    public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException{
+    public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.changePassword(passwordDto));
         response.setStatus(HttpStatus.OK.value());
@@ -88,7 +88,7 @@ public class AuthenticationController {
     }
 
     @PutMapping("/user/forget-password")
-    public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException{
+    public ResponseEntity<GlobalResponse<Object>> forgetPassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(userService.resetPassword(changePasswordDTO));
         response.setStatus(HttpStatus.OK.value());
