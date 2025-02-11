@@ -110,7 +110,6 @@ public class LanguageDetect {
         if (attributes != null) {
             HttpServletRequest request = attributes.getRequest();
             String language = request.getHeader("Process_language");
-            log.info("Detected Process Language: {}", language);
             return StringUtils.hasLength(language) ? language : "en";
         }
         return "en"; // Default to English if no language is specified
