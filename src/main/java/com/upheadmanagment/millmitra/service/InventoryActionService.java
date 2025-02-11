@@ -98,10 +98,7 @@ public class InventoryActionService {
 
     // update request
     public InventoryRequestResponseDTO updateInventoryRequest(List<InventoryRequestDTO> inventoryRequestDTO,
-                                                              InventoryEnums.ApprovalStatus status,
-                                                              List<Long> millIds,
-                                                              boolean urgent,
-                                                              String purpose) {
+                                                              InventoryEnums.ApprovalStatus status) {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllById(
                 inventoryRequestDTO.stream()
                         .map(BaseDTO::getId)
@@ -114,18 +111,12 @@ public class InventoryActionService {
         }
 
         List<InventoryRequest> updatedRequests = inventoryRequests.stream()
-                .map(request -> {
-                    InventoryRequestDTO matchingDTO = inventoryRequestDTO.stream()
+                .peek(request -> {
+                    inventoryRequestDTO.stream()
                             .filter(dto -> dto.getId().equals(request.getId()))
-                            .findFirst()
-                            .orElse(null);
-
-                    if (matchingDTO != null) {
-                        request.setQuantity(matchingDTO.getQuantity());
-                    }
+                            .findFirst().ifPresent(matchingDTO -> request.setQuantity(matchingDTO.getQuantity()));
 
                     request.setType(InventoryEnums.StockType.USED);
-                    return request;
                 })
                 .collect(Collectors.toList());
 
