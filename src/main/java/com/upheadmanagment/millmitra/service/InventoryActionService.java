@@ -361,6 +361,7 @@ public class InventoryActionService {
         return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
+
     protected void storeLog(InventoryRequest inventoryRequest, InventoryRequestDTO inventoryRequestDTO) {
         Inventory inventory = inventoryRequest.getInventory();
         InventoryLog inventoryLog = InventoryLog.builder()
@@ -371,7 +372,8 @@ public class InventoryActionService {
         inventoryLogRepo.saveAndFlush(inventoryLog);
 //        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity()));
         inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
-        inventoryRequest.setInventory(inventoryRepo.saveAndFlush(inventory));
+        inventoryRepo.updateQuantity(inventory.getId(), inventory.getStockQuantity());
+        inventoryRequest.setInventory(inventory);
     }
 
     //Mapper functions.

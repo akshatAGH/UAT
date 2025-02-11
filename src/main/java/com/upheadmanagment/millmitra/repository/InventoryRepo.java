@@ -8,8 +8,11 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Inventory;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,4 +27,8 @@ public interface InventoryRepo extends JpaRepository<Inventory, Long> {
     Optional<Inventory> findByIdAndDeletedFalse(Long id);
 
     List<Inventory> findAllByCategoryAndDeletedFalse(String category);
+
+    @Modifying
+    @Query("update Inventory i set i.stockQuantity = :quantity where i.id = :id")
+    void updateQuantity(Long id, BigDecimal quantity);
 }
