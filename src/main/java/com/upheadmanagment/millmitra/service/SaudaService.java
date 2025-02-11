@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -904,17 +903,6 @@ public class SaudaService {
     }
 
     // TODO: Create a method for direct sauda
-
-    public SaudaSummery getSaudaReport(Long merchantId, boolean isBroker) {
-        List<SaudaBook> saudaBooks;
-        if (isBroker) {
-            saudaBooks = saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.CLOSED);
-        } else {
-            saudaBooks = saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.CLOSED);
-        }
-        BigDecimal totalAmount = saudaBooks.stream().map(e -> e.getPrice().multiply(e.getQuantity())).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new SaudaSummery(saudaBooks.size(), totalAmount);
-    }
     // Helper Methods
 
     // Get all commited sauda reports

@@ -11,16 +11,16 @@ import com.upheadmanagment.millmitra.dto.PartyDto;
 import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
+import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Party;
+import com.upheadmanagment.millmitra.entity.SaudaBook;
 import com.upheadmanagment.millmitra.entity.Segmentation;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.PartyRepo;
-import com.upheadmanagment.millmitra.repository.SegmentationRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -35,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Slf4j
@@ -54,6 +55,8 @@ public class BrokerPartyAndSegmentationService {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private StateService stateService;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
 
     //    Broker Service
     @Transactional
@@ -725,6 +728,9 @@ public class BrokerPartyAndSegmentationService {
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(party.getState())));
 //        response.setStateName(stateService.mapFromEntityUsingId(party.getState()));
+        SaudaSummery saudaReport = getSaudaReport(party.getId(), false);
+        response.setTotalPrice(saudaReport.totalSaudaAmount());
+        response.setTotalSauda((long) saudaReport.saudaCount());
         return response;
     }
 
@@ -734,6 +740,9 @@ public class BrokerPartyAndSegmentationService {
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(broker.getState())));
 //        response.setStateName(stateService.mapFromEntityUsingId(broker.getState()));
+        SaudaSummery saudaReport = getSaudaReport(broker.getId(), true);
+        response.setTotalPrice(saudaReport.totalSaudaAmount());
+        response.setTotalSauda((long) saudaReport.saudaCount());
         return response;
     }
 
@@ -757,5 +766,16 @@ public class BrokerPartyAndSegmentationService {
             segmentationDTO.setBroker(brokerList);
         }
         return segmentationDTO;
+    }
+
+    private SaudaSummery getSaudaReport(Long merchantId, boolean isBroker) {
+        List<SaudaBook> saudaBooks;
+        if (isBroker) {
+            saudaBooks = saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.CLOSED);
+        } else {
+            saudaBooks = saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.CLOSED);
+        }
+        BigDecimal totalAmount = saudaBooks.stream().map(e -> e.getPrice().multiply(e.getQuantity())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new SaudaSummery(saudaBooks.size(), totalAmount);
     }
 }
