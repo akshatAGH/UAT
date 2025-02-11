@@ -100,25 +100,27 @@ public class InventoryActionService {
     }
 
     // update request
+    @Transactional
     public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO) {
         List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
         String requisitionID = generateRequisitionID(allDistinctRequisitionID);
 
-        List<InventoryRequest> updatedRequests = inventoryRequestRepo.saveAllAndFlush(
-                inventoryRequestDTO.stream().filter(
-                        e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
-                ).map(e -> {
-                    InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
-                    Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
-                    request.setRequisitionID(requisitionID);
-                    request.setInventory(inventory);
-                    request.setRequestStatus(InventoryEnums.ApprovalStatus.APPROVED);
-                    request.setType(InventoryEnums.StockType.USED);
-                    request.setMillIds(userAuthProvider.getUserDetails().getMills());
-                    e.setDeliveryQuantity(e.getQuantity());
-                    storeLog(request, e);
-                    return request;
-                }).toList());
+        List<InventoryRequest> updatedRequests = inventoryRequestDTO.stream().filter(
+                e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
+        ).map(e -> {
+            InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
+            Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
+            request.setRequisitionID(requisitionID);
+            request.setInventory(inventory);
+            request.setRequestStatus(InventoryEnums.ApprovalStatus.APPROVED);
+            request.setType(InventoryEnums.StockType.USED);
+            request.setMillIds(userAuthProvider.getUserDetails().getMills());
+            e.setDeliveryQuantity(e.getQuantity());
+            storeLog(request, e);
+            return request;
+        }).toList();
+
+        inventoryRequestRepo.saveAll(updatedRequests);
 
         return mapInInventoryGroupRequest(
                 updatedRequests,
