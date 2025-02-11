@@ -126,6 +126,7 @@ public class InventoryActionService {
                     request.setRequestStatus(InventoryEnums.ApprovalStatus.APPROVED);
                     request.setType(InventoryEnums.StockType.USED);
                     request.setMillIds(userAuthProvider.getUserDetails().getMills());
+                    e.setDeliveryQuantity(e.getQuantity());
                     storeLog(request, e);
                     return request;
                 }).toList());
