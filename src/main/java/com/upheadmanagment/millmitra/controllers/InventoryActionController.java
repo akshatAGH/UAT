@@ -40,11 +40,12 @@ public class InventoryActionController {
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+
     @PutMapping("/update-request")
-    public ResponseEntity<Object> updateInventoryRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
+    public ResponseEntity<Object> inventoryConsumptionRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(inventoryActionService.updateInventoryRequest(requestBody.inventoryRequestDTO(), InventoryEnums.ApprovalStatus.PENDING));
+        response.setData(inventoryActionService.inventoryConsumptionRequest(requestBody.inventoryRequestDTO()));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
