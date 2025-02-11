@@ -104,17 +104,6 @@ public class InventoryActionService {
         List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
         String requisitionID = generateRequisitionID(allDistinctRequisitionID);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllById(
-                inventoryRequestDTO.stream()
-                        .map(BaseDTO::getId)
-                        .distinct()
-                        .toList()
-        );
-
-        if (inventoryRequests.isEmpty()) {
-            throw new RuntimeException("No inventory requests found for the provided IDs.");
-        }
-
         List<InventoryRequest> updatedRequests = inventoryRequestRepo.saveAllAndFlush(
                 inventoryRequestDTO.stream().filter(
                         e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
@@ -134,8 +123,8 @@ public class InventoryActionService {
         return mapInInventoryGroupRequest(
                 updatedRequests,
                 requisitionID,
-                inventoryRequests.get(0).getType(),
-                inventoryRequests.get(0).getRequestStatus()
+                InventoryEnums.StockType.USED,
+                InventoryEnums.ApprovalStatus.APPROVED
         );
     }
 
