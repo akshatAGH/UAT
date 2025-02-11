@@ -66,7 +66,7 @@ public class TransportController {
     public ResponseEntity<Object> createTransport(@RequestBody @Valid TransporterDTO transporterDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(transportService.createBroker(transporterDTO));
+        response.setData(transportService.createTransporter(transporterDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }

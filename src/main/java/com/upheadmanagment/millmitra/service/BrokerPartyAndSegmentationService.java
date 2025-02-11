@@ -6,10 +6,17 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.PartyDto;
+import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
+import com.upheadmanagment.millmitra.entity.Broker;
+import com.upheadmanagment.millmitra.entity.Party;
+import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.entity.Segmentation;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -28,7 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -42,15 +51,13 @@ public class BrokerPartyAndSegmentationService {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private BhaavResponseRepo bhaavResponseRepo;
-    @Autowired
-    private SMSRecordRepo smsRecordRepo;
-    @Autowired
     private PartyRepo partyRepo;
     @Autowired
     private SegmentationRepo segmentationRepo;
     @Autowired
     private StateService stateService;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
 
     //    Broker Service
     @Transactional
@@ -722,6 +729,9 @@ public class BrokerPartyAndSegmentationService {
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(party.getState())));
 //        response.setStateName(stateService.mapFromEntityUsingId(party.getState()));
+        SaudaSummery saudaReport = getSaudaReport(party.getId(), false);
+        response.setTotalPrice(saudaReport.totalSaudaAmount());
+        response.setTotalSauda((long) saudaReport.saudaCount());
         return response;
     }
 
@@ -731,6 +741,9 @@ public class BrokerPartyAndSegmentationService {
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(broker.getState())));
 //        response.setStateName(stateService.mapFromEntityUsingId(broker.getState()));
+        SaudaSummery saudaReport = getSaudaReport(broker.getId(), true);
+        response.setTotalPrice(saudaReport.totalSaudaAmount());
+        response.setTotalSauda((long) saudaReport.saudaCount());
         return response;
     }
 
@@ -754,5 +767,22 @@ public class BrokerPartyAndSegmentationService {
             segmentationDTO.setBroker(brokerList);
         }
         return segmentationDTO;
+    }
+
+    private SaudaSummery getSaudaReport(Long merchantId, boolean isBroker) {
+        List<SaudaBook> saudaBooks;
+        if (isBroker) {
+            saudaBooks = Stream.concat(
+                    saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.CLOSED).stream(),
+                    saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.OPEN).stream()
+            ).distinct().toList();
+        } else {
+            saudaBooks = Stream.concat(
+                    saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.CLOSED).stream(),
+                    saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.OPEN).stream()
+            ).distinct().toList();
+        }
+        BigDecimal totalAmount = saudaBooks.stream().map(e -> e.getPrice().multiply(e.getQuantity())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new SaudaSummery(saudaBooks.size(), totalAmount);
     }
 }

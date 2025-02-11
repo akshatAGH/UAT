@@ -58,10 +58,10 @@ public class BrokerDTO extends BaseDTO {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<PartyDto> associatedParties;
 
-    private Long totalSauda = 56L;
+    private Long totalSauda;
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal totalPrice = new BigDecimal(6142641);
+    private BigDecimal totalPrice;
 
     private boolean block;
 }
