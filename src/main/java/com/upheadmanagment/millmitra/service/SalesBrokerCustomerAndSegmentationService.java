@@ -655,6 +655,19 @@ public class SalesBrokerCustomerAndSegmentationService {
         }
     }
 
+    public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        broker.setDeleted(true);
+        brokerRepo.save(broker);
+        return mapFromBrokerEntity(broker);
+    }
+
     private List<Long> removeList(List<Long> Ids, Long removeId) {
         if (removeId == null && Ids == null) {
             return List.of();
@@ -701,18 +714,6 @@ public class SalesBrokerCustomerAndSegmentationService {
         return segmentationDTO;
     }
 
-    public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
-        Broker broker = brokerRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
-        broker.setDeleted(true);
-        brokerRepo.save(broker);
-        return mapFromBrokerEntity(broker);
-    }
 
 
 }

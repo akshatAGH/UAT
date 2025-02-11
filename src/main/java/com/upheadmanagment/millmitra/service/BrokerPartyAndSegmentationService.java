@@ -217,7 +217,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
-        Broker broker = brokerRepo.findById(id).orElseThrow(() -> {
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
@@ -287,7 +287,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public PartyDto deleteParty(Long id) throws EntityNotFoundException {
-        Party party = partyRepo.findById(id).orElseThrow(() -> {
+        Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {

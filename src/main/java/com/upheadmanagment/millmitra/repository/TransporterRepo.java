@@ -6,8 +6,6 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.Broker;
-import com.upheadmanagment.millmitra.entity.Party;
 import com.upheadmanagment.millmitra.entity.Transporter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,4 +32,6 @@ public interface TransporterRepo extends JpaRepository<Transporter, Long> {
     Optional<Transporter> findByWhatsappNumber(String whatsappNumber);
 
     Page<Transporter> findAllByDeletedFalse(Pageable pageable);
+
+    Optional<Transporter> findByIdAndDeletedFalse(Long id);
 }
