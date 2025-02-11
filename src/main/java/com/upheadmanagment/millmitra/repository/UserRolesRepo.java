@@ -15,5 +15,7 @@ import java.util.Optional;
 @Repository
 public interface UserRolesRepo extends JpaRepository<UserRoles, Long> {
     boolean existsByUserIdAndRoleId(Long userId, Long roleId);
+
     Optional<UserRoles> findByUserId(Long userId);
+//    List<UserRoles> findAllByUserIdAndDeletedFalse(Long userId);
 }
