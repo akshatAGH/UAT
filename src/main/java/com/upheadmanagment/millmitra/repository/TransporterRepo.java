@@ -17,7 +17,7 @@ import java.util.Optional;
 
 @Repository
 public interface TransporterRepo extends JpaRepository<Transporter, Long> {
-    List<Transporter> findAllByIsFavouriteTrueAndRegionIdAndBlockFalse(Long regionId);
+    List<Transporter> findAllByIsFavouriteTrueAndRegionIdAndBlockFalseAndDeletedFalse(Long regionId);
 
     List<Transporter> findAllByIdInAndRegionIdAndBlockFalse(Iterable<Long> ids, Long regionId);
 
