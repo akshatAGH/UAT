@@ -40,7 +40,7 @@ public class InventoryActionController {
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
-    @PostMapping("/update-request")
+    @PutMapping("/update-request")
     public ResponseEntity<Object> updateInventoryRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
