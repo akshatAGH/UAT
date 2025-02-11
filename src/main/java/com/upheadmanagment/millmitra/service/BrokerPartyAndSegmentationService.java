@@ -6,14 +6,21 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.PartyDto;
+import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.Broker;
+import com.upheadmanagment.millmitra.entity.Party;
+import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.PartyRepo;
+import com.upheadmanagment.millmitra.repository.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -41,10 +48,6 @@ public class BrokerPartyAndSegmentationService {
     private StateRepo stateRepo;
     @Autowired
     private MassagesUtil massagesUtil;
-    @Autowired
-    private BhaavResponseRepo bhaavResponseRepo;
-    @Autowired
-    private SMSRecordRepo smsRecordRepo;
     @Autowired
     private PartyRepo partyRepo;
     @Autowired

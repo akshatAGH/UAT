@@ -4,11 +4,12 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto.records;
+package com.upheadmanagment.millmitra.dto;
 
-import com.upheadmanagment.millmitra.dto.BaseDTO;
-import com.upheadmanagment.millmitra.dto.ProductDTO;
-import lombok.*;
+import com.upheadmanagment.millmitra.dto.records.ConsumptionContain;
+import lombok.Builder;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.util.List;
 

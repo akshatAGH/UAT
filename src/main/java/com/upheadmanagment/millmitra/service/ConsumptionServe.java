@@ -6,13 +6,11 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.ConsumptionDTO;
 import com.upheadmanagment.millmitra.dto.records.ConsumptionContain;
-import com.upheadmanagment.millmitra.dto.records.ConsumptionDTO;
 import com.upheadmanagment.millmitra.entity.ConsumptionData;
-import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.repository.ConsumptionDataRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
-import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
