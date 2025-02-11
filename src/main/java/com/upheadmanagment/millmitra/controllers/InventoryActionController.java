@@ -44,10 +44,10 @@ public class InventoryActionController {
     @PutMapping("/update-request")
     public ResponseEntity<Object> inventoryConsumptionRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.CREATED.value());
+        response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryActionService.inventoryConsumptionRequest(requestBody.inventoryRequestDTO()));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/create-draft")

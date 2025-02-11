@@ -373,7 +373,10 @@ public class InventoryActionService {
                 .build();
         inventoryLogRepo.saveAndFlush(inventoryLog);
 //        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity()));
-        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
+        if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED))
+            inventory.setStockQuantity(inventory.getStockQuantity().subtract(inventoryRequestDTO.getDeliveryQuantity()));
+        else
+            inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
         inventoryRepo.updateQuantity(inventory.getId(), inventory.getStockQuantity());
         inventoryRequest.setInventory(inventory);
     }
