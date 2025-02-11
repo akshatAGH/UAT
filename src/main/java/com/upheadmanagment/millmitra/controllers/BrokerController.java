@@ -79,4 +79,13 @@ public class BrokerController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
+
+    @DeleteMapping("/delete")
+    public ResponseEntity<Object> deleteBroker(@RequestParam(name = "id") Long id) throws AppException, EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(brokerPartyAndSegmentationService.deleteBroker(id));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
 }
