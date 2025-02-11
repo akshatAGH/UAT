@@ -701,7 +701,6 @@ public class SalesBrokerCustomerAndSegmentationService {
         return segmentationDTO;
     }
 
-    @Transactional
     public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
         Broker broker = brokerRepo.findById(id).orElseThrow(() -> {
             try {
