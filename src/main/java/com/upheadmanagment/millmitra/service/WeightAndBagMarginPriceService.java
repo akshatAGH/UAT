@@ -36,12 +36,12 @@ public class WeightAndBagMarginPriceService {
     }
 
     public WeightAndBagMarginPriceDTO getWeightAndBagMarginPriceById(Long id) {
-        WeightAndBagMarginPrice weightAndBagMarginPrice = weightAndBagMarginPriceRepo.findById(id).orElse(null);
+        WeightAndBagMarginPrice weightAndBagMarginPrice = weightAndBagMarginPriceRepo.findByIdAndDeletedFalse(id).orElse(null);
         return modelMapper.map(weightAndBagMarginPrice, WeightAndBagMarginPriceDTO.class);
     }
 
     public List<WeightAndBagMarginPriceDTO> getAllWeightAndBagMarginPrice() {
-        List<WeightAndBagMarginPrice> weightAndBagMarginPrices = weightAndBagMarginPriceRepo.findAll();
+        List<WeightAndBagMarginPrice> weightAndBagMarginPrices = weightAndBagMarginPriceRepo.findAllAndDeletedFalse();
         return weightAndBagMarginPrices.stream().map(this::mapFromEntity).toList();
     }
 

@@ -25,13 +25,14 @@ public interface TransporterRepo extends JpaRepository<Transporter, Long> {
 
     List<Transporter> findAllByIdNotInAndBlockFalse(Iterable<Long> ids);
 
-    List<Transporter> findAllByBlockFalse();
+    List<Transporter> findAllByBlockFalseAndDeletedFalse();
 
-    List<Transporter> findAllByRegionIdAndBlockFalse(Long regionId);
+    List<Transporter> findAllByRegionIdAndBlockFalseAndDeletedFalse(Long regionId);
 
     Optional<Transporter> findByWhatsappNumber(String whatsappNumber);
 
     Page<Transporter> findAllByDeletedFalse(Pageable pageable);
 
     Optional<Transporter> findByIdAndDeletedFalse(Long id);
+
 }
