@@ -20,11 +20,12 @@ public class User extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
+    private String profilePic;
     private String username;
     private String phoneNo;
     private String email;
     private String firstName;
     private String lastName;
     private String password;
+    private String fcmToken;
 }

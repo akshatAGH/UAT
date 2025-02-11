@@ -25,18 +25,19 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.CacheManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.nio.CharBuffer;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
 @Service
 public class UserService {
-
     @Autowired
     private UserRepo userRepository;
     @Autowired
@@ -44,7 +45,7 @@ public class UserService {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
-    private UserAuthProvider authProvider;
+    private UserAuthProvider userAuthProvider;
     @Autowired
     private UserRolesRepo userRolesRepo;
     @Autowired
@@ -58,8 +59,7 @@ public class UserService {
     @Autowired
     private MillService millService;
     @Autowired
-    private UserAuthProvider userAuthProvider;
-
+    private CacheManager cacheManager;
 
     public List<UserDTO> findAllUser() {
         return userRepository.findAllByDeletedFalse().stream().map(user -> {
@@ -77,7 +77,7 @@ public class UserService {
     }
 
     public UserDTO getUserProfile() throws InvalidArgumentException, EntityNotFoundException, AppException {
-        return Optional.ofNullable(authProvider.getUser())
+        return Optional.ofNullable(userAuthProvider.getUser())
                 .map(
                         user -> {
                             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
@@ -97,7 +97,7 @@ public class UserService {
                 });
     }
 
-    public UserDTO userLogin(CredentialsDTO credentialsDto) throws InvalidArgumentException, EntityNotFoundException {
+    public UserDTO userLogin(CredentialsDTO credentialsDto, String fcmToken) throws InvalidArgumentException, EntityNotFoundException {
         User user = userRepository.findByUsername(credentialsDto.getUsername())
                 .orElseThrow(() -> {
                     try {
@@ -107,13 +107,17 @@ public class UserService {
                     }
                 });
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
+
+            PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
+
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Set access token
-            userDTO.setAccessToken(authProvider.createToken(user.getUsername()));
-
+            userDTO.setAccessToken(userAuthProvider.createToken(user.getUsername()));
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
-
+            userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+                    millService::mapFromEntity
+            ).toList());
             return userDTO;
         }
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
@@ -124,7 +128,7 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
         user.setUsername(usernameGenerator(signUpDto));
         User savedUser = userRepository.save(user);
-
+        Objects.requireNonNull(cacheManager.getCache("userCache")).put(savedUser.getUsername(), savedUser);
         if (millRepo.existsById(signUpDto.getMillId())) {
             userMillRepo.save(UserMill.builder()
                     .userId(savedUser.getId())
@@ -163,7 +167,7 @@ public class UserService {
 
     public UserDTO changePassword(ChangePasswordDTO passwordDto) throws InvalidArgumentException, AppException {
 
-        User user = authProvider.getUser();
+        User user = userAuthProvider.getUser();
         if (!passwordEncoder.matches(CharBuffer.wrap(passwordDto.getOldPassword()), user.getPassword())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
         }
@@ -242,7 +246,7 @@ public class UserService {
             }
         }
         User updatedUser = userRepository.save(user);
-
+        Objects.requireNonNull(cacheManager.getCache("userCache")).put(updatedUser.getUsername(), updatedUser);
         if (millRepo.existsById(signUpDTO.getMillId())) {
             if (!userMillRepo.existsByUserIdAndMillId(user.getId(), signUpDTO.getMillId())) {
                 userMillRepo.save(UserMill.builder()
