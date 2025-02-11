@@ -13,7 +13,7 @@ import lombok.*;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class SignUpDTO extends  BaseDTO {
+public class SignUpDTO extends BaseDTO {
     public String phoneNo;
     public String email;
     public String firstName;
@@ -21,4 +21,5 @@ public class SignUpDTO extends  BaseDTO {
     public String password;
     public String role;
     public Long millId;
+    private String profilePic;
 }

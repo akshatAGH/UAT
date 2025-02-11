@@ -17,6 +17,7 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 public class UserDTO extends BaseDTO {
+    private String profilePic;
     private String username;
     private String phoneNo;
     private String email;
