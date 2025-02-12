@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.nio.CharBuffer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -84,6 +85,7 @@ public class UserService {
                             userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                                     millService::mapFromEntity
                             ).toList());
+                            ArrayList<String> roles = new ArrayList<>();
                             userDTO.setRole(collectRoleBase(user));
                             return userDTO;
                         }
@@ -279,11 +281,12 @@ public class UserService {
         return username;
     }
 
-    public String collectRoleBase(User user) {
-        return userRolesRepo.findByUserId(user.getId())
-                .flatMap(userRoles -> roleRepo.findById(userRoles.getRoleId())
-                        .map(role -> role.getRoleName().name()))
-                .orElse(null);
+    public List<String> collectRoleBase(User user) {
+       return userRolesRepo.findAllByUserId(user.getId()).stream().map(
+                userRoles -> roleRepo.findById(userRoles.getRoleId()).map(
+                        role -> role.getRoleName().name()
+                ).orElse(null)
+        ).toList();
 
     }
 

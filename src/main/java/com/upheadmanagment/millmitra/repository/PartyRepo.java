@@ -42,10 +42,10 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchase_supplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndPurchaseSupplierTrue(@Param("brokerId") Long brokerId);
 
-    @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true")
+    @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true AND b.deleted = false")
     Page<Party> findAllAndPurchaseSupplierTrue(Pageable pageable);
 
-    @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.purchaseSupplier = true")
+    @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.purchaseSupplier = true AND b.deleted = false")
     List<Party> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
     // Global

@@ -250,6 +250,7 @@ public class BrokerPartyAndSegmentationService {
             if (!StringUtils.hasLength(party.getProfileImage())) {
                 party.setProfileImage(baseUrl + "/media/party.jpeg");
             }
+            party.setState(partyDto.getStateId());
             party = partyRepo.save(party);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -261,7 +262,7 @@ public class BrokerPartyAndSegmentationService {
     @Transactional
     public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        Party existingParty = partyRepo.findById(partyDTO.id)
+        Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
@@ -309,7 +310,7 @@ public class BrokerPartyAndSegmentationService {
 
     @Transactional
     public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException {
-        Party existingParty = partyRepo.findById(partyDTO.id)
+        Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));

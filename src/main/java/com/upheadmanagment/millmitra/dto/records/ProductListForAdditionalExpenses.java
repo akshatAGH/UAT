@@ -6,6 +6,9 @@
 
 package com.upheadmanagment.millmitra.dto.records;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
 
 public record ProductListForAdditionalExpenses(
@@ -14,6 +17,8 @@ public record ProductListForAdditionalExpenses(
         String productName,
         BigDecimal pricePerQuintal,
         BigDecimal pricePerBag,
-        BigDecimal percentage
+        BigDecimal percentage,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String productNameHindi
 ) {
 }

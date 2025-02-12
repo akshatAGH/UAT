@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.dto.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
@@ -106,5 +107,16 @@ public class InboundController {
         response.setData(inboundService.getClaimInformation(inboundId));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @PutMapping("/update-claim-information")
+    public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation) throws InvalidArgumentException {
+            inboundService.updateClaimInformation(claimInformation);
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            response.setData("Claim information updated successfully");
+            return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
 
 }

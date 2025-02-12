@@ -23,7 +23,7 @@ public class UserDTO extends BaseDTO {
     private String email;
     private String firstName;
     private String lastName;
-    private String role;
+    private List<String> role;
     private List<MillDTO> mill;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String accessToken;
