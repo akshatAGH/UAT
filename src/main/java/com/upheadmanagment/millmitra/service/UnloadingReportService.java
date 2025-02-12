@@ -60,7 +60,7 @@ public class UnloadingReportService {
     public ContainWithPageInformation getUnloadingReports(int page, int size) {
         // Create Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
-        Page<UnloadingReport> reportPage = unloadingReportRepo.findAll(pageable);
+        Page<UnloadingReport> reportPage = unloadingReportRepo.findByDeletedFalse(pageable);
 
         // Convert each UnloadingReport entity to UnloadingReportDTO
         List<UnloadingReportDTO> reportDTOS = reportPage.getContent().stream()

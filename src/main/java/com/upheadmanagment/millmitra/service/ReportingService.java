@@ -39,7 +39,7 @@ public class ReportingService {
                             .contains(saudaBook.getStatus()))
                     .toList();
         } else {
-            saudaBooks = saudaBookRepo.findAllByCreatedAtBetween(startDate, endDate).stream()
+            saudaBooks = saudaBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate).stream()
                     .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
                             .contains(saudaBook.getStatus()))
                     .toList();

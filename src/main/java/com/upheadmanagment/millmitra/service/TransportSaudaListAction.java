@@ -56,13 +56,13 @@ public class TransportSaudaListAction {
             transporterDTOList = new ArrayList<>(transporterListSMSUpdate(transporterRepo.findAllByIdInAndRegionIdAndBlockFalse(transportSMSRecord.getTransportIds(), regionId), true));
             transporterDTOList.addAll(transporterListSMSUpdate(transporterRepo.findAllByIdNotInAndRegionIdAndBlockFalse(transportSMSRecord.getTransportIds(), regionId), false));
             if (transporterDTOList.isEmpty()) {
-                transporterDTOList.addAll(transporterListSMSUpdate(transporterRepo.findAllByRegionIdAndBlockFalse(regionId), false));
+                transporterDTOList.addAll(transporterListSMSUpdate(transporterRepo.findAllByRegionIdAndBlockFalseAndDeletedFalse(regionId), false));
             }
         } else {
             transporterDTOList = new ArrayList<>(transporterListSMSUpdate(transporterRepo.findAllById(transportSMSRecord.getTransportIds()), true));
             transporterDTOList.addAll(transporterListSMSUpdate(transporterRepo.findAllByIdNotInAndBlockFalse(transportSMSRecord.getTransportIds()), false));
             if (transporterDTOList.isEmpty()) {
-                transporterDTOList.addAll(transporterListSMSUpdate(transporterRepo.findAllByBlockFalse(), false));
+                transporterDTOList.addAll(transporterListSMSUpdate(transporterRepo.findAllByBlockFalseAndDeletedFalse(), false));
             }
         }
         return Map.of("transporters", transporterDTOList);
@@ -87,8 +87,8 @@ public class TransportSaudaListAction {
             dto.setRegion(regionDTO);
             if (m.getSegmentIds() != null)
                 dto.setSegments(segmentationRepo.findAllById(m.getSegmentIds()).stream().map(transportService::mapFromSegmentEntity).toList());
-            dto.setAllowActions(collectAllowActions(transportSaudaRepo.findByTransportRequestIdAndTransporterId(transporterRequestId, m.getId()).orElse(null)));
-            dto.setTransportSauda(transportSaudaService.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndTransporterId(transporterRequestId, m.getId()).orElse(null)));
+            dto.setAllowActions(collectAllowActions(transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transporterRequestId, m.getId()).orElse(null)));
+            dto.setTransportSauda(transportSaudaService.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transporterRequestId, m.getId()).orElse(null)));
             return dto;
         }).toList();
     }

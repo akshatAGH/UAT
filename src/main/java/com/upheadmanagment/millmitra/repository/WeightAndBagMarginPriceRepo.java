@@ -9,5 +9,11 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
+import java.util.Optional;
+
 public interface WeightAndBagMarginPriceRepo extends JpaRepository<WeightAndBagMarginPrice, Long> {
+    List<WeightAndBagMarginPrice> findByDeletedFalse();
+
+    Optional<WeightAndBagMarginPrice> findByIdAndDeletedFalse(Long id);
 }
