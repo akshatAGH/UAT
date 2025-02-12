@@ -269,6 +269,19 @@ public class SalesBrokerCustomerAndSegmentationService {
         return mapFromCustomerEntity(existingCustomer);
     }
 
+    public CustomerDto deleteCustomer(Long id) throws EntityNotFoundException {
+        Customer Customer = customerRepo.findById(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Customer.setDeleted(true);
+        customerRepo.save(Customer);
+        return mapFromCustomerEntity(Customer);
+    }
+
     @Transactional
     public CustomerDto addCustomerInSegments(CustomerDto CustomerDTO) throws EntityNotFoundException {
         Customer existingCustomer = customerRepo.findById(CustomerDTO.getId())
