@@ -98,4 +98,13 @@ public class InboundController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/get-claim-information")
+    public ResponseEntity<Object> getClaimInformation(@RequestParam(name = "inboundId") Long inboundId) throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.getClaimInformation(inboundId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
 }

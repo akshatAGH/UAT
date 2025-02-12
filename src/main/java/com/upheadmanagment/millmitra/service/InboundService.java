@@ -1,10 +1,13 @@
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
+import com.upheadmanagment.millmitra.dto.records.DynamicRecord;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -19,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,6 +64,8 @@ public class InboundService {
     private UnloadingReportService unloadingReportService;
     @Autowired
     private QualityCheckService qualityCheckService;
+    @Autowired
+    private QCClaimRepo qcClaimRepo;
 
     @Transactional
     public InboundingDTO saveProductDetails(InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
@@ -248,6 +255,89 @@ public class InboundService {
         return mapFromInboundDetailsEntity(inboundDetails);
     }
 
+    public ClaimInformation getClaimInformation(Long inboundId) throws EntityNotFoundException {
+        ClaimInformation claimInformation = new ClaimInformation();
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException("Inbound details not found"));
+        if (inboundDetails.getInitialQualityCheckReportId() != null) {
+            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
+        }
+        if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+            claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId()));
+        }
+        if (inboundDetails.getInwardWeightId() != null) {
+            claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId()));
+        }
+        if (inboundDetails.getUnloadingReportId() != null) {
+            claimInformation.setUnloadingReportClaim(getUnloadingClaim(inboundDetails.getUnloadingReportId()));
+        }
+        if (inboundDetails.getSaudaId() != null) {
+            claimInformation.setLateArrivalClaim(getLateArrivalClaim(inboundDetails.getSaudaId()));
+        }
+        return claimInformation;
+    }
+
+    private List<DynamicRecord> getQualityCheckClaim(Long qualityCheckReportId) {
+        List<DynamicRecord> records = new ArrayList<>();
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(qualityCheckReportId).orElse(null);
+        QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(qualityCheckReportId).orElse(null);
+        if (qualityCheckReport != null && qcClaim != null) {
+            if (qcClaim.isMoistureClaim())
+                records.add(new DynamicRecord("moisture", qualityCheckReport.getMoisture(), qualityCheckReportId, FormSuffix.PERCENTAGE.getValue(), null));
+            if (qcClaim.isHectorLiterClaim())
+                records.add(new DynamicRecord("hectorLiter", qualityCheckReport.getHectorLiter(), qualityCheckReportId, FormSuffix.NONE.getValue(), null));
+            if (qcClaim.isRefractionClaim())
+                records.add(new DynamicRecord("refraction", qualityCheckReport.getRefraction(), qualityCheckReportId, FormSuffix.PERCENTAGE.getValue(), null));
+            if (qcClaim.isGlutenClaim())
+                records.add(new DynamicRecord("gluten", qualityCheckReport.getGluten(), qualityCheckReportId, FormSuffix.PERCENTAGE.getValue(), null));
+            if (qcClaim.isSedimentationValueClaim())
+                records.add(new DynamicRecord("sedimentationValue", qualityCheckReport.getSedimentationValue(), qualityCheckReportId, FormSuffix.LIQUID_MILLILITER.getValue(), null));
+        }
+        return records;
+    }
+
+    private List<DynamicRecord> getInwardClaim(Long inwardId) { //TODO: depend On Sauda terms
+        List<DynamicRecord> records = new ArrayList<>();
+        InwardWeight inwardWeight = inwardWeightRepo.findById(inwardId).orElse(null);
+        if (inwardWeight != null) {
+            if (inwardWeight.isClaimTrigger()) {
+                records.add(new DynamicRecord("netWeight", inwardWeight.getNetWeight(), inwardId, FormSuffix.QUANTITY_KILOGRAM.getValue(), null));
+            }
+        }
+        return records;
+    }
+
+    private List<DynamicRecord> getUnloadingClaim(Long unloadingId) {
+        List<DynamicRecord> records = new ArrayList<>();
+        UnloadingReport unloadingReport = unloadingReportRepo.findById(unloadingId).orElse(null);
+        if (unloadingReport != null) {
+            if (unloadingReport.getDankiDamage() != null && unloadingReport.getDankiDamage() > 0)
+                records.add(new DynamicRecord("dankiDamage", unloadingReport.getDankiDamage(), unloadingId, FormSuffix.QUANTITY_BAG.getValue(), null));
+            if (unloadingReport.getReza() != null && unloadingReport.getReza() > 0)
+                records.add(new DynamicRecord("reza", unloadingReport.getReza(), unloadingId, FormSuffix.QUANTITY_BAG.getValue(), null));
+            if (unloadingReport.getMixedBags() != null && unloadingReport.getMixedBags() > 0)
+                records.add(new DynamicRecord("mixedBags", unloadingReport.getMixedBags(), unloadingId, FormSuffix.QUANTITY_BAG.getValue(), null));
+            if (unloadingReport.getPlasticBags() != null && unloadingReport.getPlasticBags() > 0)
+                records.add(new DynamicRecord("plasticBags", unloadingReport.getPlasticBags(), unloadingId, FormSuffix.QUANTITY_BAG.getValue(), null));
+        }
+        return records;
+    }
+
+    private List<DynamicRecord> getLateArrivalClaim(Long saudaId) {
+        List<DynamicRecord> records = new ArrayList<>();
+        SaudaBook saudaBook = saudaBookRepo.findById(saudaId).orElse(null);
+        if (saudaBook == null || saudaBook.getExpectedDeliveryDate() == null) {
+            return records;
+        }
+        LocalDate today = LocalDate.now();
+        LocalDate expectedDate = saudaBook.getExpectedDeliveryDate().toLocalDate();
+        if (expectedDate.isBefore(today)) {
+            long daysLate = ChronoUnit.DAYS.between(expectedDate, today);
+            records.add(new DynamicRecord("lateArrival", daysLate, saudaId, "days", null));
+        }
+        return records;
+    }
+
+
     public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
         AtomicBoolean display = new AtomicBoolean(true);
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
@@ -327,49 +417,6 @@ public class InboundService {
             display.set(false);
         }
         dto.setPaymentDisplay(display.get());
-        return dto;
-    }
-
-    public InboundingDTO mapFromInboundDetailsEntityForHead(InboundDetails inboundDetails) {
-        InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
-        if (inboundDetails.getBrokerId() != null) {
-            brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
-        }
-        if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
-        }
-        if (inboundDetails.getShipmentId() != null) {
-            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
-        }
-        if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(dto::setSauda);
-        }
-        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_NOT_STARTED) && inboundDetails.getQcStartedAt() != null) {
-            dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
-        } else {
-            if (inboundDetails.getInitialQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-                });
-            }
-        }
-        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_INITIAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
-            dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
-        } else {
-            if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-                });
-            } else {
-                dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-            }
-        }
-        if (inboundDetails.getInwardWeightId() != null) {
-            inwardWeightRepo.findById(inboundDetails.getInwardWeightId()).map(inwardWeightService::mapToInwardEntity).ifPresent(dto::setInwardWeight);
-        }
-        if (inboundDetails.getUnloadingReportId() != null) {
-            unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).map(unloadingReportService::mapToInwardEntity).ifPresent(dto::setUnloadingReport);
-        }
         return dto;
     }
 }
