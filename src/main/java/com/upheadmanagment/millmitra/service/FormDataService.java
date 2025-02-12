@@ -495,7 +495,7 @@ public class FormDataService {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
             answer.setAnswerMappingId(answerMappingId);
             answer.setElementId(elementId);
-            answer.setAnswer(answer.isAction() ? calculateAnswerSum(answer.getQuestionIDs()).toString() : answer.getAnswer());
+//            answer.setAnswer(answer.isAction() ? calculateAnswerSum(answer.getQuestionIDs()).toString() : answer.getAnswer());
         }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
 
         return userAnswer;
