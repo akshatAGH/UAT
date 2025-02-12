@@ -8,14 +8,12 @@ package com.upheadmanagment.millmitra.dto;
 
 import lombok.*;
 
-import java.util.List;
-
 @EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class UserAnswerDTO extends BaseDTO{
+public class UserAnswerDTO extends BaseDTO {
     private Long questionId;
     private Long templateId;
     private Long elementId;
@@ -23,5 +21,5 @@ public class UserAnswerDTO extends BaseDTO{
     private String answer;
     private String accessKey;
     private boolean action;
-    private List<Long> questionIDs;
+//    private List<Long> questionIDs;
 }

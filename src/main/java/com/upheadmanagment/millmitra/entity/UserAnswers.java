@@ -14,8 +14,6 @@ import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
 import java.io.Serial;
-import java.lang.annotation.ElementType;
-import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -44,5 +42,5 @@ public class UserAnswers extends BaseEntity {
 
     private String answer;
     private boolean action;
-    private List<Long> questionIDs;
+//    private List<Long> questionIDs; //TODO: Deserializer issue
 }
