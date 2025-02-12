@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.records.QCAmount;
-import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -23,7 +22,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class QualityCheckReportDTO extends BaseDTO{
+public class QualityCheckReportDTO extends BaseDTO {
     private Long saudaId;
     private Long shipmentId;
     private Long processBy;
@@ -43,6 +42,10 @@ public class QualityCheckReportDTO extends BaseDTO{
 
     @JsonInclude(value = ALWAYS)
     private BigDecimal refraction;
+
+    private BigDecimal gluten;
+    private String glutenType;
+    private BigDecimal sedimentationValue;
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private String status;
