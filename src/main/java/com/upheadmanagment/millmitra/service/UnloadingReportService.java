@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.UnloadingReportRepo;
 import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -84,14 +85,16 @@ public class UnloadingReportService {
                 throw new RuntimeException(e);
             }
         });
-        oldReportData.setJuteQuality1(unloadingReportDTO.getJuteQuality1());
-        oldReportData.setJuteQuality2(unloadingReportDTO.getJuteQuality2());
-        oldReportData.setJuteQuality3(unloadingReportDTO.getJuteQuality3());
-        oldReportData.setDankiDamage(unloadingReportDTO.getDankiDamage());
-        oldReportData.setReza(unloadingReportDTO.getReza());
-        oldReportData.setMixedBags(unloadingReportDTO.getMixedBags());
-        oldReportData.setPlasticBags(unloadingReportDTO.getPlasticBags());
-        oldReportData.setTotalBags(unloadingReportDTO.getTotalBags());
+
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality1(), oldReportData::setJuteQuality1);
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality2(), oldReportData::setJuteQuality2);
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality3(), oldReportData::setJuteQuality3);
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getDankiDamage(), oldReportData::setDankiDamage);
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getReza(), oldReportData::setReza);
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getMixedBags(), oldReportData::setMixedBags);
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getPlasticBags(), oldReportData::setPlasticBags);
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getTotalBags(), oldReportData::setTotalBags);
+
         UnloadingReport updatedReport = unloadingReportRepo.save(oldReportData);
         return modelMapper.map(updatedReport, UnloadingReportDTO.class);
     }

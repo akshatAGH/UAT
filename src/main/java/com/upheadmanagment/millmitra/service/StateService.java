@@ -100,7 +100,7 @@ public class StateService {
 
     @CachePut(value = "state", key = "#stateDTO.id")
     public State editAndStoreCatch(StateDTO stateDTO) throws EntityNotFoundException {
-        State state = stateRepo.findById(stateDTO.id)
+        State state = stateRepo.findByIdAndDeletedFalse(stateDTO.id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));

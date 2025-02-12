@@ -262,7 +262,7 @@ public class BrokerPartyAndSegmentationService {
     @Transactional
     public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        Party existingParty = partyRepo.findById(partyDTO.id)
+        Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
@@ -310,7 +310,7 @@ public class BrokerPartyAndSegmentationService {
 
     @Transactional
     public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException {
-        Party existingParty = partyRepo.findById(partyDTO.id)
+        Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
