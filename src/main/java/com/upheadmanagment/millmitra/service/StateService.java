@@ -48,7 +48,7 @@ public class StateService {
     public ContainWithPageInformation getAllStates(int page, int size) {
         // Create Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
-        Page<State> statePage = stateRepo.findAll(pageable);
+        Page<State> statePage = stateRepo.findAllByDeletedFalse(pageable);
 
         // Convert each State entity to StateDTO
         List<StateDTO> stateDTOs = statePage.getContent().stream()
@@ -122,7 +122,7 @@ public class StateService {
 
     @Cacheable(value = "state", key = "#id")
     public State getStateFromCache(Long id) {
-        return stateRepo.findByIdAndDeletedFalse(id)
+        return stateRepo.findById(id)
                 .orElse(State.builder().build());
     }
 

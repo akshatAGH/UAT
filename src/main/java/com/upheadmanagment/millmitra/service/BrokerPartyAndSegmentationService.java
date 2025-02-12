@@ -250,6 +250,7 @@ public class BrokerPartyAndSegmentationService {
             if (!StringUtils.hasLength(party.getProfileImage())) {
                 party.setProfileImage(baseUrl + "/media/party.jpeg");
             }
+            party.setState(partyDto.getStateId());
             party = partyRepo.save(party);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
