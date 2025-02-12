@@ -277,86 +277,96 @@ public class InboundService {
     }
 
     public void updateClaimInformation(ClaimInformation claimInformation) {
-        claimInformation.getInitialQualityCheckClaim().forEach(record -> {
-            QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
-            if (qcClaim != null) {
-                switch (record.fieldName()) {
-                    case "moisture":
-                        qcClaim.setMoistureClaimAmount(record.acceptedValue());
-                        break;
-                    case "hectorLiter":
-                        qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
-                        break;
-                    case "refraction":
-                        qcClaim.setRefractionClaimAmount(record.acceptedValue());
-                        break;
-                    case "gluten":
-                        qcClaim.setGlutenClaimAmount(record.acceptedValue());
-                        break;
-                    case "sedimentationValue":
-                        qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
-                        break;
+        if (claimInformation.getInitialQualityCheckClaim() != null) {
+            claimInformation.getInitialQualityCheckClaim().forEach(record -> {
+                QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+                if (qcClaim != null) {
+                    switch (record.fieldName()) {
+                        case "moisture":
+                            qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                            break;
+                        case "hectorLiter":
+                            qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                            break;
+                        case "refraction":
+                            qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                            break;
+                        case "gluten":
+                            qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                            break;
+                        case "sedimentationValue":
+                            qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                            break;
+                    }
+                    qcClaimRepo.save(qcClaim);
                 }
-                qcClaimRepo.save(qcClaim);
-            }
-        });
-        claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
-            QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
-            if (qcClaim != null) {
-                switch (record.fieldName()) {
-                    case "moisture":
-                        qcClaim.setMoistureClaimAmount(record.acceptedValue());
-                        break;
-                    case "hectorLiter":
-                        qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
-                        break;
-                    case "refraction":
-                        qcClaim.setRefractionClaimAmount(record.acceptedValue());
-                        break;
-                    case "gluten":
-                        qcClaim.setGlutenClaimAmount(record.acceptedValue());
-                        break;
-                    case "sedimentationValue":
-                        qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
-                        break;
+            });
+        }
+        if (claimInformation.getIntermediateQualityCheckClaim()!=null){
+            claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
+                QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+                if (qcClaim != null) {
+                    switch (record.fieldName()) {
+                        case "moisture":
+                            qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                            break;
+                        case "hectorLiter":
+                            qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                            break;
+                        case "refraction":
+                            qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                            break;
+                        case "gluten":
+                            qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                            break;
+                        case "sedimentationValue":
+                            qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                            break;
+                    }
+                    qcClaimRepo.save(qcClaim);
                 }
-                qcClaimRepo.save(qcClaim);
-            }
-        });
-        claimInformation.getUnloadingReportClaim().forEach(record -> {
-            UnloadingReport unloadingReport = unloadingReportRepo.findById(record.parentId()).orElse(null);
-            if (unloadingReport != null) {
-                switch (record.fieldName()) {
-                    case "dankiDamage":
-                        unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
-                        break;
-                    case "reza":
-                        unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
-                        break;
-                    case "mixedBags":
-                        unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
-                        break;
-                    case "plasticBags":
-                        unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
-                        break;
+            });
+        }
+        if (claimInformation.getUnloadingReportClaim()!=null){
+            claimInformation.getUnloadingReportClaim().forEach(record -> {
+                UnloadingReport unloadingReport = unloadingReportRepo.findById(record.parentId()).orElse(null);
+                if (unloadingReport != null) {
+                    switch (record.fieldName()) {
+                        case "dankiDamage":
+                            unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
+                            break;
+                        case "reza":
+                            unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
+                            break;
+                        case "mixedBags":
+                            unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
+                            break;
+                        case "plasticBags":
+                            unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
+                            break;
+                    }
+                    unloadingReportRepo.save(unloadingReport);
                 }
-                unloadingReportRepo.save(unloadingReport);
-            }
-        });
-        claimInformation.getWeightShortageClaim().forEach(record -> {
-            InwardWeight inwardWeight = inwardWeightRepo.findById(record.parentId()).orElse(null);
-            if (inwardWeight != null) {
-                inwardWeight.setAcceptedAmount(record.acceptedValue());
-                inwardWeightRepo.save(inwardWeight);
-            }
-        });
-        claimInformation.getLateArrivalClaim().forEach(record -> {
-            SaudaBook saudaBook = saudaBookRepo.findById(record.parentId()).orElse(null);
-            if (saudaBook != null) {
-                saudaBook.setLateArrivalAmount(record.acceptedValue());
-                saudaBookRepo.save(saudaBook);
-            }
-        });
+            });
+        }
+        if (claimInformation.getWeightShortageClaim()!=null){
+            claimInformation.getWeightShortageClaim().forEach(record -> {
+                InwardWeight inwardWeight = inwardWeightRepo.findById(record.parentId()).orElse(null);
+                if (inwardWeight != null) {
+                    inwardWeight.setAcceptedAmount(record.acceptedValue());
+                    inwardWeightRepo.save(inwardWeight);
+                }
+            });
+        }
+        if (claimInformation.getLateArrivalClaim()!=null){
+            claimInformation.getLateArrivalClaim().forEach(record -> {
+                SaudaBook saudaBook = saudaBookRepo.findById(record.parentId()).orElse(null);
+                if (saudaBook != null) {
+                    saudaBook.setLateArrivalAmount(record.acceptedValue());
+                    saudaBookRepo.save(saudaBook);
+                }
+            });
+        }
     }
 
     // Helper methods
