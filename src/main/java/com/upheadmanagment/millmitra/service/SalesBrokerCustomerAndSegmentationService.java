@@ -74,6 +74,7 @@ public class SalesBrokerCustomerAndSegmentationService {
             if (!StringUtils.hasLength(broker.getProfileImage())) {
                 broker.setProfileImage(baseUrl + "/media/broker.jpeg");
             }
+            broker.setState(brokerDTO.getStateId());
             broker = brokerRepo.save(broker);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -707,6 +708,7 @@ public class SalesBrokerCustomerAndSegmentationService {
         BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
+        log.info("State Id: {}", broker.getState());
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(broker.getState())));
         return response;
     }

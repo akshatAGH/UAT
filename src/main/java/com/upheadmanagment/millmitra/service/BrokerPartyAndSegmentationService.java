@@ -72,6 +72,7 @@ public class BrokerPartyAndSegmentationService {
             if (!StringUtils.hasLength(broker.getProfileImage())) {
                 broker.setProfileImage(baseUrl + "/media/broker.jpeg");
             }
+            broker.setState(brokerDTO.getStateId());
             broker = brokerRepo.save(broker);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -740,7 +741,6 @@ public class BrokerPartyAndSegmentationService {
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(broker.getState())));
-//        response.setStateName(stateService.mapFromEntityUsingId(broker.getState()));
         SaudaSummery saudaReport = getSaudaReport(broker.getId(), true);
         response.setTotalPrice(saudaReport.totalSaudaAmount());
         response.setTotalSauda((long) saudaReport.saudaCount());
