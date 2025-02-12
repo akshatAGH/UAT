@@ -10,11 +10,12 @@ import com.upheadmanagment.millmitra.entity.QualityCheckMarginValues;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface QualityCheckMarginValuesRepo extends JpaRepository<QualityCheckMarginValues, Long> {
     Optional<QualityCheckMarginValues> findByAccessKey(String accessKey);
 
-    Optional<QualityCheckMarginValues> findAllByDeletedFalse();
+    List<QualityCheckMarginValues> findAllByDeletedFalse();
 }
