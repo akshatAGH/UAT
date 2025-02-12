@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface QuestionsAnswersRepo extends JpaRepository<QuestionsAnswers,Long> {
-    List<QuestionsAnswers> findAllByQuestionIdAndDeletedFalse(Long questionId);
+public interface QuestionsAnswersRepo extends JpaRepository<QuestionsAnswers, Long> {
+    List<QuestionsAnswers> findAllByQuestionId(Long questionId);
 
 }
