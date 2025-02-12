@@ -18,7 +18,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 @Table
-public class QCClaim extends BaseEntity{
+public class QCClaim extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -28,8 +28,12 @@ public class QCClaim extends BaseEntity{
     private boolean moistureClaim;
     private boolean hectorLiterClaim;
     private boolean refractionClaim;
+    private boolean glutenClaim;
+    private boolean sedimentationValueClaim;
 
     private BigDecimal moistureClaimAmount;
     private BigDecimal hectorLiterClaimAmount;
     private BigDecimal refractionClaimAmount;
+    private BigDecimal glutenClaimAmount;
+    private BigDecimal sedimentationValueClaimAmount;
 }
