@@ -40,6 +40,7 @@ public class QualityCheckReport extends BaseEntity {
     private BigDecimal hectorLiter;
     private BigDecimal refraction;
     private BigDecimal gluten;
+    private String glutenType;
     private BigDecimal sedimentationValue;
 
     private LocalDateTime stateAt;

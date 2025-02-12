@@ -287,8 +287,10 @@ public class InboundService {
                 records.add(new DynamicRecord("hectorLiter", qualityCheckReport.getHectorLiter(), qualityCheckReportId, FormSuffix.NONE.getValue(), null));
             if (qcClaim.isRefractionClaim())
                 records.add(new DynamicRecord("refraction", qualityCheckReport.getRefraction(), qualityCheckReportId, FormSuffix.PERCENTAGE.getValue(), null));
-            if (qcClaim.isGlutenClaim())
+            if (qcClaim.isGlutenClaim()) {
                 records.add(new DynamicRecord("gluten", qualityCheckReport.getGluten(), qualityCheckReportId, FormSuffix.PERCENTAGE.getValue(), null));
+                records.add(new DynamicRecord("glutenType", qualityCheckReport.getGlutenType(), qualityCheckReportId, FormSuffix.NONE.getValue(), null));
+            }
             if (qcClaim.isSedimentationValueClaim())
                 records.add(new DynamicRecord("sedimentationValue", qualityCheckReport.getSedimentationValue(), qualityCheckReportId, FormSuffix.LIQUID_MILLILITER.getValue(), null));
         }
