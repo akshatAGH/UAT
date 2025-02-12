@@ -37,6 +37,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -771,9 +772,15 @@ public class BrokerPartyAndSegmentationService {
     private SaudaSummery getSaudaReport(Long merchantId, boolean isBroker) {
         List<SaudaBook> saudaBooks;
         if (isBroker) {
-            saudaBooks = saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.CLOSED);
+            saudaBooks = Stream.concat(
+                    saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.CLOSED).stream(),
+                    saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.OPEN).stream()
+            ).distinct().toList();
         } else {
-            saudaBooks = saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.CLOSED);
+            saudaBooks = Stream.concat(
+                    saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.CLOSED).stream(),
+                    saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.OPEN).stream()
+            ).distinct().toList();
         }
         BigDecimal totalAmount = saudaBooks.stream().map(e -> e.getPrice().multiply(e.getQuantity())).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new SaudaSummery(saudaBooks.size(), totalAmount);
