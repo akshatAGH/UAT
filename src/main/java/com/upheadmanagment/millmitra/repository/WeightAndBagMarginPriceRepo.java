@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface WeightAndBagMarginPriceRepo extends JpaRepository<WeightAndBagMarginPrice, Long> {
-    List<WeightAndBagMarginPrice> findAllAndDeletedFalse();
+    List<WeightAndBagMarginPrice> findByDeletedFalse();
 
     Optional<WeightAndBagMarginPrice> findByIdAndDeletedFalse(Long id);
 }

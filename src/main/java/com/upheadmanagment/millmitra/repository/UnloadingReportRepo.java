@@ -13,5 +13,5 @@ public interface UnloadingReportRepo extends JpaRepository<UnloadingReport,Long>
     @Query("SELECT COUNT(r) > 0 FROM UnloadingReport r WHERE r.id = :id")
     boolean unloadingReportExists(Long id);
 
-    Page<UnloadingReport> findAllAndDeletedFalse(Pageable pageable);
+    Page<UnloadingReport> findByDeletedFalse(Pageable pageable);
 }

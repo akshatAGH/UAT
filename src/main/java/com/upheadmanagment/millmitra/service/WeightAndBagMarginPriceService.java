@@ -41,7 +41,7 @@ public class WeightAndBagMarginPriceService {
     }
 
     public List<WeightAndBagMarginPriceDTO> getAllWeightAndBagMarginPrice() {
-        List<WeightAndBagMarginPrice> weightAndBagMarginPrices = weightAndBagMarginPriceRepo.findAllAndDeletedFalse();
+        List<WeightAndBagMarginPrice> weightAndBagMarginPrices = weightAndBagMarginPriceRepo.findByDeletedFalse();
         return weightAndBagMarginPrices.stream().map(this::mapFromEntity).toList();
     }
 
