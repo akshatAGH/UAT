@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -118,6 +117,10 @@ public class QualityCheckService {
         BigDecimal moisture = getClaimFieldValue("moisture", userAnswer);
         BigDecimal hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
         BigDecimal refraction = getClaimFieldValue("refraction", userAnswer);
+        BigDecimal gluten = getClaimFieldValue("gluten", userAnswer);
+        String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
+        BigDecimal sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
+
         boolean isMoistureClaim = qualityCheckMarginValuesRepo.findByAccessKey("moisture").map(entity -> entity.isUpperLimit()
                 ? entity.getMergingValue().compareTo(moisture) < 0
                 : entity.getMergingValue().compareTo(moisture) > 0).orElse(false);
@@ -130,10 +133,21 @@ public class QualityCheckService {
                 ? entity.getMergingValue().compareTo(refraction) < 0
                 : entity.getMergingValue().compareTo(refraction) > 0).orElse(false);
 
+        boolean isGluten = qualityCheckMarginValuesRepo.findByAccessKey("gluten").map(entity -> entity.isUpperLimit()
+                ? entity.getMergingValue().compareTo(gluten) < 0
+                : entity.getMergingValue().compareTo(gluten) > 0).orElse(false);
+
+        boolean isSedimentationValue = qualityCheckMarginValuesRepo.findByAccessKey("sedimentationValue").map(entity -> entity.isUpperLimit()
+                ? entity.getMergingValue().compareTo(sedimentationValue) < 0
+                : entity.getMergingValue().compareTo(sedimentationValue) > 0).orElse(false);
+
         qualityCheckReport.setMoisture(moisture);
         qualityCheckReport.setHectorLiter(hectorLiter);
         qualityCheckReport.setRefraction(refraction);
-        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim);
+        qualityCheckReport.setGluten(gluten);
+        qualityCheckReport.setGlutenType(glutenType);
+        qualityCheckReport.setSedimentationValue(sedimentationValue);
+        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
@@ -154,6 +168,8 @@ public class QualityCheckService {
                 .hectorLiterClaim(isHectorLiterClaim)
                 .moistureClaim(isMoistureClaim)
                 .refractionClaim(isRefractionClaim)
+                .glutenClaim(isGluten)
+                .sedimentationValueClaim(isSedimentationValue)
                 .build());
 
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
@@ -189,7 +205,6 @@ public class QualityCheckService {
     }
 
     private BigDecimal getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
-        BigDecimal claimAmount = BigDecimal.ZERO;
         for (UserAnswerDTO userAnswer : userAnswerList) {
             if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
                 try {
@@ -199,16 +214,29 @@ public class QualityCheckService {
                 }
             }
         }
-        return claimAmount;
+        return BigDecimal.ZERO;
     }
 
-    private BigDecimal claimCalculation(BigDecimal netWeightReceived, BigDecimal deductionPercentage, BigDecimal purchaseRatePerKg) {
-        if (netWeightReceived == null || deductionPercentage == null || purchaseRatePerKg == null) {
-            throw new IllegalArgumentException("Input values cannot be null");
+    private Object getClaimFieldValueInObject(String accessKey, List<UserAnswerDTO> userAnswerList, Class<?> clazz) {
+        for (UserAnswerDTO userAnswer : userAnswerList) {
+            if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
+                String answer = userAnswer.getAnswer();
+                try {
+                    if (clazz == Long.class) {
+                        return Long.valueOf(answer);
+                    } else if (clazz == BigDecimal.class) {
+                        return new BigDecimal(answer);
+                    } else if (clazz == Boolean.class) {
+                        return Boolean.valueOf(answer);
+                    } else if (clazz == String.class) {
+                        return answer;
+                    }
+                } catch (NumberFormatException e) {
+                    log.error("Error while parsing value for type: {}", clazz.getSimpleName(), e);
+                }
+            }
         }
-        BigDecimal moistureDeduction = netWeightReceived.multiply(deductionPercentage).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
-        BigDecimal claimAmount = moistureDeduction.multiply(purchaseRatePerKg);
-        return claimAmount.setScale(3, RoundingMode.DOWN);
+        return null;
     }
 
     public QualityCheckReportDTO mapFromQualityCheckReportEntity(QualityCheckReport qualityCheckReport, boolean inProcess) {
