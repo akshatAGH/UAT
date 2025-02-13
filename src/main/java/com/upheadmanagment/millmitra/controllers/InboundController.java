@@ -109,13 +109,13 @@ public class InboundController {
     }
 
     @PutMapping("/update-claim-information")
-    public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation) throws InvalidArgumentException {
-            inboundService.updateClaimInformation(claimInformation);
-            GlobalResponse<Object> response = new GlobalResponse<>();
-            response.setStatus(HttpStatus.OK.value());
-            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-            response.setData("Claim information updated successfully");
-            return new ResponseEntity<>(response, HttpStatus.OK);
+    public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation, @RequestParam(name = "inboundId") Long inboundId) throws InvalidArgumentException {
+        inboundService.updateClaimInformation(claimInformation, inboundId);
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData("Claim information updated successfully");
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
 

@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.InboundDetails;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -30,7 +31,19 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     Optional<InboundDetails> findByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
 
+    Optional<Long> findIdByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
+
+    Optional<Long> findIdByUnloadingReportId(Long unloadingReportId);
+
     List<InboundDetails> findByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
 
     Optional<InboundDetails> findByIdAndDeletedFalse(Long id);
+
+    @Modifying
+    @Query(value = "update InboundDetails set totalClaimCount = totalClaimCount + :claimCount where id = :id")
+    void updateClaimCount(Long id, Integer claimCount);
+
+    @Modifying
+    @Query(value = "update InboundDetails set totalClaimCount = totalClaimCount - 1 where id = :id")
+    void claimUpdate(Long id);
 }
