@@ -162,7 +162,7 @@ public class UnloadingReportService {
         inboundDetailsRepo.findIdByUnloadingReportId(oldReportData.getId()).ifPresent(
                 id -> inboundDetailsRepo.updateClaimCount(id, count)
         );
-        
+
         UnloadingReport updatedReport = unloadingReportRepo.save(oldReportData);
         return modelMapper.map(updatedReport, UnloadingReportDTO.class);
     }

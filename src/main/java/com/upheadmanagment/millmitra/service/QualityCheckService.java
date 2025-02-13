@@ -164,8 +164,8 @@ public class QualityCheckService {
 
         if (qualityCheckReport.isClaim()) {
             int count = (int) Stream.of(isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue).filter(Boolean::booleanValue).count();
-            inboundDetailsRepo.findIdByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
-                    id -> inboundDetailsRepo.updateClaimCount(id, count)
+            inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
+                    e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
             );
         }
 
