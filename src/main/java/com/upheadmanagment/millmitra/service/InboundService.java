@@ -302,7 +302,7 @@ public class InboundService {
                 }
             });
         }
-        if (claimInformation.getIntermediateQualityCheckClaim()!=null){
+        if (claimInformation.getIntermediateQualityCheckClaim() != null) {
             claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
                 QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
                 if (qcClaim != null) {
@@ -327,7 +327,7 @@ public class InboundService {
                 }
             });
         }
-        if (claimInformation.getUnloadingReportClaim()!=null){
+        if (claimInformation.getUnloadingReportClaim() != null) {
             claimInformation.getUnloadingReportClaim().forEach(record -> {
                 UnloadingReport unloadingReport = unloadingReportRepo.findById(record.parentId()).orElse(null);
                 if (unloadingReport != null) {
@@ -349,7 +349,7 @@ public class InboundService {
                 }
             });
         }
-        if (claimInformation.getWeightShortageClaim()!=null){
+        if (claimInformation.getWeightShortageClaim() != null) {
             claimInformation.getWeightShortageClaim().forEach(record -> {
                 InwardWeight inwardWeight = inwardWeightRepo.findById(record.parentId()).orElse(null);
                 if (inwardWeight != null) {
@@ -358,7 +358,7 @@ public class InboundService {
                 }
             });
         }
-        if (claimInformation.getLateArrivalClaim()!=null){
+        if (claimInformation.getLateArrivalClaim() != null) {
             claimInformation.getLateArrivalClaim().forEach(record -> {
                 SaudaBook saudaBook = saudaBookRepo.findById(record.parentId()).orElse(null);
                 if (saudaBook != null) {
@@ -376,37 +376,40 @@ public class InboundService {
         QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(qualityCheckReportId).orElse(null);
 
         if (qualityCheckReport != null && qcClaim != null) {
-            records.add(new DynamicRecord("moisture",
-                    qualityCheckReport.getMoisture(),
-                    qualityCheckReportId,
-                    FormSuffix.PERCENTAGE.getValue(),
-                    qcClaim.isMoistureClaim() ? qcClaim.getMoistureClaimAmount() : null));
+            if (qcClaim.isMoistureClaim())
+                records.add(new DynamicRecord("moisture",
+                        qualityCheckReport.getMoisture(),
+                        qualityCheckReportId,
+                        FormSuffix.PERCENTAGE.getValue(),
+                        qcClaim.getMoistureClaimAmount()));
 
-            records.add(new DynamicRecord("hectorLiter",
-                    qualityCheckReport.getHectorLiter(),
-                    qualityCheckReportId,
-                    FormSuffix.NONE.getValue(),
-                    qcClaim.isHectorLiterClaim() ? qcClaim.getHectorLiterClaimAmount() : null));
+            if (qcClaim.isHectorLiterClaim())
+                records.add(new DynamicRecord("hectorLiter",
+                        qualityCheckReport.getHectorLiter(),
+                        qualityCheckReportId,
+                        FormSuffix.NONE.getValue(),
+                        qcClaim.getHectorLiterClaimAmount()));
 
-            records.add(new DynamicRecord("refraction",
-                    qualityCheckReport.getRefraction(),
-                    qualityCheckReportId,
-                    FormSuffix.PERCENTAGE.getValue(),
-                    qcClaim.isRefractionClaim() ? qcClaim.getRefractionClaimAmount() : null));
+            if (qcClaim.isRefractionClaim())
+                records.add(new DynamicRecord("refraction",
+                        qualityCheckReport.getRefraction(),
+                        qualityCheckReportId,
+                        FormSuffix.PERCENTAGE.getValue(),
+                        qcClaim.getRefractionClaimAmount()));
 
-            records.add(new DynamicRecord("gluten",
-                    qualityCheckReport.getGluten(),
-                    qualityCheckReportId,
-                    FormSuffix.PERCENTAGE.getValue(),
-                    qcClaim.isGlutenClaim() ? qcClaim.getGlutenClaimAmount() : null));
-
-            records.add(new DynamicRecord("sedimentationValue",
-                    qualityCheckReport.getSedimentationValue(),
-                    qualityCheckReportId,
-                    FormSuffix.LIQUID_MILLILITER.getValue(),
-                    qcClaim.isSedimentationValueClaim() ? qcClaim.getSedimentationValueClaimAmount() : null));
+            if (qcClaim.isGlutenClaim())
+                records.add(new DynamicRecord("gluten",
+                        qualityCheckReport.getGluten(),
+                        qualityCheckReportId,
+                        FormSuffix.PERCENTAGE.getValue(),
+                        qcClaim.getGlutenClaimAmount()));
+            if (qcClaim.isSedimentationValueClaim())
+                records.add(new DynamicRecord("sedimentationValue",
+                        qualityCheckReport.getSedimentationValue(),
+                        qualityCheckReportId,
+                        FormSuffix.LIQUID_MILLILITER.getValue(),
+                        qcClaim.getSedimentationValueClaimAmount()));
         }
-
         return records;
     }
 
@@ -430,29 +433,33 @@ public class InboundService {
         UnloadingReport unloadingReport = unloadingReportRepo.findById(unloadingId).orElse(null);
 
         if (unloadingReport != null) {
-            records.add(new DynamicRecord("dankiDamage",
-                    unloadingReport.getDankiDamage(),
-                    unloadingId,
-                    FormSuffix.QUANTITY_BAG.getValue(),
-                    unloadingReport.getDankiDamageAcceptedAmount()));
+            if (unloadingReport.getDankiDamage() > 0)
+                records.add(new DynamicRecord("dankiDamage",
+                        unloadingReport.getDankiDamage(),
+                        unloadingId,
+                        FormSuffix.QUANTITY_BAG.getValue(),
+                        unloadingReport.getDankiDamageAcceptedAmount()));
 
-            records.add(new DynamicRecord("reza",
-                    unloadingReport.getReza(),
-                    unloadingId,
-                    FormSuffix.QUANTITY_BAG.getValue(),
-                    unloadingReport.getRezaAcceptedAmount()));
+            if (unloadingReport.getReza() > 0)
+                records.add(new DynamicRecord("reza",
+                        unloadingReport.getReza(),
+                        unloadingId,
+                        FormSuffix.QUANTITY_BAG.getValue(),
+                        unloadingReport.getRezaAcceptedAmount()));
 
-            records.add(new DynamicRecord("mixedBags",
-                    unloadingReport.getMixedBags(),
-                    unloadingId,
-                    FormSuffix.QUANTITY_BAG.getValue(),
-                    unloadingReport.getMixedBagsAcceptedAmount()));
+            if (unloadingReport.getMixedBags() > 0)
+                records.add(new DynamicRecord("mixedBags",
+                        unloadingReport.getMixedBags(),
+                        unloadingId,
+                        FormSuffix.QUANTITY_BAG.getValue(),
+                        unloadingReport.getMixedBagsAcceptedAmount()));
 
-            records.add(new DynamicRecord("plasticBags",
-                    unloadingReport.getPlasticBags(),
-                    unloadingId,
-                    FormSuffix.QUANTITY_BAG.getValue(),
-                    unloadingReport.getPlasticBagsAcceptedAmount()));
+            if (unloadingReport.getPlasticBags() > 0)
+                records.add(new DynamicRecord("plasticBags",
+                        unloadingReport.getPlasticBags(),
+                        unloadingId,
+                        FormSuffix.QUANTITY_BAG.getValue(),
+                        unloadingReport.getPlasticBagsAcceptedAmount()));
         }
 
         return records;
