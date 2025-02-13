@@ -282,6 +282,7 @@ public class InboundService {
         return claimInformation;
     }
 
+    @Transactional
     public void updateClaimInformation(ClaimInformation claimInformation, Long inboundId) {
         if (claimInformation.getInitialQualityCheckClaim() != null) {
             claimInformation.getInitialQualityCheckClaim().forEach(record -> {
