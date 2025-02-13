@@ -33,6 +33,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     Optional<Long> findIdByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
 
+    @Query(value = "select id from UnloadingReport where id = :unloadingReportId")
     Optional<Long> findIdByUnloadingReportId(Long unloadingReportId);
 
     List<InboundDetails> findByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);

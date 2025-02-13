@@ -98,8 +98,8 @@ public class InwardWeightService {
         }
 
         if (existingInwardWeight.isClaimTrigger())
-            inboundDetailsRepo.findIdByShipmentIdAndSaudaId(existingInwardWeight.getShipmentId(), existingInwardWeight.getSaudaId())
-                    .ifPresent(e -> inboundDetailsRepo.updateClaimCount(e, 1));
+            inboundDetailsRepo.findByShipmentIdAndSaudaId(existingInwardWeight.getShipmentId(), existingInwardWeight.getSaudaId())
+                    .ifPresent(e -> inboundDetailsRepo.updateClaimCount(e.getId(), 1));
 
         existingInwardWeight = inwardWeightRepo.save(existingInwardWeight);
         return modelMapper.map(existingInwardWeight, InwardWeightDTO.class);
