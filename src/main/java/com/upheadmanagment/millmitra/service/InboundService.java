@@ -260,19 +260,25 @@ public class InboundService {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException("Inbound details not found"));
         if (inboundDetails.getInitialQualityCheckReportId() != null) {
             claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
+        } else {
+            claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
         }
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId()));
-        }
+        } else
+            claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
         if (inboundDetails.getInwardWeightId() != null) {
             claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId()));
-        }
+        } else
+            claimInformation.setWeightShortageClaim(new ArrayList<>());
         if (inboundDetails.getUnloadingReportId() != null) {
             claimInformation.setUnloadingReportClaim(getUnloadingClaim(inboundDetails.getUnloadingReportId()));
-        }
+        } else
+            claimInformation.setUnloadingReportClaim(new ArrayList<>());
         if (inboundDetails.getSaudaId() != null) {
             claimInformation.setLateArrivalClaim(getLateArrivalClaim(inboundDetails.getSaudaId()));
-        }
+        } else
+            claimInformation.setLateArrivalClaim(new ArrayList<>());
         return claimInformation;
     }
 
