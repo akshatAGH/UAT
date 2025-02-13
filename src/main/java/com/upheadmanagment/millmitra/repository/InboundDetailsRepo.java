@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,10 +42,12 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     Optional<InboundDetails> findByIdAndDeletedFalse(Long id);
 
     @Modifying
+    @Transactional
     @Query(value = "update InboundDetails set totalClaimCount = totalClaimCount + :claimCount where id = :id")
     void updateClaimCount(Long id, Integer claimCount);
 
     @Modifying
+    @Transactional
     @Query(value = "update InboundDetails set totalClaimCount = totalClaimCount - 1 where id = :id")
     void claimUpdate(Long id);
 }
