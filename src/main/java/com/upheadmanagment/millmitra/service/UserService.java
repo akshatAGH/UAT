@@ -238,7 +238,7 @@ public class UserService {
 
         // Role validation
         if (StringUtils.hasLength(signUpDTO.getRole())) {
-            Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(signUpDTO.getRole()));
+            Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(signUpDTO.getRole())); //TODO: check with user and role, if present then skip otherwise insert new.
             if (userRole.isPresent()) {
                 // Update role in `UserRoles` table
                 userRolesRepo.findByUserId(user.getId())
@@ -282,12 +282,11 @@ public class UserService {
     }
 
     public List<String> collectRoleBase(User user) {
-       return userRolesRepo.findAllByUserId(user.getId()).stream().map(
+        return userRolesRepo.findAllByUserId(user.getId()).stream().map(
                 userRoles -> roleRepo.findById(userRoles.getRoleId()).map(
                         role -> role.getRoleName().name()
                 ).orElse(null)
         ).toList();
-
     }
 
     public UserDTO mapFromEntity(User user) {
