@@ -236,19 +236,36 @@ public class UserService {
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getFirstName(), user::setFirstName);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getLastName(), user::setLastName);
 
-        // Role validation
+        // Role validation and update
         if (StringUtils.hasLength(signUpDTO.getRole())) {
-            Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(signUpDTO.getRole())); //TODO: check with user and role, if present then skip otherwise insert new.
+            Roles newRole = Roles.valueOf(signUpDTO.getRole());
+            Optional<Role> userRole = roleRepo.findByRoleName(newRole);
+
             if (userRole.isPresent()) {
-                // Update role in `UserRoles` table
-                userRolesRepo.findByUserId(user.getId())
-                        .ifPresent(userRoleEntity -> userRoleEntity.setRoleId(userRole.get().getId()));
+                Optional<UserRoles> existingUserRole = userRolesRepo.findByUserId(user.getId());
+
+                if (existingUserRole.isPresent()) {
+                    // If the role is the same, skip updating
+                    if (!existingUserRole.get().getRoleId().equals(userRole.get().getId())) {
+                        existingUserRole.get().setRoleId(userRole.get().getId());
+                        userRolesRepo.save(existingUserRole.get());
+                    }
+                } else {
+                    // If user does not have any role, assign the new role
+                    userRolesRepo.save(UserRoles.builder()
+                            .userId(user.getId())
+                            .roleId(userRole.get().getId())
+                            .build());
+                }
             } else {
                 throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.editUserDetails.InvalidArgumentException.message", null));
             }
         }
+
         User updatedUser = userRepository.save(user);
         Objects.requireNonNull(cacheManager.getCache("userCache")).put(updatedUser.getUsername(), updatedUser);
+
+        // Mill association logic
         if (millRepo.existsById(signUpDTO.getMillId())) {
             if (!userMillRepo.existsByUserIdAndMillId(user.getId(), signUpDTO.getMillId())) {
                 userMillRepo.save(UserMill.builder()
