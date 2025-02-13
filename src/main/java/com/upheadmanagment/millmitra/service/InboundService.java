@@ -448,28 +448,28 @@ public class InboundService {
         UnloadingReport unloadingReport = unloadingReportRepo.findById(unloadingId).orElse(null);
 
         if (unloadingReport != null) {
-            if (unloadingReport.getDankiDamage() > 0)
+            if (unloadingReport.getDankiDamage() != null && unloadingReport.getDankiDamage() > 0)
                 records.add(new DynamicRecord("dankiDamage",
                         unloadingReport.getDankiDamage(),
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
                         unloadingReport.getDankiDamageAcceptedAmount()));
 
-            if (unloadingReport.getReza() > 0)
+            if (unloadingReport.getReza() != null && unloadingReport.getReza() > 0)
                 records.add(new DynamicRecord("reza",
                         unloadingReport.getReza(),
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
                         unloadingReport.getRezaAcceptedAmount()));
 
-            if (unloadingReport.getMixedBags() > 0)
+            if (unloadingReport.getMixedBags() != null && unloadingReport.getMixedBags() > 0)
                 records.add(new DynamicRecord("mixedBags",
                         unloadingReport.getMixedBags(),
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
                         unloadingReport.getMixedBagsAcceptedAmount()));
 
-            if (unloadingReport.getPlasticBags() > 0)
+            if (unloadingReport.getPlasticBags() != null && unloadingReport.getPlasticBags() > 0)
                 records.add(new DynamicRecord("plasticBags",
                         unloadingReport.getPlasticBags(),
                         unloadingId,
