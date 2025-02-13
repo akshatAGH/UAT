@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -26,10 +25,6 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @DynamicInsert
 public class InboundDetails extends BaseEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
     public Long brokerId;
     public Long partyId;
     public Long shipmentId;
@@ -40,8 +35,14 @@ public class InboundDetails extends BaseEntity {
     public Long inwardWeightId;
     public BigDecimal paymentAmount;
     public BigDecimal deductedPaymentAmount;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
     @Enumerated(EnumType.STRING)
     @Builder.Default
-    private SaudaStatus saudaStatus=SaudaStatus.QC_NOT_STARTED;
+    private SaudaStatus saudaStatus = SaudaStatus.QC_NOT_STARTED;
     private LocalDateTime qcStartedAt;
+
+    @Builder.Default
+    private int totalClaimCount = 0;
 }

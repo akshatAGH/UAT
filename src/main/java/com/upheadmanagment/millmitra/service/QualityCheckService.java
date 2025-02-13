@@ -30,6 +30,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -160,6 +161,13 @@ public class QualityCheckService {
         LocalDateTime qcStartedAt = inboundDetails.getQcStartedAt();
         inboundDetails.setQcStartedAt(null);
         inboundDetailsRepo.save(inboundDetails);
+
+        if (qualityCheckReport.isClaim()) {
+            int count = (int) Stream.of(isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue).filter(Boolean::booleanValue).count();
+            inboundDetailsRepo.findIdByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
+                    id -> inboundDetailsRepo.updateClaimCount(id, count)
+            );
+        }
 
         qualityCheckReport.setStateAt(qcStartedAt);
         qualityCheckReport = qualityCheckReportRepo.save(qualityCheckReport);

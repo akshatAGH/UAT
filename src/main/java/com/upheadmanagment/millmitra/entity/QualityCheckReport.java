@@ -25,7 +25,7 @@ public class QualityCheckReport extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String saudaId;
+    private Long saudaId;
     private Long ShipmentId;
     private Long processBy;
     private Long batchNumber;

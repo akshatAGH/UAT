@@ -276,7 +276,7 @@ public class InboundService {
         return claimInformation;
     }
 
-    public void updateClaimInformation(ClaimInformation claimInformation) {
+    public void updateClaimInformation(ClaimInformation claimInformation, Long inboundId) {
         if (claimInformation.getInitialQualityCheckClaim() != null) {
             claimInformation.getInitialQualityCheckClaim().forEach(record -> {
                 QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
@@ -284,18 +284,23 @@ public class InboundService {
                     switch (record.fieldName()) {
                         case "moisture":
                             qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "hectorLiter":
                             qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "refraction":
                             qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "gluten":
                             qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "sedimentationValue":
                             qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                     }
                     qcClaimRepo.save(qcClaim);
@@ -309,18 +314,23 @@ public class InboundService {
                     switch (record.fieldName()) {
                         case "moisture":
                             qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "hectorLiter":
                             qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "refraction":
                             qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "gluten":
                             qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "sedimentationValue":
                             qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                     }
                     qcClaimRepo.save(qcClaim);
@@ -334,15 +344,19 @@ public class InboundService {
                     switch (record.fieldName()) {
                         case "dankiDamage":
                             unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "reza":
                             unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "mixedBags":
                             unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "plasticBags":
                             unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                     }
                     unloadingReportRepo.save(unloadingReport);
@@ -355,6 +369,7 @@ public class InboundService {
                 if (inwardWeight != null) {
                     inwardWeight.setAcceptedAmount(record.acceptedValue());
                     inwardWeightRepo.save(inwardWeight);
+                    inboundDetailsRepo.claimUpdate(inboundId);
                 }
             });
         }
@@ -568,6 +583,9 @@ public class InboundService {
             display.set(false);
         }
         dto.setPaymentDisplay(display.get());
+        if (inboundDetails.getTotalClaimCount() > 0) {
+            dto.setClaimTriggered(true);
+        }
         return dto;
     }
 }

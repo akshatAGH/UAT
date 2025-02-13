@@ -202,6 +202,7 @@ public class AdditionalExpensesService {
 
         ).toList(), additionalExpensesRepo.findLastUpdateTime());
     }
+
     public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpensesHindi() {
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
         List<Products> products = productRepo.findAllByDeletedFalse();

@@ -42,7 +42,7 @@ public class InboundingDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     public BigDecimal deductedPaymentAmount;
     public boolean paymentDisplay;
-    public boolean claimTriggered = true;
+    public boolean claimTriggered;
     public SaudaStatus saudaStatus;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
