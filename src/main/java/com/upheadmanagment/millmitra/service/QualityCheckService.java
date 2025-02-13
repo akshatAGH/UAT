@@ -162,8 +162,10 @@ public class QualityCheckService {
         inboundDetails.setQcStartedAt(null);
         inboundDetailsRepo.save(inboundDetails);
 
+        log.info("Quality Status check isMoistureClaim: {}, isHectorLiterClaim: {}, isRefractionClaim: {}, isGluten: {}, isSedimentationValue: {}", isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue);
         if (qualityCheckReport.isClaim()) {
             int count = (int) Stream.of(isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue).filter(Boolean::booleanValue).count();
+            log.info("Claim count: {}", count);
             inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
                     e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
             );
