@@ -10,17 +10,13 @@ import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.entity.Mill;
-import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.repository.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.swing.text.DateFormatter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -91,9 +87,8 @@ public class ProductionService {
         productionDetailsDTO.setBagWeight(bagWeightList);
         productionDetailsDTO.setTimeFormat(formattedFromHour + " - " + formattedToHour);
         productionDetailsDTO.setShift(shift);
-        productionDetailsDTO.setQuantity(BigDecimal.valueOf(20));
-        productionDetailsDTO.setRemarks("Remarks");
-        productionDetailsDTO.setChakki(false);
+        productionDetailsDTO.setQuantity(null);
+        productionDetailsDTO.setRemarks(null);
 
         return productionDetailsDTO;
     }
