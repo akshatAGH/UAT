@@ -35,7 +35,7 @@ public interface SaudaBookRepo extends JpaRepository<SaudaBook, Long> {
 
     List<SaudaBook> findAllByBhaavId(Long bhaavId);
 
-    List<SaudaBook> findAllByCreatedAtBetween(LocalDateTime startDate, LocalDateTime endDate);
+    List<SaudaBook> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
 
     List<SaudaBook> findAllByDeletedFalse();
 }

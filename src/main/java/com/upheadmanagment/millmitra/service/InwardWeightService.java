@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
 import com.upheadmanagment.millmitra.repository.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
@@ -41,6 +42,8 @@ public class InwardWeightService {
     private ShipmentRepo shipmentRepo;
     @Autowired
     private WeightAndBagMarginPriceRepo weightAndBagMarginPriceRepo;
+    @Autowired
+    private InboundDetailsRepo inboundDetailsRepo;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
@@ -67,7 +70,7 @@ public class InwardWeightService {
     }
 
     // Update ShipmentWeight ---------------------------------------
-    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
+    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException {
         InwardWeight existingInwardWeight = inwardWeightRepo.findById(inwardWeightDTO.getId())
                 .orElseThrow(() -> {
                     try {
@@ -85,13 +88,21 @@ public class InwardWeightService {
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getTareWeight(), existingInwardWeight::setTareWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getNetWeight(), existingInwardWeight::setNetWeight);
 
-        try {
-            existingInwardWeight = inwardWeightRepo.save(existingInwardWeight);
-            return modelMapper.map(existingInwardWeight, InwardWeightDTO.class);
-        } catch (Exception e) {
-            throw new AppException(massagesUtil.languageProcess(
-                    "ShipmentWeightService.updateShipmentWeight.AppException.message", null));
+        if (shipmentRepo.findById(existingInwardWeight.getShipmentId()).isPresent()) {
+            Shipment shipment = shipmentRepo.findById(existingInwardWeight.getShipmentId()).get();
+            if (shipment.getWeight() != null) {
+                if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
+                    existingInwardWeight.setClaimTrigger(true);
+                }
+            }
         }
+
+        if (existingInwardWeight.isClaimTrigger())
+            inboundDetailsRepo.findByShipmentIdAndSaudaId(existingInwardWeight.getShipmentId(), existingInwardWeight.getSaudaId())
+                    .ifPresent(e -> inboundDetailsRepo.updateClaimCount(e.getId(), 1));
+
+        existingInwardWeight = inwardWeightRepo.save(existingInwardWeight);
+        return modelMapper.map(existingInwardWeight, InwardWeightDTO.class);
     }
 
     public InwardWeightDTO deleteShipmentWeightData(Long id) throws EntityNotFoundException {

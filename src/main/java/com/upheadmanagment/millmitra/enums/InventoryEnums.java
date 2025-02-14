@@ -18,6 +18,7 @@ public class InventoryEnums {
         PENDING,
         SH_APPROVED,
         DH_APPROVED,
+        APPROVED,
         DELIVERED,
         FULL_DELIVERED,
         PARTIAL_DELIVERED,

@@ -90,7 +90,7 @@ public class TransportSaudaService {
 
     public TransportRequestDTO getTransportRequest(Long transportId) {
         return mapFromTransportRequestEntity(
-                transportRequestRepo.findById(transportId).orElseThrow(
+                transportRequestRepo.findByIdAndDeletedFalse(transportId).orElseThrow(
                         () -> new RuntimeException("Transport request not found")
                 )
         );
@@ -100,7 +100,7 @@ public class TransportSaudaService {
     public List<TransportRequestDTO> getAllTransportRequests(LocalDateTime requestDate) {
         LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
-        return transportRequestRepo.findAllByCreatedAtBetween(startDate, endDate).stream().map(
+        return transportRequestRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate).stream().map(
                 this::mapFromTransportRequestEntity
         ).toList();
     }
@@ -127,7 +127,7 @@ public class TransportSaudaService {
     public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) throws EntityNotFoundException {
         Transporter transporter = transporterRepo.findByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException("Transporter not found"));
         // Send notification to Transporter
-        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterId(transportSaudaDTO.getTransportRequestId(), transporter.getId()).orElse(TransporterSauda.builder()
+        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transportSaudaDTO.getTransportRequestId(), transporter.getId()).orElse(TransporterSauda.builder()
                 .transporterId(transporter.getId())
                 .transportRequestId(transportSaudaDTO.getTransportRequestId())
                 .build());
@@ -142,17 +142,17 @@ public class TransportSaudaService {
     public List<TransportSaudaDTO> getAllTransportSauda(LocalDateTime requestDate) {
         LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
-        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatus(startDate, endDate, ResponseStatus.COMMIT)
+        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT)
                 .stream().map(this::mapFromEntity).toList();
     }
 
     public List<TransportSaudaDTO> getAllTransportSaudaById(Long transportRequestId) {
-        return transportSaudaRepo.findAllByTransportRequestId(transportRequestId)
+        return transportSaudaRepo.findAllByTransportRequestIdAndDeletedFalse(transportRequestId)
                 .stream().map(this::mapFromEntity).toList();
     }
 
     public TransportSaudaDTO getTransportSaudaById(Long transportRequestId) {
-        return this.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatus(transportRequestId, ResponseStatus.COMMIT).orElseGet(null));
+        return this.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatusAndDeletedFalse(transportRequestId, ResponseStatus.COMMIT).orElseGet(null));
     }
 
     public Map<String, Object> sendSMSToUnReceivedUser(TransportRequestDTO transportRequestDTO) throws EntityNotFoundException {
@@ -244,7 +244,7 @@ public class TransportSaudaService {
             fromDate = fromDate.withHour(0).withMinute(0).withSecond(0);
             toDate = toDate.withHour(23).withMinute(59).withSecond(59);
         }
-        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatus(fromDate, toDate, ResponseStatus.COMMIT);
+        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT);
         List<TransporterRegisterDTO> transporterRegisterDTOS = new ArrayList<>();
         for (TransporterSauda transporterSauda : transporterSaudas) {
             StringBuilder stringBuilder = new StringBuilder();
@@ -323,7 +323,7 @@ public class TransportSaudaService {
     }
 
     protected void makeOtherReject(TransporterSauda transporterSauda) {
-        transportSaudaRepo.saveAllAndFlush(transportSaudaRepo.findAllByTransportRequestId(transporterSauda.getTransportRequestId()).stream().filter(
+        transportSaudaRepo.saveAllAndFlush(transportSaudaRepo.findAllByTransportRequestIdAndDeletedFalse(transporterSauda.getTransportRequestId()).stream().filter(
                 e -> !e.getId().equals(transporterSauda.getId())
         ).peek(
                 e -> e.setOfficerStatus(ResponseStatus.REJECT)

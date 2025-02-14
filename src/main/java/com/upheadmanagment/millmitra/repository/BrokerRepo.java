@@ -40,10 +40,10 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(Long state);
 
-    @Query("SELECT b FROM Broker b WHERE b.purchaseSupplier = true")
+    @Query("SELECT b FROM Broker b WHERE b.purchaseSupplier = true AND b.deleted = false")
     Page<Broker> findAllAndPurchaseSupplierTrueAndDeletedFalse(Pageable pageable);
 
-    @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.purchaseSupplier = true")
+    @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.purchaseSupplier = true AND b.deleted = false")
     List<Broker> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
     // Global

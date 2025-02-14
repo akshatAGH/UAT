@@ -20,12 +20,12 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 @Table(name = "quality-check-report")
-public class QualityCheckReport extends BaseEntity{
+public class QualityCheckReport extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String saudaId;
+    private Long saudaId;
     private Long ShipmentId;
     private Long processBy;
     private Long batchNumber;
@@ -39,7 +39,9 @@ public class QualityCheckReport extends BaseEntity{
     private BigDecimal moisture;
     private BigDecimal hectorLiter;
     private BigDecimal refraction;
-    private BigDecimal impurities;
+    private BigDecimal gluten;
+    private String glutenType;
+    private BigDecimal sedimentationValue;
 
     private LocalDateTime stateAt;
 }

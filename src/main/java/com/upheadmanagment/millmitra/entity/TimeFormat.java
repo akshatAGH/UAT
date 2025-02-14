@@ -4,18 +4,23 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto.records;
+package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.dto.BaseDTO;
-import com.upheadmanagment.millmitra.dto.ProductDTO;
+import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.List;
-
 @EqualsAndHashCode(callSuper = true)
+@Entity
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 @Builder
-public class ConsumptionDTO extends BaseDTO {
-    private ProductDTO product;
-    private List<ConsumptionContain> consumptionContains;
+@Table
+public class TimeFormat extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private int fromHour;
+    private int toHour;
 }

@@ -66,9 +66,18 @@ public class TransportController {
     public ResponseEntity<Object> createTransport(@RequestBody @Valid TransporterDTO transporterDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(transportService.createBroker(transporterDTO));
+        response.setData(transportService.createTransporter(transporterDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @DeleteMapping("/delete")
+    public ResponseEntity<Object> deleteTransport(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(transportService.deleteTransport(id));
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/update")
@@ -80,7 +89,6 @@ public class TransportController {
         return ResponseEntity.ok(response);
     }
 
-    //segment
 
     @PutMapping("/add-in-segment")
     public ResponseEntity<Object> addInSegment(@RequestBody TransporterDTO transporterDTO) throws EntityNotFoundException, InvalidArgumentException {

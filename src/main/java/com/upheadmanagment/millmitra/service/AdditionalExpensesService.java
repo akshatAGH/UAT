@@ -98,19 +98,23 @@ public class AdditionalExpensesService {
 
     @Transactional
     public AdditionalExpensesDTO updateAdditionalExpenses(AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException {
-        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(additionalExpensesDTO.getId())
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.updateAdditionalExpenses.EntityNotFound.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-
+        AdditionalExpenses additionalExpenses;
+        if (additionalExpensesDTO.getId() != null) {
+            additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(additionalExpensesDTO.getId())
+                    .orElseThrow(() -> {
+                        try {
+                            return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.updateAdditionalExpenses.EntityNotFound.message", null));
+                        } catch (InvalidArgumentException e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
+        } else {
+            additionalExpenses = new AdditionalExpenses();
+        }
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerQuintal(), additionalExpenses::setPricePerQuintal);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
-//        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getStateId(), additionalExpenses::setStateId);
+        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
 
         AdditionalExpenses updatedAdditionalExpenses = additionalExpensesRepo.save(additionalExpenses);
@@ -138,6 +142,7 @@ public class AdditionalExpensesService {
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
+            PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
             additionalExpenses = additionalExpensesRepo.save(additionalExpenses);
 
             updatedList.add(mapFromEntity(additionalExpenses));
@@ -187,7 +192,42 @@ public class AdditionalExpensesService {
                                             LanguageDetect.getFieldValue(product, "productName"),
                                             expenses != null ? expenses.getPricePerQuintal() : null,
                                             expenses != null ? expenses.getPricePerBag() : null,
-                                            expenses != null ? expenses.getPercentage() : null
+                                            expenses != null ? expenses.getPercentage() : null,
+                                            null
+                                    );
+                                })
+                                .collect(Collectors.toList()) // Collect the products into a list
+                        )
+                        .build()
+
+        ).toList(), additionalExpensesRepo.findLastUpdateTime());
+    }
+
+    public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpensesHindi() {
+        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
+        List<Products> products = productRepo.findAllByDeletedFalse();
+
+        return new ResponseWithLastUpdate<>(regionRepo.findAllByDeletedFalse().stream().map(region ->
+                AdditionalExpensesResponse.builder()
+                        .regionId(region.getId())
+                        .regionName(LanguageDetect.getFieldValue(region, "regionName"))
+                        .products(products.stream()
+                                .map(product -> {
+                                    // Find the first matching expense for the region and product
+                                    AdditionalExpenses expenses = additionalExpenses.stream()
+                                            .filter(e -> e.getRegionId().equals(region.getId()) && e.getProductId().equals(product.getId()))
+                                            .findFirst()
+                                            .orElse(null);
+
+                                    // Map product to ProductListForAdditionalExpenses
+                                    return new ProductListForAdditionalExpenses(
+                                            expenses != null ? expenses.getId() : null,
+                                            product.getId(),
+                                            LanguageDetect.getFieldValue(product, "productName"),
+                                            expenses != null ? expenses.getPricePerQuintal() : null,
+                                            expenses != null ? expenses.getPricePerBag() : null,
+                                            expenses != null ? expenses.getPercentage() : null,
+                                            product.getProductNameHindi()
                                     );
                                 })
                                 .collect(Collectors.toList()) // Collect the products into a list

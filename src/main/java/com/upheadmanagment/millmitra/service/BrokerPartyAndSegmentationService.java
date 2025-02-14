@@ -6,10 +6,17 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.PartyDto;
+import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
+import com.upheadmanagment.millmitra.entity.Broker;
+import com.upheadmanagment.millmitra.entity.Party;
+import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.entity.Segmentation;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -28,7 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -42,15 +51,13 @@ public class BrokerPartyAndSegmentationService {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private BhaavResponseRepo bhaavResponseRepo;
-    @Autowired
-    private SMSRecordRepo smsRecordRepo;
-    @Autowired
     private PartyRepo partyRepo;
     @Autowired
     private SegmentationRepo segmentationRepo;
     @Autowired
     private StateService stateService;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
 
     //    Broker Service
     @Transactional
@@ -65,6 +72,7 @@ public class BrokerPartyAndSegmentationService {
             if (!StringUtils.hasLength(broker.getProfileImage())) {
                 broker.setProfileImage(baseUrl + "/media/broker.jpeg");
             }
+            broker.setState(brokerDTO.getStateId());
             broker = brokerRepo.save(broker);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -216,6 +224,19 @@ public class BrokerPartyAndSegmentationService {
         }
     }
 
+    public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        broker.setDeleted(true);
+        brokerRepo.save(broker);
+        return mapFromBrokerEntity(broker);
+    }
+
     // Party Service
     @Transactional
     public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
@@ -229,6 +250,7 @@ public class BrokerPartyAndSegmentationService {
             if (!StringUtils.hasLength(party.getProfileImage())) {
                 party.setProfileImage(baseUrl + "/media/party.jpeg");
             }
+            party.setState(partyDto.getStateId());
             party = partyRepo.save(party);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -240,7 +262,7 @@ public class BrokerPartyAndSegmentationService {
     @Transactional
     public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        Party existingParty = partyRepo.findById(partyDTO.id)
+        Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
@@ -273,9 +295,22 @@ public class BrokerPartyAndSegmentationService {
         return mapFromPartyEntity(existingParty);
     }
 
+    public PartyDto deleteParty(Long id) throws EntityNotFoundException {
+        Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
+            try {
+                return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        party.setDeleted(true);
+        partyRepo.save(party);
+        return mapFromPartyEntity(party);
+    }
+
     @Transactional
     public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException {
-        Party existingParty = partyRepo.findById(partyDTO.id)
+        Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
@@ -696,6 +731,9 @@ public class BrokerPartyAndSegmentationService {
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(party.getState())));
 //        response.setStateName(stateService.mapFromEntityUsingId(party.getState()));
+        SaudaSummery saudaReport = getSaudaReport(party.getId(), false);
+        response.setTotalPrice(saudaReport.totalSaudaAmount());
+        response.setTotalSauda((long) saudaReport.saudaCount());
         return response;
     }
 
@@ -704,7 +742,9 @@ public class BrokerPartyAndSegmentationService {
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(broker.getState())));
-//        response.setStateName(stateService.mapFromEntityUsingId(broker.getState()));
+        SaudaSummery saudaReport = getSaudaReport(broker.getId(), true);
+        response.setTotalPrice(saudaReport.totalSaudaAmount());
+        response.setTotalSauda((long) saudaReport.saudaCount());
         return response;
     }
 
@@ -728,5 +768,24 @@ public class BrokerPartyAndSegmentationService {
             segmentationDTO.setBroker(brokerList);
         }
         return segmentationDTO;
+    }
+
+    private SaudaSummery getSaudaReport(Long merchantId, boolean isBroker) {
+        List<SaudaBook> saudaBooks;
+        if (isBroker) {
+            saudaBooks = Stream.concat(
+                    saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.CLOSED).stream(),
+                    saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.OPEN).stream()
+            ).distinct().toList();
+        } else {
+            saudaBooks = Stream.concat(
+                    saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.CLOSED).stream(),
+                    saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.OPEN).stream()
+            ).distinct().toList();
+        }
+        BigDecimal totalAmount = saudaBooks.stream()
+                .map(e -> Objects.requireNonNullElse(e.getPrice(), BigDecimal.ZERO).multiply(e.getQuantity()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new SaudaSummery(saudaBooks.size(), totalAmount);
     }
 }

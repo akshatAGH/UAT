@@ -50,6 +50,15 @@ public class AdditionalExpensesController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/get-all-hindi")
+    public ResponseEntity<Object> getAllAdditionalExpensesWithHindi() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(additionalExpensesService.getAllAdditionalExpensesHindi());
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/get-by-regionId")
     public ResponseEntity<Object> getAdditionalExpensesByStateId(@RequestParam(name = "regionId") Long regionId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

@@ -56,10 +56,10 @@ public class PartyDto extends BaseDTO {
     private List<Long> segmentIds;
 
 
-    private Long totalSauda = 56L;
+    private Long totalSauda;
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal totalPrice= new BigDecimal(6142641);
+    private BigDecimal totalPrice;
 
     private boolean block;
 }

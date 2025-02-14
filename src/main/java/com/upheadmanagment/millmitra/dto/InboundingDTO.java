@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class InboundingDTO extends BaseDTO{
+public class InboundingDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public Long brokerId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -42,6 +42,7 @@ public class InboundingDTO extends BaseDTO{
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     public BigDecimal deductedPaymentAmount;
     public boolean paymentDisplay;
+    public boolean claimTriggered;
     public SaudaStatus saudaStatus;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

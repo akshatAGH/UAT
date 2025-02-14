@@ -381,7 +381,7 @@ public class ProductSaudaService {
     // Direct Dispatch Information
     @Transactional
     public PurchaseOrderInformationDTO directDispatch(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
-        log.info("Direct Dispatch Information state: {}", purchaseOrderInformationDTO.getStateId());
+        log.info("Direct Dispatch Information state: {}", purchaseOrderInformationDTO.getRegion());
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
 

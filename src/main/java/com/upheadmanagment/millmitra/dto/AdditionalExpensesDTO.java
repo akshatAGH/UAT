@@ -25,11 +25,13 @@ public class AdditionalExpensesDTO extends BaseDTO {
 //    private StateDTO state;  //TODO: changes for Region
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @RequireField(message = "Please provide region id")
     private Long regionId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private RegionDTO region;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @RequireField(message = "Please provide product id")
     private Long productId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private ProductDTO product;

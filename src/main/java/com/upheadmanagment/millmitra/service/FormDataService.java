@@ -57,7 +57,7 @@ public class FormDataService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("FormDataService.uploadFormData.InvalidArgumentException.message", null));
         }
 
-        elementTemplateRepo.findAllByElementTypeAndActiveTrueAndDeletedFalse(ElementType.valueOf(elementTemplateDTO.getElementType())).forEach(elementTemplate -> {
+        elementTemplateRepo.findAllByElementTypeAndActiveTrue(ElementType.valueOf(elementTemplateDTO.getElementType())).forEach(elementTemplate -> {
             elementTemplate.setActive(false);
             elementTemplateRepo.save(elementTemplate);
         });
@@ -152,7 +152,7 @@ public class FormDataService {
     public ElementTemplateDTO getDynamicFormById(Long elementTemplateId) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         // Step 1: Generate Element Template
-        ElementTemplate elementTemplate = elementTemplateRepo.findByIdAndDeletedFalse(elementTemplateId).orElseThrow(() -> {
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
@@ -161,11 +161,11 @@ public class FormDataService {
         });
 
         // Step 2: Get All Questions Template
-        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateIdAndDeletedFalse(elementTemplate.getId()).stream().map(questionTemplate -> {
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(questionTemplate -> {
             // Get All Questions
             List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
                 // Get All Default Answers
-                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionIdAndDeletedFalse(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
+                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
@@ -202,7 +202,7 @@ public class FormDataService {
     public ElementTemplateDTO getDynamicFormByElementType(ElementType elementType) throws EntityNotFoundException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         // Step 1: Generate Element Template
-        List<ElementTemplate> elementTemplateList = elementTemplateRepo.findAllByElementTypeAndActiveTrueAndDeletedFalse(elementType);
+        List<ElementTemplate> elementTemplateList = elementTemplateRepo.findAllByElementTypeAndActiveTrue(elementType);
         ElementTemplate elementTemplate;
         if (elementTemplateList.isEmpty()) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null));
@@ -211,11 +211,11 @@ public class FormDataService {
         }
 
         // Step 2: Get All Questions Template
-        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateIdAndDeletedFalse(elementTemplate.getId()).stream().map(questionTemplate -> {
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(questionTemplate -> {
             // Get All Questions
             List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
                 // Get All Default Answers
-                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionIdAndDeletedFalse(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
+                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
                 questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
                 questionDTOResponse.setOptionType(questions.getValueType().name());
@@ -248,7 +248,7 @@ public class FormDataService {
     }
 
     public List<ElementTemplateDTO> getAllFormElement() {
-        return elementTemplateRepo.findAllByDeletedFalse().stream().map(elementTemplate -> {
+        return elementTemplateRepo.findAll().stream().map(elementTemplate -> {
             ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
             elementTemplateDTO.setElementType(elementTemplate.getElementType().name());
             elementTemplateDTO.setFormName(LanguageDetect.getFieldValue(elementTemplate, "formName"));
@@ -258,12 +258,12 @@ public class FormDataService {
 
     public QuestionsTemplateDTO getTemplate(Long id) throws AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        QuestionsTemplate questionsTemplate = questionsTemplateRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new AppException("Template not found"));
-        ElementTemplate elementTemplate = elementTemplateRepo.findByIdAndDeletedFalse(questionsTemplate.getElementTemplateId()).orElse(ElementTemplate.builder().build());
+        QuestionsTemplate questionsTemplate = questionsTemplateRepo.findById(id).orElseThrow(() -> new AppException("Template not found"));
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(questionsTemplate.getElementTemplateId()).orElse(ElementTemplate.builder().build());
         // Get All Questions
-        List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateIdAndDeletedFalse(elementTemplate.getId(), questionsTemplate.getId()).stream().map(questions -> {
+        List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionsTemplate.getId()).stream().map(questions -> {
             // Get All Default Answers
-            List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionIdAndDeletedFalse(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
+            List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
             QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
             questionDTOResponse.setFormSuffix(questions.getFormSuffix().getValue());
             questionDTOResponse.setOptionType(questions.getValueType().name());
@@ -284,9 +284,9 @@ public class FormDataService {
     //TODO: CREATE A NEW CONTROLLER FOR THIS METHOD (/get/all/fullTemplate)
     public List<ElementTemplateDTO> getAllFormElementWithFullTemplate() {
         return elementTemplateRepo.findAll().stream().map(elementTemplate -> {
-            List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateIdAndDeletedFalse(elementTemplate.getId()).stream().map(questionTemplate -> {
+            List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(questionTemplate -> {
                 List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
-                    List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionIdAndDeletedFalse(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
+                    List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
                     QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
                     questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
                     return questionDTOResponse;
@@ -305,7 +305,7 @@ public class FormDataService {
 
     //TODO: CREATE A NEW CONTROLLER FOR THIS METHOD (/get/active)
     public List<ElementTemplateDTO> getElementWhichAreActive() {
-        return elementTemplateRepo.findAllByActiveAndDeletedFalse(true).stream().map(elementTemplate -> {
+        return elementTemplateRepo.findAllByActive(true).stream().map(elementTemplate -> {
             ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
             elementTemplateDTO.setElementType(elementTemplate.getElementType().name());
             return elementTemplateDTO;
@@ -410,12 +410,12 @@ public class FormDataService {
 
         ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
 
-        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateIdAndDeletedFalse(elementTemplateId).stream().map(questionTemplate -> {
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplateId).stream().map(questionTemplate -> {
             List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplateId, questionTemplate.getId()).stream().map(questions -> {
                 Map<Long, List<UserAnswers>> userAnswersMap = new HashMap<>();
                 userAnswers.forEach(answer -> userAnswersMap.computeIfAbsent(answer.getQuestionId(), k -> new ArrayList<>()).add(answer));
 
-                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionIdAndDeletedFalse(questions.getId()).stream().map(questionsAnswers -> {
+                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> {
                     QuestionsAnswersDTO questionsAnswersDTO = modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class);
                     if (userAnswersMap.containsKey(questionsAnswers.getQuestionId())) {
                         List<UserAnswers> matchingAnswers = userAnswersMap.get(questionsAnswers.getQuestionId());
@@ -457,9 +457,9 @@ public class FormDataService {
         List<UserAnswers> userAnswers = userAnswersRepo.findAllByAnswerMappingIdAndElementId(answerMappingId, elementTemplateId);
 
         ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
-        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateIdAndDeletedFalse(elementTemplate.getId()).stream().map(questionTemplate -> {
+        List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(questionTemplate -> {
             List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
-                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionIdAndDeletedFalse(questions.getId()).stream().map(questionsAnswers ->
+                List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers ->
                 {
                     QuestionsAnswersDTO response = modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class);
                     response.setAnswer(LanguageDetect.getFieldValue(questionsAnswers, "answer"));
@@ -495,7 +495,7 @@ public class FormDataService {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
             answer.setAnswerMappingId(answerMappingId);
             answer.setElementId(elementId);
-            answer.setAnswer(answer.isAction() ? calculateAnswerSum(answer.getQuestionIDs()).toString() : answer.getAnswer());
+//            answer.setAnswer(answer.isAction() ? calculateAnswerSum(answer.getQuestionIDs()).toString() : answer.getAnswer());
         }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
 
         return userAnswer;

@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +58,8 @@ public class InventoryActionService {
     private MillRepo millRepo;
     @Autowired
     private RequisitionIdParameterRepo requisitionIdParameterRepo;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -97,46 +100,33 @@ public class InventoryActionService {
     }
 
     // update request
-    public InventoryRequestResponseDTO updateInventoryRequest(List<InventoryRequestDTO> inventoryRequestDTO,
-                                                              InventoryEnums.ApprovalStatus status,
-                                                              List<Long> millIds,
-                                                              boolean urgent,
-                                                              String purpose) {
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllById(
-                inventoryRequestDTO.stream()
-                        .map(BaseDTO::getId)
-                        .distinct()
-                        .toList()
-        );
+    @Transactional
+    public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO) {
+        List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
+        String requisitionID = generateRequisitionID(allDistinctRequisitionID);
 
-        if (inventoryRequests.isEmpty()) {
-            throw new RuntimeException("No inventory requests found for the provided IDs.");
-        }
+        List<InventoryRequest> updatedRequests = inventoryRequestDTO.stream().filter(
+                e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
+        ).map(e -> {
+            InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
+            Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
+            request.setRequisitionID(requisitionID);
+            request.setInventory(inventory);
+            request.setRequestStatus(InventoryEnums.ApprovalStatus.APPROVED);
+            request.setType(InventoryEnums.StockType.USED);
+            request.setMillIds(userAuthProvider.getUserDetails().getMills());
+            e.setDeliveryQuantity(e.getQuantity());
+            storeLog(request, e);
+            return request;
+        }).toList();
 
-        List<InventoryRequest> updatedRequests = inventoryRequests.stream()
-                .map(request -> {
-                    InventoryRequestDTO matchingDTO = inventoryRequestDTO.stream()
-                            .filter(dto -> dto.getId().equals(request.getId()))
-                            .findFirst()
-                            .orElse(null);
-
-                    if (matchingDTO != null) {
-                        request.setQuantity(matchingDTO.getQuantity());
-                    }
-
-                    request.setType(InventoryEnums.StockType.USED);
-                    return request;
-                })
-                .collect(Collectors.toList());
-
-        inventoryRequestRepo.saveAllAndFlush(updatedRequests);
-        inventoryRequestRepo.updateRequestStatusByRequisitionID(status, inventoryRequests.get(0).getRequisitionID());
+        inventoryRequestRepo.saveAll(updatedRequests);
 
         return mapInInventoryGroupRequest(
                 updatedRequests,
-                inventoryRequests.get(0).getRequisitionID(),
-                inventoryRequests.get(0).getType(),
-                inventoryRequests.get(0).getRequestStatus()
+                requisitionID,
+                InventoryEnums.StockType.USED,
+                InventoryEnums.ApprovalStatus.APPROVED
         );
     }
 
@@ -373,6 +363,7 @@ public class InventoryActionService {
         return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
     }
 
+    @Transactional
     protected void storeLog(InventoryRequest inventoryRequest, InventoryRequestDTO inventoryRequestDTO) {
         Inventory inventory = inventoryRequest.getInventory();
         InventoryLog inventoryLog = InventoryLog.builder()
@@ -382,8 +373,12 @@ public class InventoryActionService {
                 .build();
         inventoryLogRepo.saveAndFlush(inventoryLog);
 //        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity()));
-        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
-        inventoryRequest.setInventory(inventoryRepo.saveAndFlush(inventory));
+        if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED))
+            inventory.setStockQuantity(inventory.getStockQuantity().subtract(inventoryRequestDTO.getDeliveryQuantity()));
+        else
+            inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
+        inventoryRepo.updateQuantity(inventory.getId(), inventory.getStockQuantity());
+        inventoryRequest.setInventory(inventory);
     }
 
     //Mapper functions.
