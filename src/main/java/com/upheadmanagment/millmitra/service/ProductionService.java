@@ -18,6 +18,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,16 +91,41 @@ public class ProductionService {
 
     }
 
-    public ShiftReportDTO getShiftReportTable(LocalDateTime localDateTime) {
-        ShiftReportDTO shiftReportDTO = new ShiftReportDTO();
+    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime) {
+
+        int hour = localDateTime.getHour();
+        boolean isAM = hour < 12;
+        hour = isAM ? hour : hour - 12;
+
+//        ShiftProperties shiftProperties = shiftPropertiesRepo.findByBetweenFro(hour, isAM);
+
+        ProductionTableDTO tableDTO = new ProductionTableDTO();
 
         List<HeaderInformation> headerInformation = new ArrayList<>();
+        List<ShiftReportDTO> bodyInformation = new ArrayList<>();
+
         headerInformation.add(HeaderInformation.builder()
                 .headerName("Hour")
                 .subHeaders(List.of())
                 .build());
+
+        ShiftReportDTO shiftReport = new ShiftReportDTO();
+        List<ProductDetailsDTO> productDetails = new ArrayList<>();
+        TimeFormatDTO timeFormatDTO = TimeFormatDTO.builder()
+                .fromHour(7)
+                .toHour(8)
+                .fromHourMeridiem("AM")
+                .toHourMeridiem("AM")
+                .build();
+        timeFormatDTO.setId(1L);
+        timeFormatDTO.setCreatedAt(LocalDateTime.now());
+        timeFormatDTO.setUpdatedAt(LocalDateTime.now());
+        timeFormatDTO.setCreatedBy(1L);
+        timeFormatDTO.setUpdatedBy(1L);
+        shiftReport.setTimeFormat(timeFormatDTO);
+
         productBagMappingRepo.findAllByDeletedFalse().forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + productBagMapping.getBagWeight();
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
             List<String> subHeaders = millRepo.findAllByDeletedFalse().stream()
                     .map(Mill::getMillName)
                     .toList();
@@ -107,11 +133,22 @@ public class ProductionService {
                     .headerName(productName)
                     .subHeaders(subHeaders)
                     .build());
+
+            List<BigDecimal> reportInformarion = new ArrayList<>();
+            subHeaders.forEach(e -> reportInformarion.add(BigDecimal.valueOf(20)));
+            ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
+                    .products(productName)
+                    .totalWeight(reportInformarion)
+                    .build();
+            productDetails.add(productDetailsDTO);
         });
-        shiftReportDTO.setHeaderInformation(headerInformation);
+        shiftReport.setProductDetails(productDetails);
+        bodyInformation.add(shiftReport);
 
+        tableDTO.setHeaderInformation(headerInformation);
+        tableDTO.setBodyInformation(bodyInformation);
 
-        return shiftReportDTO;
+        return tableDTO;
     }
 
 

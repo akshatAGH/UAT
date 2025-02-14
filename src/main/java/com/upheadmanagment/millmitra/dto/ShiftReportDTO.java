@@ -18,7 +18,6 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ShiftReportDTO {
-    private List<HeaderInformation> headerInformation;
     private TimeFormatDTO timeFormat;
     private List<ProductDetailsDTO> productDetails;
 }

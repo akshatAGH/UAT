@@ -8,8 +8,18 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.TimeFormat;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
+    @Query("SELECT t FROM TimeFormat t " +
+            "WHERE (t.fromHourMeridiem = 'AM' OR (t.fromHourMeridiem = 'PM' AND t.fromHour < 12)) " +
+            "AND (t.fromHourMeridiem = CASE WHEN FUNCTION('HOUR', CURRENT_TIMESTAMP) < 12 THEN 'AM' ELSE 'PM' END " +
+            "AND t.fromHour BETWEEN :startHour AND FUNCTION('HOUR', CURRENT_TIMESTAMP))")
+    List<TimeFormat> findTimeFormatsWithinRange(@Param("startHour") int startHour);
+
 }
