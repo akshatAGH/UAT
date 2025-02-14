@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.upheadmanagment.millmitra.enums.Shift;
 import lombok.*;
 
 @EqualsAndHashCode(callSuper = true)
@@ -14,5 +15,8 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ShiftPropertiesDTO extends BaseDTO {
-
+    private Shift shift;
+    private int fromHour;
+    private int toHour;
+    private boolean isStatingShift;
 }
