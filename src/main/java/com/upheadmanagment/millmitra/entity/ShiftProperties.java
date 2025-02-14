@@ -29,5 +29,7 @@ public class ShiftProperties extends BaseEntity {
     private int toHour;
     private boolean isStatingShift;
     @Enumerated(EnumType.STRING)
-    private Meridiem meridiem;
+    private Meridiem formHourMeridiem;
+    @Enumerated(EnumType.STRING)
+    private Meridiem toHourMeridiem;
 }
