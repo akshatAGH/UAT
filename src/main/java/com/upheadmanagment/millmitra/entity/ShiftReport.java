@@ -43,4 +43,6 @@ public class ShiftReport extends BaseEntity {
     private BigDecimal quantity;
 
     private String remarks;
+
+    private boolean chakki;
 }
