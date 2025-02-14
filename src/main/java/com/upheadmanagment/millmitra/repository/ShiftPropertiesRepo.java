@@ -19,4 +19,6 @@ public interface ShiftPropertiesRepo extends JpaRepository<ShiftProperties, Long
 
     List<ShiftProperties> findAllByDeletedFalse();
 
+
+
 }
