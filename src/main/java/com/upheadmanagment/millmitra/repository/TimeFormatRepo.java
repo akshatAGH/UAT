@@ -15,7 +15,7 @@ import java.util.List;
 
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
-    List<TimeFormat> findByFromHourGreaterThanEqualAndToHourLessThanEqual(LocalTime fromHour, LocalTime toHour);
 
+    List<TimeFormat> findByFromHourGreaterThanEqualAndToHourLessThanEqualAndDeletedFalseOrderByFromHour(LocalTime fromHour, LocalTime toHour);
 //    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
 }
