@@ -7,9 +7,13 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ShiftReport;
+import com.upheadmanagment.millmitra.enums.Shift;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
+    Optional<ShiftReport> findByShiftAndDeletedFalse(Shift shift);
 }

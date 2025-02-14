@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.ProductionDetailsDTO;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.ShiftProperties;
+import com.upheadmanagment.millmitra.entity.ShiftReport;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,9 @@ public class ProductionService {
         List<ProductDTO> productDTOList = productsRepo.findAllByDeletedFalse().stream().map(productService::mapFromProductEntity).toList();
         List<MillDTO> millDTOList = millRepo.findAllByDeletedFalse().stream().map(millService::mapFromEntity).toList();
         List<Integer> bagWeightList = productBagMappingRepo.findAllByDeletedFalse().stream().map(ProductBagMapping::getBagWeight).toList();
+        ShiftReport shiftReport = shiftReportRepo.findByShiftAndDeletedFalse(shiftProperties.getShift()).orElseThrow(
+                () -> new AppException("Shift report not found for shift " + shiftProperties.getShift())
+        );
 
         return ProductionDetailsDTO.builder()
                 .shift(shiftProperties.getShift())
@@ -57,6 +61,9 @@ public class ProductionService {
                 .product(productDTOList)
                 .mill(millDTOList)
                 .bagWeight(bagWeightList)
+                .quantity(shiftReport.getQuantity())
+                .remarks(shiftReport.getRemarks())
+                .chakki(shiftReport.isChakki())
                 .build();
 
     }
