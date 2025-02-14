@@ -16,4 +16,6 @@ import lombok.*;
 public class TimeFormatDTO extends BaseDTO {
     private int fromHour;
     private int toHour;
+    private String fromHourMeridiem;
+    private String toHourMeridiem;
 }

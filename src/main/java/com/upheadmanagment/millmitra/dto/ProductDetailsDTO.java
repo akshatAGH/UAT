@@ -12,12 +12,13 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class ProductDetailsDTO {
-    private ProductDTO product;
-    private BigDecimal totalWeight;
+    private String products;
+    private List<BigDecimal> totalWeight;
 }
