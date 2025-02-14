@@ -6,8 +6,11 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.LocalTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -21,6 +24,8 @@ public class TimeFormat extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private int fromHour;
-    private int toHour;
+    @JsonFormat(pattern = "hh a")
+    private LocalTime fromHour;
+    @JsonFormat(pattern = "hh a")
+    private LocalTime toHour;
 }

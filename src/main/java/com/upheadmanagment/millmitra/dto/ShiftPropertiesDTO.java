@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.dto;
 import com.upheadmanagment.millmitra.enums.Shift;
 import lombok.*;
 
+import java.time.LocalTime;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Builder
@@ -16,9 +18,7 @@ import lombok.*;
 @NoArgsConstructor
 public class ShiftPropertiesDTO extends BaseDTO {
     private Shift shift;
-    private int fromHour;
-    private int toHour;
+    private LocalTime fromHour;
+    private LocalTime toHour;
     private boolean statingShift;
-    private String formHourMeridiem;
-    private String toHourMeridiem;
 }

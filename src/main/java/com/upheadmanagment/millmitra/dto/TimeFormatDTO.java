@@ -6,7 +6,10 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
+
+import java.time.LocalTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -14,8 +17,8 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 public class TimeFormatDTO extends BaseDTO {
-    private int fromHour;
-    private int toHour;
-    private String fromHourMeridiem;
-    private String toHourMeridiem;
+    @JsonFormat(pattern = "hh a")
+    private LocalTime fromHour;
+    @JsonFormat(pattern = "hh a")
+    private LocalTime toHour;
 }

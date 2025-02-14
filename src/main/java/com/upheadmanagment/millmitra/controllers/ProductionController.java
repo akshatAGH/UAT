@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.ProductionService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -36,6 +37,15 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.getShiftReportTable(requestTime));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-details")
+    public ResponseEntity<Object> getProductionDetails() throws AppException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(productionService.getProductionDetails());
         return ResponseEntity.ok(response);
     }
 
