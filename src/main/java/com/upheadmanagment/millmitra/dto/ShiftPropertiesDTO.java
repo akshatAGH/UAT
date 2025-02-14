@@ -18,5 +18,5 @@ public class ShiftPropertiesDTO extends BaseDTO {
     private Shift shift;
     private int fromHour;
     private int toHour;
-    private boolean isStatingShift;
+    private boolean statingShift;
 }
