@@ -19,4 +19,5 @@ public class ShiftPropertiesDTO extends BaseDTO {
     private int fromHour;
     private int toHour;
     private boolean statingShift;
+    private String meridiem;
 }
