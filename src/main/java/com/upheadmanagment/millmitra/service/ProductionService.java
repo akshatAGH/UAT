@@ -11,6 +11,8 @@ import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Meridiem;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.entity.Mill;
+import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.repository.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -98,16 +100,22 @@ public class ProductionService {
 
 //        ShiftProperties shiftProperties = shiftPropertiesRepo.findByBetweenFro(hour, isAM);
 
+        // Base List for columns
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1
+        List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2
+        // Base List for rows
+//        List<TimeFormat> timeFormats = timeFormatRepo.findTimeFormatsWithinRange(); // Stage 3
+
+        // TableInformation
         ProductionTableDTO tableDTO = new ProductionTableDTO();
-
+        // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
-        List<ShiftReportDTO> bodyInformation = new ArrayList<>();
-
         headerInformation.add(HeaderInformation.builder()
                 .headerName("Hour")
                 .subHeaders(List.of())
                 .build());
 
+        List<ShiftReportDTO> bodyInformation = new ArrayList<>();
         ShiftReportDTO shiftReport = new ShiftReportDTO();
         List<ProductDetailsDTO> productDetails = new ArrayList<>();
         TimeFormatDTO timeFormatDTO = TimeFormatDTO.builder()
@@ -123,9 +131,9 @@ public class ProductionService {
         timeFormatDTO.setUpdatedBy(1L);
         shiftReport.setTimeFormat(timeFormatDTO);
 
-        productBagMappingRepo.findAllByDeletedFalse().forEach(productBagMapping -> {
+        productBagMappings.forEach(productBagMapping -> {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
-            List<String> subHeaders = millRepo.findAllByDeletedFalse().stream()
+            List<String> subHeaders = mills.stream()
                     .map(Mill::getMillName)
                     .toList();
             headerInformation.add(HeaderInformation.builder()
