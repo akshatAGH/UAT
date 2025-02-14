@@ -6,10 +6,11 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.enums.Meridiem;
 import com.upheadmanagment.millmitra.enums.Shift;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.LocalTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -25,11 +26,7 @@ public class ShiftProperties extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private Shift shift;
-    private int fromHour;
-    private int toHour;
+    private LocalTime fromHour;
+    private LocalTime toHour;
     private boolean isStatingShift;
-    @Enumerated(EnumType.STRING)
-    private Meridiem formHourMeridiem;
-    @Enumerated(EnumType.STRING)
-    private Meridiem toHourMeridiem;
 }
