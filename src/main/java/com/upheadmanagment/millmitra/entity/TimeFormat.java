@@ -6,9 +6,10 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.enums.Meridiem;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.LocalTime;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -22,10 +23,6 @@ public class TimeFormat extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private int fromHour;
-    private int toHour;
-    @Enumerated(EnumType.STRING)
-    private Meridiem fromHourMeridiem;
-    @Enumerated(EnumType.STRING)
-    private Meridiem toHourMeridiem;
+    private LocalTime fromHour;
+    private LocalTime toHour;
 }
