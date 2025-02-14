@@ -33,7 +33,7 @@ public class ProductionService {
     @Autowired
     private MillRepo millRepo;
 
-    
+
     public ShiftReportDTO getShiftReportTable(LocalDateTime localDateTime) {
         ShiftReportDTO shiftReportDTO = new ShiftReportDTO();
 
@@ -53,6 +53,8 @@ public class ProductionService {
                     .build());
         });
         shiftReportDTO.setHeaderInformation(headerInformation);
+
+
         return shiftReportDTO;
     }
 }
