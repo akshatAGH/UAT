@@ -15,7 +15,7 @@ import java.util.Optional;
 
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
-//    //    @Query("select t fro")
+//    @Query("select t from TimeFormat t where t.fromHour >= :startHour and t.fromHourMeridiem = :startHourMeridiem and t.toHour <= :endHour and t.toHourMeridiem = :endHourMeridiem")
 //    List<TimeFormat> findByTimeRange(@Param("startHour") int startHour,
 //                                     @Param("startHourMeridiem") Meridiem startHourMeridiem,
 //                                     @Param("endHour") int endHour,
