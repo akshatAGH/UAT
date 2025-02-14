@@ -11,16 +11,19 @@ import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
+import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -94,16 +97,63 @@ public class ProductionService {
         return productionDetailsDTO;
     }
 
-
+    @Transactional
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException {
-      productionDetailsDTO.getProduct().forEach(
-              productDTO -> {
-                  Products product = productsRepo.findById(productDTO.getId())
-                          .orElseThrow(() -> new RuntimeException("Product not found with id " + productDTO.getId()));
-              }
-      );
-      ShiftReport shiftReport = new ShiftReport();
-return null;
+        // Fetch Product
+        Products product = productsRepo.findById(productionDetailsDTO.getProductId())
+                .orElseThrow(() -> new RuntimeException("Product not found with id " + productionDetailsDTO.getProductId()));
+
+        // Fetch Mill
+        Mill mill = millRepo.findById(productionDetailsDTO.getMillId())
+                .orElseThrow(() -> new AppException("Mill not found"));
+
+        // Create a new ShiftReport instance
+        ShiftReport shiftReport = new ShiftReport();
+
+        // Find or create ProductBagMapping
+        Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeight(product, productionDetailsDTO.getBagCount());
+
+        ProductBagMapping productBagMapping = existingMapping.orElseGet(() -> {
+            ProductBagMapping newMapping = new ProductBagMapping();
+            newMapping.setProduct(product);
+            newMapping.setBagWeight(productionDetailsDTO.getBagCount());
+            return productBagMappingRepo.save(newMapping);
+        });
+
+        // TODO: Parsing error
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh a");
+        String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
+        String fromHour = array[0];
+        String toHour = array[1];
+
+        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withMinute(0).withSecond(0);
+        LocalTime toTime = LocalTime.parse(toHour, formatter).withMinute(0).withSecond(0);
+
+        // Fetch Shift Properties
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
+                .orElseThrow(() -> new AppException("Shift properties not found for shift " + productionDetailsDTO.getShift()));
+
+        // Fetch TimeFormat using converted times
+        TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
+                .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
+
+        // Populate ShiftReport
+        shiftReport.setShiftProperties(shiftProperties);
+        shiftReport.setTimeFormat(timeFormat);
+        shiftReport.setProduct(productBagMapping);
+        shiftReport.setMill(mill);
+        shiftReport.setQuantity(productionDetailsDTO.getQuantity());
+        shiftReport.setRemarks(productionDetailsDTO.getRemarks());
+        shiftReport.setChakki(productionDetailsDTO.isChakki());
+
+        // Save ShiftReport
+        shiftReportRepo.save(shiftReport);
+
+        // Update and return ProductionDetailsDTO
+        productionDetailsDTO.setShift(shiftReport.getShiftProperties().getShift());
+        productionDetailsDTO.setTimeFormat(timeFormat.getFromHour() + " - " + timeFormat.getToHour());
+
+        return productionDetailsDTO;
     }
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime) {
