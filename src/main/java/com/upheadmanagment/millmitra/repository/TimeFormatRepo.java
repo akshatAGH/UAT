@@ -14,6 +14,9 @@ import com.upheadmanagment.millmitra.enums.Meridiem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalTime;
+import java.util.List;
+
 import java.util.Optional;
 
 import java.util.List;
@@ -21,11 +24,7 @@ import java.util.Optional;
 
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
-//    @Query("select t from TimeFormat t where t.fromHour >= :startHour and t.fromHourMeridiem = :startHourMeridiem and t.toHour <= :endHour and t.toHourMeridiem = :endHourMeridiem")
-//    List<TimeFormat> findByTimeRange(@Param("startHour") int startHour,
-//                                     @Param("startHourMeridiem") Meridiem startHourMeridiem,
-//                                     @Param("endHour") int endHour,
-//                                     @Param("endHourMeridiem") Meridiem endHourMeridiem);
+    List<TimeFormat> findByFromHourGreaterThanEqualAndToHourLessThanEqual(LocalTime fromHour, LocalTime toHour);
 
 
     List<TimeFormat> findAllByDeletedFalse();
