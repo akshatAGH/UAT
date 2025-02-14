@@ -7,9 +7,11 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.TimeFormat;
-import com.upheadmanagment.millmitra.enums.Meridiem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
+
+import java.time.LocalTime;
+import java.util.Optional;
 
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
@@ -19,5 +21,5 @@ public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
 //                                     @Param("endHour") int endHour,
 //                                     @Param("endHourMeridiem") Meridiem endHourMeridiem);
 
-//    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
+    Optional<TimeFormat> findFirstByToHourBeforeOrderByToHourDesc(LocalTime currentTime);
 }
