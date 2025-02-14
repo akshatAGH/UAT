@@ -46,18 +46,19 @@ public class ProductionService {
     private ModelMapper modelMapper;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
-        LocalDateTime now = LocalDateTime.now();
-        LocalTime currentTime = now.toLocalTime();
+//        LocalDateTime now = ;
+        LocalTime currentTime = LocalDateTime.now().toLocalTime().withMinute(0).withSecond(0);
 
         Optional<ShiftProperties> shiftOpt = shiftPropertiesRepo
-                .findByFromHourLessThanEqualAndToHourGreaterThanEqualAndDeletedFalse(currentTime, currentTime);
+                .findByFromHourLessThanEqualAndToHourGreaterThanEqualAndDeletedFalse(LocalTime.of(currentTime.getHour(), 0),
+                        LocalTime.of(currentTime.getHour(), 0));
 
         if (shiftOpt.isEmpty()) {
             shiftOpt = shiftPropertiesRepo.findOvernightShift();
         }
 
         ShiftProperties shiftProperties = shiftOpt.orElseThrow(() ->
-                new AppException("Shift properties not found for hour " + currentTime)
+                new AppException("Shift properties not found for hour " + LocalTime.now().getHour())
         );
 
         Shift shift = shiftProperties.getShift();
@@ -95,22 +96,14 @@ public class ProductionService {
 
 
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException {
-        LocalDateTime now = LocalDateTime.now();
-        int hour = now.getHour();
-        String currentMeridian = now.getHour() >= 12 ? "PM" : "AM";
-        ShiftReport shiftReport = new ShiftReport();
-        String[] times = productionDetailsDTO.getTimeFormat().split("-");
-        String fromHour = times[0].substring(0, times[0].length() - 2);
-        String toHour = times[1].substring(0, times[1].length() - 2);
-
-        shiftReport.setShiftProperties(null);
-        shiftReport.setQuantity(productionDetailsDTO.getQuantity());
-        shiftReport.setRemarks(productionDetailsDTO.getRemarks());
-        shiftReport.setChakki(productionDetailsDTO.isChakki());
-        shiftReport.setDeleted(false);
-        shiftReportRepo.save(shiftReport);
-        return productionDetailsDTO;
-
+      productionDetailsDTO.getProduct().forEach(
+              productDTO -> {
+                  Products product = productsRepo.findById(productDTO.getId())
+                          .orElseThrow(() -> new RuntimeException("Product not found with id " + productDTO.getId()));
+              }
+      );
+      ShiftReport shiftReport = new ShiftReport();
+return null;
     }
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime) {
