@@ -11,10 +11,6 @@ import com.upheadmanagment.millmitra.enums.Meridiem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.Optional;
-
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
 //    @Query("select t from TimeFormat t where t.fromHour >= :startHour and t.fromHourMeridiem = :startHourMeridiem and t.toHour <= :endHour and t.toHourMeridiem = :endHourMeridiem")
@@ -23,6 +19,5 @@ public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
 //                                     @Param("endHour") int endHour,
 //                                     @Param("endHourMeridiem") Meridiem endHourMeridiem);
 
-    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int hour, Meridiem meridiem);
-    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
+//    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
 }
