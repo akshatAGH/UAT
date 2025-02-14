@@ -62,10 +62,10 @@ public class ProductionService {
         ShiftReportDTO shiftReport = new ShiftReportDTO();
         List<ProductDetailsDTO> productDetails = new ArrayList<>();
         TimeFormatDTO timeFormatDTO = TimeFormatDTO.builder()
-                .fromHour(7)
-                .toHour(8)
-                .fromHourMeridiem("AM")
-                .toHourMeridiem("AM")
+//                .fromHour(7)
+//                .toHour(8)
+//                .fromHourMeridiem("AM")
+//                .toHourMeridiem("AM")
                 .build();
         timeFormatDTO.setId(1L);
         timeFormatDTO.setCreatedAt(LocalDateTime.now());
