@@ -40,7 +40,7 @@ public class TimeFormatService {
 
     public ContainWithPageInformation getAllTimeFormats(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<TimeFormat> timeFormatPage = timeFormatRepo.findAllByDeletedFalse(pageable);
+        Page<TimeFormat> timeFormatPage = timeFormatRepo.findAll(pageable);
 
         List<TimeFormatDTO> timeFormatDTOs = timeFormatPage.getContent().stream()
                 .map(this::mapFromEntity)
@@ -52,7 +52,7 @@ public class TimeFormatService {
         );
     }
 
-    public TimeFormatDTO createTimeFormat(TimeFormatDTO timeFormatDTO) throws InvalidArgumentException {
+    public TimeFormatDTO createTimeFormat(TimeFormatDTO timeFormatDTO) {
         TimeFormat timeFormat = modelMapper.map(timeFormatDTO, TimeFormat.class);
         TimeFormat savedTimeFormat = timeFormatRepo.save(timeFormat);
         return mapFromEntity(savedTimeFormat);
@@ -68,12 +68,12 @@ public class TimeFormatService {
                     }
                 });
         timeFormat.setDeleted(true);
-        timeFormatRepo.save(timeFormat);
+        timeFormat = timeFormatRepo.save(timeFormat);
         return mapFromEntity(timeFormat);
     }
 
     public TimeFormatDTO editTimeFormat(TimeFormatDTO timeFormatDTO) throws EntityNotFoundException {
-        TimeFormat timeFormat = timeFormatRepo.findByIdAndDeletedFalse(timeFormatDTO.getId())
+        TimeFormat timeFormat = timeFormatRepo.findById(timeFormatDTO.getId())
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("TimeFormatService.global.EntityNotFoundException.message", null));

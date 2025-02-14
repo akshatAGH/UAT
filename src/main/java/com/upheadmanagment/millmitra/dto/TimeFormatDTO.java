@@ -8,14 +8,14 @@ package com.upheadmanagment.millmitra.dto;
 
 import lombok.*;
 
+import java.time.LocalTime;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class TimeFormatDTO extends BaseDTO {
-    private int fromHour;
-    private int toHour;
-    private String fromHourMeridiem;
-    private String toHourMeridiem;
+    private LocalTime fromHour;
+    private LocalTime toHour;
 }
