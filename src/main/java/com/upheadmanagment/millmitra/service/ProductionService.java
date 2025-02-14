@@ -6,11 +6,18 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.repository.ShiftPropertiesRepo;
-import com.upheadmanagment.millmitra.repository.ShiftReportRepo;
-import com.upheadmanagment.millmitra.repository.TimeFormatRepo;
+import com.upheadmanagment.millmitra.dto.MillDTO;
+import com.upheadmanagment.millmitra.dto.ProductDTO;
+import com.upheadmanagment.millmitra.dto.ProductionDetailsDTO;
+import com.upheadmanagment.millmitra.entity.ProductBagMapping;
+import com.upheadmanagment.millmitra.entity.ShiftProperties;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class ProductionService {
@@ -21,7 +28,38 @@ public class ProductionService {
     private TimeFormatRepo timeFormatRepo;
     @Autowired
     private ShiftReportRepo shiftReportRepo;
+    @Autowired
+    private ProductsRepo productsRepo;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private ProductBagMappingRepo productBagMappingRepo;
+    @Autowired
+    private ProductService productService;
+    @Autowired
+    private MillService millService;
+
+    public ProductionDetailsDTO getProductionDetails() throws AppException {
+        LocalDateTime now = LocalDateTime.now();
+        int hour = now.getHour();
+        StringBuilder timeFormat = new StringBuilder();
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByToHourAndDeletedFalse(hour).orElseThrow(
+                () -> new AppException("Shift properties not found for hour " + hour)
+        );
+        timeFormat.append(shiftProperties.getFromHour()).append("-").append(shiftProperties.getToHour());
+        List<ProductDTO> productDTOList = productsRepo.findAllByDeletedFalse().stream().map(productService::mapFromProductEntity).toList();
+        List<MillDTO> millDTOList = millRepo.findAllByDeletedFalse().stream().map(millService::mapFromEntity).toList();
+        List<Integer> bagWeightList = productBagMappingRepo.findAllByDeletedFalse().stream().map(ProductBagMapping::getBagWeight).toList();
+
+        return ProductionDetailsDTO.builder()
+                .shift(shiftProperties.getShift())
+                .timeFormat(timeFormat.toString())
+                .product(productDTOList)
+                .mill(millDTOList)
+                .bagWeight(bagWeightList)
+                .build();
+
+    }
 
 
-//    public
 }
