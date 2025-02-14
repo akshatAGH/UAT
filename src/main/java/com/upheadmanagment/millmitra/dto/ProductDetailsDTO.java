@@ -11,7 +11,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -20,5 +19,5 @@ import java.util.List;
 @NoArgsConstructor
 public class ProductDetailsDTO {
     private String products;
-    private List<BigDecimal> totalWeight;
+    private List<String> totalWeight;
 }

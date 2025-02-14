@@ -10,14 +10,11 @@ import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.entity.Mill;
-import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.repository.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.swing.text.DateFormatter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -91,9 +88,8 @@ public class ProductionService {
         productionDetailsDTO.setBagWeight(bagWeightList);
         productionDetailsDTO.setTimeFormat(formattedFromHour + " - " + formattedToHour);
         productionDetailsDTO.setShift(shift);
-        productionDetailsDTO.setQuantity(BigDecimal.valueOf(20));
-        productionDetailsDTO.setRemarks("Remarks");
-        productionDetailsDTO.setChakki(false);
+        productionDetailsDTO.setQuantity(null);
+        productionDetailsDTO.setRemarks(null);
 
         return productionDetailsDTO;
     }
@@ -137,10 +133,8 @@ return null;
         ShiftReportDTO shiftReport = new ShiftReportDTO();
         List<ProductDetailsDTO> productDetails = new ArrayList<>();
         TimeFormatDTO timeFormatDTO = TimeFormatDTO.builder()
-                .fromHour(7)
-                .toHour(8)
-                .fromHourMeridiem("AM")
-                .toHourMeridiem("AM")
+                .fromHour(LocalTime.of(7, 0))
+                .toHour(LocalTime.of(8, 0))
                 .build();
         timeFormatDTO.setId(1L);
         timeFormatDTO.setCreatedAt(LocalDateTime.now());
@@ -159,11 +153,17 @@ return null;
                     .subHeaders(subHeaders)
                     .build());
 
-            List<BigDecimal> reportInformarion = new ArrayList<>();
-            subHeaders.forEach(e -> reportInformarion.add(BigDecimal.valueOf(20)));
+            List<String> reportInformation = new ArrayList<>();
+            subHeaders.forEach(e -> {
+                if (e.equalsIgnoreCase("vikrant")) {
+                    reportInformation.add("--");
+                } else {
+                    reportInformation.add(String.valueOf(BigDecimal.valueOf(20)));
+                }
+            });
             ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                     .products(productName)
-                    .totalWeight(reportInformarion)
+                    .totalWeight(reportInformation)
                     .build();
             productDetails.add(productDetailsDTO);
         });
