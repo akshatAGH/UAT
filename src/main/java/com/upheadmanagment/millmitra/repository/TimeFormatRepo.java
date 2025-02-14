@@ -16,6 +16,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
+
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
 
@@ -29,4 +30,5 @@ public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
 
 //    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
 //    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
+    Optional<TimeFormat> findFirstByToHourBeforeOrderByToHourDesc(LocalTime currentTime);
 }
