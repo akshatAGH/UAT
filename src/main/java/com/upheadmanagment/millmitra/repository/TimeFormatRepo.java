@@ -7,12 +7,14 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.TimeFormat;
+import com.upheadmanagment.millmitra.enums.Meridiem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
@@ -22,4 +24,5 @@ public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
             "AND t.fromHour BETWEEN :startHour AND FUNCTION('HOUR', CURRENT_TIMESTAMP))")
     List<TimeFormat> findTimeFormatsWithinRange(@Param("startHour") int startHour);
 
+    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int hour, Meridiem meridiem);
 }

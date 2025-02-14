@@ -7,11 +7,9 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.entity.Mill;
-import com.upheadmanagment.millmitra.entity.ProductBagMapping;
-import com.upheadmanagment.millmitra.entity.ShiftProperties;
-import com.upheadmanagment.millmitra.entity.ShiftReport;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Meridiem;
+import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
 import org.modelmapper.ModelMapper;
@@ -51,17 +49,20 @@ public class ProductionService {
         int hour = now.getHour();
         String currentMeridian = now.getHour() >= 12 ? "PM" : "AM";
         StringBuilder timeFormat = new StringBuilder();
-        ShiftProperties shiftProperties = shiftPropertiesRepo.findByToHourAndToHourMeridiemAndDeletedFalse(
+        TimeFormat timeFormats = timeFormatRepo.findByToHourAndToHourMeridiemAndDeletedFalse(
                 hour, Meridiem.valueOf(currentMeridian)
         ).orElseThrow(
                 () -> new AppException("Shift properties not found for hour " + hour + " " + currentMeridian)
         );
-        timeFormat.append(shiftProperties.getFromHour()).append(shiftProperties.getFormHourMeridiem()).append("-").append(shiftProperties.getToHour()).append(shiftProperties.getToHourMeridiem());
+        timeFormat.append(timeFormats.getFromHour()).append(timeFormats.getFromHourMeridiem()).append("-").append(timeFormats.getToHour()).append(timeFormats.getToHourMeridiem());
+        Shift shift = shiftPropertiesRepo.findByToHourWithinAndDeletedFalse(hour,Meridiem.valueOf(currentMeridian)).orElseThrow(
+                () -> new AppException("Shift properties not found for hour " + hour + " " + currentMeridian)
+        ).getShift();
         List<ProductDTO> productDTOList = productsRepo.findAllByDeletedFalse().stream().map(productService::mapFromProductEntity).toList();
         List<MillDTO> millDTOList = millRepo.findAllByDeletedFalse().stream().map(millService::mapFromEntity).toList();
         List<Integer> bagWeightList = productBagMappingRepo.findAllByDeletedFalse().stream().map(ProductBagMapping::getBagWeight).toList();
 
-        ProductionDetailsDTO productionDetailsDTO = modelMapper.map(shiftProperties, ProductionDetailsDTO.class);
+        ProductionDetailsDTO productionDetailsDTO = new ProductionDetailsDTO();
 
         productionDetailsDTO.setProduct(productDTOList);
         productionDetailsDTO.setMill(millDTOList);
@@ -78,10 +79,8 @@ public class ProductionService {
         String[] times = productionDetailsDTO.getTimeFormat().split("-");
         String fromHour = times[0].substring(0, times[0].length() - 2);
         String toHour = times[1].substring(0, times[1].length() - 2);
-        ShiftProperties shiftProperties = shiftPropertiesRepo.findByFromHourAndToHourAndDeletedFalse(Integer.parseInt(fromHour), Integer.parseInt(toHour)).orElseThrow(
-                () -> new AppException("Shift properties not found for hour " + hour + " " + currentMeridian)
-        );
-        shiftReport.setShiftProperties(shiftProperties);
+
+        shiftReport.setShiftProperties(null);
         shiftReport.setQuantity(productionDetailsDTO.getQuantity());
         shiftReport.setRemarks(productionDetailsDTO.getRemarks());
         shiftReport.setChakki(productionDetailsDTO.isChakki());

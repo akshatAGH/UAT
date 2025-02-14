@@ -20,7 +20,6 @@ public interface ShiftPropertiesRepo extends JpaRepository<ShiftProperties, Long
 
     List<ShiftProperties> findAllByDeletedFalse();
 
-    Optional<ShiftProperties> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
+    Optional<ShiftProperties> findByToHourWithinAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
 
-    Optional<ShiftProperties> findByFromHourAndToHourAndDeletedFalse(int from, int to);
 }
