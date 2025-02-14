@@ -7,9 +7,8 @@
 package com.upheadmanagment.millmitra.mychanges;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.TimeFormatRepo;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.service.ProductionService;
 import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -18,10 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalTime;
 
 @Slf4j
 @RestController
@@ -34,14 +30,14 @@ public class Testing {
     @Autowired
     private UserAuthProvider userAuthProvider;
     @Autowired
-    private TimeFormatRepo timeFormatRepo;
+    private ProductionService timeFormatRepo;
 
     @GetMapping
-    public ResponseEntity<Object> Test(@RequestParam(name = "toHour") int toHour, @RequestParam(name = "fromHour") int fromHour) throws EntityNotFoundException {
+    public ResponseEntity<Object> Test() {
 //        throw new NullPointerException("This is a test exception");
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(timeFormatRepo.findByFromHourGreaterThanEqualAndToHourLessThanEqualAndDeletedFalseOrderByFromHour(LocalTime.of(fromHour, 0), LocalTime.of(toHour, 0)));
+//        response.setData(timeFormatRepo.collectAllToRequestHour(LocalTime.of(10, 0).plusHours(5)));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

@@ -20,7 +20,7 @@ import java.util.Optional;
 @Repository
 public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
 
-    List<TimeFormat> findByFromHourGreaterThanEqualAndToHourLessThanEqualAndDeletedFalseOrderByFromHour(LocalTime fromHour, LocalTime toHour);
+    List<TimeFormat> findAllByDeletedFalseOrderByFromHourAsc();
 
     List<TimeFormat> findAllByDeletedFalse();
 
@@ -29,4 +29,6 @@ public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
     Optional<TimeFormat> findByIdAndDeletedFalse(Long id);
 
     Optional<TimeFormat> findFirstByToHourBeforeOrderByToHourDesc(LocalTime currentTime);
+
+    List<TimeFormat> findAllByFromHourBetweenOrderByFromHourAsc(LocalTime startTime, LocalTime endTime);
 }
