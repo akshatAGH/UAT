@@ -28,7 +28,5 @@ public interface TimeFormatRepo extends JpaRepository<TimeFormat, Long> {
 
     Optional<TimeFormat> findByIdAndDeletedFalse(Long id);
 
-//    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
-//    Optional<TimeFormat> findByToHourAndToHourMeridiemAndDeletedFalse(int toHour, Meridiem toHourMeridiem);
     Optional<TimeFormat> findFirstByToHourBeforeOrderByToHourDesc(LocalTime currentTime);
 }

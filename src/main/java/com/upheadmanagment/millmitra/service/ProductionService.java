@@ -160,11 +160,17 @@ public class ProductionService {
                     .subHeaders(subHeaders)
                     .build());
 
-            List<BigDecimal> reportInformarion = new ArrayList<>();
-            subHeaders.forEach(e -> reportInformarion.add(BigDecimal.valueOf(20)));
+            List<String> reportInformation = new ArrayList<>();
+            subHeaders.forEach(e -> {
+                if (e.equalsIgnoreCase("vikrant")) {
+                    reportInformation.add("--");
+                } else {
+                    reportInformation.add(String.valueOf(BigDecimal.valueOf(20)));
+                }
+            });
             ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                     .products(productName)
-                    .totalWeight(reportInformarion)
+                    .totalWeight(reportInformation)
                     .build();
             productDetails.add(productDetailsDTO);
         });
