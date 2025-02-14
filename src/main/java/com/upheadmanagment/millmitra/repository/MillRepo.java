@@ -15,10 +15,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Optional;
 
 @Repository
-public interface MillRepo extends JpaRepository<Mill,Long> {
+public interface MillRepo extends JpaRepository<Mill, Long> {
 
     @Query("SELECT COUNT(r) > 0 FROM Mill r WHERE r.id = :id")
     boolean millDataExist(Long id);
@@ -27,4 +26,6 @@ public interface MillRepo extends JpaRepository<Mill,Long> {
     List<Mill> findAllByIdAndDeletedFalse(@Param("ids") List<Long> ids);
 
     Page<Mill> findAllByDeletedFalse(Pageable pageable);
+
+    List<Mill> findAllByDeletedFalse();
 }

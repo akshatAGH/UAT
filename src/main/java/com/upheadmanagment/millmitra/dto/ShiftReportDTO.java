@@ -9,16 +9,16 @@ package com.upheadmanagment.millmitra.dto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Builder
 @AllArgsConstructor
+@NoArgsConstructor
 public class ShiftReportDTO {
+    private List<HeaderInformation> headerInformation;
     private TimeFormatDTO timeFormat;
-    private ProductDTO product;
-    private MillDTO mill;
-    private BigDecimal quantity;
-    private BigDecimal bagWeight;
+    private List<ProductDetailsDTO> productDetails;
 }

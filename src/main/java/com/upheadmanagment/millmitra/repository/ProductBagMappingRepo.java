@@ -11,9 +11,12 @@ import com.upheadmanagment.millmitra.entity.Products;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, Long> {
     Optional<ProductBagMapping> findByProductAndBagWeight(Products product, int bagWeight);
+
+    List<ProductBagMapping> findAllByDeletedFalse();
 }
