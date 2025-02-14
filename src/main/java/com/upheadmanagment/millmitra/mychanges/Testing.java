@@ -8,16 +8,20 @@ package com.upheadmanagment.millmitra.mychanges;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
-import com.upheadmanagment.millmitra.service.ProductionService;
 import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -30,16 +34,35 @@ public class Testing {
     @Autowired
     private UserAuthProvider userAuthProvider;
     @Autowired
-    private ProductionService timeFormatRepo;
+    private TestingService timeFormatRepo;
 
     @GetMapping
     public ResponseEntity<Object> Test() {
 //        throw new NullPointerException("This is a test exception");
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-//        response.setData(timeFormatRepo.collectAllToRequestHour(LocalTime.of(10, 0).plusHours(5)));
+        response.setData(timeFormatRepo.test());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
-
 }
 
+@Service
+class TestingService {
+
+    public Object test() {
+        String input = "07 am - 08 am";
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh a");
+
+        String[] array = input.split("\\s*-\\s*");
+        String fromHour = array[0].trim();
+        String toHour = array[1].trim();
+
+        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withMinute(0).withSecond(0);
+        LocalTime toTime = LocalTime.parse(toHour, formatter).withMinute(0).withSecond(0);
+
+        return Map.of(
+                "fromTime", String.valueOf(fromTime),
+                "toTime", String.valueOf(toTime)
+        );
+    }
+}
