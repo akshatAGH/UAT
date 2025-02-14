@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.Meridiem;
 import com.upheadmanagment.millmitra.enums.Shift;
 import jakarta.persistence.*;
 import lombok.*;
@@ -22,8 +23,11 @@ public class ShiftProperties extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Enumerated(EnumType.STRING)
     private Shift shift;
     private int fromHour;
     private int toHour;
     private boolean isStatingShift;
+    @Enumerated(EnumType.STRING)
+    private Meridiem meridiem;
 }
