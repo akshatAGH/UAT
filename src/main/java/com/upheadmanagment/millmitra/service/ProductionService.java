@@ -112,11 +112,10 @@ public class ProductionService {
             return productBagMappingRepo.save(newMapping);
         });
 
-        // TODO: Parsing error
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh a");
         String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
-        String fromHour = array[0];
-        String toHour = array[1];
+        String fromHour = array[0].trim();
+        String toHour = array[1].trim();
 
         LocalTime fromTime = LocalTime.parse(fromHour, formatter).withMinute(0).withSecond(0);
         LocalTime toTime = LocalTime.parse(toHour, formatter).withMinute(0).withSecond(0);
@@ -140,10 +139,18 @@ public class ProductionService {
 
         // Save ShiftReport
         shiftReportRepo.save(shiftReport);
-
+        ProductDTO productDTO = productService.mapFromProductEntity(product);
+        MillDTO millDTO = millService.mapFromEntity(mill);
+        modelMapper.map(shiftReport, productionDetailsDTO);
+        DateTimeFormatter clientFormatter = DateTimeFormatter.ofPattern("hh a");
+        String formattedFromHour = timeFormat.getFromHour().format(clientFormatter);
+        String formattedToHour = timeFormat.getToHour().format(clientFormatter);
         // Update and return ProductionDetailsDTO
         productionDetailsDTO.setShift(shiftReport.getShiftProperties().getShift());
-        productionDetailsDTO.setTimeFormat(timeFormat.getFromHour() + " - " + timeFormat.getToHour());
+        productionDetailsDTO.setTimeFormat(formattedFromHour + " - " + formattedToHour);
+        productionDetailsDTO.setProduct(List.of(productDTO));
+        productionDetailsDTO.setMill(List.of(millDTO));
+        productionDetailsDTO.setBagWeight(List.of(productBagMapping.getBagWeight()));
 
         return productionDetailsDTO;
 
@@ -273,4 +280,5 @@ public class ProductionService {
             return null;
         }
     }
+
 }
