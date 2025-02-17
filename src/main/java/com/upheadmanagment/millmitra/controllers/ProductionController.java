@@ -32,12 +32,15 @@ public class ProductionController {
 
     @GetMapping("/get")
     public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime,
-                                                                @RequestParam(name = "shiftType", required = false) Shift shift,
+                                                                @RequestParam(name = "shiftType", required = false) String shift,
                                                                 @RequestParam(name = "type", required = false) String type) throws InvalidArgumentException {
+        if (shift.equalsIgnoreCase("ALL_DAY")) {
+            shift = "DAY_SHIFT";
+        }
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(productionService.getShiftReportTable(requestTime));
+        response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift)));
         return ResponseEntity.ok(response);
     }
 

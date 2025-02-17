@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ShiftProperties;
-import com.upheadmanagment.millmitra.enums.Meridiem;
 import com.upheadmanagment.millmitra.enums.Shift;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -30,4 +29,5 @@ public interface ShiftPropertiesRepo extends JpaRepository<ShiftProperties, Long
 
     Optional<ShiftProperties> findByShiftAndDeletedFalse(Shift shift);
 
+    Optional<ShiftProperties> findByShiftNotAndDeletedFalse(Shift shift);
 }
