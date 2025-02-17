@@ -27,6 +27,8 @@ import java.util.Optional;
 @Service
 public class ProductionService {
 
+    private final String displayFormat = "hh:mm a";
+
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
@@ -68,7 +70,7 @@ public class ProductionService {
         List<Integer> bagWeightList = productBagMappingRepo.findAllByDeletedFalse().stream()
                 .map(ProductBagMapping::getBagWeight).toList();
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh:mm a");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String formattedFromHour = timeFormat.getFromHour().format(formatter);
         String formattedToHour = timeFormat.getToHour().format(formatter);
 
@@ -112,7 +114,7 @@ public class ProductionService {
             return productBagMappingRepo.save(newMapping);
         });
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh:mm a");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
         String fromHour = array[0].trim();
         String toHour = array[1].trim();
@@ -215,6 +217,30 @@ public class ProductionService {
         tableDTO.setBodyInformation(bodyInformation);
 
         return tableDTO;
+    }
+
+    public List<HeaderInformation> getAdjustmentFieldInformation() {
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
+        List<Mill> mills = millRepo.findAllByDeletedFalse();
+        // HeaderInformation
+        List<HeaderInformation> headerInformation = new ArrayList<>();
+        productBagMappings.forEach(productBagMapping -> {
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            List<String> subHeaders = mills.stream()
+                    .map(Mill::getMillName)
+                    .toList();
+            List<MillDTO> subHeaderIds = mills.stream()
+                    .map(millService::mapFromEntity)
+                    .toList();
+            headerInformation.add(HeaderInformation.builder()
+                    .headerName(productName)
+                    .headerId(productBagMapping.getId())
+                    .subHeaders(subHeaders)
+                    .millList(subHeaderIds)
+                    .build());
+        });
+
+        return headerInformation;
     }
 
     private List<TimeFormat> collectAllToRequestHour(LocalTime requestTime) {

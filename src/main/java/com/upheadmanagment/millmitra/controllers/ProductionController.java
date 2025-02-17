@@ -38,6 +38,15 @@ public class ProductionController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/get/adjustment-field-info")
+    public ResponseEntity<Object> getAdjustmentFieldInformation() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(productionService.getAdjustmentFieldInformation());
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/get-details")
     public ResponseEntity<Object> getProductionDetails() throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -50,7 +59,7 @@ public class ProductionController {
     @PostMapping("/save")
     public ResponseEntity<Object> saveProductionDetails(
             @RequestBody ProductionDetailsDTO productionDetailsDTO
-            ) throws InvalidArgumentException, AppException {
+    ) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
