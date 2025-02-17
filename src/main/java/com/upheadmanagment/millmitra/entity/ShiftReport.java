@@ -45,4 +45,6 @@ public class ShiftReport extends BaseEntity {
     private String remarks;
 
     private boolean chakki;
+
+    private String shiftId;
 }

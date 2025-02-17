@@ -19,10 +19,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class ProductionService {
@@ -93,6 +90,7 @@ public class ProductionService {
 
     @Transactional
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException {
+        
         // Fetch Product
         Products product = productsRepo.findById(productionDetailsDTO.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found with id " + productionDetailsDTO.getProductId()));
@@ -307,4 +305,8 @@ public class ProductionService {
         }
     }
 
+    private String generateShiftId() {
+        String random = UUID.randomUUID().toString();
+        return random + LocalDateTime.now().toLocalDate();
+    }
 }
