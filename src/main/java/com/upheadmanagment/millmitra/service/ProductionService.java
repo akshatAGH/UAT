@@ -68,7 +68,7 @@ public class ProductionService {
         List<Integer> bagWeightList = productBagMappingRepo.findAllByDeletedFalse().stream()
                 .map(ProductBagMapping::getBagWeight).toList();
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh a");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh:mm a");
         String formattedFromHour = timeFormat.getFromHour().format(formatter);
         String formattedToHour = timeFormat.getToHour().format(formatter);
 
