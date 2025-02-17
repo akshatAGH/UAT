@@ -27,6 +27,8 @@ import java.util.Optional;
 @Service
 public class ProductionService {
 
+    private final String displayFormat = "hh:mm a";
+
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
@@ -68,7 +70,7 @@ public class ProductionService {
         List<Integer> bagWeightList = productBagMappingRepo.findAllByDeletedFalse().stream()
                 .map(ProductBagMapping::getBagWeight).toList();
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh:mm a");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String formattedFromHour = timeFormat.getFromHour().format(formatter);
         String formattedToHour = timeFormat.getToHour().format(formatter);
 
@@ -112,7 +114,7 @@ public class ProductionService {
             return productBagMappingRepo.save(newMapping);
         });
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh:mm a");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
         String fromHour = array[0].trim();
         String toHour = array[1].trim();
