@@ -47,6 +47,10 @@ public class ProductionService {
     private MillService millService;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private TotalShiftReportRepo totalShiftReportRepo;
+    @Autowired
+    private AdjustmentRepo adjustmentRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
 //        LocalDateTime now = ;
@@ -217,6 +221,21 @@ public class ProductionService {
         tableDTO.setBodyInformation(bodyInformation);
 
         return tableDTO;
+    }
+
+    public List<AdjustmentDTO> getAdjustment(){
+        List<TotalShiftReport> totalShiftReport = totalShiftReportRepo.findAllByDeletedFalse();
+        List<Adjustment> adjustments = new ArrayList<>();
+        totalShiftReport.forEach(shiftReport -> {
+            Adjustment adjustment = Adjustment.builder()
+                    .product(shiftReport.getProduct())
+                    .mill(shiftReport.getMill())
+                    .quantity(shiftReport.getQuantity())
+                    .build();
+            adjustments.add(adjustment);
+        });
+        adjustmentRepo.saveAllAndFlush(adjustments);
+        return adjustments.stream().map(adjustment -> modelMapper.map(adjustment, AdjustmentDTO.class)).toList();
     }
 
     private List<TimeFormat> collectAllToRequestHour(LocalTime requestTime) {
