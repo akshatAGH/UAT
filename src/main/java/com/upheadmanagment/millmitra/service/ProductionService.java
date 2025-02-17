@@ -44,6 +44,8 @@ public class ProductionService {
     private MillService millService;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private TotalShiftReportRepo totalShiftReportRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
 //        LocalDateTime now = ;
@@ -85,12 +87,23 @@ public class ProductionService {
         productionDetailsDTO.setQuantity(null);
         productionDetailsDTO.setRemarks(null);
 
+        if (shiftProperties.isStatingShift() && shiftProperties.getFromHour().equals(timeFormat.getFromHour())) {
+            productionDetailsDTO.setShiftId(generateShiftId());
+        } else {
+            TotalShiftReport totalShiftReport = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(null);
+            if (totalShiftReport == null) {
+                productionDetailsDTO.setShiftId(generateShiftId());
+            } else {
+                productionDetailsDTO.setShiftId(totalShiftReport.getShiftId());
+            }
+        }
+
         return productionDetailsDTO;
     }
 
     @Transactional
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException {
-        
+
         // Fetch Product
         Products product = productsRepo.findById(productionDetailsDTO.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found with id " + productionDetailsDTO.getProductId()));
