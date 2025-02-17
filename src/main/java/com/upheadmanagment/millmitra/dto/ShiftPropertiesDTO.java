@@ -19,9 +19,13 @@ import java.time.LocalTime;
 @NoArgsConstructor
 public class ShiftPropertiesDTO extends BaseDTO {
     private Shift shift;
-    @JsonFormat(pattern = "hh a")
+    @JsonFormat(pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
     private LocalTime fromHour;
-    @JsonFormat(pattern = "hh a")
+    @JsonFormat(pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
     private LocalTime toHour;
     private boolean statingShift;
+    @JsonFormat(pattern = "hh a")
+    private LocalTime fromHourDisplay;
+    @JsonFormat(pattern = "hh a")
+    private LocalTime toHourDisplay;
 }
