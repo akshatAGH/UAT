@@ -220,7 +220,6 @@ public class ProductionService {
     public List<HeaderInformation> getAdjustmentFieldInformation() {
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
         List<Mill> mills = millRepo.findAllByDeletedFalse();
-        // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
         productBagMappings.forEach(productBagMapping -> {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
