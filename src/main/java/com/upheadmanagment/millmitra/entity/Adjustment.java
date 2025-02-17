@@ -24,8 +24,12 @@ public class Adjustment extends BaseEntity {
     private Long id;
 
     @ManyToOne(cascade = CascadeType.PERSIST)
-    @JoinColumn(name = "shift_report_id")
-    private TotalShiftReport totalShiftReport;
+    @JoinColumn(name = "product_bag_mapping_id")
+    private ProductBagMapping product;
+
+    @ManyToOne(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "mill_id")
+    private Mill mill;
 
     private BigDecimal quantity;
 }
