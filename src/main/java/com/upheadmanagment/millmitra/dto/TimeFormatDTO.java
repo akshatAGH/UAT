@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.time.LocalTime;
@@ -21,4 +22,9 @@ public class TimeFormatDTO extends BaseDTO {
     private LocalTime fromHour;
     @JsonFormat(pattern = "hh a")
     private LocalTime toHour;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private LocalTime fromHourInput;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private LocalTime toHourInput;
 }
