@@ -318,7 +318,6 @@ public class ProductionService {
     }
 
     private String generateShiftId() {
-        String random = UUID.randomUUID().toString();
-        return random + LocalDateTime.now().toLocalDate();
+        return UUID.randomUUID().toString();
     }
 }
