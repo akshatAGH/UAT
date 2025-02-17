@@ -47,10 +47,6 @@ public class ProductionService {
     private MillService millService;
     @Autowired
     private ModelMapper modelMapper;
-    @Autowired
-    private TotalShiftReportRepo totalShiftReportRepo;
-    @Autowired
-    private AdjustmentRepo adjustmentRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
 //        LocalDateTime now = ;
@@ -223,19 +219,28 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public List<AdjustmentDTO> getAdjustment(){
-        List<TotalShiftReport> totalShiftReport = totalShiftReportRepo.findAllByDeletedFalse();
-        List<Adjustment> adjustments = new ArrayList<>();
-        totalShiftReport.forEach(shiftReport -> {
-            Adjustment adjustment = Adjustment.builder()
-                    .product(shiftReport.getProduct())
-                    .mill(shiftReport.getMill())
-                    .quantity(shiftReport.getQuantity())
-                    .build();
-            adjustments.add(adjustment);
+    public List<HeaderInformation> getAdjustmentFieldInformation() {
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
+        List<Mill> mills = millRepo.findAllByDeletedFalse();
+        // HeaderInformation
+        List<HeaderInformation> headerInformation = new ArrayList<>();
+        productBagMappings.forEach(productBagMapping -> {
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            List<String> subHeaders = mills.stream()
+                    .map(Mill::getMillName)
+                    .toList();
+            List<MillDTO> subHeaderIds = mills.stream()
+                    .map(millService::mapFromEntity)
+                    .toList();
+            headerInformation.add(HeaderInformation.builder()
+                    .headerName(productName)
+                    .headerId(productBagMapping.getId())
+                    .subHeaders(subHeaders)
+                    .millList(subHeaderIds)
+                    .build());
         });
-        adjustmentRepo.saveAllAndFlush(adjustments);
-        return adjustments.stream().map(adjustment -> modelMapper.map(adjustment, AdjustmentDTO.class)).toList();
+
+        return headerInformation;
     }
 
     private List<TimeFormat> collectAllToRequestHour(LocalTime requestTime) {

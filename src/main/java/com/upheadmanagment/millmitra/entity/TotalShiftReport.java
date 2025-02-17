@@ -34,5 +34,8 @@ public class TotalShiftReport extends BaseEntity {
 
     private BigDecimal quantity;
 
-    private boolean chakki;
+    private String shiftId;
+    
+    private boolean dayShiftComplete;
+    private boolean nightShiftComplete;
 }
