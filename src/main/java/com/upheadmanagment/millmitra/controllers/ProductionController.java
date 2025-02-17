@@ -40,12 +40,13 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        if (type.equalsIgnoreCase("kgs"))
+        if (type.equalsIgnoreCase("kgs")) {
             response.setData(productionService.getShiftReportTableInKG(requestTime, Shift.valueOf(shift)));
-        else if (type.equalsIgnoreCase("PERCENTAGE")) {
+        } else if (type.equalsIgnoreCase("PERCENTAGE")) {
             response.setData(productionService.getShiftReportTableInPercentage(requestTime, Shift.valueOf(shift)));
-        } else
+        } else {
             response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift)));
+        }
         return ResponseEntity.ok(response);
     }
 
