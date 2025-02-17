@@ -8,7 +8,6 @@
 
     import com.upheadmanagment.millmitra.dto.GlobalResponse;
     import com.upheadmanagment.millmitra.dto.ProductDTO;
-    import com.upheadmanagment.millmitra.dto.ProductQuantityLogDTO;
     import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
     import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
     import com.upheadmanagment.millmitra.service.ProductService;
@@ -34,9 +33,10 @@
         private MassagesUtil massagesUtil;
 
         @GetMapping("/get-all")
-        public ResponseEntity<Object> getAllProduct() throws InvalidArgumentException {
+        public ResponseEntity<Object> getAllProduct(@RequestParam(name = "internalProduct",
+                required = false, defaultValue = "false") boolean internalProduct) throws InvalidArgumentException {
             GlobalResponse<Object> response = new GlobalResponse<>();
-            response.setData(productService.getAllProducts());
+            response.setData(productService.getAllProducts(internalProduct));
             response.setStatus(HttpStatus.OK.value());
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);

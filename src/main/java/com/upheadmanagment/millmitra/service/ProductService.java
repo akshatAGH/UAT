@@ -25,8 +25,9 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ProductService {
@@ -60,6 +61,7 @@ public class ProductService {
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
         PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerQuintal(), products::setUnitPricePerQuintal);
+        PartialUpdateUtil.updateBooleanIfNotNull(productDTO.getInternalBrand(), products::setInternalBrand);
         products.setUnitPricePerBag(products.getUnitPricePerQuintal().divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
         products = productsRepo.save(products);
         return mapFromProductEntity(products);
@@ -86,7 +88,9 @@ public class ProductService {
         return updatedProducts;
     }
 
-    public List<ProductDTO> getAllProducts() {
+    public List<ProductDTO> getAllProducts(boolean internalProduct) {
+        if (internalProduct)
+            return productsRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(this::mapFromProductEntity).toList();
         List<Products> products = productsRepo.findAllByDeletedFalse();
         return products.stream().map(this::mapFromProductEntity).toList();
     }
