@@ -36,5 +36,7 @@ public class TotalShiftReport extends BaseEntity {
 
     private String shiftId;
 
+    private boolean chakki;
+
     private boolean firstShiftComplete;
 }

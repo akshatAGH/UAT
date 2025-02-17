@@ -12,15 +12,18 @@ import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+@Slf4j
 @Service
 public class ProductionService {
 
@@ -84,7 +87,6 @@ public class ProductionService {
         productionDetailsDTO.setBagWeight(bagWeightList);
         productionDetailsDTO.setTimeFormat(formattedFromHour + " - " + formattedToHour);
         productionDetailsDTO.setShift(shift);
-        productionDetailsDTO.setQuantity(null);
         productionDetailsDTO.setRemarks(null);
 
         if (shiftProperties.isStatingShift() && shiftProperties.getFromHour().equals(timeFormat.getFromHour())) {
@@ -104,27 +106,6 @@ public class ProductionService {
     @Transactional
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException {
 
-        // Fetch Product
-        Products product = productsRepo.findById(productionDetailsDTO.getProductId())
-                .orElseThrow(() -> new RuntimeException("Product not found with id " + productionDetailsDTO.getProductId()));
-
-        // Fetch Mill
-        Mill mill = millRepo.findById(productionDetailsDTO.getMillId())
-                .orElseThrow(() -> new AppException("Mill not found"));
-
-        // Create a new ShiftReport instance
-        ShiftReport shiftReport = new ShiftReport();
-
-        // Find or create ProductBagMapping
-        Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeight(product, productionDetailsDTO.getBagCount());
-
-        ProductBagMapping productBagMapping = existingMapping.orElseGet(() -> {
-            ProductBagMapping newMapping = new ProductBagMapping();
-            newMapping.setProduct(product);
-            newMapping.setBagWeight(productionDetailsDTO.getBagCount());
-            return productBagMappingRepo.save(newMapping);
-        });
-
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
         String fromHour = array[0].trim();
@@ -141,32 +122,55 @@ public class ProductionService {
         TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
                 .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
 
-        // Populate ShiftReport
-        shiftReport.setShiftProperties(shiftProperties);
-        shiftReport.setTimeFormat(timeFormat);
-        shiftReport.setProduct(productBagMapping);
-        shiftReport.setMill(mill);
-        shiftReport.setQuantity(productionDetailsDTO.getQuantity());
-        shiftReport.setRemarks(productionDetailsDTO.getRemarks());
-        shiftReport.setChakki(productionDetailsDTO.isChakki());
+        if (productionDetailsDTO.isDownTime()) {
+            ShiftReport shiftReport = new ShiftReport();
+            shiftReport.setShiftProperties(shiftProperties);
+            shiftReport.setTimeFormat(timeFormat);
+            shiftReport.setRemarks(productionDetailsDTO.getRemarks());
+            shiftReportRepo.save(shiftReport);
+            return productionDetailsDTO;
+        }
+        for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
+            ShiftReport shiftReport = new ShiftReport();
+            shiftReport.setShiftProperties(shiftProperties);
+            shiftReport.setTimeFormat(timeFormat);
+            shiftReport.setRemarks(productionDetailsDTO.getRemarks());
+            // Fetch Product
+            Products product = productsRepo.findById(collectProductionProduct.productId())
+                    .orElse(null);
 
-        // Save ShiftReport
-        shiftReportRepo.save(shiftReport);
-        ProductDTO productDTO = productService.mapFromProductEntity(product);
-        MillDTO millDTO = millService.mapFromEntity(mill);
-        modelMapper.map(shiftReport, productionDetailsDTO);
-        DateTimeFormatter clientFormatter = DateTimeFormatter.ofPattern("hh a");
-        String formattedFromHour = timeFormat.getFromHour().format(clientFormatter);
-        String formattedToHour = timeFormat.getToHour().format(clientFormatter);
-        // Update and return ProductionDetailsDTO
-        productionDetailsDTO.setShift(shiftReport.getShiftProperties().getShift());
-        productionDetailsDTO.setTimeFormat(formattedFromHour + " - " + formattedToHour);
-        productionDetailsDTO.setProduct(List.of(productDTO));
-        productionDetailsDTO.setMill(List.of(millDTO));
-        productionDetailsDTO.setBagWeight(List.of(productBagMapping.getBagWeight()));
+            // Fetch Mill
+            Mill mill = millRepo.findById(collectProductionProduct.millId())
+                    .orElse(null);
 
+            if (product == null || mill == null) {
+                log.error("Product or Mill not found for id: {}, {}", collectProductionProduct.productId(), collectProductionProduct.millId());
+                continue;
+            }
+
+            // Find or create ProductBagMapping
+            Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeight(product, collectProductionProduct.bagWeight());
+
+            ProductBagMapping productBagMapping = existingMapping.orElseGet(() -> {
+                ProductBagMapping newMapping = new ProductBagMapping();
+                newMapping.setProduct(product);
+                newMapping.setBagWeight(collectProductionProduct.bagWeight());
+                return productBagMappingRepo.save(newMapping);
+            });
+
+            // Populate ShiftReport
+            shiftReport.setProduct(productBagMapping);
+            shiftReport.setMill(mill);
+            shiftReport.setShiftId(productionDetailsDTO.getShiftId());
+            shiftReport.setQuantity(collectProductionProduct.quantity());
+            shiftReport.setChakki(collectProductionProduct.chakki());
+
+            // Save ShiftReport
+            shiftReportRepo.save(shiftReport);
+
+            totalShiftInformationUpdate(productionDetailsDTO.getShiftId(), productBagMapping, mill, collectProductionProduct.chakki(), collectProductionProduct.quantity());
+        }
         return productionDetailsDTO;
-
     }
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime) {
@@ -251,6 +255,22 @@ public class ProductionService {
         });
 
         return headerInformation;
+    }
+
+    @Transactional
+    protected void totalShiftInformationUpdate(String shiftId, ProductBagMapping productBagMapping, Mill mill, boolean chakki, BigDecimal quantity) {
+        TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftId, productBagMapping, mill).orElse(
+                TotalShiftReport.builder()
+                        .product(productBagMapping)
+                        .mill(mill)
+                        .quantity(BigDecimal.ZERO)
+                        .shiftId(shiftId)
+                        .chakki(chakki)
+                        .build()
+        );
+
+        totalShiftReport.setQuantity(totalShiftReport.getQuantity().add(quantity));
+        totalShiftReportRepo.save(totalShiftReport);
     }
 
     private List<TimeFormat> collectAllToRequestHour(LocalTime requestTime) {
