@@ -532,8 +532,8 @@ public class ProductionService {
     @Transactional
     public List<AdjustmentDTO> createAdjustmentFieldInformation(AdjustmentRequestDTO requestDTO) throws AppException {
         List<AdjustmentDTO> adjustmentDTOList = requestDTO.getProductionDetails();
-
         List<Adjustment> adjustments = new ArrayList<>();
+
         for (AdjustmentDTO adjustment : adjustmentDTOList) {
             ProductBagMapping productBagMapping = productBagMappingRepo.findById(adjustment.getProductId())
                     .orElseThrow(() -> new AppException("Product Bag Mapping not found for id " + adjustment.getProductId()));
@@ -544,6 +544,7 @@ public class ProductionService {
             adjustmentEntity.setProduct(productBagMapping);
             adjustmentEntity.setMill(mill);
             adjustmentEntity.setQuantity(adjustment.getQuantity());
+
             adjustments.add(adjustmentEntity);
         }
 
@@ -552,16 +553,22 @@ public class ProductionService {
         return adjustments.stream()
                 .map(adjustment -> {
                     AdjustmentDTO adjustmentDTO = new AdjustmentDTO();
+
+                    // Map basic fields
                     adjustmentDTO.setProductId(adjustment.getProduct().getId());
                     adjustmentDTO.setMillId(adjustment.getMill().getId());
                     adjustmentDTO.setQuantity(adjustment.getQuantity());
-                    adjustmentDTO.setProduct(productService.mapFromProductEntity(adjustment.getProduct().getProduct()));
-                    adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
+
+                    // Map related entities
+                    adjustmentDTO.setProduct(modelMapper.map(adjustment.getProduct(), ProductBagMappingDTO.class));
+                    adjustmentDTO.setMill(modelMapper.map(adjustment.getMill(), MillDTO.class));
+
+                    // Apply model mapper last to avoid overwriting manually set fields
                     modelMapper.map(adjustment, adjustmentDTO);
+
                     return adjustmentDTO;
                 })
                 .toList();
-
     }
 
     @Transactional
