@@ -19,10 +19,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class ProductionService {
@@ -47,6 +44,8 @@ public class ProductionService {
     private MillService millService;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private TotalShiftReportRepo totalShiftReportRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
 //        LocalDateTime now = ;
@@ -88,11 +87,23 @@ public class ProductionService {
         productionDetailsDTO.setQuantity(null);
         productionDetailsDTO.setRemarks(null);
 
+        if (shiftProperties.isStatingShift() && shiftProperties.getFromHour().equals(timeFormat.getFromHour())) {
+            productionDetailsDTO.setShiftId(generateShiftId());
+        } else {
+            TotalShiftReport totalShiftReport = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(null);
+            if (totalShiftReport == null) {
+                productionDetailsDTO.setShiftId(generateShiftId());
+            } else {
+                productionDetailsDTO.setShiftId(totalShiftReport.getShiftId());
+            }
+        }
+
         return productionDetailsDTO;
     }
 
     @Transactional
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException {
+
         // Fetch Product
         Products product = productsRepo.findById(productionDetailsDTO.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found with id " + productionDetailsDTO.getProductId()));
@@ -222,7 +233,6 @@ public class ProductionService {
     public List<HeaderInformation> getAdjustmentFieldInformation() {
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
         List<Mill> mills = millRepo.findAllByDeletedFalse();
-        // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
         productBagMappings.forEach(productBagMapping -> {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
@@ -307,4 +317,7 @@ public class ProductionService {
         }
     }
 
+    private String generateShiftId() {
+        return UUID.randomUUID().toString();
+    }
 }
