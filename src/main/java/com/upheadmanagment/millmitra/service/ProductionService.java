@@ -71,7 +71,7 @@ public class ProductionService {
                 .map(productService::mapFromProductEntity).toList();
         List<MillDTO> millDTOList = millRepo.findAllByDeletedFalse().stream()
                 .map(millService::mapFromEntity).toList();
-        List<Integer> bagWeightList = productBagMappingRepo.findAllByDeletedFalse().stream()
+        List<Integer> bagWeightList = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
                 .map(ProductBagMapping::getBagWeight).toList();
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
@@ -147,7 +147,7 @@ public class ProductionService {
             }
 
             // Find or create ProductBagMapping
-            Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeight(product, collectProductionProduct.bagWeight());
+            Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeightAndInternalBrandFalseAndDeletedFalse(product, collectProductionProduct.bagWeight());
 
             ProductBagMapping productBagMapping = existingMapping.orElseGet(() -> {
                 ProductBagMapping newMapping = new ProductBagMapping();
@@ -183,7 +183,7 @@ public class ProductionService {
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1 find all products
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
 
         /**
@@ -288,7 +288,7 @@ public class ProductionService {
     public ProductionTableDTO getShiftReportTableInPercentage(LocalDateTime localDateTime, Shift shift) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1 find all products
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
 
         /**
@@ -403,7 +403,7 @@ public class ProductionService {
     public ProductionTableDTO getShiftReportTableInKG(LocalDateTime localDateTime, Shift shift) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1 find all products
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
 
         /**
@@ -506,7 +506,7 @@ public class ProductionService {
     }
 
     public List<HeaderInformation> getAdjustmentFieldInformation() {
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse();
         List<Mill> mills = millRepo.findAllByDeletedFalse();
         List<HeaderInformation> headerInformation = new ArrayList<>();
         productBagMappings.forEach(productBagMapping -> {
@@ -646,4 +646,5 @@ public class ProductionService {
     private boolean isPastInformation(LocalDateTime requestTime) {
         return requestTime.toLocalDate().isBefore(LocalDateTime.now().toLocalDate());
     }
+    
 }
