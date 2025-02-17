@@ -131,10 +131,6 @@ public class ProductionService {
             return productionDetailsDTO;
         }
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-            ShiftReport shiftReport = new ShiftReport();
-            shiftReport.setShiftProperties(shiftProperties);
-            shiftReport.setTimeFormat(timeFormat);
-            shiftReport.setRemarks(productionDetailsDTO.getRemarks());
             // Fetch Product
             Products product = productsRepo.findById(collectProductionProduct.productId())
                     .orElse(null);
@@ -158,10 +154,19 @@ public class ProductionService {
                 return productBagMappingRepo.save(newMapping);
             });
 
+            ShiftReport shiftReport = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(
+                    productBagMapping,
+                    mill,
+                    timeFormat,
+                    productionDetailsDTO.getShiftId()
+            ).orElse(ShiftReport.builder().shiftId(productionDetailsDTO.getShiftId()).build());
+            shiftReport.setShiftProperties(shiftProperties);
+            shiftReport.setTimeFormat(timeFormat);
+            shiftReport.setRemarks(productionDetailsDTO.getRemarks());
+
             // Populate ShiftReport
             shiftReport.setProduct(productBagMapping);
             shiftReport.setMill(mill);
-            shiftReport.setShiftId(productionDetailsDTO.getShiftId());
             shiftReport.setQuantity(collectProductionProduct.quantity());
             shiftReport.setChakki(collectProductionProduct.chakki());
 
@@ -228,6 +233,28 @@ public class ProductionService {
             shiftReport.setProductDetails(productDetails);
             bodyInformation.add(shiftReport);
         });
+
+//        ShiftReportDTO shiftReport = new ShiftReportDTO();
+//        List<ProductDetailsDTO> productDetails = new ArrayList<>();
+//        productBagMappings.forEach(productBagMapping -> {
+//            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+//            List<String> reportInformation = new ArrayList<>();
+//            mills.forEach(mill -> {
+//                ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndDeletedFalse(productBagMapping, mill, timeFrame).orElse(ShiftReport.builder().build());
+//                if (report.getQuantity() != null)
+//                    reportInformation.add(String.valueOf(report.getQuantity()));
+//                else
+//                    reportInformation.add("--");
+//            });
+//            ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
+//                    .products(productName)
+//                    .totalWeight(reportInformation)
+//                    .build();
+//            productDetails.add(productDetailsDTO);
+//        });
+//        shiftReport.setTimeFormat(timeFormatDTO);
+//        shiftReport.setProductDetails(productDetails);
+//        bodyInformation.add(shiftReport);
 
         tableDTO.setBodyInformation(bodyInformation);
 

@@ -17,4 +17,6 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
     Optional<ShiftReport> findByShiftPropertiesAndDeletedFalse(ShiftProperties shiftProperties);
 
     Optional<ShiftReport> findByProductAndMillAndTimeFormatAndDeletedFalse(ProductBagMapping product, Mill mill, TimeFormat timeFormat);
+
+    Optional<ShiftReport> findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(ProductBagMapping product, Mill mill, TimeFormat timeFormat, String shiftId);
 }
