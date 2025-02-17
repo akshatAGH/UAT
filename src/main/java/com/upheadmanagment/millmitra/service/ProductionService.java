@@ -50,6 +50,8 @@ public class ProductionService {
     private ModelMapper modelMapper;
     @Autowired
     private TotalShiftReportRepo totalShiftReportRepo;
+    @Autowired
+    private AdjustmentRepo adjustmentRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
 //        LocalDateTime now = ;
@@ -132,11 +134,9 @@ public class ProductionService {
             return productionDetailsDTO;
         }
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-            // Fetch Product
             Products product = productsRepo.findById(collectProductionProduct.productId())
                     .orElse(null);
 
-            // Fetch Mill
             Mill mill = millRepo.findById(collectProductionProduct.millId())
                     .orElse(null);
 
@@ -305,6 +305,38 @@ public class ProductionService {
         });
 
         return headerInformation;
+    }
+
+    @Transactional
+    public List<AdjustmentDTO> createAdjustmentFieldInformation(AdjustmentDTO adjustmentDTO) throws AppException {
+
+        List<Adjustment> adjustments = new ArrayList<>();
+
+        for (CollectProductionProduct collectProductionProduct : adjustmentDTO.getProductionDetails()) {
+
+            Products product = productsRepo.findById(collectProductionProduct.productId())
+                    .orElseThrow(() -> new AppException("Product not found for id: " + collectProductionProduct.productId()));
+
+            Mill mill = millRepo.findById(collectProductionProduct.millId())
+                    .orElseThrow(() -> new AppException("Mill not found for id: " + collectProductionProduct.millId()));
+
+            ProductBagMapping productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, collectProductionProduct.bagWeight())
+                    .orElseThrow(() -> new AppException("Product bag mapping not found for productId: " + product.getId() + " and bagWeight: " + collectProductionProduct.bagWeight()));
+
+            Adjustment adjustment = Adjustment.builder()
+                    .product(productBagMapping)
+                    .mill(mill)
+                    .quantity(collectProductionProduct.quantity())
+                    .build();
+
+            adjustments.add(adjustment);
+        }
+
+        adjustmentRepo.saveAll(adjustments);
+
+        return adjustments.stream()
+                .map(adjustment -> modelMapper.map(adjustment, AdjustmentDTO.class))
+                .toList();
     }
 
     @Transactional
