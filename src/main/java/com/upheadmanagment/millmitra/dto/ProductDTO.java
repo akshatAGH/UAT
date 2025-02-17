@@ -7,8 +7,6 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -37,5 +35,7 @@ public class ProductDTO extends BaseDTO {
 
     private BigDecimal freightAmount;
     private BigDecimal additionalAmount;
+
+    private Boolean internalBrand;
 }
 

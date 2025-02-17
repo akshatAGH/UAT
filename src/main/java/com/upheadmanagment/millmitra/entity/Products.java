@@ -27,4 +27,5 @@ public class Products extends BaseEntity {
     private BigDecimal unitPricePerQuintal;
     private BigDecimal unitPricePerBag;
     private BigDecimal quantity;
+    private boolean internalBrand;
 }
