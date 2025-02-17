@@ -54,6 +54,8 @@ public class TimeFormatService {
 
     public TimeFormatDTO createTimeFormat(TimeFormatDTO timeFormatDTO) {
         TimeFormat timeFormat = modelMapper.map(timeFormatDTO, TimeFormat.class);
+        timeFormat.setFromHour(timeFormatDTO.getFromHourInput());
+        timeFormat.setToHour(timeFormatDTO.getToHourInput());
         TimeFormat savedTimeFormat = timeFormatRepo.save(timeFormat);
         return mapFromEntity(savedTimeFormat);
     }
@@ -81,13 +83,13 @@ public class TimeFormatService {
                         throw new RuntimeException(e);
                     }
                 });
-        PartialUpdateUtil.updateIfNotNull(timeFormatDTO.getFromHour(), timeFormat::setFromHour);
-        PartialUpdateUtil.updateIfNotNull(timeFormatDTO.getToHour(), timeFormat::setToHour);
+        PartialUpdateUtil.updateIfNotNull(timeFormatDTO.getFromHourInput(), timeFormat::setFromHour);
+        PartialUpdateUtil.updateIfNotNull(timeFormatDTO.getToHourInput(), timeFormat::setToHour);
         TimeFormat updatedTimeFormat = timeFormatRepo.save(timeFormat);
         return mapFromEntity(updatedTimeFormat);
     }
 
-//-------------
+    //-------------
     public TimeFormatDTO mapFromEntity(TimeFormat timeFormat) {
         return modelMapper.map(timeFormat, TimeFormatDTO.class);
     }

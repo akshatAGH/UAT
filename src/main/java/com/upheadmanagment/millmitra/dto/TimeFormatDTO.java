@@ -18,9 +18,9 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @NoArgsConstructor
 public class TimeFormatDTO extends BaseDTO {
-    @JsonFormat(pattern = "hh a")
+    @JsonFormat(pattern = "hh:mm a")
     private LocalTime fromHour;
-    @JsonFormat(pattern = "hh a")
+    @JsonFormat(pattern = "hh:mm a")
     private LocalTime toHour;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
