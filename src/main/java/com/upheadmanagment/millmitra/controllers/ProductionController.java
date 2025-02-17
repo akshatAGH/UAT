@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductionDetailsDTO;
+import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.ProductionService;
@@ -30,7 +31,9 @@ public class ProductionController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime) throws InvalidArgumentException {
+    public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime,
+                                                                @RequestParam(name = "shiftType", required = false) Shift shift,
+                                                                @RequestParam(name = "type", required = false) String type) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

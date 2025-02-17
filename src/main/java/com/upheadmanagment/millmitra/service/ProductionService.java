@@ -181,12 +181,13 @@ public class ProductionService {
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime) {
 
-        AtomicReference<String> shiftId = new AtomicReference<>();
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2
         // Base List for rows
         List<TimeFormat> timeFormats = this.collectAllToRequestHour(localDateTime.toLocalTime());// Stage 3
+
+        AtomicReference<String> shiftId = new AtomicReference<>();
 
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
@@ -232,6 +233,7 @@ public class ProductionService {
                 productDetails.add(productDetailsDTO);
             });
             TimeFormatDTO timeFormatDTO = modelMapper.map(timeFrame, TimeFormatDTO.class);
+            shiftReport.setFirstColumnInfo(timeFormatDTO.getFromHour() + " - " + timeFormatDTO.getToHour());
             shiftReport.setTimeFormat(timeFormatDTO);
             shiftReport.setProductDetails(productDetails);
             bodyInformation.add(shiftReport);
