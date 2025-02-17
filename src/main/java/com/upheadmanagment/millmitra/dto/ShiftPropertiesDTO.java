@@ -24,8 +24,8 @@ public class ShiftPropertiesDTO extends BaseDTO {
     @JsonFormat(pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
     private LocalTime toHour;
     private boolean statingShift;
-    @JsonFormat(pattern = "hh a")
+    @JsonFormat(pattern = "hh:mm a")
     private LocalTime fromHourDisplay;
-    @JsonFormat(pattern = "hh a")
+    @JsonFormat(pattern = "hh:mm a")
     private LocalTime toHourDisplay;
 }

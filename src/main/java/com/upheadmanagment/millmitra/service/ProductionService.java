@@ -112,7 +112,7 @@ public class ProductionService {
             return productBagMappingRepo.save(newMapping);
         });
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh a");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh:mm a");
         String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
         String fromHour = array[0].trim();
         String toHour = array[1].trim();
