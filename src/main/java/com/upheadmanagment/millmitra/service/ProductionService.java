@@ -112,8 +112,8 @@ public class ProductionService {
         String fromHour = array[0].trim();
         String toHour = array[1].trim();
 
-        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withMinute(0).withSecond(0);
-        LocalTime toTime = LocalTime.parse(toHour, formatter).withMinute(0).withSecond(0);
+        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withSecond(0);
+        LocalTime toTime = LocalTime.parse(toHour, formatter).withSecond(0);
 
         // Fetch Shift Properties
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
