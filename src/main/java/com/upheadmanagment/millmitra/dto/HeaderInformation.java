@@ -19,5 +19,7 @@ import java.util.List;
 @NoArgsConstructor
 public class HeaderInformation {
     private String headerName;
+    private Long headerId;
     private List<String> subHeaders;
+    private List<MillDTO> millList;
 }
