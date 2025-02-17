@@ -11,15 +11,16 @@ import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
+import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,17 +50,11 @@ public class ProductionService {
 //        LocalDateTime now = ;
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withMinute(0).withSecond(0);
 
-        Optional<ShiftProperties> shiftOpt = shiftPropertiesRepo
-                .findByFromHourLessThanEqualAndToHourGreaterThanEqualAndDeletedFalse(LocalTime.of(currentTime.getHour(), 0),
-                        LocalTime.of(currentTime.getHour(), 0));
+        ShiftProperties shiftProperties = this.findShiftProperties(currentTime.getHour());
 
-        if (shiftOpt.isEmpty()) {
-            shiftOpt = shiftPropertiesRepo.findOvernightShift();
+        if (shiftProperties == null) {
+            throw new AppException("Shift properties not found for hour");
         }
-
-        ShiftProperties shiftProperties = shiftOpt.orElseThrow(() ->
-                new AppException("Shift properties not found for hour " + LocalTime.now().getHour())
-        );
 
         Shift shift = shiftProperties.getShift();
 
@@ -94,34 +89,82 @@ public class ProductionService {
         return productionDetailsDTO;
     }
 
-
+    @Transactional
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException {
-      productionDetailsDTO.getProduct().forEach(
-              productDTO -> {
-                  Products product = productsRepo.findById(productDTO.getId())
-                          .orElseThrow(() -> new RuntimeException("Product not found with id " + productDTO.getId()));
-              }
-      );
-      ShiftReport shiftReport = new ShiftReport();
-return null;
+        // Fetch Product
+        Products product = productsRepo.findById(productionDetailsDTO.getProductId())
+                .orElseThrow(() -> new RuntimeException("Product not found with id " + productionDetailsDTO.getProductId()));
+
+        // Fetch Mill
+        Mill mill = millRepo.findById(productionDetailsDTO.getMillId())
+                .orElseThrow(() -> new AppException("Mill not found"));
+
+        // Create a new ShiftReport instance
+        ShiftReport shiftReport = new ShiftReport();
+
+        // Find or create ProductBagMapping
+        Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeight(product, productionDetailsDTO.getBagCount());
+
+        ProductBagMapping productBagMapping = existingMapping.orElseGet(() -> {
+            ProductBagMapping newMapping = new ProductBagMapping();
+            newMapping.setProduct(product);
+            newMapping.setBagWeight(productionDetailsDTO.getBagCount());
+            return productBagMappingRepo.save(newMapping);
+        });
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh a");
+        String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
+        String fromHour = array[0].trim();
+        String toHour = array[1].trim();
+
+        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withMinute(0).withSecond(0);
+        LocalTime toTime = LocalTime.parse(toHour, formatter).withMinute(0).withSecond(0);
+
+        // Fetch Shift Properties
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
+                .orElseThrow(() -> new AppException("Shift properties not found for shift " + productionDetailsDTO.getShift()));
+
+        // Fetch TimeFormat using converted times
+        TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
+                .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
+
+        // Populate ShiftReport
+        shiftReport.setShiftProperties(shiftProperties);
+        shiftReport.setTimeFormat(timeFormat);
+        shiftReport.setProduct(productBagMapping);
+        shiftReport.setMill(mill);
+        shiftReport.setQuantity(productionDetailsDTO.getQuantity());
+        shiftReport.setRemarks(productionDetailsDTO.getRemarks());
+        shiftReport.setChakki(productionDetailsDTO.isChakki());
+
+        // Save ShiftReport
+        shiftReportRepo.save(shiftReport);
+        ProductDTO productDTO = productService.mapFromProductEntity(product);
+        MillDTO millDTO = millService.mapFromEntity(mill);
+        modelMapper.map(shiftReport, productionDetailsDTO);
+        DateTimeFormatter clientFormatter = DateTimeFormatter.ofPattern("hh a");
+        String formattedFromHour = timeFormat.getFromHour().format(clientFormatter);
+        String formattedToHour = timeFormat.getToHour().format(clientFormatter);
+        // Update and return ProductionDetailsDTO
+        productionDetailsDTO.setShift(shiftReport.getShiftProperties().getShift());
+        productionDetailsDTO.setTimeFormat(formattedFromHour + " - " + formattedToHour);
+        productionDetailsDTO.setProduct(List.of(productDTO));
+        productionDetailsDTO.setMill(List.of(millDTO));
+        productionDetailsDTO.setBagWeight(List.of(productBagMapping.getBagWeight()));
+
+        return productionDetailsDTO;
+
     }
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime) {
-
-        int hour = localDateTime.getHour();
-        boolean isAM = hour < 12;
-        hour = isAM ? hour : hour - 12;
-
-//        ShiftProperties shiftProperties = shiftPropertiesRepo.findByBetweenFro(hour, isAM);
 
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2
         // Base List for rows
-//        List<TimeFormat> timeFormats = timeFormatRepo.findTimeFormatsWithinRange(); // Stage 3
+        List<TimeFormat> timeFormats = this.collectAllToRequestHour(localDateTime.toLocalTime());// Stage 3
 
-        // TableInformation
-        ProductionTableDTO tableDTO = new ProductionTableDTO();
+        ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
         headerInformation.add(HeaderInformation.builder()
@@ -130,18 +173,6 @@ return null;
                 .build());
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
-        ShiftReportDTO shiftReport = new ShiftReportDTO();
-        List<ProductDetailsDTO> productDetails = new ArrayList<>();
-        TimeFormatDTO timeFormatDTO = TimeFormatDTO.builder()
-                .fromHour(LocalTime.of(7, 0))
-                .toHour(LocalTime.of(8, 0))
-                .build();
-        timeFormatDTO.setId(1L);
-        timeFormatDTO.setCreatedAt(LocalDateTime.now());
-        timeFormatDTO.setUpdatedAt(LocalDateTime.now());
-        timeFormatDTO.setCreatedBy(1L);
-        timeFormatDTO.setUpdatedBy(1L);
-        shiftReport.setTimeFormat(timeFormatDTO);
 
         productBagMappings.forEach(productBagMapping -> {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
@@ -152,29 +183,102 @@ return null;
                     .headerName(productName)
                     .subHeaders(subHeaders)
                     .build());
-
-            List<String> reportInformation = new ArrayList<>();
-            subHeaders.forEach(e -> {
-                if (e.equalsIgnoreCase("vikrant")) {
-                    reportInformation.add("--");
-                } else {
-                    reportInformation.add(String.valueOf(BigDecimal.valueOf(20)));
-                }
-            });
-            ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
-                    .products(productName)
-                    .totalWeight(reportInformation)
-                    .build();
-            productDetails.add(productDetailsDTO);
         });
-        shiftReport.setProductDetails(productDetails);
-        bodyInformation.add(shiftReport);
-
         tableDTO.setHeaderInformation(headerInformation);
+
+        // Body Information :
+        timeFormats.forEach(timeFrame -> {
+            ShiftReportDTO shiftReport = new ShiftReportDTO();
+            List<ProductDetailsDTO> productDetails = new ArrayList<>();
+            productBagMappings.forEach(productBagMapping -> {
+                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+                List<String> reportInformation = new ArrayList<>();
+                mills.forEach(mill -> {
+                    ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndDeletedFalse(productBagMapping, mill, timeFrame).orElse(ShiftReport.builder().build());
+                    if (report.getQuantity() != null)
+                        reportInformation.add(String.valueOf(report.getQuantity()));
+                    else
+                        reportInformation.add("--");
+                });
+                ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
+                        .products(productName)
+                        .totalWeight(reportInformation)
+                        .build();
+                productDetails.add(productDetailsDTO);
+            });
+            TimeFormatDTO timeFormatDTO = modelMapper.map(timeFrame, TimeFormatDTO.class);
+            shiftReport.setTimeFormat(timeFormatDTO);
+            shiftReport.setProductDetails(productDetails);
+            bodyInformation.add(shiftReport);
+        });
+
         tableDTO.setBodyInformation(bodyInformation);
 
         return tableDTO;
     }
 
+    private List<TimeFormat> collectAllToRequestHour(LocalTime requestTime) {
+        ShiftProperties shiftProperties = this.findShiftProperties(requestTime.getHour());
+        if (shiftProperties == null)
+            return List.of();
+        List<TimeFormat> response = this.findAllTimeFormatsInShift(shiftProperties);
+        List<TimeFormat> removeContent = new ArrayList<>();
+        boolean isAfterTime = shiftProperties.getFromHour().getHour() > requestTime.getHour();
+        boolean remove = false;
+        for (TimeFormat timeFrame : response) {
+            if (isAfterTime) {
+                if (timeFrame.getFromHour().getHour() >= shiftProperties.getFromHour().getHour())
+                    continue;
+                if (timeFrame.getFromHour().getHour() >= requestTime.getHour())
+                    remove = true;
+                if (remove) {
+                    removeContent.add(timeFrame);
+                }
+            } else {
+                if (timeFrame.getFromHour().getHour() >= requestTime.getHour())
+                    remove = true;
+                if (remove) {
+                    removeContent.add(timeFrame);
+                }
+            }
+
+        }
+        response.removeAll(removeContent);
+        return response;
+    }
+
+    private List<TimeFormat> findAllTimeFormatsInShift(ShiftProperties shiftProperties) {
+        assert shiftProperties != null;
+        if (shiftProperties.getFromHour().getHour() < shiftProperties.getToHour().getHour())
+            return timeFormatRepo.findAllByFromHourBetweenOrderByFromHourAsc(shiftProperties.getFromHour(), shiftProperties.getToHour().minusSeconds(1));
+        else {
+            // OverNight Shift
+            List<TimeFormat> beforeMidNight = timeFormatRepo.findAllByFromHourBetweenOrderByFromHourAsc(shiftProperties.getFromHour(), LocalTime.of(23, 59, 59));
+            List<TimeFormat> afterMidNight = timeFormatRepo.findAllByFromHourBetweenOrderByFromHourAsc(LocalTime.of(0, 0), shiftProperties.getToHour().minusSeconds(1));
+            List<TimeFormat> response = new LinkedList<>();
+            response.addAll(beforeMidNight);
+            response.addAll(afterMidNight);
+            return response;
+        }
+    }
+
+    private ShiftProperties findShiftProperties(int requestHour) {
+        // TODO: Edge cases Day Shift -> 7 - 18 & Night Shift -> 19 - 6
+        List<ShiftProperties> shiftProperties = shiftPropertiesRepo.findAllByDeletedFalse();
+        for (ShiftProperties shiftProperty : shiftProperties) {
+            if (shiftProperty.getFromHour().getHour() == requestHour) {
+                return shiftProperty;
+            } else if (shiftProperty.getFromHour().getHour() < requestHour && shiftProperty.getToHour().getHour() > requestHour) {
+                return shiftProperty;
+            }
+        }
+        if (shiftProperties.size() == 2) {
+            return shiftProperties.get(0).getFromHour().getHour() - requestHour > shiftProperties.get(1).getFromHour().getHour() - requestHour ? shiftProperties.get(0) : shiftProperties.get(1);
+        } else if (shiftProperties.size() == 1) {
+            return shiftProperties.get(0);
+        } else {
+            return null;
+        }
+    }
 
 }
