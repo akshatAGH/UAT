@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
+import jakarta.mail.Header;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -308,35 +309,38 @@ public class ProductionService {
     }
 
     @Transactional
-    public List<AdjustmentDTO> createAdjustmentFieldInformation(AdjustmentDTO adjustmentDTO) throws AppException {
+    public List<AdjustmentDTO> createAdjustmentFieldInformation(AdjustmentRequestDTO requestDTO) throws AppException {
+        List<AdjustmentDTO> adjustmentDTOList = requestDTO.getProductionDetails();
 
         List<Adjustment> adjustments = new ArrayList<>();
+        for (AdjustmentDTO adjustment : adjustmentDTOList) {
+            ProductBagMapping productBagMapping = productBagMappingRepo.findById(adjustment.getProductId())
+                    .orElseThrow(() -> new AppException("Product Bag Mapping not found for id " + adjustment.getProductId()));
+            Mill mill = millRepo.findById(adjustment.getMillId())
+                    .orElseThrow(() -> new AppException("Mill not found for id " + adjustment.getMillId()));
 
-        for (CollectProductionProduct collectProductionProduct : adjustmentDTO.getProductionDetails()) {
-
-            Products product = productsRepo.findById(collectProductionProduct.productId())
-                    .orElseThrow(() -> new AppException("Product not found for id: " + collectProductionProduct.productId()));
-
-            Mill mill = millRepo.findById(collectProductionProduct.millId())
-                    .orElseThrow(() -> new AppException("Mill not found for id: " + collectProductionProduct.millId()));
-
-            ProductBagMapping productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, collectProductionProduct.bagWeight())
-                    .orElseThrow(() -> new AppException("Product bag mapping not found for productId: " + product.getId() + " and bagWeight: " + collectProductionProduct.bagWeight()));
-
-            Adjustment adjustment = Adjustment.builder()
-                    .product(productBagMapping)
-                    .mill(mill)
-                    .quantity(collectProductionProduct.quantity())
-                    .build();
-
-            adjustments.add(adjustment);
+            Adjustment adjustmentEntity = new Adjustment();
+            adjustmentEntity.setProduct(productBagMapping);
+            adjustmentEntity.setMill(mill);
+            adjustmentEntity.setQuantity(adjustment.getQuantity());
+            adjustments.add(adjustmentEntity);
         }
 
         adjustmentRepo.saveAll(adjustments);
 
         return adjustments.stream()
-                .map(adjustment -> modelMapper.map(adjustment, AdjustmentDTO.class))
+                .map(adjustment -> {
+                    AdjustmentDTO adjustmentDTO = new AdjustmentDTO();
+                    adjustmentDTO.setProductId(adjustment.getProduct().getId());
+                    adjustmentDTO.setMillId(adjustment.getMill().getId());
+                    adjustmentDTO.setQuantity(adjustment.getQuantity());
+                    adjustmentDTO.setProduct(productService.mapFromProductEntity(adjustment.getProduct().getProduct()));
+                    adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
+                    modelMapper.map(adjustment, adjustmentDTO);
+                    return adjustmentDTO;
+                })
                 .toList();
+
     }
 
     @Transactional
