@@ -20,4 +20,5 @@ import java.util.List;
 public class ProductionTableDTO {
     private List<HeaderInformation> headerInformation;
     private List<ShiftReportDTO> bodyInformation;
+    private List<FooterInformation> footerInformation;
 }

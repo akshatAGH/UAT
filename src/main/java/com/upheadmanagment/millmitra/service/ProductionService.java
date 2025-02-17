@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
 @Service
@@ -180,6 +181,7 @@ public class ProductionService {
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime) {
 
+        AtomicReference<String> shiftId = new AtomicReference<>();
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2
@@ -217,9 +219,10 @@ public class ProductionService {
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
                     ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndDeletedFalse(productBagMapping, mill, timeFrame).orElse(ShiftReport.builder().build());
-                    if (report.getQuantity() != null)
+                    if (report.getQuantity() != null) {
+                        shiftId.set(report.getShiftId());
                         reportInformation.add(String.valueOf(report.getQuantity()));
-                    else
+                    } else
                         reportInformation.add("--");
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
@@ -234,28 +237,28 @@ public class ProductionService {
             bodyInformation.add(shiftReport);
         });
 
-//        ShiftReportDTO shiftReport = new ShiftReportDTO();
-//        List<ProductDetailsDTO> productDetails = new ArrayList<>();
-//        productBagMappings.forEach(productBagMapping -> {
-//            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
-//            List<String> reportInformation = new ArrayList<>();
-//            mills.forEach(mill -> {
-//                ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndDeletedFalse(productBagMapping, mill, timeFrame).orElse(ShiftReport.builder().build());
-//                if (report.getQuantity() != null)
-//                    reportInformation.add(String.valueOf(report.getQuantity()));
-//                else
-//                    reportInformation.add("--");
-//            });
-//            ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
-//                    .products(productName)
-//                    .totalWeight(reportInformation)
-//                    .build();
-//            productDetails.add(productDetailsDTO);
-//        });
-//        shiftReport.setTimeFormat(timeFormatDTO);
-//        shiftReport.setProductDetails(productDetails);
-//        bodyInformation.add(shiftReport);
-
+        // Footer Information :
+        List<FooterInformation> footerInformation = new ArrayList<>();
+        footerInformation.add(
+                FooterInformation.builder()
+                        .footerName("Total")
+                        .totalAmounts(List.of())
+                        .build());
+        productBagMappings.forEach(productBagMapping -> {
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            List<BigDecimal> total = new ArrayList<>();
+            mills.forEach(mill -> {
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftId.get(), productBagMapping, mill)
+                        .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
+                total.add(totalShiftReport.getQuantity());
+            });
+            FooterInformation productDetailsDTO = FooterInformation.builder()
+                    .footerName(productName)
+                    .totalAmounts(total)
+                    .build();
+            footerInformation.add(productDetailsDTO);
+        });
+        tableDTO.setFooterInformation(footerInformation);
         tableDTO.setBodyInformation(bodyInformation);
 
         return tableDTO;
