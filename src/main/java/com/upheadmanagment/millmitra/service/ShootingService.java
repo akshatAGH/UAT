@@ -52,41 +52,20 @@ public class ShootingService {
         Map<BigDecimal, BigDecimal> bagDetailsMap = shootingDTO.getBagDetails().stream()
                 .collect(Collectors.toMap(BagDetailsDTO::getBagSize, BagDetailsDTO::getBagCount));
 
-        // Create a new Shooting entity and set its fields
         Shooting shooting = new Shooting();
         shooting.setMillBagsQuantity(millIdToConsumption);
         shooting.setWholeMeal(shootingDTO.getWholeMeal());
         shooting.setCleaning(shootingDTO.getCleaning());
         shooting.setLight(shootingDTO.getLight());
         shooting.setPowerFactor(shootingDTO.getPowerFactor());
-//        shooting.setShootingTime(LocalTime.parse(shootingDTO.getShootingTime()));  // Ensuring proper conversion
-        shooting.setShootingTime(shootingDTO.getShootingTime());
+        shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion
         shooting.setDryWheatMoisture(shootingDTO.getDryWheatMoisture());
         shooting.setBagDetails(bagDetailsMap);
 
         shooting = shootingRepo.save(shooting);
 
-        ShootingDTO shootingResponse = modelMapper.map(shooting, ShootingDTO.class);
-
-        List<MillUnitConsumtionDTO> millDetailsDTO = mills.stream()
-                .map(e -> {
-                    MillUnitConsumtionDTO millUnitConsumtionDTO = new MillUnitConsumtionDTO();
-                    millUnitConsumtionDTO.setMill(millService.mapFromEntity(e));
-                    millUnitConsumtionDTO.setMillBagsQuantity(millIdToConsumption.get(e.getId()));
-                    return millUnitConsumtionDTO;
-                })
-                .toList();
-
-        List<BagDetailsDTO> bagDetails = bagDetailsMap.entrySet().stream()
-                .map(e -> new BagDetailsDTO(e.getKey(), e.getValue()))
-                .toList();
-
-        shootingResponse.setMillDetails(millDetailsDTO);
-        shootingResponse.setBagDetails(bagDetails);
-        // Return the final DTO
-        return shootingResponse;
+        return this.mapFromShootingReport(shooting, mills);
     }
-
 
     public ShootingInfo getShootingInformation() {
         List<MillDTO> mills = millRepo.findAllByDeletedFalse().stream().map(millService::mapFromEntity).toList();
@@ -95,4 +74,26 @@ public class ShootingService {
         return new ShootingInfo(mills, List.copyOf(bags));
     }
 
+    public ShootingDTO mapFromShootingReport(Shooting shooting, List<Mill> mills) {
+        ShootingDTO shootingResponse = modelMapper.map(shooting, ShootingDTO.class);
+
+        List<MillUnitConsumtionDTO> millDetailsDTO = shooting.getMillBagsQuantity().entrySet().stream()
+                .map(e -> {
+                    MillUnitConsumtionDTO millUnitConsumtionDTO = new MillUnitConsumtionDTO();
+                    Mill mill = mills.stream().filter(m -> m.getId().equals(e.getKey())).findFirst().orElse(null);
+                    millUnitConsumtionDTO.setMill(millService.mapFromEntity(mill));
+                    millUnitConsumtionDTO.setMillBagsQuantity(e.getValue());
+                    return millUnitConsumtionDTO;
+                })
+                .toList();
+
+        List<BagDetailsDTO> bagDetails = shooting.getBagDetails().entrySet().stream()
+                .map(e -> new BagDetailsDTO(e.getKey(), e.getValue()))
+                .toList();
+
+        shootingResponse.setMillDetails(millDetailsDTO);
+        shootingResponse.setBagDetails(bagDetails);
+
+        return shootingResponse;
+    }
 }
