@@ -307,6 +307,7 @@ public class ProductionService {
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
 
+        tableDTO.setShiftId(totalShiftReports.getShiftId());
         return tableDTO;
     }
 
@@ -433,6 +434,7 @@ public class ProductionService {
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
 
+        tableDTO.setShiftId(totalShiftReports.getShiftId());
         return tableDTO;
     }
 
@@ -549,6 +551,7 @@ public class ProductionService {
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
 
+        tableDTO.setShiftId(totalShiftReports.getShiftId());
         return tableDTO;
     }
 
