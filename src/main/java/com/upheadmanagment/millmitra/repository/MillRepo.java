@@ -28,4 +28,6 @@ public interface MillRepo extends JpaRepository<Mill, Long> {
     Page<Mill> findAllByDeletedFalse(Pageable pageable);
 
     List<Mill> findAllByDeletedFalse();
+
+    List<Mill> findAllByIdInAndDeletedFalse(List<Long> millIds);
 }
