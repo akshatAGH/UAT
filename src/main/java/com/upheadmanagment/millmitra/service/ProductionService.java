@@ -26,6 +26,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -76,8 +77,8 @@ public class ProductionService {
                 .map(productService::mapFromProductEntity).toList();
         List<MillDTO> millDTOList = millRepo.findAllByDeletedFalse().stream()
                 .map(millService::mapFromEntity).toList();
-        List<Integer> bagWeightList = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
-                .map(ProductBagMapping::getBagWeight).toList();
+        Set<Double> bagWeightList = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
+                .map(ProductBagMapping::getBagWeight).collect(Collectors.toCollection(HashSet::new));
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String formattedFromHour = timeFormat.getFromHour().format(formatter);
