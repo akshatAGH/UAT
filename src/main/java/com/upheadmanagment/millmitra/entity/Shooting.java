@@ -35,6 +35,7 @@ public class Shooting extends BaseEntity {
     private BigDecimal light;
     private BigDecimal powerFactor;
 
+    private String shiftId;
     private String shootingTime;
     private BigDecimal dryWheatMoisture;
 

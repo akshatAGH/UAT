@@ -65,6 +65,10 @@ public class ProductionService {
     private TotalSmallPackingRepo totalSmallPackingRepo;
     @Autowired
     private SmallPackingService smallPackingService;
+    @Autowired
+    private ShootingService shootingService;
+    @Autowired
+    private ShootingRepo shootingRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
 //        LocalDateTime now = ;
@@ -306,6 +310,11 @@ public class ProductionService {
         List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
+
+        Shooting shooting = shootingRepo.findByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).orElse(null);
+        if (shooting != null) {
+            tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills));
+        }
 
         tableDTO.setShiftId(totalShiftReports.getShiftId());
         return tableDTO;
