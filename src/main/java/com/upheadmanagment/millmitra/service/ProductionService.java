@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -77,8 +78,8 @@ public class ProductionService {
                 .map(productService::mapFromProductEntity).toList();
         List<MillDTO> millDTOList = millRepo.findAllByDeletedFalse().stream()
                 .map(millService::mapFromEntity).toList();
-        Set<Double> bagWeightList = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
-                .map(ProductBagMapping::getBagWeight).collect(Collectors.toCollection(HashSet::new));
+        Set<Integer> bagWeightList = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
+                .map(ProductBagMapping::getBagWeight).map(Double::intValue).collect(Collectors.toCollection(TreeSet::new));
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String formattedFromHour = timeFormat.getFromHour().format(formatter);
@@ -132,6 +133,7 @@ public class ProductionService {
 
         if (productionDetailsDTO.isDownTime()) {
             ShiftReport shiftReport = new ShiftReport();
+            shiftReport.setShiftId(productionDetailsDTO.getShiftId());
             shiftReport.setShiftProperties(shiftProperties);
             shiftReport.setTimeFormat(timeFormat);
             shiftReport.setRemarks(productionDetailsDTO.getRemarks());
@@ -179,13 +181,13 @@ public class ProductionService {
             // Save ShiftReport
             shiftReportRepo.save(shiftReport);
 
-            totalShiftInformationUpdate(productionDetailsDTO.getShiftId(), productBagMapping, mill, collectProductionProduct.chakki(), collectProductionProduct.quantity());
+            totalShiftInformationUpdate(productionDetailsDTO.getShiftId(), productBagMapping, mill, collectProductionProduct.chakki(), collectProductionProduct.quantity(), shiftProperties.getShift());
         }
         return productionDetailsDTO;
     }
 
     // TODO: Total shift display wrong information
-    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift) {
+    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
@@ -208,9 +210,13 @@ public class ProductionService {
             timeFormats = this.collectAllToRequestHour(localDateTime.toLocalTime(), shiftProperties);// Stage 3 find all time formats
         }
 
+        if (shiftProperties == null) {
+            throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
+        }
+
         LocalDateTime fromDate = getFromDate(localDateTime, shiftProperties); // Stage 4 find from date
 //        TotalShiftReport totalShiftReports = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
-        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByCreatedAtBetweenOrderByCreatedAtDesc(fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
+        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByShiftAndCreatedAtBetweenOrderByCreatedAtDesc(shiftProperties.getShift(), fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
 
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
@@ -273,7 +279,7 @@ public class ProductionService {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
-                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(totalShiftReports.getShiftId(), productBagMapping, mill)
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), totalShiftReports.getShiftId(), productBagMapping, mill)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
                 total.add(totalShiftReport.getQuantity());
             });
@@ -289,10 +295,11 @@ public class ProductionService {
 
         List<Adjustment> adjustmentList = adjustmentRepo.findAllByCreatedAtBetween(localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
         tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
+
         return tableDTO;
     }
 
-    public ProductionTableDTO getShiftReportTableInPercentage(LocalDateTime localDateTime, Shift shift) {
+    public ProductionTableDTO getShiftReportTableInPercentage(LocalDateTime localDateTime, Shift shift) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
@@ -315,9 +322,13 @@ public class ProductionService {
             timeFormats = this.collectAllToRequestHour(localDateTime.toLocalTime(), shiftProperties);// Stage 3 find all time formats
         }
 
+        if (shiftProperties == null) {
+            throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
+        }
+
         LocalDateTime fromDate = getFromDate(localDateTime, shiftProperties); // Stage 4 find from date
 //        TotalShiftReport totalShiftReports = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
-        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByCreatedAtBetweenOrderByCreatedAtDesc(fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
+        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByShiftAndCreatedAtBetweenOrderByCreatedAtDesc(shiftProperties.getShift(), fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
 
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
@@ -350,7 +361,7 @@ public class ProductionService {
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
                     ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, totalShiftReports.getShiftId()).orElse(ShiftReport.builder().build());
-                    TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(totalShiftReports.getShiftId(), productBagMapping, mill)
+                    TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), totalShiftReports.getShiftId(), productBagMapping, mill)
                             .orElse(TotalShiftReport.builder().quantity(BigDecimal.ONE).build());
                     if (report.getQuantity() != null) {
                         reportInformation.add(String.valueOf(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
@@ -371,7 +382,7 @@ public class ProductionService {
             bodyInformation.add(shiftReport);
         });
 
-        BigDecimal sumOfAllTotal = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).stream()
+        BigDecimal sumOfAllTotal = totalShiftReportRepo.findAllByShiftIdAndShiftAndDeletedFalse(totalShiftReports.getShiftId(), shiftProperties.getShift()).stream()
                 .map(TotalShiftReport::getQuantity)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (sumOfAllTotal.compareTo(BigDecimal.ZERO) == 0) {
@@ -390,7 +401,7 @@ public class ProductionService {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
-                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(totalShiftReports.getShiftId(), productBagMapping, mill)
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), totalShiftReports.getShiftId(), productBagMapping, mill)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
                 total.add(totalShiftReport.getQuantity().divide(finalSumOfAllTotal, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
             });
@@ -407,7 +418,7 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public ProductionTableDTO getShiftReportTableInKG(LocalDateTime localDateTime, Shift shift) {
+    public ProductionTableDTO getShiftReportTableInKG(LocalDateTime localDateTime, Shift shift) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
@@ -430,9 +441,13 @@ public class ProductionService {
             timeFormats = this.collectAllToRequestHour(localDateTime.toLocalTime(), shiftProperties);// Stage 3 find all time formats
         }
 
+        if (shiftProperties == null) {
+            throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
+        }
+
         LocalDateTime fromDate = getFromDate(localDateTime, shiftProperties); // Stage 4 find from date
 //        TotalShiftReport totalShiftReports = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
-        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByCreatedAtBetweenOrderByCreatedAtDesc(fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
+        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByShiftAndCreatedAtBetweenOrderByCreatedAtDesc(shiftProperties.getShift(), fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
 
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
@@ -495,7 +510,7 @@ public class ProductionService {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
-                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(totalShiftReports.getShiftId(), productBagMapping, mill)
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), totalShiftReports.getShiftId(), productBagMapping, mill)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
                 total.add(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
             });
@@ -550,7 +565,7 @@ public class ProductionService {
             adjustmentEntity.setProduct(productBagMapping);
             adjustmentEntity.setMill(mill);
             adjustmentEntity.setQuantity(adjustment.getQuantity());
-
+            adjustmentEntity.setShiftId(requestDTO.getShiftId());
             adjustments.add(adjustmentEntity);
         }
 
@@ -560,8 +575,8 @@ public class ProductionService {
     }
 
     @Transactional
-    protected void totalShiftInformationUpdate(String shiftId, ProductBagMapping productBagMapping, Mill mill, boolean chakki, BigDecimal quantity) {
-        TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftId, productBagMapping, mill).orElse(
+    protected void totalShiftInformationUpdate(String shiftId, ProductBagMapping productBagMapping, Mill mill, boolean chakki, BigDecimal quantity, Shift shift) {
+        TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shift, shiftId, productBagMapping, mill).orElse(
                 TotalShiftReport.builder()
                         .product(productBagMapping)
                         .mill(mill)
@@ -697,7 +712,7 @@ public class ProductionService {
             adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
             adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
 
-            String productKey = adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight();
+            String productKey = adjustment.getProduct().getProduct().getProductName() + " " + adjustment.getProduct().getBagWeight();
 
             AdjustmentReport adjustmentReport = adjustmentReports.stream()
                     .filter(report -> report.productName().equals(productKey))
@@ -705,12 +720,12 @@ public class ProductionService {
                     .orElse(null);
 
             if (adjustmentReport != null) {
-                // Convert to mutable list before adding
+                // Convert to a mutable list before adding
                 adjustmentReport.adjustmentDetails().add(adjustmentDTO);
             } else {
                 List<AdjustmentDTO> newAdjustmentList = new ArrayList<>();
                 newAdjustmentList.add(adjustmentDTO);
-                adjustmentReports.add(new AdjustmentReport(productKey, newAdjustmentList)); // Now using mutable list
+                adjustmentReports.add(new AdjustmentReport(productKey, newAdjustmentList)); // Now using a mutable list
             }
         }
 
