@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import lombok.*;
@@ -23,6 +24,8 @@ public class SmallPackingDTO extends BaseDTO {
     private List<ProductDTO> products;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<Double> bagWeights;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<SmallPackingRecord> smallPackings;
+    private String shiftId;
 }
 

@@ -26,6 +26,8 @@ public class TotalSmallPacking extends BaseEntity {
     @ManyToOne(cascade = CascadeType.PERSIST)
     @JoinColumn(name = "products_id")
     private Products product;
+
+    private String shiftId;
     
     private BigDecimal opening;
     private BigDecimal production;
