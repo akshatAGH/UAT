@@ -23,4 +23,6 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
     List<ProductBagMapping> findAllByInternalBrandFalseAndDeletedFalse();
 
     List<ProductBagMapping> findAllByInternalBrandTrueAndDeletedFalse();
+
+    ProductBagMapping findByIdAndInternalBrandTrueAndDeletedFalse(Long id);
 }
