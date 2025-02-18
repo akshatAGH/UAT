@@ -12,7 +12,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.time.LocalTime;
 import java.util.Map;
 
 @EqualsAndHashCode(callSuper = true)
@@ -36,7 +35,7 @@ public class Shooting extends BaseEntity {
     private BigDecimal light;
     private BigDecimal powerFactor;
 
-    private LocalTime shootingTime;
+    private String shootingTime;
     private BigDecimal dryWheatMoisture;
 
     @Column(columnDefinition = "json")
