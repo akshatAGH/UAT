@@ -6,9 +6,12 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -16,14 +19,9 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 public class SmallPackingDTO extends BaseDTO {
-
-    private ProductBagMappingDTO products;
-    private Long productId;
-
-    private Long totalSmallPackingId;
-
-    private BigDecimal opening;
-    private BigDecimal production;
-    private BigDecimal delivery;
-    private BigDecimal closing;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<ProductDTO> products;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<Double> bagWeights;
+    private List<SmallPackingRecord> smallPackings;
 }
