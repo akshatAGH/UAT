@@ -9,5 +9,8 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.Shooting;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
+
 public interface ShootingRepo extends JpaRepository<Shooting, Long> {
+    List<Shooting> findAllByDeletedFalse();
 }
