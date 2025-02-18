@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
+import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -684,25 +685,35 @@ public class ProductionService {
 
     private List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
         if (adjustmentList.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
+
         List<AdjustmentReport> adjustmentReports = new ArrayList<>();
+
         for (Adjustment adjustment : adjustmentList) {
             AdjustmentDTO adjustmentDTO = new AdjustmentDTO();
             adjustmentDTO.setQuantity(adjustment.getQuantity());
             adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
             adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
-            if (adjustmentReports.stream().anyMatch(report -> report.productName().equals(adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight() + bagWeight))) {
-                AdjustmentReport adjustmentReport = adjustmentReports.stream()
-                        .filter(report -> report.productName().equals(adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight() + bagWeight))
-                        .findFirst()
-                        .orElse(new AdjustmentReport(adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight() + bagWeight, List.of()));
+
+            String productKey = adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight();
+
+            AdjustmentReport adjustmentReport = adjustmentReports.stream()
+                    .filter(report -> report.productName().equals(productKey))
+                    .findFirst()
+                    .orElse(null);
+
+            if (adjustmentReport != null) {
+                // Convert to mutable list before adding
                 adjustmentReport.adjustmentDetails().add(adjustmentDTO);
             } else {
-                AdjustmentReport adjustmentReport = new AdjustmentReport(adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight() + bagWeight, List.of(adjustmentDTO));
-                adjustmentReports.add(adjustmentReport);
+                List<AdjustmentDTO> newAdjustmentList = new ArrayList<>();
+                newAdjustmentList.add(adjustmentDTO);
+                adjustmentReports.add(new AdjustmentReport(productKey, newAdjustmentList)); // Now using mutable list
             }
         }
+
         return adjustmentReports;
     }
+
 }
