@@ -6,8 +6,14 @@
 
 package com.upheadmanagment.millmitra.repository;
 
+import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.SmallPacking;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
 public interface SmallPackingRepo extends JpaRepository<SmallPacking, Long> {
+    Optional<SmallPacking> findByProductAndTotalSmallPackingIdAndCreatedAtBetween(ProductBagMapping product, Long totalSmallPackingId, LocalDateTime createdAt, LocalDateTime createdAt2);
 }

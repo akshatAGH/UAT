@@ -6,8 +6,16 @@
 
 package com.upheadmanagment.millmitra.repository;
 
+import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.entity.TotalSmallPacking;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
 public interface TotalSmallPackingRepo extends JpaRepository<TotalSmallPacking, Long> {
+    Optional<TotalSmallPacking> findByProductAndCreatedAtBetween(Products product, LocalDateTime start, LocalDateTime end);
+
+    List<TotalSmallPacking> findByProductOrderByCreatedAtDesc(Products product);
 }

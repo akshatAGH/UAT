@@ -6,22 +6,30 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.SmallPackingDTO;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.Products;
+import com.upheadmanagment.millmitra.entity.SmallPacking;
+import com.upheadmanagment.millmitra.entity.TotalSmallPacking;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.repository.SmallPackingRepo;
 import com.upheadmanagment.millmitra.repository.TotalSmallPackingRepo;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class SmallPackingService {
@@ -36,25 +44,94 @@ public class SmallPackingService {
     private ProductService productService;
     @Autowired
     private ProductsRepo productsRepo;
+    @Autowired
+    private ModelMapper modelMapper;
 
-    private SmallPackingDTO getSmallPacking(){
+    public SmallPackingDTO getSmallPacking() {
         List<ProductDTO> products = productsRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(productService::mapFromProductEntity).toList();
-        List<Double> bagWeights = productBagMappingRepo.findAll().stream().map(ProductBagMapping::getBagWeight).toList();
+        Set<Double> bagWeights = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(ProductBagMapping::getBagWeight).collect(Collectors.toSet());
         SmallPackingDTO smallPackingDTO = new SmallPackingDTO();
         smallPackingDTO.setProducts(products);
-        smallPackingDTO.setBagWeights(bagWeights);
+        smallPackingDTO.setBagWeights(bagWeights.stream().toList());
+        smallPackingDTO.setSmallPackings(null);
+        smallPackingDTO.setId(1L);
+        smallPackingDTO.setCreatedAt(LocalDateTime.now());
+        smallPackingDTO.setUpdatedAt(LocalDateTime.now());
+        smallPackingDTO.setCreatedBy(1L);
+        smallPackingDTO.setUpdatedBy(1L);
         return smallPackingDTO;
     }
 
-    public Map<String,SmallPackingDTO> createSmallPacking(SmallPackingDTO smallPacking) {
+    @Transactional
+    public List<SmallPackingRecord> createSmallPacking(SmallPackingDTO smallPacking) throws EntityNotFoundException {
 
-        for (SmallPackingRecord smallPackingRecord:smallPacking.getSmallPackings()){
-            Products product = productsRepo.findByIdAndInternalBrandTrueAndDeletedFalse(smallPackingRecord.productId());
+        ArrayList<SmallPacking> smallPackings = new ArrayList<>();
+        for (SmallPackingRecord smallPackingRecord : smallPacking.getSmallPackings()) {
+            Products product = productsRepo.findByIdAndInternalBrandTrueAndDeletedFalse(smallPackingRecord.productId()).orElseThrow(
+                    () -> new EntityNotFoundException("Internal Product not found")
+            );
+            ProductBagMapping productBagMapping = productBagMappingRepo.findByProductIdAndBagWeight(product.getId(), smallPackingRecord.bagWeight()).orElse(
+                    ProductBagMapping.builder()
+                            .product(product)
+                            .bagWeight(smallPackingRecord.bagWeight())
+                            .build()
+            );
+            productBagMappingRepo.save(productBagMapping);
 
+            List<TotalSmallPacking> totalSmallPacking = totalSmallPackingRepo.findByProductOrderByCreatedAtDesc(product);
+
+            TotalSmallPacking totalSmallPackingEntity;
+            if (totalSmallPacking.isEmpty()) {
+                totalSmallPackingEntity = new TotalSmallPacking();
+                totalSmallPackingEntity.setProduct(product);
+                totalSmallPackingEntity.setOpening(BigDecimal.ZERO);
+                totalSmallPackingEntity.setDelivery(BigDecimal.ZERO);
+                totalSmallPackingEntity.setProduction(BigDecimal.ZERO);
+                totalSmallPackingEntity.setClosing(BigDecimal.ZERO);
+                totalSmallPackingEntity.setShiftId(smallPacking.getShiftId());
+                totalSmallPackingEntity = totalSmallPackingRepo.save(totalSmallPackingEntity);
+            } else {
+                totalSmallPackingEntity = totalSmallPacking.get(0);
+            }
+
+            Optional<SmallPacking> existingSmallPacking = smallPackingRepo.findByProductAndTotalSmallPackingIdAndCreatedAtBetween(productBagMapping, totalSmallPackingEntity.getId(), LocalDateTime.now().minusDays(1), LocalDateTime.now());
+
+            SmallPacking smallPackingEntity;
+            if (existingSmallPacking.isEmpty()) {
+                smallPackingEntity = new SmallPacking();
+                smallPackingEntity.setProduct(productBagMapping);
+                smallPackingEntity.setTotalSmallPackingId(totalSmallPackingRepo.findById(totalSmallPackingEntity.getId()).orElseThrow().getId());
+                smallPackingEntity.setOpening(BigDecimal.ZERO);
+                smallPackingEntity.setDelivery(smallPackingRecord.delivery());
+                smallPackingEntity.setProduction(smallPackingRecord.production());
+                smallPackingEntity.setClosing(smallPackingEntity.getOpening().add(smallPackingEntity.getProduction()).subtract(smallPackingEntity.getDelivery()));
+                smallPackingEntity = smallPackingRepo.save(smallPackingEntity);
+
+                totalSmallPackingEntity.setProduction(totalSmallPackingEntity.getProduction().add(smallPackingRecord.production()));
+                totalSmallPackingEntity.setDelivery(totalSmallPackingEntity.getDelivery().add(smallPackingRecord.delivery()));
+                totalSmallPackingEntity.setClosing(totalSmallPackingEntity.getOpening().add(totalSmallPackingEntity.getProduction()).subtract(totalSmallPackingEntity.getDelivery()));
+                totalSmallPackingRepo.save(totalSmallPackingEntity);
+            } else {
+                smallPackingEntity = existingSmallPacking.get();
+            }
+
+            smallPackings.add(smallPackingEntity);
         }
 
-        return null;
+        return smallPackings.stream().map(this::mapFromSmallPackingEntity).toList();
 
+    }
+
+
+    private SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
+        ProductDTO products = productService.mapFromProductEntity(smallPacking.getProduct().getProduct());
+        return new SmallPackingRecord(
+                products.getId(),
+                products,
+                smallPacking.getProduct().getBagWeight(),
+                smallPacking.getProduction(),
+                smallPacking.getDelivery()
+        );
     }
 
 
