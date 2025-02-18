@@ -707,11 +707,6 @@ public class ProductionService {
         List<AdjustmentReport> adjustmentReports = new ArrayList<>();
 
         for (Adjustment adjustment : adjustmentList) {
-            AdjustmentDTO adjustmentDTO = new AdjustmentDTO();
-            adjustmentDTO.setQuantity(adjustment.getQuantity());
-            adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
-            adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
-
             String productKey = adjustment.getProduct().getProduct().getProductName() + " " + adjustment.getProduct().getBagWeight();
 
             AdjustmentReport adjustmentReport = adjustmentReports.stream()
@@ -719,6 +714,11 @@ public class ProductionService {
                     .findFirst()
                     .orElse(null);
 
+            AdjustmentDTO adjustmentDTO = modelMapper.map(adjustment, AdjustmentDTO.class);
+            adjustmentDTO.setQuantity(adjustment.getQuantity());
+            adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
+            adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
+            
             if (adjustmentReport != null) {
                 // Convert to a mutable list before adding
                 adjustmentReport.adjustmentDetails().add(adjustmentDTO);
@@ -728,6 +728,22 @@ public class ProductionService {
                 adjustmentReports.add(new AdjustmentReport(productKey, newAdjustmentList)); // Now using a mutable list
             }
         }
+
+        List<AdjustmentReport> removeInformation = new ArrayList<>();
+        for (AdjustmentReport adjustmentReport : adjustmentReports) {
+            List<AdjustmentDTO> removeContent = new ArrayList<>();
+            for (AdjustmentDTO adjustmentRequestDTO : adjustmentReport.adjustmentDetails()) {
+                if (adjustmentRequestDTO.getId() == null) {
+                    removeContent.add(adjustmentRequestDTO);
+                }
+            }
+            adjustmentReport.adjustmentDetails().removeAll(removeContent);
+            removeContent.clear();
+            if (adjustmentReport.adjustmentDetails().isEmpty())
+                removeInformation.add(adjustmentReport);
+        }
+
+        adjustmentReports.removeAll(removeInformation);
 
         return adjustmentReports;
     }
