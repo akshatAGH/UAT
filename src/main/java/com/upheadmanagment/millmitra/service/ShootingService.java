@@ -56,6 +56,7 @@ public class ShootingService {
         shooting.setMillBagsQuantity(millIdToConsumption);
         shooting.setWholeMeal(shootingDTO.getWholeMeal());
         shooting.setCleaning(shootingDTO.getCleaning());
+        shooting.setShiftId(shootingDTO.getShiftId());
         shooting.setLight(shootingDTO.getLight());
         shooting.setPowerFactor(shootingDTO.getPowerFactor());
         shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion
