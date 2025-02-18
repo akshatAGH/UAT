@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 public class SmallPackingDTO extends BaseDTO {
 
     private ProductBagMappingDTO products;
+    private Long productId;
 
     private Long totalSmallPackingId;
 

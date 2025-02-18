@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.dto.AdjustmentDTO;
 import com.upheadmanagment.millmitra.dto.AdjustmentRequestDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductionDetailsDTO;
@@ -22,7 +21,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/production")
@@ -69,7 +67,7 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(productionService.createAdjustmentFieldInformation(adjustmentDTO));
+        response.setData(productionService.createAdjustmentReport(adjustmentDTO));
         return ResponseEntity.ok(response);
     }
 

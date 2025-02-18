@@ -7,11 +7,11 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
-import jakarta.mail.Header;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -31,6 +31,7 @@ import java.util.*;
 public class ProductionService {
 
     private final String displayFormat = "hh:mm a";
+    private final String bagWeight = "kg";
 
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
@@ -70,7 +71,7 @@ public class ProductionService {
         TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
                 .orElseThrow(() -> new AppException("Previous shift properties not found for hour " + currentTime));
 
-        List<ProductDTO> productDTOList = productsRepo.findAllByDeletedFalse().stream()
+        List<ProductDTO> productDTOList = productsRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
                 .map(productService::mapFromProductEntity).toList();
         List<MillDTO> millDTOList = millRepo.findAllByDeletedFalse().stream()
                 .map(millService::mapFromEntity).toList();
@@ -181,6 +182,7 @@ public class ProductionService {
         return productionDetailsDTO;
     }
 
+    // TODO: Total shift display wrong information
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
@@ -219,7 +221,7 @@ public class ProductionService {
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
                     .map(Mill::getMillName)
                     .toList();
@@ -235,7 +237,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
                     ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, totalShiftReports.getShiftId()).orElse(ShiftReport.builder().build());
@@ -266,7 +268,7 @@ public class ProductionService {
                         .totalAmounts(List.of())
                         .build());
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(totalShiftReports.getShiftId(), productBagMapping, mill)
@@ -283,6 +285,8 @@ public class ProductionService {
 
         tableDTO.setBodyInformation(bodyInformation);
 
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByCreatedAtBetween(localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
         return tableDTO;
     }
 
@@ -324,7 +328,7 @@ public class ProductionService {
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
                     .map(Mill::getMillName)
                     .toList();
@@ -340,7 +344,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
                     ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, totalShiftReports.getShiftId()).orElse(ShiftReport.builder().build());
@@ -381,7 +385,7 @@ public class ProductionService {
                         .build());
         BigDecimal finalSumOfAllTotal = sumOfAllTotal;
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(totalShiftReports.getShiftId(), productBagMapping, mill)
@@ -439,7 +443,7 @@ public class ProductionService {
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
                     .map(Mill::getMillName)
                     .toList();
@@ -455,7 +459,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
                     ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, totalShiftReports.getShiftId()).orElse(ShiftReport.builder().build());
@@ -486,7 +490,7 @@ public class ProductionService {
                         .totalAmounts(List.of())
                         .build());
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(totalShiftReports.getShiftId(), productBagMapping, mill)
@@ -511,7 +515,7 @@ public class ProductionService {
         List<Mill> mills = millRepo.findAllByDeletedFalse();
         List<HeaderInformation> headerInformation = new ArrayList<>();
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + "kg";
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
                     .map(Mill::getMillName)
                     .toList();
@@ -530,7 +534,7 @@ public class ProductionService {
     }
 
     @Transactional
-    public List<AdjustmentDTO> createAdjustmentFieldInformation(AdjustmentRequestDTO requestDTO) throws AppException {
+    public List<AdjustmentReport> createAdjustmentReport(AdjustmentRequestDTO requestDTO) throws AppException {
         List<AdjustmentDTO> adjustmentDTOList = requestDTO.getProductionDetails();
         List<Adjustment> adjustments = new ArrayList<>();
 
@@ -550,25 +554,7 @@ public class ProductionService {
 
         adjustmentRepo.saveAll(adjustments);
 
-        return adjustments.stream()
-                .map(adjustment -> {
-                    AdjustmentDTO adjustmentDTO = new AdjustmentDTO();
-
-                    // Map basic fields
-                    adjustmentDTO.setProductId(adjustment.getProduct().getId());
-                    adjustmentDTO.setMillId(adjustment.getMill().getId());
-                    adjustmentDTO.setQuantity(adjustment.getQuantity());
-
-                    // Map related entities
-                    adjustmentDTO.setProduct(modelMapper.map(adjustment.getProduct(), ProductBagMappingDTO.class));
-                    adjustmentDTO.setMill(modelMapper.map(adjustment.getMill(), MillDTO.class));
-
-                    // Apply model mapper last to avoid overwriting manually set fields
-                    modelMapper.map(adjustment, adjustmentDTO);
-
-                    return adjustmentDTO;
-                })
-                .toList();
+        return this.mapFromAdjustmentReport(adjustments);
     }
 
     @Transactional
@@ -689,5 +675,31 @@ public class ProductionService {
     private boolean isPastInformation(LocalDateTime requestTime) {
         return requestTime.toLocalDate().isBefore(LocalDateTime.now().toLocalDate());
     }
-    
+
+    private ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
+        ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
+        productBagMappingDTO.setProduct(productService.mapFromProductEntity(productBagMapping.getProduct()));
+        return productBagMappingDTO;
+    }
+
+    private List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
+        List<AdjustmentReport> adjustmentReports = new ArrayList<>();
+        for (Adjustment adjustment : adjustmentList) {
+            AdjustmentDTO adjustmentDTO = new AdjustmentDTO();
+            adjustmentDTO.setQuantity(adjustment.getQuantity());
+            adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
+            adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
+            if (adjustmentReports.stream().anyMatch(report -> report.productName().equals(adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight() + bagWeight))) {
+                AdjustmentReport adjustmentReport = adjustmentReports.stream()
+                        .filter(report -> report.productName().equals(adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight() + bagWeight))
+                        .findFirst()
+                        .orElse(new AdjustmentReport(adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight() + bagWeight, List.of()));
+                adjustmentReport.adjustmentDetails().add(adjustmentDTO);
+            } else {
+                AdjustmentReport adjustmentReport = new AdjustmentReport(adjustment.getProduct().getProduct() + " " + adjustment.getProduct().getBagWeight() + bagWeight, List.of(adjustmentDTO));
+                adjustmentReports.add(adjustmentReport);
+            }
+        }
+        return adjustmentReports;
+    }
 }

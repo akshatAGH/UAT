@@ -19,5 +19,7 @@ public interface ProductsRepo extends JpaRepository<Products, Long> {
 
     List<Products> findAllByInternalBrandTrueAndDeletedFalse();
 
+    List<Products> findAllByInternalBrandFalseAndDeletedFalse();
+
     Optional<Products> findByIdAndDeletedFalse(Long id);
 }
