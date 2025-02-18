@@ -1,0 +1,46 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.entity;
+
+import com.upheadmanagment.millmitra.serializer.BigDecimalMapToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.util.Map;
+
+@EqualsAndHashCode(callSuper = true)
+@AllArgsConstructor
+@NoArgsConstructor
+@Data
+@Builder
+@Entity
+@Table
+public class Shooting extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = MapToJsonConverter.class)
+    private Map<Long, BigDecimal> millBagsQuantity;
+
+    private BigDecimal wholeMeal;
+    private BigDecimal cleaning;
+    private BigDecimal light;
+    private BigDecimal powerFactor;
+
+    private LocalTime shootingTime;
+    private BigDecimal dryWheatMoisture;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = BigDecimalMapToJsonConverter.class)
+    private Map<BigDecimal, BigDecimal> bagDetails;
+}
+
