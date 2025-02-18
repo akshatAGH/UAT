@@ -18,6 +18,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ProductionTableDTO {
+    private String shiftId;
     private List<HeaderInformation> headerInformation;
     private List<ShiftReportDTO> bodyInformation;
     private List<FooterInformation> footerInformation;
