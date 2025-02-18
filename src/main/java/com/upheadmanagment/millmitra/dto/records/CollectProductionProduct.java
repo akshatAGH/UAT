@@ -4,7 +4,7 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto;
+package com.upheadmanagment.millmitra.dto.records;
 
 import java.math.BigDecimal;
 
