@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
+import jakarta.mail.Header;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -51,6 +52,8 @@ public class ProductionService {
     private ModelMapper modelMapper;
     @Autowired
     private TotalShiftReportRepo totalShiftReportRepo;
+    @Autowired
+    private AdjustmentRepo adjustmentRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
 //        LocalDateTime now = ;
@@ -71,7 +74,7 @@ public class ProductionService {
                 .map(productService::mapFromProductEntity).toList();
         List<MillDTO> millDTOList = millRepo.findAllByDeletedFalse().stream()
                 .map(millService::mapFromEntity).toList();
-        List<Integer> bagWeightList = productBagMappingRepo.findAllByDeletedFalse().stream()
+        List<Integer> bagWeightList = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
                 .map(ProductBagMapping::getBagWeight).toList();
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
@@ -133,11 +136,9 @@ public class ProductionService {
             return productionDetailsDTO;
         }
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-            // Fetch Product
             Products product = productsRepo.findById(collectProductionProduct.productId())
                     .orElse(null);
 
-            // Fetch Mill
             Mill mill = millRepo.findById(collectProductionProduct.millId())
                     .orElse(null);
 
@@ -147,7 +148,7 @@ public class ProductionService {
             }
 
             // Find or create ProductBagMapping
-            Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeight(product, collectProductionProduct.bagWeight());
+            Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeightAndInternalBrandFalseAndDeletedFalse(product, collectProductionProduct.bagWeight());
 
             ProductBagMapping productBagMapping = existingMapping.orElseGet(() -> {
                 ProductBagMapping newMapping = new ProductBagMapping();
@@ -183,7 +184,7 @@ public class ProductionService {
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1 find all products
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
 
         /**
@@ -288,7 +289,7 @@ public class ProductionService {
     public ProductionTableDTO getShiftReportTableInPercentage(LocalDateTime localDateTime, Shift shift) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1 find all products
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
 
         /**
@@ -403,7 +404,7 @@ public class ProductionService {
     public ProductionTableDTO getShiftReportTableInKG(LocalDateTime localDateTime, Shift shift) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse(); // Stage 1 find all products
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
 
         /**
@@ -506,7 +507,7 @@ public class ProductionService {
     }
 
     public List<HeaderInformation> getAdjustmentFieldInformation() {
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse();
         List<Mill> mills = millRepo.findAllByDeletedFalse();
         List<HeaderInformation> headerInformation = new ArrayList<>();
         productBagMappings.forEach(productBagMapping -> {
@@ -526,6 +527,48 @@ public class ProductionService {
         });
 
         return headerInformation;
+    }
+
+    @Transactional
+    public List<AdjustmentDTO> createAdjustmentFieldInformation(AdjustmentRequestDTO requestDTO) throws AppException {
+        List<AdjustmentDTO> adjustmentDTOList = requestDTO.getProductionDetails();
+        List<Adjustment> adjustments = new ArrayList<>();
+
+        for (AdjustmentDTO adjustment : adjustmentDTOList) {
+            ProductBagMapping productBagMapping = productBagMappingRepo.findById(adjustment.getProductId())
+                    .orElseThrow(() -> new AppException("Product Bag Mapping not found for id " + adjustment.getProductId()));
+            Mill mill = millRepo.findById(adjustment.getMillId())
+                    .orElseThrow(() -> new AppException("Mill not found for id " + adjustment.getMillId()));
+
+            Adjustment adjustmentEntity = new Adjustment();
+            adjustmentEntity.setProduct(productBagMapping);
+            adjustmentEntity.setMill(mill);
+            adjustmentEntity.setQuantity(adjustment.getQuantity());
+
+            adjustments.add(adjustmentEntity);
+        }
+
+        adjustmentRepo.saveAll(adjustments);
+
+        return adjustments.stream()
+                .map(adjustment -> {
+                    AdjustmentDTO adjustmentDTO = new AdjustmentDTO();
+
+                    // Map basic fields
+                    adjustmentDTO.setProductId(adjustment.getProduct().getId());
+                    adjustmentDTO.setMillId(adjustment.getMill().getId());
+                    adjustmentDTO.setQuantity(adjustment.getQuantity());
+
+                    // Map related entities
+                    adjustmentDTO.setProduct(modelMapper.map(adjustment.getProduct(), ProductBagMappingDTO.class));
+                    adjustmentDTO.setMill(modelMapper.map(adjustment.getMill(), MillDTO.class));
+
+                    // Apply model mapper last to avoid overwriting manually set fields
+                    modelMapper.map(adjustment, adjustmentDTO);
+
+                    return adjustmentDTO;
+                })
+                .toList();
     }
 
     @Transactional
@@ -646,4 +689,5 @@ public class ProductionService {
     private boolean isPastInformation(LocalDateTime requestTime) {
         return requestTime.toLocalDate().isBefore(LocalDateTime.now().toLocalDate());
     }
+    
 }

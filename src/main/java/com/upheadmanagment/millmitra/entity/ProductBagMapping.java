@@ -26,4 +26,5 @@ public class ProductBagMapping extends BaseEntity {
     private Products product;
 
     private int bagWeight;
+    private boolean internalBrand;
 }
