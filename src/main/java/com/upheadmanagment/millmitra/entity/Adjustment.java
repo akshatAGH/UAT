@@ -31,6 +31,8 @@ public class Adjustment extends BaseEntity {
     @JoinColumn(name = "mill_id")
     private Mill mill;
 
+    private String shiftId;
+
     private BigDecimal quantity;
 }
 

@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 
+import com.upheadmanagment.millmitra.enums.Shift;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -38,5 +39,6 @@ public class TotalShiftReport extends BaseEntity {
 
     private boolean chakki;
 
-    private boolean firstShiftComplete;
+    @Enumerated(EnumType.STRING)
+    private Shift shift;
 }

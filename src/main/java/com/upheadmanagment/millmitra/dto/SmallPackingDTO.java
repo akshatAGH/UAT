@@ -28,4 +28,3 @@ public class SmallPackingDTO extends BaseDTO {
     private List<SmallPackingRecord> smallPackings;
     private String shiftId;
 }
-
