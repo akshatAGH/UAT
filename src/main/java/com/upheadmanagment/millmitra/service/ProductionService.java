@@ -683,6 +683,9 @@ public class ProductionService {
     }
 
     private List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
+        if (adjustmentList.isEmpty()) {
+            return List.of();
+        }
         List<AdjustmentReport> adjustmentReports = new ArrayList<>();
         for (Adjustment adjustment : adjustmentList) {
             AdjustmentDTO adjustmentDTO = new AdjustmentDTO();
