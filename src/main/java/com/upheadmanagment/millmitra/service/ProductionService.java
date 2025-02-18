@@ -426,6 +426,13 @@ public class ProductionService {
 
         tableDTO.setBodyInformation(bodyInformation);
 
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByCreatedAtBetween(localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
+
+        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
+        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
+        tableDTO.setSmallPacking(smallPackings);
+
         return tableDTO;
     }
 
@@ -534,6 +541,13 @@ public class ProductionService {
         tableDTO.setFooterInformation(footerInformation);
 
         tableDTO.setBodyInformation(bodyInformation);
+
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByCreatedAtBetween(localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
+
+        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
+        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
+        tableDTO.setSmallPacking(smallPackings);
 
         return tableDTO;
     }
