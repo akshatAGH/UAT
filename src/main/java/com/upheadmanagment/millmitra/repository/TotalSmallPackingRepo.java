@@ -18,4 +18,6 @@ public interface TotalSmallPackingRepo extends JpaRepository<TotalSmallPacking, 
     Optional<TotalSmallPacking> findByProductAndCreatedAtBetween(Products product, LocalDateTime start, LocalDateTime end);
 
     List<TotalSmallPacking> findByProductOrderByCreatedAtDesc(Products product);
+
+    List<TotalSmallPacking> findAllByShiftIdAndDeletedFalse(String shiftId);
 }

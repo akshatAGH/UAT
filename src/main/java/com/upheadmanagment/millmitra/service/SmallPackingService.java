@@ -123,7 +123,7 @@ public class SmallPackingService {
     }
 
 
-    private SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
+    public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
         ProductDTO products = productService.mapFromProductEntity(smallPacking.getProduct().getProduct());
         return new SmallPackingRecord(
                 products.getId(),
