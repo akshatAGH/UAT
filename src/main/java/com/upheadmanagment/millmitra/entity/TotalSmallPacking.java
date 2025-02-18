@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.dto.ProductDTO;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -24,8 +23,10 @@ public class TotalSmallPacking extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private ProductDTO product;
-
+    @ManyToOne(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "products_id")
+    private Products product;
+    
     private BigDecimal opening;
     private BigDecimal production;
     private BigDecimal delivery;

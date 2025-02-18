@@ -25,6 +25,6 @@ public class ProductBagMapping extends BaseEntity {
     @JoinColumn(name = "product_id")
     private Products product;
 
-    private int bagWeight;
+    private double bagWeight;
     private boolean internalBrand;
 }

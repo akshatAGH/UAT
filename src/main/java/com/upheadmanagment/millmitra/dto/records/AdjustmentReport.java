@@ -4,15 +4,14 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto;
+package com.upheadmanagment.millmitra.dto.records;
 
-import java.math.BigDecimal;
+import com.upheadmanagment.millmitra.dto.AdjustmentDTO;
 
-public record CollectProductionProduct(
-        Long productId,
-        Long millId,
-        int bagWeight,
-        BigDecimal quantity,
-        boolean chakki
+import java.util.List;
+
+public record AdjustmentReport(
+        String productName,
+        List<AdjustmentDTO> adjustmentDetails
 ) {
 }
