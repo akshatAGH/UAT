@@ -558,7 +558,6 @@ public class ProductionService {
     }
 
     public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, Shift shift, String type) throws InvalidArgumentException {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
