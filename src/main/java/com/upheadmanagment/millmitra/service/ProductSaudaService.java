@@ -236,12 +236,12 @@ public class ProductSaudaService {
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getProductId(), productSaudaResponse::setProductId);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getQuantityPerQuintal(), productSaudaResponse::setQuantityPerQuintal);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
-        PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
+//        PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getRegionId(), productSaudaResponse::setRegionId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
 
-        if (productSaudaResponseDTO.getProductId() != null && productSaudaResponseDTO.getStateId() != null) {
-            AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(productSaudaResponseDTO.getProductId(), productSaudaResponseDTO.getStateId())
+        if (productSaudaResponseDTO.getProductId() != null && productSaudaResponseDTO.getRegionId() != null) {
+            AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndDeletedFalse(productSaudaResponseDTO.getProductId(), productSaudaResponseDTO.getRegionId())
                     .orElse(AdditionalExpenses.builder().build());
             if (productSaudaResponse.getAdditionalExpensivenessPrice() == null)
                 productSaudaResponse.setAdditionalExpensivenessPrice(productBhaavBook.getAdditionalExpensesListPerQuintal().get(additionalExpenses.getId()));
@@ -250,10 +250,10 @@ public class ProductSaudaService {
         if (productSaudaResponse.getProductUnitPrice() == null)
             productSaudaResponse.setProductUnitPrice(productBhaavBook.getProductPriceListPerQuintal().get(productSaudaResponse.getProductId()));
         if (productSaudaResponse.getFreightUnitPrice() == null)
-            productSaudaResponse.setFreightUnitPrice(productBhaavBook.getFreightPriceList().get(productSaudaResponse.getStateId()));
+            productSaudaResponse.setFreightUnitPrice(productBhaavBook.getFreightPriceList().get(productSaudaResponse.getRegionId()));
 
         BigDecimal totalPriceForFor = getFORPrice(
-                productSaudaResponse.getStateId(),
+                productSaudaResponse.getRegionId(),
                 productSaudaResponse.getProductId(),
                 productSaudaResponse.getProductUnitPrice(),
                 productBhaavBook.getFreightPriceList(),
@@ -295,7 +295,7 @@ public class ProductSaudaService {
         productSaudaResponse.setDirectRequest(false);
         productSaudaResponseRepo.save(productSaudaResponse);
 
-        if (productBhaavBook.getFreightPriceList().containsKey(productSaudaResponse.getStateId()))
+        if (productBhaavBook.getFreightPriceList().containsKey(productSaudaResponse.getRegionId()))
             return this.mapFromProductBookEntity(productBhaavBook);
         else
             return new ResponseWithWarning<>(
@@ -694,9 +694,9 @@ public class ProductSaudaService {
         if (productSaudaResponse.getCustomerId() != null) {
             response.setCustomer(customerRepo.findById(productSaudaResponse.getCustomerId()).map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).orElse(null));
         }
-        if (productSaudaResponse.getStateId() != null) {
-            response.setState(stateService.mapFromEntity(stateService.getStateFromCache(productSaudaResponse.getStateId())));
-        }
+//        if (productSaudaResponse.getStateId() != null) {
+//            response.setState(stateService.mapFromEntity(stateService.getStateFromCache(productSaudaResponse.getStateId())));
+//        }
         if (productSaudaResponse.getRegionId() != null) {
             response.setRegion(regionRepo.findById(productSaudaResponse.getRegionId()).map(regionService::mapFromEntity).orElse(null));
         }
@@ -712,7 +712,7 @@ public class ProductSaudaService {
         response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
         if (productSaudaResponse.getProductUnitPrice() != null && productSaudaResponse.getFreightUnitPrice() != null)
             response.setPriceForFOR(getFORPrice(
-                    productSaudaResponse.getStateId(),
+                    productSaudaResponse.getRegionId(),
                     productSaudaResponse.getProductId(),
                     productSaudaResponse.getSupplierRequestPrice(),
                     freightPriceList,
@@ -792,7 +792,7 @@ public class ProductSaudaService {
         ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
                 .brokerId(purchaseOrderInformationDTO.getBrokerId())
                 .customerId(purchaseOrderInformationDTO.getCustomerId())
-                .stateId(purchaseOrderInformationDTO.getStateId())
+//                .stateId(purchaseOrderInformationDTO.getStateId())
                 .regionId(purchaseOrderInformationDTO.getRegionId())
                 .directDispatch(true)
                 .officerStatus(ProductResponse.SCHEDULED)
@@ -812,7 +812,7 @@ public class ProductSaudaService {
                         .productSaudaResponseId(productSaudaResponse.getId())
                         .brokerId(productSaudaResponse.getBrokerId())
                         .customerId(productSaudaResponse.getCustomerId())
-                        .stateId(productSaudaResponse.getStateId())
+//                        .stateId(productSaudaResponse.getStateId())
                         .regionId(productSaudaResponse.getRegionId())
                         .deliveryType(productSaudaResponse.getDeliveryType())
                         .billingAmount(productSaudaResponse.getQuantityPerQuintal().multiply(productSaudaResponse.getProductUnitPrice()))
@@ -872,23 +872,23 @@ public class ProductSaudaService {
         return value != null ? value : BigDecimal.ZERO;
     }
 
-    private BigDecimal getFORPrice(Long stateId,
+    private BigDecimal getFORPrice(Long regionId,
                                    Long productId,
                                    BigDecimal exMillPrice,
                                    Map<Long, BigDecimal> freightPriceRecord,
                                    Map<Long, BigDecimal> additionalExpensesRecord,
                                    boolean isBag) {
 //        FOR = EX_MILL + Freight Amount + Additional Expenses
-        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(productId, stateId).orElse(AdditionalExpenses.builder()
+        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndDeletedFalse(productId, regionId).orElse(AdditionalExpenses.builder()
                 .pricePerBag(BigDecimal.ZERO)
                 .pricePerQuintal(BigDecimal.ZERO)
                 .build());
-        Freight freight = freightRepo.findByStateIdAndDeletedFalse(stateId).orElse(Freight.builder()
+        Freight freight = freightRepo.findByStateIdAndDeletedFalse(regionId).orElse(Freight.builder()
                 .amountPerBag(BigDecimal.ZERO)
                 .amountPerQuintal(BigDecimal.ZERO)
                 .build());
 
-        BigDecimal freightAmount = freightPriceRecord != null ? freightPriceRecord.getOrDefault(stateId, isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal()) : isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal();
+        BigDecimal freightAmount = freightPriceRecord != null ? freightPriceRecord.getOrDefault(regionId, isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal()) : isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal();
         BigDecimal additionalExpensesAmount = additionalExpensesRecord != null ? additionalExpensesRecord.getOrDefault(additionalExpenses.getId(), isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal()) : isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal();
         return exMillPrice.add(freightAmount).add(additionalExpensesAmount);
     }

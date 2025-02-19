@@ -17,11 +17,10 @@ import java.util.Optional;
 
 @Repository
 public interface AdditionalExpensesRepo extends JpaRepository<AdditionalExpenses, Long> {
-    List<AdditionalExpenses> findAllByStateIdAndDeletedFalse(Long stateId);
 
-    Optional<AdditionalExpenses> findByProductIdAndStateIdAndDeletedFalse(Long productId, Long stateId);
+    Optional<AdditionalExpenses> findByProductIdAndRegionIdAndDeletedFalse(Long productId, Long regionId);
 
-    boolean existsByProductIdAndStateIdAndDeletedFalse(Long productId, Long stateId);
+    boolean existsByProductIdAndRegionIdAndDeletedFalse(Long productId, Long regionId);
 
     Optional<AdditionalExpenses> findByIdAndDeletedFalse(Long id);
 
@@ -30,5 +29,5 @@ public interface AdditionalExpensesRepo extends JpaRepository<AdditionalExpenses
     @Query("SELECT MAX(a.updatedAt) FROM AdditionalExpenses a")
     LocalDateTime findLastUpdateTime();
 
-    List<AdditionalExpenses> findAllByRegionIdAndDeletedFalse(Long stateId);
+    List<AdditionalExpenses> findAllByRegionIdAndDeletedFalse(Long regionId);
 }

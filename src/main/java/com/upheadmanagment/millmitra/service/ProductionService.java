@@ -557,6 +557,123 @@ public class ProductionService {
         return tableDTO;
     }
 
+    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, Shift shift, String type) throws InvalidArgumentException {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
+        // Base List for columns
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
+        List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
+
+        /**
+         *  1. check is request past information or not
+         **/
+
+        ShiftProperties shiftProperties;
+        List<TimeFormat> timeFormats;
+        if (isPastInformation(localDateTime)) {
+            localDateTime = collectToDate(localDateTime, shift);
+            shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(shift).orElse(
+                    this.findShiftProperties(localDateTime.toLocalTime().getHour())
+            ); // Stage 3 find shift properties
+            timeFormats = this.findAllTimeFormatsInShift(shiftProperties); // Stage 3 find all time formats
+        } else {
+//            shiftProperties = this.findShiftProperties(localDateTime.toLocalTime().getHour()); // Stage 3 find shift properties
+            shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(shift).orElse(
+                    this.findShiftProperties(localDateTime.toLocalTime().getHour())
+            );
+            timeFormats = this.collectAllToRequestHour(localDateTime.toLocalTime(), shiftProperties);// Stage 3 find all time formats
+        }
+
+        if (shiftProperties == null) {
+            throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
+        }
+
+        ShiftIdLog shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
+
+        ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
+        // HeaderInformation
+        List<HeaderInformation> headerInformation = new ArrayList<>();
+        headerInformation.add(HeaderInformation.builder()
+                .headerName("Hour")
+                .subHeaders(List.of())
+                .build());
+
+        List<ShiftReportDTO> bodyInformation = new ArrayList<>();
+
+        productBagMappings.forEach(productBagMapping -> {
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            List<String> subHeaders = mills.stream()
+                    .map(Mill::getMillName)
+                    .toList();
+            headerInformation.add(HeaderInformation.builder()
+                    .headerName(productName)
+                    .subHeaders(subHeaders)
+                    .build());
+        });
+        tableDTO.setHeaderInformation(headerInformation);
+
+        // Body Information :
+        List.of(Shift.DAY_SHIFT, Shift.NIGHT_SHIFT).forEach(shifts -> {
+            ShiftReportDTO shiftReport = new ShiftReportDTO();
+            List<ProductDetailsDTO> productDetails = new ArrayList<>();
+            productBagMappings.forEach(productBagMapping -> {
+                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+                List<String> reportInformation = new ArrayList<>();
+                mills.forEach(mill -> {
+                    TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndMillAndDeletedFalse(shiftIdLog.getShiftId(), shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
+                    if (report.getQuantity() != null) {
+                        reportInformation.add(String.valueOf(report.getQuantity()));
+                    } else
+                        reportInformation.add("--");
+                });
+                ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
+                        .products(productName)
+                        .totalWeight(reportInformation)
+                        .build();
+                productDetails.add(productDetailsDTO);
+            });
+            shiftReport.setFirstColumnInfo(shifts.name());
+            shiftReport.setProductDetails(productDetails);
+            bodyInformation.add(shiftReport);
+        });
+
+        // Footer Information :
+        List<FooterInformation> footerInformation = new ArrayList<>();
+        footerInformation.add(
+                FooterInformation.builder()
+                        .footerName("Total")
+                        .totalAmounts(List.of())
+                        .build());
+        productBagMappings.forEach(productBagMapping -> {
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            List<BigDecimal> total = new ArrayList<>();
+            mills.forEach(mill -> {
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
+                        .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
+                total.add(totalShiftReport.getQuantity());
+            });
+            FooterInformation productDetailsDTO = FooterInformation.builder()
+                    .footerName(productName)
+                    .totalAmounts(total)
+                    .build();
+            footerInformation.add(productDetailsDTO);
+        });
+        tableDTO.setFooterInformation(footerInformation);
+
+        tableDTO.setBodyInformation(bodyInformation);
+
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
+
+        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
+        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
+        tableDTO.setSmallPacking(smallPackings);
+
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
+
+        tableDTO.setShiftId(shiftIdLog.getShiftId());
+        return tableDTO;
+    }
+
     public List<HeaderInformation> getAdjustmentFieldInformation() {
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse();
         List<Mill> mills = millRepo.findAllByDeletedFalse();
