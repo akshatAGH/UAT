@@ -617,6 +617,7 @@ public class ProductionService {
                         .mill(mill)
                         .quantity(BigDecimal.ZERO)
                         .shiftId(shiftId)
+                        .shift(shift)
                         .chakki(chakki)
                         .build()
         );
@@ -825,22 +826,23 @@ public class ProductionService {
     }
 
     private ShiftIdLog getShiftId(LocalDateTime localDateTime, ShiftProperties shiftProperties) {
-        ShiftIdLog shiftIdLog = shiftIdLogRepo.findShiftLogByTime(localDateTime).orElse(null);
-        if (!Objects.isNull(shiftIdLog)) {
-            return shiftIdLog;
+        Optional<ShiftIdLog> shiftIdLog = shiftIdLogRepo.findShiftLogByTime(localDateTime);
+        if (shiftIdLog.isPresent()) {
+            return shiftIdLog.get();
         } else {
+            ShiftIdLog newShiftLog = new ShiftIdLog();
             if (shiftProperties.isStatingShift()) {
-                shiftIdLog = ShiftIdLog.builder()
+                newShiftLog = ShiftIdLog.builder()
                         .startTime(localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()))
                         .endTime(calculateFinalShiftEndTime(localDateTime, shiftProperties))
                         .build();
             } else {
-                shiftIdLog = ShiftIdLog.builder()
+                newShiftLog = ShiftIdLog.builder()
                         .startTime(calculateFinalShiftStartTime(localDateTime))
                         .endTime(localDateTime.toLocalDate().atTime(shiftProperties.getToHour()))
                         .build();
             }
-            return shiftIdLogRepo.save(shiftIdLog);
+            return shiftIdLogRepo.save(newShiftLog);
         }
 
     }
