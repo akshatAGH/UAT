@@ -105,7 +105,7 @@ public class LanguageDetect {
      *
      * @return The preferred language ("hi" for Hindi, default "en" for English).
      */
-    private static String getRequestLanguage() {
+    public static String getRequestLanguage() {
         ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (attributes != null) {
             HttpServletRequest request = attributes.getRequest();

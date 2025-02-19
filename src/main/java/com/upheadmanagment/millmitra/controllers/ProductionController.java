@@ -35,18 +35,19 @@ public class ProductionController {
     public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                                 @RequestParam(name = "shiftType", required = false) String shift,
                                                                 @RequestParam(name = "type", required = false) String type) throws InvalidArgumentException {
-        if (shift.equalsIgnoreCase("ALL_DAY")) {
-            shift = "DAY_SHIFT";
-        }
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        if (type.equalsIgnoreCase("kgs")) {
-            response.setData(productionService.getShiftReportTableInKG(requestTime, Shift.valueOf(shift)));
-        } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-            response.setData(productionService.getShiftReportTableInPercentage(requestTime, Shift.valueOf(shift)));
+        if (shift.equalsIgnoreCase("ALL_DAY")) {
+            response.setData(productionService.getTotalShiftReportTable(requestTime, type));
         } else {
-            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift)));
+            if (type.equalsIgnoreCase("kgs")) {
+                response.setData(productionService.getShiftReportTableInKG(requestTime, Shift.valueOf(shift)));
+            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                response.setData(productionService.getShiftReportTableInPercentage(requestTime, Shift.valueOf(shift)));
+            } else {
+                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift)));
+            }
         }
         return ResponseEntity.ok(response);
     }
