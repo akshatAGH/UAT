@@ -577,9 +577,9 @@ public class ProductionService {
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
-                    .map(Mill::getMillName)
+                    .map(e -> LanguageDetect.getFieldValue(e, "millName"))
                     .toList();
             headerInformation.add(HeaderInformation.builder()
                     .headerName(productName)
@@ -598,7 +598,7 @@ public class ProductionService {
                 mills.forEach(mill -> {
                     TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndMillAndDeletedFalse(shiftIdLog, shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
                     if (report.getQuantity() != null) {
-                        if (type.equalsIgnoreCase("kg")) {
+                        if (type.equalsIgnoreCase("kgs")) {
                             reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
                         } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                             BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream()
@@ -641,7 +641,7 @@ public class ProductionService {
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream().map(TotalShiftReport::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-                if (type.equalsIgnoreCase("kg")) {
+                if (type.equalsIgnoreCase("kgs")) {
                     total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
                 } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                     if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
