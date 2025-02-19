@@ -558,24 +558,21 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) throws InvalidArgumentException {
+    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
 
-        /**
-         *  1. check is request past information or not
-         **/
-
         String shiftIdLog = getShiftIdFromTime(localDateTime); // Stage 4 find shift Id
-
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
-        headerInformation.add(HeaderInformation.builder()
-                .headerName("Hour")
+        HeaderInformation header = HeaderInformation.builder()
                 .subHeaders(List.of())
-                .build());
+                .build();
+        header.setHeaderName(this.getHindiName("Hour"));
+        headerInformation.add(header);
+//        getHindiName
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
@@ -601,7 +598,20 @@ public class ProductionService {
                 mills.forEach(mill -> {
                     TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndMillAndDeletedFalse(shiftIdLog, shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
                     if (report.getQuantity() != null) {
-                        reportInformation.add(String.valueOf(report.getQuantity()));
+                        if (type.equalsIgnoreCase("kg")) {
+                            reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                        } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                            BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream()
+                                    .map(TotalShiftReport::getQuantity)
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+                            if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                                reportInformation.add(String.valueOf(report.getQuantity()));
+                            } else {
+                                reportInformation.add(String.valueOf(report.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
+                            }
+                        } else {
+                            reportInformation.add(String.valueOf(report.getQuantity()));
+                        }
                     } else
                         reportInformation.add("--");
                 });
@@ -618,17 +628,30 @@ public class ProductionService {
 
         // Footer Information :
         List<FooterInformation> footerInformation = new ArrayList<>();
-        footerInformation.add(
-                FooterInformation.builder()
-                        .footerName("Total")
-                        .totalAmounts(List.of())
-                        .build());
+        BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream()
+                .map(TotalShiftReport::getQuantity)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        FooterInformation footer = FooterInformation.builder()
+                .totalAmounts(List.of())
+                .build();
+        footer.setFooterName(this.getHindiName("Total"));
+        footerInformation.add(footer);
         productBagMappings.forEach(productBagMapping -> {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream().map(TotalShiftReport::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-                total.add(totalQuantity);
+                if (type.equalsIgnoreCase("kg")) {
+                    total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                    if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                        total.add(totalAmount);
+                    } else {
+                        total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
+                    }
+                } else {
+                    total.add(totalQuantity);
+                }
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
@@ -967,6 +990,15 @@ public class ProductionService {
             case DAY_SHIFT -> "डे शिफ्ट";
             case NIGHT_SHIFT -> "नाइट शिफ्ट";
         };
+    }
+
+    private String getHindiName(String name) {
+        if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
+            switch (name) {
+                case "Hour" -> name = "घंटा";
+                case "Total" -> name = "कुल";
+            }
+        return name;
     }
 }
 
