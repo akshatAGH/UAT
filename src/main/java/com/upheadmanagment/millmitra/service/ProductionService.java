@@ -637,7 +637,7 @@ public class ProductionService {
         footer.setFooterName(this.getHindiName("Total"));
         footerInformation.add(footer);
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream().map(TotalShiftReport::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
