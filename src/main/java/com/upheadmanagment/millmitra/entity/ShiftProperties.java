@@ -28,5 +28,5 @@ public class ShiftProperties extends BaseEntity {
     private Shift shift;
     private LocalTime fromHour;
     private LocalTime toHour;
-    private boolean isStatingShift;
+    private boolean statingShift;
 }

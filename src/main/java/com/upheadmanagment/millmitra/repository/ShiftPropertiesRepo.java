@@ -9,10 +9,8 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.ShiftProperties;
 import com.upheadmanagment.millmitra.enums.Shift;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,10 +20,9 @@ public interface ShiftPropertiesRepo extends JpaRepository<ShiftProperties, Long
 
     List<ShiftProperties> findAllByDeletedFalse();
 
-    Optional<ShiftProperties> findByFromHourLessThanEqualAndToHourGreaterThanEqualAndDeletedFalse(LocalTime fromHour, LocalTime toHour);
+    Optional<ShiftProperties> findByStatingShiftTrueAndDeletedFalse();
 
-    @Query("SELECT sp FROM ShiftProperties sp WHERE sp.fromHour > sp.toHour AND sp.deleted = false")
-    Optional<ShiftProperties> findOvernightShift();
+    Optional<ShiftProperties> findByStatingShiftFalseAndDeletedFalse();
 
     Optional<ShiftProperties> findByShiftAndDeletedFalse(Shift shift);
 

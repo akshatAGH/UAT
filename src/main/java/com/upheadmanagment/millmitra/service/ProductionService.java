@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -69,10 +70,11 @@ public class ProductionService {
     private ShootingService shootingService;
     @Autowired
     private ShootingRepo shootingRepo;
+    @Autowired
+    private ShiftIdLogRepo shiftIdLogRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
-//        LocalDateTime now = ;
-        LocalTime currentTime = LocalDateTime.now().toLocalTime().withMinute(0).withSecond(0);
+        LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
 
         ShiftProperties shiftProperties = this.findShiftProperties(currentTime.getHour());
 
@@ -108,17 +110,7 @@ public class ProductionService {
         productionDetailsDTO.setTimeFormat(formattedFromHour + " - " + formattedToHour);
         productionDetailsDTO.setShift(shift);
         productionDetailsDTO.setRemarks(null);
-
-        if (shiftProperties.isStatingShift() && shiftProperties.getFromHour().equals(timeFormat.getFromHour())) {
-            productionDetailsDTO.setShiftId(generateShiftId());
-        } else {
-            TotalShiftReport totalShiftReport = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(null);
-            if (totalShiftReport == null) {
-                productionDetailsDTO.setShiftId(generateShiftId());
-            } else {
-                productionDetailsDTO.setShiftId(totalShiftReport.getShiftId());
-            }
-        }
+        productionDetailsDTO.setShiftId(getShiftId(LocalDate.now().atTime(currentTime), shiftProperties).getShiftId());
 
         return productionDetailsDTO;
     }
@@ -141,6 +133,10 @@ public class ProductionService {
         // Fetch TimeFormat using converted times
         TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
                 .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
+
+        // If end shift then update shift Id
+        if (isEndReportInformationForShift(LocalDateTime.now()))
+            productionDetailsDTO.setShiftId(getShiftId(LocalDate.now().atTime(fromTime), shiftProperties).getShiftId());
 
         if (productionDetailsDTO.isDownTime()) {
             ShiftReport shiftReport = new ShiftReport();
@@ -217,7 +213,10 @@ public class ProductionService {
             ); // Stage 3 find shift properties
             timeFormats = this.findAllTimeFormatsInShift(shiftProperties); // Stage 3 find all time formats
         } else {
-            shiftProperties = this.findShiftProperties(localDateTime.toLocalTime().getHour()); // Stage 3 find shift properties
+//            shiftProperties = this.findShiftProperties(localDateTime.toLocalTime().getHour()); // Stage 3 find shift properties
+            shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(shift).orElse(
+                    this.findShiftProperties(localDateTime.toLocalTime().getHour())
+            );
             timeFormats = this.collectAllToRequestHour(localDateTime.toLocalTime(), shiftProperties);// Stage 3 find all time formats
         }
 
@@ -225,9 +224,7 @@ public class ProductionService {
             throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
         }
 
-        LocalDateTime fromDate = getFromDate(localDateTime, shiftProperties); // Stage 4 find from date
-//        TotalShiftReport totalShiftReports = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
-        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByShiftAndCreatedAtBetweenOrderByCreatedAtDesc(shiftProperties.getShift(), fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
+        ShiftIdLog shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
 
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
@@ -259,7 +256,7 @@ public class ProductionService {
                 String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
-                    ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, totalShiftReports.getShiftId()).orElse(ShiftReport.builder().build());
+                    ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         reportInformation.add(String.valueOf(report.getQuantity()));
                     } else
@@ -290,7 +287,7 @@ public class ProductionService {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
-                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), totalShiftReports.getShiftId(), productBagMapping, mill)
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
                 total.add(totalShiftReport.getQuantity());
             });
@@ -304,16 +301,16 @@ public class ProductionService {
 
         tableDTO.setBodyInformation(bodyInformation);
 
-        List<Adjustment> adjustmentList = adjustmentRepo.findAllByCreatedAtBetween(localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
         tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
 
-        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
+        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
 
-        shootingRepo.findByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
 
-        tableDTO.setShiftId(totalShiftReports.getShiftId());
+        tableDTO.setShiftId(shiftIdLog.getShiftId());
         return tableDTO;
     }
 
@@ -344,9 +341,7 @@ public class ProductionService {
             throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
         }
 
-        LocalDateTime fromDate = getFromDate(localDateTime, shiftProperties); // Stage 4 find from date
-//        TotalShiftReport totalShiftReports = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
-        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByShiftAndCreatedAtBetweenOrderByCreatedAtDesc(shiftProperties.getShift(), fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
+        ShiftIdLog shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
 
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
@@ -378,8 +373,8 @@ public class ProductionService {
                 String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
-                    ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, totalShiftReports.getShiftId()).orElse(ShiftReport.builder().build());
-                    TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), totalShiftReports.getShiftId(), productBagMapping, mill)
+                    ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
+                    TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
                             .orElse(TotalShiftReport.builder().quantity(BigDecimal.ONE).build());
                     if (report.getQuantity() != null) {
                         reportInformation.add(String.valueOf(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
@@ -400,7 +395,7 @@ public class ProductionService {
             bodyInformation.add(shiftReport);
         });
 
-        BigDecimal sumOfAllTotal = totalShiftReportRepo.findAllByShiftIdAndShiftAndDeletedFalse(totalShiftReports.getShiftId(), shiftProperties.getShift()).stream()
+        BigDecimal sumOfAllTotal = totalShiftReportRepo.findAllByShiftIdAndShiftAndDeletedFalse(shiftIdLog.getShiftId(), shiftProperties.getShift()).stream()
                 .map(TotalShiftReport::getQuantity)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (sumOfAllTotal.compareTo(BigDecimal.ZERO) == 0) {
@@ -419,7 +414,7 @@ public class ProductionService {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
-                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), totalShiftReports.getShiftId(), productBagMapping, mill)
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
                 total.add(totalShiftReport.getQuantity().divide(finalSumOfAllTotal, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
             });
@@ -433,16 +428,16 @@ public class ProductionService {
 
         tableDTO.setBodyInformation(bodyInformation);
 
-        List<Adjustment> adjustmentList = adjustmentRepo.findAllByCreatedAtBetween(localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
         tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
 
-        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
+        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
 
-        shootingRepo.findByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
 
-        tableDTO.setShiftId(totalShiftReports.getShiftId());
+        tableDTO.setShiftId(shiftIdLog.getShiftId());
         return tableDTO;
     }
 
@@ -472,10 +467,7 @@ public class ProductionService {
         if (shiftProperties == null) {
             throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
         }
-
-        LocalDateTime fromDate = getFromDate(localDateTime, shiftProperties); // Stage 4 find from date
-//        TotalShiftReport totalShiftReports = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
-        TotalShiftReport totalShiftReports = totalShiftReportRepo.findTopByShiftAndCreatedAtBetweenOrderByCreatedAtDesc(shiftProperties.getShift(), fromDate, localDateTime).orElse(TotalShiftReport.builder().shiftId(generateShiftId()).build());
+        ShiftIdLog shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
 
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
@@ -507,7 +499,7 @@ public class ProductionService {
                 String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
-                    ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, totalShiftReports.getShiftId()).orElse(ShiftReport.builder().build());
+                    ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
                     } else
@@ -538,7 +530,7 @@ public class ProductionService {
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
-                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), totalShiftReports.getShiftId(), productBagMapping, mill)
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
                 total.add(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
             });
@@ -552,16 +544,16 @@ public class ProductionService {
 
         tableDTO.setBodyInformation(bodyInformation);
 
-        List<Adjustment> adjustmentList = adjustmentRepo.findAllByCreatedAtBetween(localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
         tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
 
-        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
+        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
 
-        shootingRepo.findByShiftIdAndDeletedFalse(totalShiftReports.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
 
-        tableDTO.setShiftId(totalShiftReports.getShiftId());
+        tableDTO.setShiftId(shiftIdLog.getShiftId());
         return tableDTO;
     }
 
@@ -590,6 +582,11 @@ public class ProductionService {
 
     @Transactional
     public List<AdjustmentReport> createAdjustmentReport(AdjustmentRequestDTO requestDTO) throws AppException {
+
+        // Shift Id collect :
+        TotalShiftReport totalShiftReport = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(new TotalShiftReport());
+        requestDTO.setShiftId(totalShiftReport.getShiftId());
+
         List<AdjustmentDTO> adjustmentDTOList = requestDTO.getProductionDetails();
         List<Adjustment> adjustments = new ArrayList<>();
 
@@ -623,7 +620,6 @@ public class ProductionService {
                         .chakki(chakki)
                         .build()
         );
-
         totalShiftReport.setQuantity(totalShiftReport.getQuantity().add(quantity));
         totalShiftReportRepo.save(totalShiftReport);
     }
@@ -692,9 +688,9 @@ public class ProductionService {
         }
     }
 
-    private String generateShiftId() {
-        return UUID.randomUUID().toString();
-    }
+//    private String generateShiftId() {
+//        return UUID.randomUUID().toString();
+//    }
 
     private LocalDateTime getFromDate(LocalDateTime requestTime, ShiftProperties shiftProperties) {
         if (shiftProperties == null)
@@ -725,6 +721,48 @@ public class ProductionService {
             return requestTime.minusDays(1).toLocalDate().atTime(shiftProperties.getFromHour()).plusSeconds(ChronoUnit.SECONDS.between(shiftProperties.getFromHour(), shiftProperties.getToHour()));
         else
             return requestTime.minusDays(1).toLocalDate().atTime(shiftProperties.getFromHour()).plusSeconds(ChronoUnit.SECONDS.between(shiftProperties.getToHour(), shiftProperties.getFromHour()));
+    }
+
+    private LocalDateTime calculateFinalShiftEndTime(LocalDateTime requestTime, ShiftProperties currentShift) {
+        // Find the next shift (not the current one)
+        ShiftProperties nextShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(currentShift.getShift())
+                .orElseThrow(() -> new RuntimeException("No next shift found"));
+
+        LocalDate requestDate = requestTime.toLocalDate();
+
+        // If the shift is the starting shift, return the next shift's end time
+        if (currentShift.isStatingShift()) {
+            if (currentShift.getToHour().isBefore(currentShift.getFromHour())) {
+                // Shift crosses midnight (Night Shift)
+                return requestDate.plusDays(1).atTime(nextShift.getToHour());
+            } else {
+                // Regular shift
+                return requestDate.atTime(nextShift.getToHour()).plusDays(1);
+            }
+        } else {
+            return requestDate.atTime(currentShift.getToHour());
+        }
+    }
+
+    private LocalDateTime calculateFinalShiftStartTime(LocalDateTime requestTime) {
+        // Find the starting shift (is_stating_shift = 1)
+        ShiftProperties startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
+                .orElseThrow(() -> new RuntimeException("No starting shift found"));
+
+//        // Find the other shift (not the starting shift)
+//        ShiftProperties otherShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(startingShift.getShift())
+//                .orElseThrow(() -> new RuntimeException("No other shift found"));
+
+        LocalDate requestDate = requestTime.toLocalDate();
+
+        // Check if the request time belongs to the starting shift
+        if (requestTime.toLocalTime().isAfter(startingShift.getFromHour()) ||
+                requestTime.toLocalTime().equals(startingShift.getFromHour())) {
+            return requestDate.atTime(startingShift.getFromHour());
+        } else {
+            // If request time is in the other shift, return the previous day's starting shift time
+            return requestDate.minusDays(1).atTime(startingShift.getFromHour());
+        }
     }
 
     private boolean isPastInformation(LocalDateTime requestTime) {
@@ -786,4 +824,121 @@ public class ProductionService {
         return adjustmentReports;
     }
 
+    private ShiftIdLog getShiftId(LocalDateTime localDateTime, ShiftProperties shiftProperties) {
+        ShiftIdLog shiftIdLog = shiftIdLogRepo.findShiftLogByTime(localDateTime).orElse(null);
+        if (!Objects.isNull(shiftIdLog)) {
+            return shiftIdLog;
+        } else {
+            if (shiftProperties.isStatingShift()) {
+                shiftIdLog = ShiftIdLog.builder()
+                        .startTime(localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()))
+                        .endTime(calculateFinalShiftEndTime(localDateTime, shiftProperties))
+                        .build();
+            } else {
+                shiftIdLog = ShiftIdLog.builder()
+                        .startTime(calculateFinalShiftStartTime(localDateTime))
+                        .endTime(localDateTime.toLocalDate().atTime(shiftProperties.getToHour()))
+                        .build();
+            }
+            return shiftIdLogRepo.save(shiftIdLog);
+        }
+
+    }
+
+    private boolean isEndReportInformationForShift(LocalDateTime requestTime) {
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
+        List<TimeFormat> timeFormats = this.findAllTimeFormatsInShift(shiftProperties);
+        if (shiftProperties == null || timeFormats.isEmpty())
+            return false;
+        else {
+            LocalDateTime firstReportCollectTime = requestTime.toLocalDate().atTime(timeFormats.get(0).getToHour());
+            return requestTime.isBefore(firstReportCollectTime);
+        }
+    }
 }
+
+
+/*
+1. getFromDate(requestTime, shiftProperties)
+Purpose:
+Determines the start time of the shift to which requestTime belongs.
+
+Logic:
+
+If the shift is the starting shift (Night Shift):
+If requestTime is after or equal to shift start, return the shift start time.
+Otherwise, return the previous day's start time.
+If the shift is not the starting shift (Day Shift):
+Get the other shift (Night Shift).
+If requestTime is after or equal to the Night Shift start, return Night Shift start time.
+Otherwise, return the previous day's Night Shift start time.
+
+Example Execution:
+    |---------------------|-------------|----------|---------------------------|
+    | Request Time        | Shift Type  | From Hour | Shift Start (getFromDate) |
+    |---------------------|-------------|-----------|---------------------------|
+    | 19-02-2025 22:40:00 | NIGHT_SHIFT | 19:00:00  | 19-02-2025 19:00:00       |
+    | 20-02-2025 06:30:00 | NIGHT_SHIFT | 19:00:00  | 19-02-2025 19:00:00       |
+    | 20-02-2025 10:30:00 | DAY_SHIFT   | 07:00:00  | 20-02-2025 07:00:00       |
+    |---------------------|-------------|----------|---------------------------|
+2. collectToDate(requestTime, shift)
+Purpose:
+Determines the end time of the shift.
+
+Logic:
+
+If fromHour ≤ requestTime:
+
+If shift does not cross midnight, add fromHour → toHour duration.
+Else, handle the shift spanning midnight.
+If fromHour is greater than requestTime:
+
+Adjust the request date accordingly.
+
+Example Execution:
+    |---------------------|-------------|----------|---------------------------|
+    | Request Time        | Shift Type  | To Hour  | Shift End (collectToDate) |
+    |---------------------|-------------|----------|---------------------------|
+    | 19-02-2025 22:40:00 | NIGHT_SHIFT | 07:00:00 | 20-02-2025 07:00:00       |
+    | 20-02-2025 06:30:00 | NIGHT_SHIFT | 07:00:00 | 20-02-2025 07:00:00       |
+    | 20-02-2025 10:30:00 | DAY_SHIFT   | 19:00:00 | 20-02-2025 19:00:00       |
+    |---------------------|-------------|----------|---------------------------|
+3. calculateFinalShiftEndTime(requestTime, currentShift)
+Purpose:
+ Find the final shift end time after completing both shifts.
+
+Logic:
+
+Identify the next shift (not the current one).
+If it's the starting shift (Night Shift):
+The final end time is the end of the next Day Shift (next day).
+If it's the Day Shift, return its own end time.
+
+Example Execution:
+    |---------------------|-------------|---------------------------------------------------|
+    | Request Time        | Shift Type  | Final Shift End Time (calculateFinalShiftEndTime) |
+    |---------------------|-------------|---------------------------------------------------|
+    | 19-02-2025 22:40:00 | NIGHT_SHIFT | 20-02-2025 19:00:00                               |
+    | 20-02-2025 10:30:00 | DAY_SHIFT   | 20-02-2025 19:00:00                               |
+    |---------------------|-------------|---------------------------------------------------|
+
+4. calculateFinalShiftStartTime(requestTime)
+Purpose:
+ Find the final shift start time both shifts.
+
+Logic:
+
+Identify which shift is the starting shift (is_stating_shift = 1).
+If the request time falls under the starting shift, return its from_hour as the final shift start time.
+If the request time falls under the other shift, return the previous day's starting shift start time.
+
+Example Table
+    |---------------------|-------------|-------------------------------------------------------|
+    | Request Time        | Shift Type  | Final Shift Start Time (calculateFinalShiftStartTime) |
+    |---------------------|-------------|-------------------------------------------------------|
+    | 19-02-2025 22:40:00 | NIGHT_SHIFT | 19-02-2025 19:00:00                                   |
+    | 20-02-2025 10:30:00 | DAY_SHIFT   | 19-02-2025 19:00:00                                   |
+    | 20-02-2025 06:30:00 | NIGHT_SHIFT | 19-02-2025 19:00:00                                   |
+    | 20-02-2025 19:30:00 | NIGHT_SHIFT | 20-02-2025 19:00:00                                   |
+    |---------------------|-------------|-------------------------------------------------------|
+*/
