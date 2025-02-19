@@ -218,6 +218,29 @@ public class InventoryActionService {
         }).collect(Collectors.toList());
     }
 
+    public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate,LocalDateTime toDate) {
+        if (requestDate == null) {
+            requestDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
+        } else {
+            requestDate = requestDate.withHour(0).withMinute(0).withSecond(0);
+        }
+        LocalDateTime endDate = requestDate.plusDays(1);
+
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
+                InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+        ));
+
+        Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
+                .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
+
+        return groupedRequests.entrySet().stream().map(entry -> {
+            List<InventoryRequest> requests = entry.getValue();
+            InventoryEnums.StockType type = requests.get(0).getType();
+            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
+            return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
+        }).collect(Collectors.toList());
+    }
+
     // get all request base on date
     public List<InventoryRequestResponseDTO> getAllInventoryReceiveGoodsResponseByDate() {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequestStatusIn(List.of(
