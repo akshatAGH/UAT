@@ -883,7 +883,7 @@ public class ProductSaudaService {
                 .pricePerBag(BigDecimal.ZERO)
                 .pricePerQuintal(BigDecimal.ZERO)
                 .build());
-        Freight freight = freightRepo.findByStateIdAndDeletedFalse(regionId).orElse(Freight.builder()
+        Freight freight = freightRepo.findByRegionIdAndDeletedFalse(regionId).orElse(Freight.builder()
                 .amountPerBag(BigDecimal.ZERO)
                 .amountPerQuintal(BigDecimal.ZERO)
                 .build());
