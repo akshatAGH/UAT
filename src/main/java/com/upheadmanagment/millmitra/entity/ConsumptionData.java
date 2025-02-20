@@ -7,7 +7,9 @@
 package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Builder;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,7 +19,7 @@ import java.time.LocalDate;
 @Data
 @Builder
 @Table
-public class ConsumptionData extends BaseEntity{
+public class ConsumptionData extends BaseEntity { // TODO NOT USE
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

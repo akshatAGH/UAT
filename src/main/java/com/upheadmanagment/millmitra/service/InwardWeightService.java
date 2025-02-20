@@ -45,6 +45,8 @@ public class InwardWeightService {
     private InboundDetailsRepo inboundDetailsRepo;
     @Autowired
     private WheatStockRepo wheatStockRepo;
+    @Autowired
+    private WheatStockService wheatStockService;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
@@ -89,8 +91,10 @@ public class InwardWeightService {
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getTareWeight(), existingInwardWeight::setTareWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getNetWeight(), existingInwardWeight::setNetWeight);
 
-        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
-                .stream().findFirst().orElse(WheatStockEntity.builder().build());
+        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().toLocalDate().atStartOfDay(), LocalDateTime.now())
+                .orElse(WheatStockEntity.builder()
+                        .opening(wheatStockService.getOpeningStock())
+                        .build());
         wheatStockEntity.setReceived(wheatStockEntity.getReceived().add(inwardWeightDTO.getNetWeight()));
         wheatStockRepo.save(wheatStockEntity);
 

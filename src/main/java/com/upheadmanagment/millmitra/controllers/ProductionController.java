@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.ProductionService;
+import com.upheadmanagment.millmitra.service.WheatStockService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +31,8 @@ public class ProductionController {
     private ProductionService productionService;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private WheatStockService wheatStockService;
 
     @GetMapping("/get")
     public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime,
@@ -108,14 +111,14 @@ public class ProductionController {
         return ResponseEntity.ok(response);
     }
 
-//    @GetMapping("/get-adjustments")
-//    public ResponseEntity<Object> getAdjustment() throws AppException, InvalidArgumentException {
-//        GlobalResponse<Object> response = new GlobalResponse<>();
-//        response.setStatus(HttpStatus.OK.value());
-//        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-//        response.setData(productionService.getAdjustment());
-//        return ResponseEntity.ok(response);
-//    }
+    @GetMapping("/get-wheat-stock-summary")
+    public ResponseEntity<Object> getWheatStockSummary() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.getWheatStockSummery());
+        return ResponseEntity.ok(response);
+    }
 
     @PostMapping("/save")
     public ResponseEntity<Object> saveProductionDetails(

@@ -44,6 +44,8 @@ public class ShootingService {
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
     private WheatStockRepo wheatStockRepo;
+    @Autowired
+    private WheatStockService wheatStockService;
 
     public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate) {
         List<Mill> mills = millRepo.findAllByDeletedFalse();
@@ -89,7 +91,9 @@ public class ShootingService {
             throw new InvalidArgumentException("Shooting already exists");
 
         WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
-                .stream().findFirst().orElse(WheatStockEntity.builder().build());
+                .orElse(WheatStockEntity.builder()
+                        .opening(wheatStockService.getOpeningStock())
+                        .build());
         wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
         wheatStockRepo.save(wheatStockEntity);
 
