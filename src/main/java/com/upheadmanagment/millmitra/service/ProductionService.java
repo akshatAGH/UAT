@@ -276,7 +276,6 @@ public class ProductionService {
                         } else {
                             reportInformation.add(String.valueOf(report.getQuantity()));
                         }
-                        reportInformation.add(String.valueOf(report.getQuantity()));
                     } else
                         reportInformation.add("--");
                 });
@@ -322,7 +321,6 @@ public class ProductionService {
                 } else {
                     total.add(totalShiftReport.getQuantity());
                 }
-//                total.add(totalShiftReport.getQuantity());
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
