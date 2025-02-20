@@ -79,16 +79,26 @@ public class WheatStockService {
         BigDecimal totalAmount = reprocessing.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return ReprocessingDTO.builder()
                 .totalAmount(totalAmount)
-                .productBagMappingId(reprocessing.get(0).getProductBagMappingId())
-                .amount(reprocessing.get(0).getAmount())
+                .closing(totalAmount)
+                .productBagMappingId(null)
+                .opening(null)
+                .sales(null)
+                .amount(null)
                 .build();
     }
 
     private ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
         ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
+        if (productBagMappingRepo.findByCreatedAtBetweenAndProduct_IdAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now(), productBagMapping.getProduct().getId()).isEmpty()) {
+            throw new AppException("Product Bag Mapping not found");
+        }
         Reprocessing reprocessing = modelMapper.map(reprocessingDTO, Reprocessing.class);
-        reprocessingRepo.save(reprocessing);
-        return reprocessingDTO;
+        reprocessing = reprocessingRepo.save(reprocessing);
+        ReprocessingDTO reprocessingDTO1 = modelMapper.map(reprocessing, ReprocessingDTO.class);
+        reprocessingDTO1.setProductBagMapping(
+                modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
+        );
+        return reprocessingDTO1;
     }
 
 }
