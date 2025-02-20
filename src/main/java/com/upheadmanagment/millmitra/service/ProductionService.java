@@ -224,8 +224,11 @@ public class ProductionService {
         if (shiftProperties == null) {
             throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
         }
-
-        ShiftIdLog shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
+        ShiftIdLog shiftIdLog;
+        if (isPastInformation(localDateTime))
+            shiftIdLog = getShiftId(localDateTime.minusSeconds(1), shiftProperties);
+        else
+            shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
 
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation

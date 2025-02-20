@@ -24,6 +24,7 @@ public class DeliveryLogDTO extends BaseDTO {
     private List<DispatchProductsRecordDTO> dispatchProducts;
 
     private String truckName;
+    
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
     private LocalTime inTime;
 

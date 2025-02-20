@@ -9,19 +9,13 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.SmallPackingDTO;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
-import com.upheadmanagment.millmitra.entity.ProductBagMapping;
-import com.upheadmanagment.millmitra.entity.Products;
-import com.upheadmanagment.millmitra.entity.SmallPacking;
-import com.upheadmanagment.millmitra.entity.TotalSmallPacking;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
-import com.upheadmanagment.millmitra.repository.ProductsRepo;
-import com.upheadmanagment.millmitra.repository.SmallPackingRepo;
-import com.upheadmanagment.millmitra.repository.TotalSmallPackingRepo;
-import org.modelmapper.ModelMapper;
+import com.upheadmanagment.millmitra.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -45,7 +39,10 @@ public class SmallPackingService {
     @Autowired
     private ProductsRepo productsRepo;
     @Autowired
-    private ModelMapper modelMapper;
+    private ShiftIdLogRepo shiftIdLogRepo;
+    @Autowired
+    private ShiftPropertiesRepo shiftPropertiesRepo;
+
 
     public SmallPackingDTO getSmallPacking() {
         List<ProductDTO> products = productsRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(productService::mapFromProductEntity).toList();
@@ -64,7 +61,9 @@ public class SmallPackingService {
 
     @Transactional
     public List<SmallPackingRecord> createSmallPacking(SmallPackingDTO smallPacking) throws EntityNotFoundException {
-
+        String shiftId = getShiftIdFromTime(LocalDateTime.now());
+        if (StringUtils.hasLength(shiftId))
+            smallPacking.setShiftId(shiftId);
         ArrayList<SmallPacking> smallPackings = new ArrayList<>();
         for (SmallPackingRecord smallPackingRecord : smallPacking.getSmallPackings()) {
             Products product = productsRepo.findByIdAndInternalBrandTrueAndDeletedFalse(smallPackingRecord.productId()).orElseThrow(
@@ -136,5 +135,12 @@ public class SmallPackingService {
         );
     }
 
-
+    private String getShiftIdFromTime(LocalDateTime localDateTime) {
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
+        if (shiftProperties == null) {
+            return null;
+        }
+        localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getToHour()).minusSeconds(1);
+        return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
+    }
 }

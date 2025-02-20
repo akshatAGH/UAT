@@ -16,4 +16,7 @@ public interface ShootingRepo extends JpaRepository<Shooting, Long> {
     List<Shooting> findAllByDeletedFalse();
 
     Optional<Shooting> findByShiftIdAndDeletedFalse(String shiftId);
+
+    boolean existsByShiftIdAndDeletedFalse(String shiftId);
+
 }

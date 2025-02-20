@@ -11,15 +11,17 @@ import com.upheadmanagment.millmitra.dto.MillDTO;
 import com.upheadmanagment.millmitra.dto.MillUnitConsumtionDTO;
 import com.upheadmanagment.millmitra.dto.ShootingDTO;
 import com.upheadmanagment.millmitra.dto.records.ShootingInfo;
-import com.upheadmanagment.millmitra.entity.Mill;
-import com.upheadmanagment.millmitra.entity.Shooting;
-import com.upheadmanagment.millmitra.repository.MillRepo;
-import com.upheadmanagment.millmitra.repository.ShootingRepo;
+import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,8 +37,18 @@ public class ShootingService {
     private MillService millService;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private ShiftIdLogRepo shiftIdLogRepo;
+    @Autowired
+    private ShiftPropertiesRepo shiftPropertiesRepo;
+    @Autowired
+    private WheatStockRepo wheatStockRepo;
 
-    public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) {
+    @Transactional
+    public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
+        String shiftId = getShiftIdFromTime(LocalDateTime.now());
+        if (StringUtils.hasLength(shiftId))
+            shootingDTO.setShiftId(shiftId);
         // Collect the mill IDs and find the corresponding mills
         List<Long> millIds = shootingDTO.getMillDetails().stream()
                 .map(MillUnitConsumtionDTO::getMillId)
@@ -52,6 +64,26 @@ public class ShootingService {
         Map<BigDecimal, BigDecimal> bagDetailsMap = shootingDTO.getBagDetails().stream()
                 .collect(Collectors.toMap(BagDetailsDTO::getBagSize, BagDetailsDTO::getBagCount));
 
+        BigDecimal totalBags = bagDetailsMap.entrySet().stream()
+                .map(e -> e.getKey().multiply(e.getValue()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
+
+        if (shootingRepo.existsByShiftIdAndDeletedFalse(shooting.getShiftId()))
+            throw new InvalidArgumentException("Shooting already exists");
+
+        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
+                .stream().findFirst().orElse(WheatStockEntity.builder().build());
+        wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
+        wheatStockRepo.save(wheatStockEntity);
+
+        shooting = shootingRepo.save(shooting);
+
+        return this.mapFromShootingReport(shooting, mills);
+    }
+
+    private Shooting getShooting(ShootingDTO shootingDTO, Map<Long, BigDecimal> millIdToConsumption, Map<BigDecimal, BigDecimal> bagDetailsMap) {
         Shooting shooting = new Shooting();
         shooting.setMillBagsQuantity(millIdToConsumption);
         shooting.setWholeMeal(shootingDTO.getWholeMeal());
@@ -62,10 +94,7 @@ public class ShootingService {
         shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion
         shooting.setDryWheatMoisture(shootingDTO.getDryWheatMoisture());
         shooting.setBagDetails(bagDetailsMap);
-
-        shooting = shootingRepo.save(shooting);
-
-        return this.mapFromShootingReport(shooting, mills);
+        return shooting;
     }
 
     public ShootingInfo getShootingInformation() {
@@ -97,4 +126,14 @@ public class ShootingService {
 
         return shootingResponse;
     }
+
+    private String getShiftIdFromTime(LocalDateTime localDateTime) {
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
+        if (shiftProperties == null) {
+            return null;
+        }
+        localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getToHour()).minusSeconds(1);
+        return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
+    }
+
 }
