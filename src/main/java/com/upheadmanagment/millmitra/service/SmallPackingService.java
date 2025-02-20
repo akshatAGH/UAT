@@ -129,6 +129,8 @@ public class SmallPackingService {
                 products.getId(),
                 products,
                 smallPacking.getProduct().getBagWeight(),
+                smallPacking.getOpening(),
+                smallPacking.getClosing(),
                 smallPacking.getProduction(),
                 smallPacking.getDelivery()
         );
