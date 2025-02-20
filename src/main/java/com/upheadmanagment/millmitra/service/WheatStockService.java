@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.Reprocessing;
 import com.upheadmanagment.millmitra.entity.StockStatement;
 import com.upheadmanagment.millmitra.entity.WheatStockEntity;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.ReprocessingRepo;
 import com.upheadmanagment.millmitra.repository.StockStatementRepo;
@@ -81,6 +82,13 @@ public class WheatStockService {
                 .productBagMappingId(reprocessing.get(0).getProductBagMappingId())
                 .amount(reprocessing.get(0).getAmount())
                 .build();
+    }
+
+    private ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
+        ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
+        Reprocessing reprocessing = modelMapper.map(reprocessingDTO, Reprocessing.class);
+        reprocessingRepo.save(reprocessing);
+        return reprocessingDTO;
     }
 
 }
