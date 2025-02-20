@@ -23,7 +23,7 @@ public class AdditionalExpenses extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long stateId; //TODO: changes for Region
+    //    private Long stateId; //TODO: changes for Region
     private Long regionId;
 
     private Long productId;

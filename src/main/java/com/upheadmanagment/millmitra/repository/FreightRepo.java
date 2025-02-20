@@ -20,14 +20,13 @@ import java.util.Optional;
 public interface FreightRepo extends JpaRepository<Freight, Long> {
     Optional<Freight> findByIdAndDeletedFalse(Long id);
 
-    Optional<Freight> findByStateIdAndDeletedFalse(Long stateId);
+    Optional<Freight> findByRegionIdAndDeletedFalse(Long regionId);
 
     List<Freight> findAllByDeletedFalse();
 
-    boolean existsByStateIdAndDeletedFalse(Long stateId);
+    boolean existsByRegionIdAndDeletedFalse(Long regionId);
 
     @Query("SELECT MAX(f.updatedAt) FROM Freight f")
     LocalDateTime findLastUpdateTime();
 
-    boolean existsByRegionIdAndDeletedFalse(Long regionId);
 }

@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -229,17 +230,18 @@ public class ProductionService {
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
-        headerInformation.add(HeaderInformation.builder()
-                .headerName("Hour")
+        HeaderInformation header = HeaderInformation.builder()
                 .subHeaders(List.of())
-                .build());
+                .build();
+        header.setHeaderName(this.getHindiName("Hour"));
+        headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
-                    .map(Mill::getMillName)
+                    .map(e -> LanguageDetect.getFieldValue(e, "millName"))
                     .toList();
             headerInformation.add(HeaderInformation.builder()
                     .headerName(productName)
@@ -253,7 +255,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
                     ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
@@ -278,13 +280,13 @@ public class ProductionService {
 
         // Footer Information :
         List<FooterInformation> footerInformation = new ArrayList<>();
-        footerInformation.add(
-                FooterInformation.builder()
-                        .footerName("Total")
-                        .totalAmounts(List.of())
-                        .build());
+        FooterInformation footer = FooterInformation.builder()
+                .totalAmounts(List.of())
+                .build();
+        footer.setFooterName(this.getHindiName("Total"));
+        footerInformation.add(footer);
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
@@ -346,17 +348,18 @@ public class ProductionService {
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
-        headerInformation.add(HeaderInformation.builder()
-                .headerName("Hour")
+        HeaderInformation header = HeaderInformation.builder()
                 .subHeaders(List.of())
-                .build());
+                .build();
+        header.setHeaderName(this.getHindiName("Hour"));
+        headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
-                    .map(Mill::getMillName)
+                    .map(e -> LanguageDetect.getFieldValue(e, "millName"))
                     .toList();
             headerInformation.add(HeaderInformation.builder()
                     .headerName(productName)
@@ -370,7 +373,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
                     ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
@@ -404,14 +407,14 @@ public class ProductionService {
 
         // Footer Information :
         List<FooterInformation> footerInformation = new ArrayList<>();
-        footerInformation.add(
-                FooterInformation.builder()
-                        .footerName("Total")
-                        .totalAmounts(List.of())
-                        .build());
+        FooterInformation footer = FooterInformation.builder()
+                .totalAmounts(List.of())
+                .build();
+        footer.setFooterName(this.getHindiName("Total"));
+        footerInformation.add(footer);
         BigDecimal finalSumOfAllTotal = sumOfAllTotal;
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
@@ -472,17 +475,18 @@ public class ProductionService {
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
-        headerInformation.add(HeaderInformation.builder()
-                .headerName("Hour")
+        HeaderInformation header = HeaderInformation.builder()
                 .subHeaders(List.of())
-                .build());
+                .build();
+        header.setHeaderName(this.getHindiName("Hour"));
+        headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
-                    .map(Mill::getMillName)
+                    .map(e -> LanguageDetect.getFieldValue(e, "millName"))
                     .toList();
             headerInformation.add(HeaderInformation.builder()
                     .headerName(productName)
@@ -496,7 +500,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 mills.forEach(mill -> {
                     ShiftReport report = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
@@ -521,13 +525,13 @@ public class ProductionService {
 
         // Footer Information :
         List<FooterInformation> footerInformation = new ArrayList<>();
-        footerInformation.add(
-                FooterInformation.builder()
-                        .footerName("Total")
-                        .totalAmounts(List.of())
-                        .build());
+        FooterInformation footer = FooterInformation.builder()
+                .totalAmounts(List.of())
+                .build();
+        footer.setFooterName(this.getHindiName("Total"));
+        footerInformation.add(footer);
         productBagMappings.forEach(productBagMapping -> {
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             mills.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndMillAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
@@ -554,6 +558,123 @@ public class ProductionService {
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
+        return tableDTO;
+    }
+
+    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) {
+        // Base List for columns
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
+        List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
+
+        String shiftIdLog = getShiftIdFromTime(localDateTime); // Stage 4 find shift Id
+        ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
+        // HeaderInformation
+        List<HeaderInformation> headerInformation = new ArrayList<>();
+        HeaderInformation header = HeaderInformation.builder()
+                .subHeaders(List.of())
+                .build();
+        header.setHeaderName(this.getHindiName("Hour"));
+        headerInformation.add(header);
+
+        List<ShiftReportDTO> bodyInformation = new ArrayList<>();
+
+        productBagMappings.forEach(productBagMapping -> {
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            List<String> subHeaders = mills.stream()
+                    .map(e -> LanguageDetect.getFieldValue(e, "millName"))
+                    .toList();
+            headerInformation.add(HeaderInformation.builder()
+                    .headerName(productName)
+                    .subHeaders(subHeaders)
+                    .build());
+        });
+        tableDTO.setHeaderInformation(headerInformation);
+
+        // Body Information :
+        List.of(Shift.DAY_SHIFT, Shift.NIGHT_SHIFT).forEach(shifts -> {
+            ShiftReportDTO shiftReport = new ShiftReportDTO();
+            List<ProductDetailsDTO> productDetails = new ArrayList<>();
+            productBagMappings.forEach(productBagMapping -> {
+                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+                List<String> reportInformation = new ArrayList<>();
+                mills.forEach(mill -> {
+                    TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndMillAndDeletedFalse(shiftIdLog, shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
+                    if (report.getQuantity() != null) {
+                        if (type.equalsIgnoreCase("kgs")) {
+                            reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                        } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                            BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream()
+                                    .map(TotalShiftReport::getQuantity)
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+                            if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                                reportInformation.add(String.valueOf(report.getQuantity()));
+                            } else {
+                                reportInformation.add(String.valueOf(report.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
+                            }
+                        } else {
+                            reportInformation.add(String.valueOf(report.getQuantity()));
+                        }
+                    } else
+                        reportInformation.add("--");
+                });
+                ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
+                        .products(productName)
+                        .totalWeight(reportInformation)
+                        .build();
+                productDetails.add(productDetailsDTO);
+            });
+            shiftReport.setFirstColumnInfo(getShiftInformation(shifts));
+            shiftReport.setProductDetails(productDetails);
+            bodyInformation.add(shiftReport);
+        });
+
+        // Footer Information :
+        List<FooterInformation> footerInformation = new ArrayList<>();
+        BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream()
+                .map(TotalShiftReport::getQuantity)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        FooterInformation footer = FooterInformation.builder()
+                .totalAmounts(List.of())
+                .build();
+        footer.setFooterName(this.getHindiName("Total"));
+        footerInformation.add(footer);
+        productBagMappings.forEach(productBagMapping -> {
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            List<BigDecimal> total = new ArrayList<>();
+            mills.forEach(mill -> {
+                BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndMillAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream().map(TotalShiftReport::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
+                if (type.equalsIgnoreCase("kgs")) {
+                    total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                    if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                        total.add(totalAmount);
+                    } else {
+                        total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
+                    }
+                } else {
+                    total.add(totalQuantity);
+                }
+            });
+            FooterInformation productDetailsDTO = FooterInformation.builder()
+                    .footerName(productName)
+                    .totalAmounts(total)
+                    .build();
+            footerInformation.add(productDetailsDTO);
+        });
+        tableDTO.setFooterInformation(footerInformation);
+
+        tableDTO.setBodyInformation(bodyInformation);
+
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog, localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
+
+        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
+        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
+        tableDTO.setSmallPacking(smallPackings);
+
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
+
+        tableDTO.setShiftId(shiftIdLog);
         return tableDTO;
     }
 
@@ -847,6 +968,10 @@ public class ProductionService {
 
     }
 
+    private String getShiftIdFromTime(LocalDateTime localDateTime) {
+        return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
+    }
+
     private boolean isEndReportInformationForShift(LocalDateTime requestTime) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
         List<TimeFormat> timeFormats = this.findAllTimeFormatsInShift(shiftProperties);
@@ -856,6 +981,26 @@ public class ProductionService {
             LocalDateTime firstReportCollectTime = requestTime.toLocalDate().atTime(timeFormats.get(0).getToHour());
             return requestTime.isBefore(firstReportCollectTime);
         }
+    }
+
+    private String getShiftInformation(Shift shift) {
+        return LanguageDetect.getRequestLanguage().equalsIgnoreCase("en") ?
+                switch (shift) {
+                    case DAY_SHIFT -> "Day Shift";
+                    case NIGHT_SHIFT -> "Night Shift";
+                } : switch (shift) {
+            case DAY_SHIFT -> "डे शिफ्ट";
+            case NIGHT_SHIFT -> "नाइट शिफ्ट";
+        };
+    }
+
+    private String getHindiName(String name) {
+        if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
+            switch (name) {
+                case "Hour" -> name = "घंटा";
+                case "Total" -> name = "कुल";
+            }
+        return name;
     }
 }
 
