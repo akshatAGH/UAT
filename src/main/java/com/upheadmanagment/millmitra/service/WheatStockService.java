@@ -6,10 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
-import com.upheadmanagment.millmitra.dto.ReprocessingDTO;
-import com.upheadmanagment.millmitra.dto.StockStatementDTO;
-import com.upheadmanagment.millmitra.dto.WheatStockEntityDTO;
+import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.Reprocessing;
 import com.upheadmanagment.millmitra.entity.StockStatement;
@@ -49,12 +46,20 @@ public class WheatStockService {
         }
     }
 
-    public WheatStockEntityDTO getWheatStock() {
+    public WheatStockSummeryDTO getWheatStockSummery() {
+        return WheatStockSummeryDTO.builder()
+                .wheatStock(getWheatStock())
+                .productStocks(getStockStatement())
+                .reprocessing(getReprocessing())
+                .build();
+    }
+
+    private WheatStockEntityDTO getWheatStock() {
         List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
         return modelMapper.map(wheatStockEntity.get(0), WheatStockEntityDTO.class);
     }
 
-    public List<StockStatementDTO> getStockStatement() {
+    private List<StockStatementDTO> getStockStatement() {
         List<StockStatement> stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
 
         return stockStatement.stream().map(stock -> {
@@ -68,13 +73,13 @@ public class WheatStockService {
         }).toList();
     }
 
-    public ReprocessingDTO getReprocessing() {
-        List<Reprocessing> reprocessings = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
-        BigDecimal totalAmount = reprocessings.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    private ReprocessingDTO getReprocessing() {
+        List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
+        BigDecimal totalAmount = reprocessing.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return ReprocessingDTO.builder()
                 .totalAmount(totalAmount)
-                .productBagMappingId(reprocessings.get(0).getProductBagMappingId())
-                .amount(reprocessings.get(0).getAmount())
+                .productBagMappingId(reprocessing.get(0).getProductBagMappingId())
+                .amount(reprocessing.get(0).getAmount())
                 .build();
     }
 
