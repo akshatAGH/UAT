@@ -6,12 +6,24 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.ReprocessingDTO;
+import com.upheadmanagment.millmitra.dto.StockStatementDTO;
+import com.upheadmanagment.millmitra.dto.WheatStockEntityDTO;
+import com.upheadmanagment.millmitra.entity.ProductBagMapping;
+import com.upheadmanagment.millmitra.entity.Reprocessing;
+import com.upheadmanagment.millmitra.entity.StockStatement;
 import com.upheadmanagment.millmitra.entity.WheatStockEntity;
+import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
+import com.upheadmanagment.millmitra.repository.ReprocessingRepo;
+import com.upheadmanagment.millmitra.repository.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.WheatStockRepo;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -19,6 +31,14 @@ public class WheatStockService {
 
     @Autowired
     private WheatStockRepo wheatStockRepo;
+    @Autowired
+    private ModelMapper modelMapper;
+    @Autowired
+    private StockStatementRepo stockStatementRepo;
+    @Autowired
+    private ProductBagMappingRepo productBagMappingRepo;
+    @Autowired
+    private ReprocessingRepo reprocessingRepo;
 
     public BigDecimal getOpeningStock() {
         List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
@@ -28,4 +48,34 @@ public class WheatStockService {
             return wheatStockEntity.get(0).getOpening().add(wheatStockEntity.get(0).getReceived()).subtract(wheatStockEntity.get(0).getConsumed());
         }
     }
+
+    public WheatStockEntityDTO getWheatStock() {
+        List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
+        return modelMapper.map(wheatStockEntity.get(0), WheatStockEntityDTO.class);
+    }
+
+    public List<StockStatementDTO> getStockStatement() {
+        List<StockStatement> stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
+
+        return stockStatement.stream().map(stock -> {
+            StockStatementDTO stockStatementDTO1 = modelMapper.map(stock, StockStatementDTO.class);
+            stockStatementDTO1.setProductBagMappingId(stock.getProductBagMappingId());
+            ProductBagMapping productBagMapping = productBagMappingRepo.findById(stock.getProductBagMappingId()).orElse(null);
+            stockStatementDTO1.setProductBagMapping(
+                    modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
+            );
+            return stockStatementDTO1;
+        }).toList();
+    }
+
+    public ReprocessingDTO getReprocessing() {
+        List<Reprocessing> reprocessings = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
+        BigDecimal totalAmount = reprocessings.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return ReprocessingDTO.builder()
+                .totalAmount(totalAmount)
+                .productBagMappingId(reprocessings.get(0).getProductBagMappingId())
+                .amount(reprocessings.get(0).getAmount())
+                .build();
+    }
+
 }
