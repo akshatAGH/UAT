@@ -55,14 +55,7 @@ public class WheatStockService {
                 .build();
     }
 
-    public ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
-        ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
-        Reprocessing reprocessing = modelMapper.map(reprocessingDTO, Reprocessing.class);
-        reprocessingRepo.save(reprocessing);
-        return reprocessingDTO;
-    }
-
-    private WheatStockEntityDTO getWheatStock() {
+    public WheatStockEntityDTO getWheatStock() {
         List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
         return modelMapper.map(wheatStockEntity.get(0), WheatStockEntityDTO.class);
     }
@@ -89,6 +82,20 @@ public class WheatStockService {
                 .productBagMappingId(reprocessing.get(0).getProductBagMappingId())
                 .amount(reprocessing.get(0).getAmount())
                 .build();
+    }
+
+    public ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
+        ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
+        if (productBagMappingRepo.findByCreatedAtBetweenAndProduct_IdAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now(), productBagMapping.getProduct().getId()).isEmpty()) {
+            throw new AppException("Product Bag Mapping not found");
+        }
+        Reprocessing reprocessing = modelMapper.map(reprocessingDTO, Reprocessing.class);
+        reprocessing = reprocessingRepo.save(reprocessing);
+        ReprocessingDTO reprocessingDTO1 = modelMapper.map(reprocessing, ReprocessingDTO.class);
+        reprocessingDTO1.setProductBagMapping(
+                modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
+        );
+        return reprocessingDTO1;
     }
 
 }

@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.entity.Products;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,4 +28,6 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
     ProductBagMapping findByIdAndInternalBrandTrueAndDeletedFalse(Long id);
 
     Optional<ProductBagMapping> findByProductIdAndBagWeight(Long aLong, Double aDouble);
+
+    Optional<ProductBagMapping> findByCreatedAtBetweenAndProduct_IdAndDeletedFalse(LocalDateTime localDateTime, LocalDateTime now, Long id);
 }
