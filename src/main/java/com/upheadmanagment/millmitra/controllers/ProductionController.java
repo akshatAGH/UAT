@@ -41,13 +41,14 @@ public class ProductionController {
         if (shift.equalsIgnoreCase("ALL_DAY")) {
             response.setData(productionService.getTotalShiftReportTable(requestTime, type));
         } else {
-            if (type.equalsIgnoreCase("kgs")) {
-                response.setData(productionService.getShiftReportTableInKG(requestTime, Shift.valueOf(shift)));
-            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                response.setData(productionService.getShiftReportTableInPercentage(requestTime, Shift.valueOf(shift)));
-            } else {
-                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift)));
-            }
+            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type));
+//            if (type.equalsIgnoreCase("kgs")) {
+//                response.setData(productionService.getShiftReportTableInKG(requestTime, Shift.valueOf(shift)));
+//            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+//                response.setData(productionService.getShiftReportTableInPercentage(requestTime, Shift.valueOf(shift)));
+//            } else {
+//                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift)));
+//            }
         }
         return ResponseEntity.ok(response);
     }
