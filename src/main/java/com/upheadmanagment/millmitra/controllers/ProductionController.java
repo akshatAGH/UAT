@@ -42,16 +42,26 @@ public class ProductionController {
             response.setData(productionService.getTotalShiftReportTable(requestTime, type));
         } else {
             response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type));
-//            if (type.equalsIgnoreCase("kgs")) {
-//                response.setData(productionService.getShiftReportTableInKG(requestTime, Shift.valueOf(shift)));
-//            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-//                response.setData(productionService.getShiftReportTableInPercentage(requestTime, Shift.valueOf(shift)));
-//            } else {
-//                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift)));
-//            }
         }
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/get-production-report")
+    public ResponseEntity<Object> getProductionReport(@RequestParam(name = "requestTime") LocalDateTime requestTime,
+                                                      @RequestParam(name = "shiftType", required = false) String shift,
+                                                      @RequestParam(name = "type", required = false) String type) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        if (shift.equalsIgnoreCase("ALL_DAY")) {
+            response.setData(productionService.mergeBothShift(productionService.getShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type),
+                    productionService.getShiftReportTable(requestTime, Shift.DAY_SHIFT, type)));
+        } else {
+            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type));
+        }
+        return ResponseEntity.ok(response);
+    }
+
 
     @GetMapping("/get/adjustment-field-info")
     public ResponseEntity<Object> getAdjustmentFieldInformation() throws InvalidArgumentException {

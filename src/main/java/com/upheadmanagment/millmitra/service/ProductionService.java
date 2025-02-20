@@ -709,11 +709,18 @@ public class ProductionService {
 
     //TODO: Pending
     public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift) {
-//        ProductionTableDTO
+        ProductionTableDTO response = new ProductionTableDTO();
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
         allShiftInformation.addAll(nightShift.getBodyInformation());
         allShiftInformation.addAll(dayShift.getBodyInformation());
-        return null;
+        response.setShiftId(dayShift.getShiftId());
+        response.setHeaderInformation(dayShift.getHeaderInformation());
+        response.setFooterInformation(dayShift.getFooterInformation());
+        response.setBodyInformation(allShiftInformation);
+        response.setAdjustmentRequest(dayShift.getAdjustmentRequest());
+        response.setSmallPacking(dayShift.getSmallPacking());
+        response.setShootingReport(dayShift.getShootingReport());
+        return response;
     }
 
     public List<HeaderInformation> getAdjustmentFieldInformation() {
