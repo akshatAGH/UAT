@@ -11,20 +11,13 @@ import com.upheadmanagment.millmitra.dto.MillDTO;
 import com.upheadmanagment.millmitra.dto.MillUnitConsumtionDTO;
 import com.upheadmanagment.millmitra.dto.ShootingDTO;
 import com.upheadmanagment.millmitra.dto.records.ShootingInfo;
-import com.upheadmanagment.millmitra.entity.Mill;
-import com.upheadmanagment.millmitra.entity.ShiftIdLog;
-import com.upheadmanagment.millmitra.entity.ShiftProperties;
-import com.upheadmanagment.millmitra.entity.Shooting;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.entity.WheatStockEntity;
-import com.upheadmanagment.millmitra.repository.MillRepo;
-import com.upheadmanagment.millmitra.repository.ShiftIdLogRepo;
-import com.upheadmanagment.millmitra.repository.ShiftPropertiesRepo;
-import com.upheadmanagment.millmitra.repository.ShootingRepo;
-import com.upheadmanagment.millmitra.repository.WheatStockRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -51,6 +44,7 @@ public class ShootingService {
     @Autowired
     private WheatStockRepo wheatStockRepo;
 
+    @Transactional
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
         if (StringUtils.hasLength(shiftId))
@@ -79,6 +73,11 @@ public class ShootingService {
         if (shootingRepo.existsByShiftIdAndDeletedFalse(shooting.getShiftId()))
             throw new InvalidArgumentException("Shooting already exists");
 
+        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
+                .stream().findFirst().orElse(WheatStockEntity.builder().build());
+        wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
+        wheatStockRepo.save(wheatStockEntity);
+
         shooting = shootingRepo.save(shooting);
 
         return this.mapFromShootingReport(shooting, mills);
@@ -95,15 +94,6 @@ public class ShootingService {
         shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion
         shooting.setDryWheatMoisture(shootingDTO.getDryWheatMoisture());
         shooting.setBagDetails(bagDetailsMap);
-
-        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
-                .stream().findFirst().orElse(WheatStockEntity.builder().build());
-        wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
-        wheatStockRepo.save(wheatStockEntity);
-
-        shooting = shootingRepo.save(shooting);
-
-        return this.mapFromShootingReport(shooting, mills);
         return shooting;
     }
 
