@@ -49,7 +49,12 @@ public class ShootingService {
         List<Mill> mills = millRepo.findAllByDeletedFalse();
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
         shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
-            shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> shootingDTOS.add(this.mapFromShootingReport(shooting, mills)));
+            shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> {
+                ShootingDTO shootingDTO = this.mapFromShootingReport(shooting, mills);
+                shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
+                shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
+                shootingDTOS.add(shootingDTO);
+            });
         });
         return shootingDTOS;
     }
