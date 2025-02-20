@@ -62,6 +62,22 @@ public class ProductionController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/get-chakki-report")
+    public ResponseEntity<Object> getChakkiReport(@RequestParam(name = "requestTime") LocalDateTime requestTime,
+                                                  @RequestParam(name = "shiftType", required = false) String shift,
+                                                  @RequestParam(name = "type", required = false) String type) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        if (shift.equalsIgnoreCase("ALL_DAY")) {
+            response.setData(productionService.mergeBothChakkiShift(productionService.getChakkiShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type),
+                    productionService.getChakkiShiftReportTable(requestTime, Shift.DAY_SHIFT, type)));
+        } else {
+            response.setData(productionService.getChakkiShiftReportTable(requestTime, Shift.valueOf(shift), type));
+        }
+        return ResponseEntity.ok(response);
+    }
+
 
     @GetMapping("/get/adjustment-field-info")
     public ResponseEntity<Object> getAdjustmentFieldInformation() throws InvalidArgumentException {
