@@ -55,6 +55,13 @@ public class WheatStockService {
                 .build();
     }
 
+    public ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
+        ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
+        Reprocessing reprocessing = modelMapper.map(reprocessingDTO, Reprocessing.class);
+        reprocessingRepo.save(reprocessing);
+        return reprocessingDTO;
+    }
+
     private WheatStockEntityDTO getWheatStock() {
         List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
         return modelMapper.map(wheatStockEntity.get(0), WheatStockEntityDTO.class);
@@ -82,13 +89,6 @@ public class WheatStockService {
                 .productBagMappingId(reprocessing.get(0).getProductBagMappingId())
                 .amount(reprocessing.get(0).getAmount())
                 .build();
-    }
-
-    private ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
-        ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
-        Reprocessing reprocessing = modelMapper.map(reprocessingDTO, Reprocessing.class);
-        reprocessingRepo.save(reprocessing);
-        return reprocessingDTO;
     }
 
 }
