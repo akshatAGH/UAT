@@ -10,13 +10,11 @@ import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.entity.InwardWeight;
 import com.upheadmanagment.millmitra.entity.Shipment;
 import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
+import com.upheadmanagment.millmitra.entity.WheatStockEntity;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
-import com.upheadmanagment.millmitra.repository.InwardWeightRepo;
-import com.upheadmanagment.millmitra.repository.ShipmentRepo;
-import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -44,6 +43,8 @@ public class InwardWeightService {
     private WeightAndBagMarginPriceRepo weightAndBagMarginPriceRepo;
     @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    private WheatStockRepo wheatStockRepo;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
@@ -87,6 +88,11 @@ public class InwardWeightService {
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getGrossWeight(), existingInwardWeight::setGrossWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getTareWeight(), existingInwardWeight::setTareWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getNetWeight(), existingInwardWeight::setNetWeight);
+
+        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
+                .stream().findFirst().orElse(WheatStockEntity.builder().build());
+        wheatStockEntity.setReceived(wheatStockEntity.getReceived().add(inwardWeightDTO.getNetWeight()));
+        wheatStockRepo.save(wheatStockEntity);
 
         if (shipmentRepo.findById(existingInwardWeight.getShipmentId()).isPresent()) {
             Shipment shipment = shipmentRepo.findById(existingInwardWeight.getShipmentId()).get();

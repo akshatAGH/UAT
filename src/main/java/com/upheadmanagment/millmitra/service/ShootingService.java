@@ -16,10 +16,12 @@ import com.upheadmanagment.millmitra.entity.ShiftIdLog;
 import com.upheadmanagment.millmitra.entity.ShiftProperties;
 import com.upheadmanagment.millmitra.entity.Shooting;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.entity.WheatStockEntity;
 import com.upheadmanagment.millmitra.repository.MillRepo;
 import com.upheadmanagment.millmitra.repository.ShiftIdLogRepo;
 import com.upheadmanagment.millmitra.repository.ShiftPropertiesRepo;
 import com.upheadmanagment.millmitra.repository.ShootingRepo;
+import com.upheadmanagment.millmitra.repository.WheatStockRepo;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -46,6 +48,8 @@ public class ShootingService {
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
+    @Autowired
+    private WheatStockRepo wheatStockRepo;
 
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
@@ -65,6 +69,10 @@ public class ShootingService {
         // Map the bag size to bag count for the bag details
         Map<BigDecimal, BigDecimal> bagDetailsMap = shootingDTO.getBagDetails().stream()
                 .collect(Collectors.toMap(BagDetailsDTO::getBagSize, BagDetailsDTO::getBagCount));
+
+        BigDecimal totalBags = bagDetailsMap.entrySet().stream()
+                .map(e -> e.getKey().multiply(e.getValue()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
 
@@ -87,6 +95,15 @@ public class ShootingService {
         shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion
         shooting.setDryWheatMoisture(shootingDTO.getDryWheatMoisture());
         shooting.setBagDetails(bagDetailsMap);
+
+        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
+                .stream().findFirst().orElse(WheatStockEntity.builder().build());
+        wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
+        wheatStockRepo.save(wheatStockEntity);
+
+        shooting = shootingRepo.save(shooting);
+
+        return this.mapFromShootingReport(shooting, mills);
         return shooting;
     }
 

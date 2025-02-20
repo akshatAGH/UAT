@@ -28,4 +28,5 @@ public class DispatchProductsRecordDTO extends BaseDTO {
     private String productName;
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal quantity;
+    private boolean partialDispatch;
 }
