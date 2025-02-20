@@ -22,6 +22,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,6 +44,15 @@ public class ShootingService {
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
     private WheatStockRepo wheatStockRepo;
+
+    public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate) {
+        List<Mill> mills = millRepo.findAllByDeletedFalse();
+        List<ShootingDTO> shootingDTOS = new ArrayList<>();
+        shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
+            shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> shootingDTOS.add(this.mapFromShootingReport(shooting, mills)));
+        });
+        return shootingDTOS;
+    }
 
     @Transactional
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
