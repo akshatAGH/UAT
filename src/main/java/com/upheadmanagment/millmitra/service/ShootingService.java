@@ -13,13 +13,16 @@ import com.upheadmanagment.millmitra.dto.ShootingDTO;
 import com.upheadmanagment.millmitra.dto.records.ShootingInfo;
 import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.Shooting;
+import com.upheadmanagment.millmitra.entity.WheatStockEntity;
 import com.upheadmanagment.millmitra.repository.MillRepo;
 import com.upheadmanagment.millmitra.repository.ShootingRepo;
+import com.upheadmanagment.millmitra.repository.WheatStockRepo;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,6 +38,8 @@ public class ShootingService {
     private MillService millService;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private WheatStockRepo wheatStockRepo;
 
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) {
         // Collect the mill IDs and find the corresponding mills
@@ -52,6 +57,10 @@ public class ShootingService {
         Map<BigDecimal, BigDecimal> bagDetailsMap = shootingDTO.getBagDetails().stream()
                 .collect(Collectors.toMap(BagDetailsDTO::getBagSize, BagDetailsDTO::getBagCount));
 
+        BigDecimal totalBags = bagDetailsMap.entrySet().stream()
+                .map(e -> e.getKey().multiply(e.getValue()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         Shooting shooting = new Shooting();
         shooting.setMillBagsQuantity(millIdToConsumption);
         shooting.setWholeMeal(shootingDTO.getWholeMeal());
@@ -62,6 +71,11 @@ public class ShootingService {
         shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion
         shooting.setDryWheatMoisture(shootingDTO.getDryWheatMoisture());
         shooting.setBagDetails(bagDetailsMap);
+
+        WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
+                .stream().findFirst().orElse(WheatStockEntity.builder().build());
+        wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
+        wheatStockRepo.save(wheatStockEntity);
 
         shooting = shootingRepo.save(shooting);
 
