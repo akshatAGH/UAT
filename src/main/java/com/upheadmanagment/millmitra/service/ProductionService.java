@@ -73,6 +73,8 @@ public class ProductionService {
     private ShootingRepo shootingRepo;
     @Autowired
     private ShiftIdLogRepo shiftIdLogRepo;
+    @Autowired
+    private StockStatementRepo stockStatementRepo;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
@@ -697,6 +699,7 @@ public class ProductionService {
         );
         totalShiftReport.setQuantity(totalShiftReport.getQuantity().add(quantity));
         totalShiftReportRepo.save(totalShiftReport);
+        this.stockUpdate(productBagMapping, totalShiftReport.getQuantity());
     }
 
     private List<TimeFormat> collectAllToRequestHour(LocalTime requestTime, ShiftProperties shiftProperties) {
@@ -794,8 +797,12 @@ public class ProductionService {
             return requestTime.minusDays(1).toLocalDate().atTime(shiftProperties.getFromHour()).plusSeconds(ChronoUnit.SECONDS.between(shiftProperties.getToHour(), shiftProperties.getFromHour()));
     }
 
-    private LocalDateTime calculateFinalShiftEndTime(LocalDateTime requestTime, ShiftProperties currentShift) {
+    private LocalDateTime calculateFinalShiftEndTime(LocalDateTime requestTime) {
         // Find the next shift (not the current one)
+        ShiftProperties currentShift = this.findShiftProperties(requestTime.toLocalTime().getHour());
+        if (currentShift == null) {
+            throw new RuntimeException("No shift properties found for the given time");
+        }
         ShiftProperties nextShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(currentShift.getShift())
                 .orElseThrow(() -> new RuntimeException("No next shift found"));
 
@@ -904,7 +911,7 @@ public class ProductionService {
             if (shiftProperties.isStatingShift()) {
                 newShiftLog = ShiftIdLog.builder()
                         .startTime(localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()))
-                        .endTime(calculateFinalShiftEndTime(localDateTime, shiftProperties))
+                        .endTime(calculateFinalShiftEndTime(localDateTime))
                         .build();
             } else {
                 newShiftLog = ShiftIdLog.builder()
@@ -930,6 +937,23 @@ public class ProductionService {
             LocalDateTime firstReportCollectTime = requestTime.toLocalDate().atTime(timeFormats.get(0).getToHour());
             return requestTime.isBefore(firstReportCollectTime);
         }
+    }
+
+    @Transactional
+    protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount) {
+        StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+                productBagMapping.getId(), this.calculateFinalShiftStartTime(LocalDateTime.now()), this.calculateFinalShiftEndTime(LocalDateTime.now())
+        ).orElseGet(() -> {
+            List<StockStatement> stockStatements = stockStatementRepo.findAllByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(productBagMapping.getId());
+            BigDecimal openingStock = stockStatements.isEmpty() ? BigDecimal.ZERO : stockStatements.get(0).getOpening().add(stockStatements.get(0).getProduction()).subtract(stockStatements.get(0).getConsumption());
+            return StockStatement.builder()
+                    .opening(openingStock)
+                    .productBagMappingId(productBagMapping.getId())
+                    .production(BigDecimal.ZERO)
+                    .build();
+        });
+        stockStatement.setProduction(stockStatement.getProduction().add(amount));
+        stockStatementRepo.save(stockStatement);
     }
 
     private String getShiftInformation(Shift shift) {
