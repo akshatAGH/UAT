@@ -75,7 +75,6 @@ public class DispatchDeliveryService {
                 .brokerId(dispatchDeliveryDTO.getBrokerId())
                 .customerId(dispatchDeliveryDTO.getCustomerId())
                 .build();
-        dispatchDeliveryRepo.save(dispatchDelivery);
 
         List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
 
@@ -86,6 +85,13 @@ public class DispatchDeliveryService {
                 .collect(Collectors.toMap(Products::getId, product -> product));
 
         for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
+            for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                if (dispatchProductsRecordDTO.isPartialDispatch()) {
+                    if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
+                        throw new AppException("Product Id: " + dispatchProductsRecordDTO.getProductId() + " already added");
+                    }
+                }
+            }
             DeliveryLog deliveryLog = DeliveryLog.builder()
                     .dispatchDeliveryId(dispatchDelivery.getId())
                     .truckName(deliveryLogDTO.getTruckName())
@@ -94,6 +100,9 @@ public class DispatchDeliveryService {
                     .build();
             deliveryLog = deliveryLogRepo.save(deliveryLog);
             for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                if (dispatchProductsRecordDTO.isPartialDispatch()) {
+                    dispatchDelivery.setStatus(DispatchStatus.PENDING);
+                }
                 Products product = productsMap.get(dispatchProductsRecordDTO.getProductId());
                 if (product == null) {
                     throw new AppException("Invalid Product Id: " + dispatchProductsRecordDTO.getProductId());
@@ -107,6 +116,7 @@ public class DispatchDeliveryService {
             }
         }
 
+        dispatchDeliveryRepo.save(dispatchDelivery);
 
         dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
 
