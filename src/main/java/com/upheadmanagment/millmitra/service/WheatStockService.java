@@ -55,12 +55,12 @@ public class WheatStockService {
                 .build();
     }
 
-    private WheatStockEntityDTO getWheatStock() {
+    public WheatStockEntityDTO getWheatStock() {
         List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
         return modelMapper.map(wheatStockEntity.get(0), WheatStockEntityDTO.class);
     }
 
-    private List<StockStatementDTO> getStockStatement() {
+    public List<StockStatementDTO> getStockStatement() {
         List<StockStatement> stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
 
         return stockStatement.stream().map(stock -> {
@@ -74,7 +74,7 @@ public class WheatStockService {
         }).toList();
     }
 
-    private ReprocessingDTO getReprocessing() {
+    public ReprocessingDTO getReprocessing() {
         List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
         BigDecimal totalAmount = reprocessing.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return ReprocessingDTO.builder()
@@ -87,7 +87,7 @@ public class WheatStockService {
                 .build();
     }
 
-    private ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
+    public ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
         ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
         if (productBagMappingRepo.findByCreatedAtBetweenAndProduct_IdAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now(), productBagMapping.getProduct().getId()).isEmpty()) {
             throw new AppException("Product Bag Mapping not found");
