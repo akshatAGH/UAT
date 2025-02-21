@@ -77,15 +77,15 @@ public class UserAuthProvider {
         Date validity = new Date(now.getTime() + validityInMilliseconds);
         List<String> role;
         User user = userInformationFromCache.getUserFromCache(username);
-        UserRoles userRoleMapper = userRolesRepo.findByUserId(user.getId()).orElse(null);
+        List<UserRoles> userRoleMapper = userRolesRepo.findAllByUserId(user.getId());
         if (userRoleMapper == null) {
             role = List.of();
         } else {
-            Role userRole = roleRepo.findById(userRoleMapper.getRoleId()).orElse(null);
-            if (userRole == null) {
+            List<Role> userRole = roleRepo.findAllById(userRoleMapper.stream().map(UserRoles::getRoleId).toList());
+            if (userRole.isEmpty()) {
                 role = List.of();
             } else {
-                role = List.of(userRole.getRoleName().name());
+                role = userRole.stream().map(e -> e.getRoleName().name()).toList();
             }
         }
         List<Long> mills = userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList();
