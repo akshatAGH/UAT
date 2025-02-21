@@ -34,6 +34,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -392,16 +393,17 @@ public class InventoryActionService {
         Inventory inventory = inventoryRequest.getInventory();
         InventoryLog inventoryLog = InventoryLog.builder()
                 .inventoryRequest(inventoryRequest)
-                .deliveredQuantity(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity())
+                .deliveredQuantity(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO))
                 .quantityType(inventoryRequestDTO.getQuantityType())
                 .build();
         inventoryLogRepo.saveAndFlush(inventoryLog);
-//        inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity() == null ? BigDecimal.ZERO : inventoryRequestDTO.getDeliveryQuantity()));
+        BigDecimal updatedQuantity = BigDecimal.ZERO;
         if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED))
-            inventory.setStockQuantity(inventory.getStockQuantity().subtract(inventoryRequestDTO.getDeliveryQuantity()));
+            updatedQuantity = Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO).subtract(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
         else
-            inventory.setStockQuantity(inventory.getStockQuantity().add(inventoryRequestDTO.getDeliveryQuantity()));
-        inventoryRepo.updateQuantity(inventory.getId(), inventory.getStockQuantity());
+            updatedQuantity = Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO).subtract(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+        
+        inventoryRepo.updateQuantity(inventory.getId(), updatedQuantity);
         inventoryRequest.setInventory(inventory);
     }
 

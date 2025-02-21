@@ -178,7 +178,7 @@ public class UserService {
 
         User user = userAuthProvider.getUser();
         if (!passwordEncoder.matches(CharBuffer.wrap(passwordDto.getOldPassword()), user.getPassword())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.resetPassword.InvalidArgumentException.message", null));
         }
         if (passwordDto.getOldPassword().equals(passwordDto.getNewPassword())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.oldAndNewCannotSame.InvalidArgumentException.message", null));
@@ -345,7 +345,7 @@ public class UserService {
         responseDTO.setRole(collectRoleBase(updatedUser));
         return responseDTO;
     }
-    
+
     //    helper methods
     private String usernameGenerator(SignUpDTO signUpDto) {
         int randomNum = (int) (Math.random() * 99999);
