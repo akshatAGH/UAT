@@ -231,6 +231,18 @@ public class ProductionService {
         else
             shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
 
+        if (productBagMappings.isEmpty()) {
+            return ProductionTableDTO.builder()
+                    .shiftId(shiftIdLog.getShiftId())
+                    .headerInformation(List.of())
+                    .bodyInformation(List.of())
+                    .footerInformation(List.of())
+                    .adjustmentRequest(List.of())
+                    .smallPacking(List.of())
+                    .shootingReport(null)
+                    .build();
+        }
+
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
@@ -353,6 +365,19 @@ public class ProductionService {
 
         String shiftIdLog = getShiftIdFromTime(localDateTime); // Stage 4 find shift Id
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
+
+        if (productBagMappings.isEmpty()) {
+            return ProductionTableDTO.builder()
+                    .shiftId(shiftIdLog)
+                    .headerInformation(List.of())
+                    .bodyInformation(List.of())
+                    .footerInformation(List.of())
+                    .adjustmentRequest(List.of())
+                    .smallPacking(List.of())
+                    .shootingReport(null)
+                    .build();
+        }
+
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
         HeaderInformation header = HeaderInformation.builder()
@@ -514,6 +539,18 @@ public class ProductionService {
         else
             shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
 
+        if (productBagMappings.isEmpty()) {
+            return ProductionTableDTO.builder()
+                    .shiftId(shiftIdLog.getShiftId())
+                    .headerInformation(List.of())
+                    .bodyInformation(List.of())
+                    .footerInformation(List.of())
+                    .adjustmentRequest(List.of())
+                    .smallPacking(List.of())
+                    .shootingReport(null)
+                    .build();
+        }
+        
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
