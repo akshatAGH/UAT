@@ -10,10 +10,7 @@ package com.upheadmanagment.millmitra.entity;
 import com.upheadmanagment.millmitra.enums.DeliveryType;
 import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.DispatchType;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -30,7 +27,9 @@ public class DispatchDelivery extends BaseEntity {
     private Long id;
     private Long productSaudaResponseId;
     private String senderName;
+    @Enumerated(EnumType.STRING)
     private DispatchType dispatchType;
+    @Enumerated(EnumType.STRING)
     private DeliveryType deliveryType;
 
     private Long brokerId;
@@ -39,6 +38,6 @@ public class DispatchDelivery extends BaseEntity {
 
     private BigDecimal loadingCharges;
 
+    @Enumerated(EnumType.STRING)
     private DispatchStatus status;
-
 }
