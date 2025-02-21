@@ -752,7 +752,7 @@ public class SalesBrokerCustomerAndSegmentationService {
             ).distinct().toList();
         }
         BigDecimal totalAmount = saudaBooks.stream()
-                .map(e -> e.getType().equalsIgnoreCase("BAG") ?
+                .map(e -> StringUtils.hasLength(e.getType()) && e.getType().equalsIgnoreCase("BAG") ?
                         Objects.requireNonNullElse(e.getSupplierRequestPrice(), BigDecimal.ZERO).multiply(e.getQuantityPerBag()) :
                         Objects.requireNonNullElse(e.getSupplierRequestPrice(), BigDecimal.ZERO).multiply(e.getQuantityPerQuintal()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
