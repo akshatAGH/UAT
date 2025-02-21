@@ -49,7 +49,5 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             "WHERE b.productSaudaId IS NOT NULL")
     List<String> findAllSaudaIdsWhichAreNotNull();
 
-
-    List<ProductSaudaResponse> findAllByOfficerStatus(ProductResponse productResponse);
-
+    
 }
