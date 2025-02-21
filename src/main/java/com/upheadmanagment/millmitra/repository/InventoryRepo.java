@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -29,6 +30,7 @@ public interface InventoryRepo extends JpaRepository<Inventory, Long> {
     List<Inventory> findAllByCategoryAndDeletedFalse(String category);
 
     @Modifying
+    @Transactional
     @Query("update Inventory i set i.stockQuantity = :quantity where i.id = :id")
     void updateQuantity(Long id, BigDecimal quantity);
 }

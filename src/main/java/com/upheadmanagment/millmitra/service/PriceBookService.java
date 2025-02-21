@@ -26,6 +26,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -84,6 +85,22 @@ public class PriceBookService {
             throw new AppException(massagesUtil.languageProcess(
                     "PriceBookService.update.AppException.message", null));
         }
+    }
+
+    @Transactional
+    public Object batchUpdate(List<PriceBookDTO> priceBookRequest) {
+        for (PriceBookDTO priceBookDTO : priceBookRequest) {
+            PriceBook existingPriceBook = priceBookRepo.findById(priceBookDTO.getId()).orElse(null);
+            if (existingPriceBook == null) {
+                continue;
+            }
+            PartialUpdateUtil.updateIfNotNull(priceBookDTO.getPrice(), existingPriceBook::setPrice);
+
+            existingPriceBook = priceBookRepo.save(existingPriceBook);
+            PriceBookDTO responseDTO = mapper.map(existingPriceBook, PriceBookDTO.class);
+            responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
+        }
+        return Map.of();
     }
 
     public Map<String, Object> getAll() {
