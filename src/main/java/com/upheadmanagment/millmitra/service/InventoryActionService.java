@@ -218,16 +218,17 @@ public class InventoryActionService {
         }).collect(Collectors.toList());
     }
 
-    public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate,LocalDateTime toDate) {
+    public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate) {
         if (requestDate == null) {
             requestDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
+            toDate = LocalDate.now().atTime(23, 59, 59);
         } else {
             requestDate = requestDate.withHour(0).withMinute(0).withSecond(0);
+            toDate = toDate.withHour(23).withMinute(59).withSecond(59);
         }
-        LocalDateTime endDate = requestDate.plusDays(1);
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
-                InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+                InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
         ));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
