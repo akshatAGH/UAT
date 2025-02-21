@@ -7,20 +7,15 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.entity.ProductBagMapping;
-import com.upheadmanagment.millmitra.entity.Reprocessing;
-import com.upheadmanagment.millmitra.entity.StockStatement;
-import com.upheadmanagment.millmitra.entity.WheatStockEntity;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
-import com.upheadmanagment.millmitra.repository.ReprocessingRepo;
-import com.upheadmanagment.millmitra.repository.StockStatementRepo;
-import com.upheadmanagment.millmitra.repository.WheatStockRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -37,21 +32,28 @@ public class WheatStockService {
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private ReprocessingRepo reprocessingRepo;
+    @Autowired
+    private UnloadingReportRepo unloadingReportRepo;
 
     public BigDecimal getOpeningStock() {
         List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
         if (wheatStockEntity.isEmpty()) {
             return BigDecimal.ZERO;
         } else {
-            return wheatStockEntity.get(0).getOpening().add(wheatStockEntity.get(0).getReceived()).subtract(wheatStockEntity.get(0).getConsumed());
+            WheatStockEntity wheatStock = wheatStockEntity.get(0);
+            return (wheatStock.getOpening() == null ? BigDecimal.ZERO : wheatStock.getOpening()).add(wheatStock.getReceived() == null ? BigDecimal.ZERO : wheatStock.getReceived()).subtract(wheatStock.getConsumed() == null ? BigDecimal.ZERO : wheatStock.getConsumed());
         }
     }
 
     public WheatStockSummeryDTO getWheatStockSummery() {
+        Long juteBag = collectAllJuteBag(LocalDate.now().atStartOfDay());
+        Long plasticBag = collectAllPlasticBag(LocalDate.now().atStartOfDay());
         return WheatStockSummeryDTO.builder()
                 .wheatStock(getWheatStock())
                 .productStocks(getStockStatement())
                 .reprocessing(getReprocessing())
+                .hessianBag(juteBag)
+                .hdpeBag(plasticBag)
                 .build();
     }
 
@@ -98,4 +100,13 @@ public class WheatStockService {
         return reprocessingDTO1;
     }
 
+    private Long collectAllJuteBag(LocalDateTime requestTime) {
+        List<UnloadingReport> unloadingReports = unloadingReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestTime, requestTime.withHour(23).withMinute(59).withSecond(59));
+        return unloadingReports.stream().map(e -> (e.getJuteQuality1() == null ? 0L : e.getJuteQuality1()) + (e.getJuteQuality2() == null ? 0L : e.getJuteQuality2()) + (e.getJuteQuality3() == null ? 0L : e.getJuteQuality3())).reduce(0L, Long::sum);
+    }
+
+    private Long collectAllPlasticBag(LocalDateTime requestTime) {
+        List<UnloadingReport> unloadingReports = unloadingReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestTime, requestTime.withHour(23).withMinute(59).withSecond(59));
+        return unloadingReports.stream().map(e -> (e.getPlasticBags() == null ? 0L : e.getPlasticBags())).reduce(0L, Long::sum);
+    }
 }
