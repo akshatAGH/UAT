@@ -264,16 +264,17 @@ public class UserService {
         Objects.requireNonNull(cacheManager.getCache("userCache")).put(updatedUser.getUsername(), updatedUser);
 
         // Mill association logic
-        if (millRepo.existsById(signUpDTO.getMillId())) {
-            if (!userMillRepo.existsByUserIdAndMillId(user.getId(), signUpDTO.getMillId())) {
-                userMillRepo.save(UserMill.builder()
-                        .userId(user.getId())
-                        .millId(signUpDTO.getMillId())
-                        .build());
+        if (signUpDTO.getMillId() != null)
+            if (millRepo.existsById(signUpDTO.getMillId())) {
+                if (!userMillRepo.existsByUserIdAndMillId(user.getId(), signUpDTO.getMillId())) {
+                    userMillRepo.save(UserMill.builder()
+                            .userId(user.getId())
+                            .millId(signUpDTO.getMillId())
+                            .build());
+                }
+            } else {
+                throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
             }
-        } else {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
-        }
 
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
 
