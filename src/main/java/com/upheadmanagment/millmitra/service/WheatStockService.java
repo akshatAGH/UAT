@@ -79,8 +79,8 @@ public class WheatStockService {
         BigDecimal totalAmount = reprocessing.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return ReprocessingDTO.builder()
                 .totalAmount(totalAmount)
-                .productBagMappingId(reprocessing.get(0).getProductBagMappingId())
-                .amount(reprocessing.get(0).getAmount())
+                .consumed(totalAmount)
+                .totalAmount(totalAmount)
                 .build();
     }
 
