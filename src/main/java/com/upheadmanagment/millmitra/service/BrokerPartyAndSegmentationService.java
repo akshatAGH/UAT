@@ -71,6 +71,7 @@ public class BrokerPartyAndSegmentationService {
         try {
             if (!StringUtils.hasLength(broker.getProfileImage())) {
                 broker.setProfileImage(baseUrl + "/media/broker.jpeg");
+
             }
             broker.setState(brokerDTO.getStateId());
             broker = brokerRepo.save(broker);

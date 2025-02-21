@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.dto;
 
 import lombok.*;
 
+import java.util.List;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Builder
@@ -19,7 +21,7 @@ public class SignUpDTO extends BaseDTO {
     public String firstName;
     public String lastName;
     public String password;
-    public String role;
+    public List<String> role;
     public Long millId;
     private String profilePic;
 }
