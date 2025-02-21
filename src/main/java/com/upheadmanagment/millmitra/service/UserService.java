@@ -112,7 +112,7 @@ public class UserService {
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
 
             PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
-
+            userRepository.save(user);
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Set access token
             userDTO.setAccessToken(userAuthProvider.createToken(user.getUsername()));
