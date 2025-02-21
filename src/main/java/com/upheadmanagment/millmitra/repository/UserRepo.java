@@ -18,4 +18,6 @@ public interface UserRepo extends JpaRepository<User, Long> {
     Optional<User> findByUsernameAndDeletedFalse(String username);
 
     List<User> findAllByDeletedFalse();
+
+    List<User> findAllByDeletedTrue();
 }

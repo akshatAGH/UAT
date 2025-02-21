@@ -118,9 +118,11 @@ public class UserService {
             userDTO.setAccessToken(userAuthProvider.createToken(user.getUsername()));
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
-            userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                    millService::mapFromEntity
-            ).toList());
+            userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(
+                            userMillRepo.findAllByUserIdAndDeletedFalse(
+                                            user.getId())
+                                    .stream().map(UserMill::getMillId).toList())
+                    .stream().map(millService::mapFromEntity).toList());
             return userDTO;
         }
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
@@ -307,6 +309,43 @@ public class UserService {
         responseDTO.setRole(collectRoleBase(updatedUser));
         return responseDTO;
     }
+
+    public List<UserDTO> findAllBlockUser() {
+        return userRepository.findAllByDeletedTrue().stream().map(user -> {
+            // Map User to UserDTO
+            UserDTO userDTO = modelMapper.map(user, UserDTO.class);
+            // Map and process mill details
+            userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+                    millService::mapFromEntity
+            ).toList());
+            // Set user roles
+            userDTO.setRole(collectRoleBase(user));
+
+            return userDTO;
+        }).toList();
+    }
+
+    public UserDTO unblockUser(Long userId) throws EntityNotFoundException {
+        User user = userRepository.findById(userId).orElseThrow(
+                () -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+        );
+        user.setDeleted(false);
+        User updatedUser = userRepository.save(user);
+        Objects.requireNonNull(cacheManager.getCache("userCache")).evict(updatedUser.getUsername());
+        UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
+        responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+                millService::mapFromEntity
+        ).toList());
+        responseDTO.setRole(collectRoleBase(updatedUser));
+        return responseDTO;
+    }
+
 
     //    helper methods
     private String usernameGenerator(SignUpDTO signUpDto) {
