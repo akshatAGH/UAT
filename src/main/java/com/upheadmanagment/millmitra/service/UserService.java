@@ -345,8 +345,7 @@ public class UserService {
         responseDTO.setRole(collectRoleBase(updatedUser));
         return responseDTO;
     }
-
-
+    
     //    helper methods
     private String usernameGenerator(SignUpDTO signUpDto) {
         int randomNum = (int) (Math.random() * 99999);

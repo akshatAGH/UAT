@@ -13,8 +13,10 @@ import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
+import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Customer;
+import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -35,7 +37,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -701,6 +705,9 @@ public class SalesBrokerCustomerAndSegmentationService {
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(Customer.getState())));
+        SaudaSummery saudaReport = getSaudaReport(Customer.getId(), false);
+        response.setTotalSauda((long) saudaReport.saudaCount());
+        response.setTotalPrice(saudaReport.totalSaudaAmount());
         return response;
     }
 
@@ -709,6 +716,9 @@ public class SalesBrokerCustomerAndSegmentationService {
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(broker.getState())));
+        SaudaSummery saudaReport = getSaudaReport(broker.getId(), true);
+        response.setTotalSauda((long) saudaReport.saudaCount());
+        response.setTotalPrice(saudaReport.totalSaudaAmount());
         return response;
     }
 
@@ -728,6 +738,24 @@ public class SalesBrokerCustomerAndSegmentationService {
         return segmentationDTO;
     }
 
-
-
+    private SaudaSummery getSaudaReport(Long merchantId, boolean isBroker) {
+        List<ProductSaudaResponse> saudaBooks;
+        if (isBroker) {
+            saudaBooks = Stream.concat(
+                    productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatusAndDeletedFalse(merchantId, ProductResponse.SCHEDULED).stream(),
+                    productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatusAndDeletedFalse(merchantId, ProductResponse.DISPATCHED).stream()
+            ).distinct().toList();
+        } else {
+            saudaBooks = Stream.concat(
+                    productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatusAndDeletedFalse(merchantId, ProductResponse.SCHEDULED).stream(),
+                    productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatusAndDeletedFalse(merchantId, ProductResponse.DISPATCHED).stream()
+            ).distinct().toList();
+        }
+        BigDecimal totalAmount = saudaBooks.stream()
+                .map(e -> e.getType().equalsIgnoreCase("BAG") ?
+                        Objects.requireNonNullElse(e.getSupplierRequestPrice(), BigDecimal.ZERO).multiply(e.getQuantityPerBag()) :
+                        Objects.requireNonNullElse(e.getSupplierRequestPrice(), BigDecimal.ZERO).multiply(e.getQuantityPerQuintal()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new SaudaSummery(saudaBooks.size(), totalAmount);
+    }
 }
