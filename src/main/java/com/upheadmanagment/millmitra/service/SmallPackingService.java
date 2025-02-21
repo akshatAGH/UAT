@@ -73,6 +73,7 @@ public class SmallPackingService {
                     ProductBagMapping.builder()
                             .product(product)
                             .bagWeight(smallPackingRecord.bagWeight())
+                            .internalBrand(true)
                             .build()
             );
             productBagMappingRepo.save(productBagMapping);
