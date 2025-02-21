@@ -40,7 +40,8 @@ public class WheatStockService {
         if (wheatStockEntity.isEmpty()) {
             return BigDecimal.ZERO;
         } else {
-            return wheatStockEntity.get(0).getOpening().add(wheatStockEntity.get(0).getReceived()).subtract(wheatStockEntity.get(0).getConsumed());
+            WheatStockEntity wheatStock = wheatStockEntity.get(0);
+            return (wheatStock.getOpening() == null ? BigDecimal.ZERO : wheatStock.getOpening()).add(wheatStock.getReceived() == null ? BigDecimal.ZERO : wheatStock.getReceived()).subtract(wheatStock.getConsumed() == null ? BigDecimal.ZERO : wheatStock.getConsumed());
         }
     }
 
