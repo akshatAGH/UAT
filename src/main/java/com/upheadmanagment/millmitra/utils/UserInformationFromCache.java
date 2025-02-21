@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.utils;
 import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.repository.UserRepo;
 import jakarta.annotation.PostConstruct;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CachePut;
@@ -33,12 +34,12 @@ public class UserInformationFromCache {
 
     @CachePut(value = "userCache", key = "#user.username")
     public User cacheUser(User user) {
-//        log.info("Caching user: {}", user.getUsername());
+        // log.info("Caching user: {}", user.getUsername());
         return user;
     }
 
     @Cacheable(value = "userCache", key = "#username")
     public User getUserFromCache(String username) {
-        return userRepository.findByUsername(username).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("User not found"));
+        return userRepository.findByUsernameAndDeletedFalse(username).orElseThrow(() -> new EntityNotFoundException("User not found"));
     }
 }

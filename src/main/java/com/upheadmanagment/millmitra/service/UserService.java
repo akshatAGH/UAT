@@ -29,6 +29,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.nio.CharBuffer;
 import java.util.ArrayList;
@@ -100,7 +101,7 @@ public class UserService {
     }
 
     public UserDTO userLogin(CredentialsDTO credentialsDto, String fcmToken) throws InvalidArgumentException, EntityNotFoundException {
-        User user = userRepository.findByUsername(credentialsDto.getUsername())
+        User user = userRepository.findByUsernameAndDeletedFalse(credentialsDto.getUsername())
                 .orElseThrow(() -> {
                     try {
                         return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
@@ -126,9 +127,15 @@ public class UserService {
     }
 
     public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         User user = modelMapper.map(signUpDto, User.class);
         user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
         user.setUsername(usernameGenerator(signUpDto));
+
+        if (!StringUtils.hasLength(signUpDto.getProfilePic())) {
+            user.setProfilePic(baseUrl + "/media/profilepic.png");
+        }
+
         User savedUser = userRepository.save(user);
         Objects.requireNonNull(cacheManager.getCache("userCache")).put(savedUser.getUsername(), savedUser);
         if (millRepo.existsById(signUpDto.getMillId())) {
@@ -141,22 +148,20 @@ public class UserService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
         }
 
-        // Validate role
-        if (!StringUtils.hasLength(signUpDto.getRole())) {
-            userRepository.delete(savedUser); // Cleanup if a role is invalid
-            throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.register.InvalidArgumentException.message", null));
-        }
-
-        Optional<Role> userRole = roleRepo.findByRoleName(Roles.valueOf(signUpDto.getRole()));
-
-        if (userRole.isPresent()) {
-            userRolesRepo.save(UserRoles.builder()
-                    .userId(savedUser.getId())
-                    .roleId(userRole.get().getId())
-                    .build());
-        } else {
-            userRepository.delete(savedUser);
-            throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
+        for (String role : signUpDto.getRole()) {
+            if (StringUtils.hasLength(role)) {
+                Roles newRole = Roles.valueOf(role);
+                Optional<Role> userRole = roleRepo.findByRoleName(newRole);
+                if (userRole.isPresent()) {
+                    if (userRolesRepo.existsByUserIdAndRoleId(savedUser.getId(), userRole.get().getId())) {
+                        continue;
+                    }
+                    userRolesRepo.save(UserRoles.builder()
+                            .userId(savedUser.getId())
+                            .roleId(userRole.get().getId())
+                            .build());
+                }
+            }
         }
 
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
@@ -195,7 +200,7 @@ public class UserService {
     }
 
     public UserDTO resetPassword(ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException {
-        User checkUser = userRepository.findByUsername(changePasswordDTO.getUsername()).orElseThrow(() -> {
+        User checkUser = userRepository.findByUsernameAndDeletedFalse(changePasswordDTO.getUsername()).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
             } catch (InvalidArgumentException e) {
@@ -235,30 +240,23 @@ public class UserService {
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getEmail(), user::setEmail);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getFirstName(), user::setFirstName);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getLastName(), user::setLastName);
+        PartialUpdateUtil.updateIfNotNull(signUpDTO.getProfilePic(), user::setProfilePic);
 
         // Role validation and update
-        if (StringUtils.hasLength(signUpDTO.getRole())) {
-            Roles newRole = Roles.valueOf(signUpDTO.getRole());
-            Optional<Role> userRole = roleRepo.findByRoleName(newRole);
-
-            if (userRole.isPresent()) {
-                Optional<UserRoles> existingUserRole = userRolesRepo.findByUserId(user.getId());
-
-                if (existingUserRole.isPresent()) {
-                    // If the role is the same, skip updating
-                    if (!existingUserRole.get().getRoleId().equals(userRole.get().getId())) {
-                        existingUserRole.get().setRoleId(userRole.get().getId());
-                        userRolesRepo.save(existingUserRole.get());
+        for (String role : signUpDTO.getRole()) {
+            if (StringUtils.hasLength(role)) {
+                Roles newRole = Roles.valueOf(role);
+                Optional<Role> userRole = roleRepo.findByRoleName(newRole);
+                if (userRole.isPresent()) {
+                    Optional<UserRoles> existingUserRole = userRolesRepo.findByUserIdAndRoleId(user.getId(), userRole.get().getId());
+                    if (existingUserRole.isEmpty()) {
+                        // Save new Role if user doesn't have it otherwise skip
+                        userRolesRepo.save(UserRoles.builder()
+                                .userId(user.getId())
+                                .roleId(userRole.get().getId())
+                                .build());
                     }
-                } else {
-                    // If user does not have any role, assign the new role
-                    userRolesRepo.save(UserRoles.builder()
-                            .userId(user.getId())
-                            .roleId(userRole.get().getId())
-                            .build());
                 }
-            } else {
-                throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.editUserDetails.InvalidArgumentException.message", null));
             }
         }
 
@@ -288,11 +286,32 @@ public class UserService {
         return responseDTO;
     }
 
+    public UserDTO blockUser(Long userId) throws EntityNotFoundException {
+        User user = userRepository.findById(userId).orElseThrow(
+                () -> {
+                    try {
+                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
+                    } catch (InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+        );
+        user.setDeleted(true);
+        User updatedUser = userRepository.save(user);
+        Objects.requireNonNull(cacheManager.getCache("userCache")).evict(updatedUser.getUsername());
+        UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
+        responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
+                millService::mapFromEntity
+        ).toList());
+        responseDTO.setRole(collectRoleBase(updatedUser));
+        return responseDTO;
+    }
+
     //    helper methods
     private String usernameGenerator(SignUpDTO signUpDto) {
         int randomNum = (int) (Math.random() * 99999);
         String username = signUpDto.getFirstName().toLowerCase() + signUpDto.getLastName().toLowerCase() + randomNum;
-        if (userRepository.findByUsername(username).isPresent()) {
+        if (userRepository.findByUsernameAndDeletedFalse(username).isPresent()) {
             return usernameGenerator(signUpDto);
         }
         return username;

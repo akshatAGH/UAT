@@ -15,7 +15,7 @@ import java.util.Optional;
 
 @Repository
 public interface UserRepo extends JpaRepository<User, Long> {
-    Optional<User> findByUsername(String username);
+    Optional<User> findByUsernameAndDeletedFalse(String username);
+
     List<User> findAllByDeletedFalse();
-    boolean existsByPhoneNo(String phoneNo); // Add this method
 }
