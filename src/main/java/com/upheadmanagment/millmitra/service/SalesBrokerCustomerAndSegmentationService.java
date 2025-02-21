@@ -753,8 +753,8 @@ public class SalesBrokerCustomerAndSegmentationService {
         }
         BigDecimal totalAmount = saudaBooks.stream()
                 .map(e -> StringUtils.hasLength(e.getType()) && e.getType().equalsIgnoreCase("BAG") ?
-                        Objects.requireNonNullElse(e.getSupplierRequestPrice(), BigDecimal.ZERO).multiply(e.getQuantityPerBag()) :
-                        Objects.requireNonNullElse(e.getSupplierRequestPrice(), BigDecimal.ZERO).multiply(e.getQuantityPerQuintal()))
+                        Objects.requireNonNullElse(e.getSupplierRequestPrice(), BigDecimal.ZERO).multiply(Objects.requireNonNullElse(e.getQuantityPerBag(), BigDecimal.ZERO)) :
+                        Objects.requireNonNullElse(e.getSupplierRequestPrice(), BigDecimal.ZERO).multiply(Objects.requireNonNullElse(e.getQuantityPerQuintal(), BigDecimal.ZERO)))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new SaudaSummery(saudaBooks.size(), totalAmount);
     }
