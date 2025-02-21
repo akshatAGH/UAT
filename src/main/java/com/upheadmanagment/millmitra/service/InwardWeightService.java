@@ -95,7 +95,10 @@ public class InwardWeightService {
                 .orElse(WheatStockEntity.builder()
                         .opening(wheatStockService.getOpeningStock())
                         .build());
-        wheatStockEntity.setReceived(wheatStockEntity.getReceived().add(inwardWeightDTO.getNetWeight()));
+        if (wheatStockEntity.getReceived() != null)
+            wheatStockEntity.setReceived(wheatStockEntity.getReceived().add(inwardWeightDTO.getNetWeight()));
+        else
+            wheatStockEntity.setConsumed(inwardWeightDTO.getNetWeight());
         wheatStockRepo.save(wheatStockEntity);
 
         if (shipmentRepo.findById(existingInwardWeight.getShipmentId()).isPresent()) {

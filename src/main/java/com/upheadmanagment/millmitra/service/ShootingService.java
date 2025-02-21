@@ -94,7 +94,10 @@ public class ShootingService {
                 .orElse(WheatStockEntity.builder()
                         .opening(wheatStockService.getOpeningStock())
                         .build());
-        wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
+        if (wheatStockEntity.getConsumed() != null)
+            wheatStockEntity.setConsumed(wheatStockEntity.getConsumed().add(totalBags));
+        else
+            wheatStockEntity.setConsumed(totalBags);
         wheatStockRepo.save(wheatStockEntity);
 
         shooting = shootingRepo.save(shooting);
