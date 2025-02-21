@@ -54,19 +54,17 @@ public class DispatchDeliveryService {
     private UserAuthProvider userAuthProvider;
 
     @Transactional
-    public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException {
-        ProductSaudaResponse productSaudaResponse = null;
-        if (dispatchDeliveryDTO.getProductSaudaResponseId() != null) {
-            productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
-                    .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDeliveryDTO.getProductSaudaResponseId()));
-
-            productSaudaResponse.setOfficerStatus(ProductResponse.SCHEDULED);
-            productSaudaResponseRepo.save(productSaudaResponse);
+    public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
+        if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
+            throw new InvalidArgumentException("Product Sauda Response Id is required");
         }
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
+                .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDeliveryDTO.getProductSaudaResponseId()));
 
+        ProductResponse status = ProductResponse.DISPATCHED;
 
         DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
-                .productSaudaResponseId(productSaudaResponse == null ? null : productSaudaResponse.getId())
+                .productSaudaResponseId(productSaudaResponse.getId())
                 .dispatchType(dispatchDeliveryDTO.getDispatchType())
                 .status(DispatchStatus.DISPATCHED)
                 .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
@@ -85,13 +83,6 @@ public class DispatchDeliveryService {
                 .collect(Collectors.toMap(Products::getId, product -> product));
 
         for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
-            for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
-                if (dispatchProductsRecordDTO.isPartialDispatch()) {
-                    if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
-                        throw new AppException("Product Id: " + dispatchProductsRecordDTO.getProductId() + " already added");
-                    }
-                }
-            }
             DeliveryLog deliveryLog = DeliveryLog.builder()
                     .dispatchDeliveryId(dispatchDelivery.getId())
                     .truckName(deliveryLogDTO.getTruckName())
@@ -100,8 +91,11 @@ public class DispatchDeliveryService {
                     .build();
             deliveryLog = deliveryLogRepo.save(deliveryLog);
             for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
+                    continue;
+                }
                 if (dispatchProductsRecordDTO.isPartialDispatch()) {
-                    dispatchDelivery.setStatus(DispatchStatus.PENDING);
+                    status = ProductResponse.SCHEDULED;
                 }
                 Products product = productsMap.get(dispatchProductsRecordDTO.getProductId());
                 if (product == null) {
@@ -115,7 +109,9 @@ public class DispatchDeliveryService {
                 dispatchProductsRecords.add(dispatchProductsRecord);
             }
         }
-
+        
+        productSaudaResponse.setOfficerStatus(status);
+        productSaudaResponseRepo.save(productSaudaResponse);
         dispatchDeliveryRepo.save(dispatchDelivery);
 
         dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
