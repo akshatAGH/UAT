@@ -60,6 +60,8 @@ public class QualityCheckService {
     private QCClaimRepo qcClaimRepo;
     @Autowired
     private QuestionsRepo questionsRepo;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
 
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         if (startDateTime == null || endDateTime == null) {
@@ -87,7 +89,13 @@ public class QualityCheckService {
 
     public List<Map<String, Serializable>> getShipmentList(LocalDateTime requestDate) {
         LocalDate dateOnly = requestDate.toLocalDate();
-        List<String> saudaStatuses = List.of(SaudaStatus.QC_NOT_STARTED.name(), SaudaStatus.QC_STARTED.name(), SaudaStatus.QC_INITIAL_COMPLETE.name(), SaudaStatus.QC_INTERMEDIATE_COMPLETE.name());
+        List<String> saudaStatuses = List.of(
+                SaudaStatus.QC_NOT_STARTED.name(),
+                SaudaStatus.QC_STARTED.name(),
+                SaudaStatus.QC_INITIAL_COMPLETE.name(),
+                SaudaStatus.QC_INTERMEDIATE_COMPLETE.name(),
+                SaudaStatus.PAYMENT_COMPLETED.name(),
+                SaudaStatus.UNLOADING_COMPLETE.name());
         return inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
                 entity -> Map.of(
                         "Shipment",
@@ -218,6 +226,10 @@ public class QualityCheckService {
     public void qcStartAt(Long shipmentId, Long saudaId) {
         inboundDetailsRepo.findByShipmentIdAndSaudaId(shipmentId, saudaId).ifPresent(
                 entity -> {
+                    inboundDetailsRepo.findByShipmentIdAndSaudaId(shipmentId, saudaId).ifPresent(inboundDetails -> {
+                        inboundDetails.setSaudaStatus(SaudaStatus.QC_STARTED);
+                        inboundDetailsRepo.save(inboundDetails);
+                    });
                     entity.setQcStartedAt(LocalDateTime.now());
                     inboundDetailsRepo.save(entity);
                 }
