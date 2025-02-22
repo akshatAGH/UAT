@@ -7,9 +7,11 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.DeclareFieldValue;
 import com.upheadmanagment.millmitra.dto.records.QCAmount;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ElementType;
+import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -55,6 +57,8 @@ public class QualityCheckService {
     private InboundDetailsRepo inboundDetailsRepo;
     @Autowired
     private QCClaimRepo qcClaimRepo;
+    @Autowired
+    private QuestionsRepo questionsRepo;
 
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         if (startDateTime == null || endDateTime == null) {
@@ -115,39 +119,44 @@ public class QualityCheckService {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
 
-        BigDecimal moisture = getClaimFieldValue("moisture", userAnswer);
-        BigDecimal hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
-        BigDecimal refraction = getClaimFieldValue("refraction", userAnswer);
-        BigDecimal gluten = getClaimFieldValue("gluten", userAnswer);
+        DeclareFieldValue moisture = getClaimFieldValue("moisture", userAnswer);
+        DeclareFieldValue hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
+        DeclareFieldValue refraction = getClaimFieldValue("refraction", userAnswer);
+        DeclareFieldValue gluten = getClaimFieldValue("gluten", userAnswer);
         String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
-        BigDecimal sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
+        DeclareFieldValue sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
 
         boolean isMoistureClaim = qualityCheckMarginValuesRepo.findByAccessKey("moisture").map(entity -> entity.isUpperLimit()
-                ? entity.getMergingValue().compareTo(moisture) < 0
-                : entity.getMergingValue().compareTo(moisture) > 0).orElse(false);
+                ? entity.getMergingValue().compareTo(moisture.value()) < 0
+                : entity.getMergingValue().compareTo(moisture.value()) > 0).orElse(false);
 
         boolean isHectorLiterClaim = qualityCheckMarginValuesRepo.findByAccessKey("hectorLiter").map(entity -> entity.isUpperLimit()
-                ? entity.getMergingValue().compareTo(hectorLiter) < 0
-                : entity.getMergingValue().compareTo(hectorLiter) > 0).orElse(false);
+                ? entity.getMergingValue().compareTo(hectorLiter.value()) < 0
+                : entity.getMergingValue().compareTo(hectorLiter.value()) > 0).orElse(false);
 
         boolean isRefractionClaim = qualityCheckMarginValuesRepo.findByAccessKey("refraction").map(entity -> entity.isUpperLimit()
-                ? entity.getMergingValue().compareTo(refraction) < 0
-                : entity.getMergingValue().compareTo(refraction) > 0).orElse(false);
+                ? entity.getMergingValue().compareTo(refraction.value()) < 0
+                : entity.getMergingValue().compareTo(refraction.value()) > 0).orElse(false);
 
         boolean isGluten = qualityCheckMarginValuesRepo.findByAccessKey("gluten").map(entity -> entity.isUpperLimit()
-                ? entity.getMergingValue().compareTo(gluten) < 0
-                : entity.getMergingValue().compareTo(gluten) > 0).orElse(false);
+                ? entity.getMergingValue().compareTo(gluten.value()) < 0
+                : entity.getMergingValue().compareTo(gluten.value()) > 0).orElse(false);
 
         boolean isSedimentationValue = qualityCheckMarginValuesRepo.findByAccessKey("sedimentationValue").map(entity -> entity.isUpperLimit()
-                ? entity.getMergingValue().compareTo(sedimentationValue) < 0
-                : entity.getMergingValue().compareTo(sedimentationValue) > 0).orElse(false);
+                ? entity.getMergingValue().compareTo(sedimentationValue.value()) < 0
+                : entity.getMergingValue().compareTo(sedimentationValue.value()) > 0).orElse(false);
 
-        qualityCheckReport.setMoisture(moisture);
-        qualityCheckReport.setHectorLiter(hectorLiter);
-        qualityCheckReport.setRefraction(refraction);
-        qualityCheckReport.setGluten(gluten);
+        qualityCheckReport.setMoisture(moisture.value());
+        qualityCheckReport.setMoistureSuffix(moisture.suffix());
+        qualityCheckReport.setHectorLiter(hectorLiter.value());
+        qualityCheckReport.setHectorLiterSuffix(hectorLiter.suffix());
+        qualityCheckReport.setRefraction(refraction.value());
+        qualityCheckReport.setRefractionSuffix(refraction.suffix());
+        qualityCheckReport.setGluten(gluten.value());
+        qualityCheckReport.setGlutenSuffix(gluten.suffix());
         qualityCheckReport.setGlutenType(glutenType);
-        qualityCheckReport.setSedimentationValue(sedimentationValue);
+        qualityCheckReport.setSedimentationValue(sedimentationValue.value());
+        qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
@@ -214,17 +223,18 @@ public class QualityCheckService {
         );
     }
 
-    private BigDecimal getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
+    private DeclareFieldValue getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
         for (UserAnswerDTO userAnswer : userAnswerList) {
             if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
                 try {
-                    return BigDecimal.valueOf(Double.parseDouble(userAnswer.getAnswer()));
+                    Questions question = questionsRepo.findById(userAnswer.getQuestionId()).orElse(Questions.builder().formSuffix(FormSuffix.NONE).build());
+                    return new DeclareFieldValue(new BigDecimal(userAnswer.getAnswer()), question.getFormSuffix());
                 } catch (NumberFormatException e) {
                     log.error("Error while parsing claim amount", e);
                 }
             }
         }
-        return BigDecimal.ZERO;
+        return new DeclareFieldValue(BigDecimal.ZERO, FormSuffix.NONE);
     }
 
     private Object getClaimFieldValueInObject(String accessKey, List<UserAnswerDTO> userAnswerList, Class<?> clazz) {
@@ -253,6 +263,12 @@ public class QualityCheckService {
         QualityCheckReportDTO response;
         if (qualityCheckReport != null) {
             response = modelMapper.map(qualityCheckReport, QualityCheckReportDTO.class);
+            response.setGluten(qualityCheckReport.getGluten() + qualityCheckReport.getGlutenSuffix().getValue());
+            response.setHectorLiter(qualityCheckReport.getHectorLiter() + qualityCheckReport.getHectorLiterSuffix().getValue());
+            response.setMoisture(qualityCheckReport.getMoisture() + qualityCheckReport.getMoistureSuffix().getValue());
+            response.setRefraction(qualityCheckReport.getRefraction() + qualityCheckReport.getRefractionSuffix().getValue());
+            response.setSedimentationValue(qualityCheckReport.getSedimentationValue() + qualityCheckReport.getSedimentationValueSuffix().getValue());
+            
             setSuggestedAmount(qualityCheckReport, response);
             response.setStatus("COMPLETE");
         } else {

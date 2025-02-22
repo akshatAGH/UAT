@@ -38,7 +38,6 @@ public class Testing {
 
     @GetMapping
     public ResponseEntity<Object> Test() {
-//        throw new NullPointerException("This is a test exception");
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(timeFormatRepo.test());
@@ -50,7 +49,8 @@ public class Testing {
 class TestingService {
 
     public Object test() {
-        String input = "07 am - 08 am";
+//        String input = "07 am - 08 am";
+        String input = null;
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh a");
 
         String[] array = input.split("\\s*-\\s*");
