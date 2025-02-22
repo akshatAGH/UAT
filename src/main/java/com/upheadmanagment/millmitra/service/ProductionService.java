@@ -138,9 +138,10 @@ public class ProductionService {
         TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
                 .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
 
-        // If end shift then update shift Id
-        if (isEndReportInformationForShift(LocalDateTime.now()))
-            productionDetailsDTO.setShiftId(getShiftId(LocalDate.now().atTime(fromTime), shiftProperties).getShiftId());
+        // If end shift then updates shift Id
+        if (isEndReportInformationForShift(LocalDateTime.now(), shiftProperties))
+//            productionDetailsDTO.setShiftId(getShiftId(LocalDate.now().atTime(fromTime), shiftProperties).getShiftId());
+            productionDetailsDTO.setShiftId(getShiftIdFromTime(LocalDate.now().atTime(fromTime)));
 
         if (productionDetailsDTO.isDownTime()) {
             ShiftReport shiftReport = new ShiftReport();
@@ -976,15 +977,18 @@ public class ProductionService {
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 
-    private boolean isEndReportInformationForShift(LocalDateTime requestTime) {
-        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
-        List<TimeFormat> timeFormats = this.findAllTimeFormatsInShift(shiftProperties);
-        if (shiftProperties == null || timeFormats.isEmpty())
+    private boolean isEndReportInformationForShift(LocalDateTime requestTime, ShiftProperties shiftProperties) {
+//        List<TimeFormat> timeFormats = this.findAllTimeFormatsInShift(shiftProperties).reversed();
+//        if (shiftProperties == null || timeFormats.isEmpty())
+//            return false;
+//        else {
+//            LocalDateTime firstReportCollectTime = requestTime.toLocalDate().atTime(timeFormats.get(0).getToHour());
+//            return requestTime.isBefore(firstReportCollectTime);
+//        }
+        ShiftProperties currentShift = this.findShiftProperties(requestTime.toLocalTime().getHour());
+        if (currentShift == null)
             return false;
-        else {
-            LocalDateTime firstReportCollectTime = requestTime.toLocalDate().atTime(timeFormats.get(0).getToHour());
-            return requestTime.isBefore(firstReportCollectTime);
-        }
+        return !currentShift.getShift().equals(shiftProperties.getShift());
     }
 
     @Transactional
