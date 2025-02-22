@@ -678,7 +678,7 @@ public class ProductionService {
         List<HeaderInformation> headerInformation = new ArrayList<>();
         for (ProductBagMapping productBagMapping : productBagMappings) {
 
-            if (productionPresent(productBagMapping, shiftId))
+            if (!productionPresent(productBagMapping, shiftId))
                 continue;
 
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
