@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -671,10 +672,15 @@ public class ProductionService {
     }
 
     public List<HeaderInformation> getAdjustmentFieldInformation() {
+        String shiftId = getShiftIdFromTime(LocalDateTime.now());
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse();
         List<Mill> mills = millRepo.findAllByDeletedFalse();
         List<HeaderInformation> headerInformation = new ArrayList<>();
-        productBagMappings.forEach(productBagMapping -> {
+        for (ProductBagMapping productBagMapping : productBagMappings) {
+
+            if (productionPresent(productBagMapping, shiftId))
+                continue;
+
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
             List<String> subHeaders = mills.stream()
                     .map(Mill::getMillName)
@@ -688,9 +694,15 @@ public class ProductionService {
                     .subHeaders(subHeaders)
                     .millList(subHeaderIds)
                     .build());
-        });
-
+        }
         return headerInformation;
+    }
+
+    private boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
+        if (StringUtils.hasLength(shiftId)) {
+            return totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
+        } else
+            return true;
     }
 
     @Transactional
