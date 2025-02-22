@@ -31,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -263,12 +264,12 @@ public class QualityCheckService {
         QualityCheckReportDTO response;
         if (qualityCheckReport != null) {
             response = modelMapper.map(qualityCheckReport, QualityCheckReportDTO.class);
-            response.setGluten(qualityCheckReport.getGluten() + qualityCheckReport.getGlutenSuffix().getValue());
-            response.setHectorLiter(qualityCheckReport.getHectorLiter() + qualityCheckReport.getHectorLiterSuffix().getValue());
-            response.setMoisture(qualityCheckReport.getMoisture() + qualityCheckReport.getMoistureSuffix().getValue());
-            response.setRefraction(qualityCheckReport.getRefraction() + qualityCheckReport.getRefractionSuffix().getValue());
-            response.setSedimentationValue(qualityCheckReport.getSedimentationValue() + qualityCheckReport.getSedimentationValueSuffix().getValue());
-            
+            response.setGluten(qualityCheckReport.getGluten() + Objects.requireNonNullElse(qualityCheckReport.getGlutenSuffix(), FormSuffix.NONE).getValue());
+            response.setHectorLiter(qualityCheckReport.getHectorLiter() + Objects.requireNonNullElse(qualityCheckReport.getHectorLiterSuffix(), FormSuffix.NONE).getValue());
+            response.setMoisture(qualityCheckReport.getMoisture() + Objects.requireNonNullElse(qualityCheckReport.getMoistureSuffix(), FormSuffix.NONE).getValue());
+            response.setRefraction(qualityCheckReport.getRefraction() + Objects.requireNonNullElse(qualityCheckReport.getRefractionSuffix(), FormSuffix.NONE).getValue());
+            response.setSedimentationValue(qualityCheckReport.getSedimentationValue() + Objects.requireNonNullElse(qualityCheckReport.getSedimentationValueSuffix(), FormSuffix.NONE).getValue());
+
             setSuggestedAmount(qualityCheckReport, response);
             response.setStatus("COMPLETE");
         } else {
