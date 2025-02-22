@@ -223,6 +223,7 @@ public class QualityCheckService {
         return qualityCheckMarginValuesRepo.findAllByDeletedFalse().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
     }
 
+    @Transactional
     public void qcStartAt(Long shipmentId, Long saudaId) {
         inboundDetailsRepo.findByShipmentIdAndSaudaId(shipmentId, saudaId).ifPresent(
                 entity -> {
