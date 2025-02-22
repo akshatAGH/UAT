@@ -35,17 +35,17 @@ public class QualityCheckReportDTO extends BaseDTO {
     private BigDecimal claimAmount;
 
     @JsonInclude(value = ALWAYS)
-    private BigDecimal moisture;
+    private String moisture;
 
     @JsonInclude(value = ALWAYS)
-    private BigDecimal hectorLiter;
+    private String hectorLiter;
 
     @JsonInclude(value = ALWAYS)
-    private BigDecimal refraction;
+    private String refraction;
 
-    private BigDecimal gluten;
+    private String gluten;
     private String glutenType;
-    private BigDecimal sedimentationValue;
+    private String sedimentationValue;
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private String status;

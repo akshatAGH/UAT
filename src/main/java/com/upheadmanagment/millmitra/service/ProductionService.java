@@ -550,7 +550,7 @@ public class ProductionService {
                     .shootingReport(null)
                     .build();
         }
-        
+
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
         // HeaderInformation
         List<HeaderInformation> headerInformation = new ArrayList<>();
@@ -948,17 +948,16 @@ public class ProductionService {
             if (shiftProperties.isStatingShift()) {
                 newShiftLog = ShiftIdLog.builder()
                         .startTime(localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()))
-                        .endTime(calculateFinalShiftEndTime(localDateTime))
+                        .endTime(calculateFinalShiftEndTime(localDateTime).minusSeconds(1))
                         .build();
             } else {
                 newShiftLog = ShiftIdLog.builder()
                         .startTime(calculateFinalShiftStartTime(localDateTime))
-                        .endTime(localDateTime.toLocalDate().atTime(shiftProperties.getToHour()))
+                        .endTime(localDateTime.toLocalDate().atTime(shiftProperties.getToHour()).minusSeconds(1))
                         .build();
             }
             return shiftIdLogRepo.save(newShiftLog);
         }
-
     }
 
     private String getShiftIdFromTime(LocalDateTime localDateTime) {
@@ -1013,7 +1012,6 @@ public class ProductionService {
         return name;
     }
 }
-
 
 /*
 1. getFromDate(requestTime, shiftProperties)

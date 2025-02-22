@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.QualityCheckType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -37,11 +38,21 @@ public class QualityCheckReport extends BaseEntity {
     private QualityCheckType qualityCheckType;
 
     private BigDecimal moisture;
+    @Enumerated(EnumType.STRING)
+    private FormSuffix moistureSuffix;
     private BigDecimal hectorLiter;
+    @Enumerated(EnumType.STRING)
+    private FormSuffix hectorLiterSuffix;
     private BigDecimal refraction;
+    @Enumerated(EnumType.STRING)
+    private FormSuffix refractionSuffix;
     private BigDecimal gluten;
+    @Enumerated(EnumType.STRING)
+    private FormSuffix glutenSuffix;
     private String glutenType;
     private BigDecimal sedimentationValue;
+    @Enumerated(EnumType.STRING)
+    private FormSuffix sedimentationValueSuffix;
 
     private LocalDateTime stateAt;
 }

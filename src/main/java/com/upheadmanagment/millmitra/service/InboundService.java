@@ -509,8 +509,7 @@ public class InboundService {
 
         return records;
     }
-
-
+    
     public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
         AtomicBoolean display = new AtomicBoolean(true);
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
