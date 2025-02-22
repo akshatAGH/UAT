@@ -60,6 +60,8 @@ public class QualityCheckService {
     private QCClaimRepo qcClaimRepo;
     @Autowired
     private QuestionsRepo questionsRepo;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
 
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         if (startDateTime == null || endDateTime == null) {
@@ -224,6 +226,10 @@ public class QualityCheckService {
     public void qcStartAt(Long shipmentId, Long saudaId) {
         inboundDetailsRepo.findByShipmentIdAndSaudaId(shipmentId, saudaId).ifPresent(
                 entity -> {
+                    inboundDetailsRepo.findByShipmentIdAndSaudaId(shipmentId, saudaId).ifPresent(inboundDetails -> {
+                        inboundDetails.setSaudaStatus(SaudaStatus.QC_STARTED);
+                        inboundDetailsRepo.save(inboundDetails);
+                    });
                     entity.setQcStartedAt(LocalDateTime.now());
                     inboundDetailsRepo.save(entity);
                 }
