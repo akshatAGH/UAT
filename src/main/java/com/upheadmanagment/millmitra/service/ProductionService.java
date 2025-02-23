@@ -997,7 +997,10 @@ public class ProductionService {
                 productBagMapping.getId(), this.calculateFinalShiftStartTime(LocalDateTime.now()), this.calculateFinalShiftEndTime(LocalDateTime.now())
         ).orElseGet(() -> {
             List<StockStatement> stockStatements = stockStatementRepo.findAllByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(productBagMapping.getId());
-            BigDecimal openingStock = stockStatements.isEmpty() ? BigDecimal.ZERO : stockStatements.get(0).getOpening().add(stockStatements.get(0).getProduction()).subtract(stockStatements.get(0).getConsumption());
+            BigDecimal openingStock = stockStatements.isEmpty() ? BigDecimal.ZERO :
+                    Objects.requireNonNullElse(stockStatements.get(0).getOpening(), BigDecimal.ZERO)
+                            .add(Objects.requireNonNullElse(stockStatements.get(0).getProduction(), BigDecimal.ZERO))
+                            .subtract(Objects.requireNonNullElse(stockStatements.get(0).getConsumption(), BigDecimal.ONE));
             return StockStatement.builder()
                     .opening(openingStock)
                     .productBagMappingId(productBagMapping.getId())
