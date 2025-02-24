@@ -49,8 +49,8 @@ public class MillService {
     @Transactional
     public MillDTO createMill(MillDTO millDTO) throws InvalidArgumentException, AppException {
         Mill mill = modelMapper.map(millDTO, Mill.class);
-        if (millRepo.millDataExist(mill.getId())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("MillService.createMillDTO.InvalidArgumentException.message", null));
+        if (millRepo.existsByMillNameAndMillCityAndDeletedFalse(mill.getMillName(),mill.getMillCity()) || millRepo.existsByMillNameHindiAndMillCityHindiAndDeletedFalse(mill.getMillNameHindi(),mill.getMillCityHindi())) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("MillService.createMillDTO.InvalidArgumentException.message", null));
         }
         try {
             Mill saveMill = millRepo.save(mill);
