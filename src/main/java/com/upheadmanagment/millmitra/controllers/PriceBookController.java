@@ -76,8 +76,8 @@ public class PriceBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PutMapping("/{id}/revert")
-    public ResponseEntity<Object> revertPriceBook(@PathVariable Long id) throws AppException, InvalidArgumentException {
+    @PutMapping("/revert")
+    public ResponseEntity<Object> revertPriceBook(@RequestParam Long id) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
