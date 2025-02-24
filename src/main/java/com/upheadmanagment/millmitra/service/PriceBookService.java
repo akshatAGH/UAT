@@ -146,7 +146,7 @@ public class PriceBookService {
     }
 
     @Transactional
-    public PriceBook revertToPreviousVersion(Long id) throws AppException { // TODO: Change PriceBook to DTO
+    public PriceBookDTO revertToPreviousVersion(Long id) throws AppException {
         AuditReader auditReader = AuditReaderFactory.get(entityManager);
         List<Number> revisions = auditReader.getRevisions(PriceBook.class, id);
         if (revisions.isEmpty() || revisions.size() < 2) {
@@ -156,7 +156,10 @@ public class PriceBookService {
         PriceBook previousVersion = auditReader.find(PriceBook.class, id, previousRevision);
 
         if (previousVersion != null) {
-            return priceBookRepo.save(previousVersion);
+            previousVersion = priceBookRepo.save(previousVersion);
+            PriceBookDTO responseDTO = mapper.map(previousVersion, PriceBookDTO.class);
+            responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
+            return responseDTO;
         } else {
             throw new AppException("Could not find the previous version.");
         }
