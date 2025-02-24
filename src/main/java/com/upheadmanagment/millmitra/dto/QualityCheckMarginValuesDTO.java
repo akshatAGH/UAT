@@ -17,7 +17,6 @@ import java.math.BigDecimal;
 @Builder
 public class QualityCheckMarginValuesDTO extends BaseDTO {
     private String accessKey;
-    private BigDecimal mergingValue;
-    private Boolean upperLimit;
-    private BigDecimal claimUnitAmount;
+    private BigDecimal upperMarginValue;
+    private BigDecimal lowerMarginValue;
 }
