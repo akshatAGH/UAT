@@ -10,6 +10,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -23,6 +24,7 @@ import java.time.LocalDateTime;
 @Table
 @DynamicUpdate
 @DynamicInsert
+@Audited
 public class InwardWeight extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

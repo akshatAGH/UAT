@@ -6,14 +6,12 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -22,6 +20,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 @Table
+@DynamicUpdate
+@Audited
 public class ProductSaudaIdParams extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

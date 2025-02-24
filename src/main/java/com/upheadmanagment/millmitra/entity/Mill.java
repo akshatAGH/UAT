@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
@@ -16,7 +18,9 @@ import lombok.*;
 @Builder
 @Entity
 @Table
-public class Mill extends BaseEntity{
+@DynamicUpdate
+@Audited
+public class Mill extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

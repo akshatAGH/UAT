@@ -8,9 +8,10 @@ package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
-import com.upheadmanagment.millmitra.serializer.StringListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -22,6 +23,8 @@ import java.util.List;
 @Table
 @NoArgsConstructor
 @AllArgsConstructor
+@DynamicUpdate
+@Audited
 public class InventoryRequest extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

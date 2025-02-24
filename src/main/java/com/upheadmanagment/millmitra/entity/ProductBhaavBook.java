@@ -10,9 +10,10 @@ import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +24,8 @@ import java.util.Map;
 @NoArgsConstructor
 @Builder
 @Table(name = "product_bhaav_book")
+@DynamicUpdate
+@Audited
 public class ProductBhaavBook extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,22 +43,22 @@ public class ProductBhaavBook extends BaseEntity {
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapToJsonConverter.class)
-    private Map<Long,BigDecimal> productPriceListPerQuintal;
+    private Map<Long, BigDecimal> productPriceListPerQuintal;
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapToJsonConverter.class)
-    private Map<Long,BigDecimal> productPriceListListPerBag;
+    private Map<Long, BigDecimal> productPriceListListPerBag;
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapToJsonConverter.class)
-    private Map<Long,BigDecimal> freightPriceList;
+    private Map<Long, BigDecimal> freightPriceList;
 
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapToJsonConverter.class)
-    private Map<Long,BigDecimal> additionalExpensesListPerQuintal;
+    private Map<Long, BigDecimal> additionalExpensesListPerQuintal;
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapToJsonConverter.class)
-    private Map<Long,BigDecimal> additionalExpensesListListPerBag;
+    private Map<Long, BigDecimal> additionalExpensesListListPerBag;
 }

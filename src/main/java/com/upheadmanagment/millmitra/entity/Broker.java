@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.entity;
 import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.util.List;
 
@@ -19,7 +21,9 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 @Table(name = "broker")
-public class Broker extends BaseEntity{
+@DynamicUpdate
+@Audited
+public class Broker extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

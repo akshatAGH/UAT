@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -20,6 +22,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 @Table(name = "shipment")
+@DynamicUpdate
+@Audited
 public class Shipment extends BaseEntity {
 
     @Id
@@ -29,7 +33,7 @@ public class Shipment extends BaseEntity {
     //truck details
     private String truckNumber;
     private String truckImage;
-    private LocalDateTime arrivalDate;;
+    private LocalDateTime arrivalDate;
     //driver details
     private String driverName;
     private String driverImage;
