@@ -8,6 +8,7 @@
 
     import com.upheadmanagment.millmitra.dto.GlobalResponse;
     import com.upheadmanagment.millmitra.dto.ProductDTO;
+    import com.upheadmanagment.millmitra.exception.AppException;
     import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
     import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
     import com.upheadmanagment.millmitra.service.ProductService;
@@ -92,6 +93,16 @@
                 throws InvalidArgumentException, EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.addProductQuantity(productId, addedQuantity));
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
+        @PutMapping("/revert-doc")
+        public ResponseEntity<Object> revertDoc(@RequestParam Long productId)
+                throws InvalidArgumentException, AppException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.revertToPreviousVersion(productId));
             response.setStatus(HttpStatus.OK.value());
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);

@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.entity;
 import com.upheadmanagment.millmitra.enums.Roles;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -17,6 +19,8 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 @Table(name = "role")
+@DynamicUpdate
+@Audited
 public class Role extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -6,11 +6,14 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.PriceBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.records.LogsWithDate;
+import com.upheadmanagment.millmitra.entity.PriceBook;
 import com.upheadmanagment.millmitra.entity.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.Products;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ProductQuantityLogRepo;
@@ -18,7 +21,11 @@ import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
+import org.hibernate.envers.AuditReader;
+import org.hibernate.envers.AuditReaderFactory;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -39,6 +46,8 @@ public class ProductService {
     private ProductsRepo productsRepo;
     @Autowired
     private ProductQuantityLogRepo productQuantityLogRepo;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Transactional
     public ProductDTO createProduct(ProductDTO productDTO) {
@@ -156,6 +165,41 @@ public class ProductService {
         // Return updated product as DTO
         return mapFromProductEntity(updatedProduct);
     }
+
+    @Transactional
+    public ProductDTO revertToPreviousVersion(Long productId) throws AppException {
+        AuditReader auditReader = AuditReaderFactory.get(entityManager);
+        List<Number> revisions = auditReader.getRevisions(Products.class, productId);
+        List<Number> productLogRevisions = auditReader.getRevisions(ProductQuantityLog.class, productId);
+
+        if (revisions == null || revisions.size() < 2) {
+            throw new AppException("No previous version found.");
+        }
+
+        if (productLogRevisions == null || productLogRevisions.size() < 2) {
+            throw new AppException("No previous version found.");
+        }
+
+        Number previousRevision = revisions.get(revisions.size() - 2);
+        Number previousProductLogRevision = productLogRevisions.get(productLogRevisions.size() - 2);
+        Products previousVersion = auditReader.find(Products.class, productId, previousRevision);
+        ProductQuantityLog previousProductLog = auditReader.find(ProductQuantityLog.class, productId, previousProductLogRevision);
+
+        if (previousVersion == null) {
+            throw new AppException("Could not find the previous version.");
+        }
+
+        if (previousProductLog == null) {
+            throw new AppException("Could not find the previous version.");
+        }
+
+        Products updatedProduct = productsRepo.save(previousVersion);
+
+        productQuantityLogRepo.save(previousProductLog);
+
+        return mapFromProductEntity(updatedProduct);
+    }
+
 
     public List<LogsWithDate> getLogsGroupedByDate() {
         List<ProductQuantityLog> logs = productQuantityLogRepo.findAllByDeletedFalse();

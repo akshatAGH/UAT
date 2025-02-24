@@ -10,6 +10,8 @@ import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -18,7 +20,9 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 @Table
-public class SaudaIdParameter extends  BaseEntity{
+@DynamicUpdate
+@Audited
+public class SaudaIdParameter extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

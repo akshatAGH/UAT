@@ -6,9 +6,10 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.serializer.BooleanToStringConverter;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 
@@ -19,13 +20,14 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 @Table
+@DynamicUpdate
+@Audited
 public class QualityCheckMarginValues extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String accessKey;
-    private BigDecimal mergingValue;
-    private boolean upperLimit;
-    private BigDecimal claimUnitAmount;
+    private BigDecimal upperMarginValue;
+    private BigDecimal lowerMarginValue;
 }

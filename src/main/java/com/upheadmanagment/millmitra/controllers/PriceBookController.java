@@ -75,4 +75,13 @@ public class PriceBookController {
         response.setData(priceBookService.delete(id));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @PutMapping("/revert")
+    public ResponseEntity<Object> revertPriceBook(@RequestParam Long id) throws AppException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(priceBookService.revertToPreviousVersion(id));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

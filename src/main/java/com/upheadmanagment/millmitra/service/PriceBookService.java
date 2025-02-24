@@ -16,7 +16,11 @@ import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.envers.AuditReader;
+import org.hibernate.envers.AuditReaderFactory;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -42,6 +46,8 @@ public class PriceBookService {
     private MassagesUtil massagesUtil;
     @Autowired
     private StateService stateService;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Transactional
     public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
@@ -139,4 +145,23 @@ public class PriceBookService {
         return responseDTO;
     }
 
+    @Transactional
+    public PriceBookDTO revertToPreviousVersion(Long id) throws AppException {
+        AuditReader auditReader = AuditReaderFactory.get(entityManager);
+        List<Number> revisions = auditReader.getRevisions(PriceBook.class, id);
+        if (revisions.isEmpty() || revisions.size() < 2) {
+            throw new AppException("No previous version found to revert.");
+        }
+        Number previousRevision = revisions.get(revisions.size() - 2);
+        PriceBook previousVersion = auditReader.find(PriceBook.class, id, previousRevision);
+
+        if (previousVersion != null) {
+            previousVersion = priceBookRepo.save(previousVersion);
+            PriceBookDTO responseDTO = mapper.map(previousVersion, PriceBookDTO.class);
+            responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
+            return responseDTO;
+        } else {
+            throw new AppException("Could not find the previous version.");
+        }
+    }
 }

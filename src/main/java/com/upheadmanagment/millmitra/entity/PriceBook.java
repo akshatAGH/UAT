@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 
@@ -17,8 +19,10 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "price_book")
-public class PriceBook extends BaseEntity{
+@Table
+@DynamicUpdate
+@Audited
+public class PriceBook extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

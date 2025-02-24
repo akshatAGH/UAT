@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.entity;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -22,6 +24,8 @@ import java.time.LocalDateTime;
 @Table(indexes = {
         @Index(name = "sauda_id_index", columnList = "saudaId")
 })
+@DynamicUpdate
+@Audited
 public class SaudaBook extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

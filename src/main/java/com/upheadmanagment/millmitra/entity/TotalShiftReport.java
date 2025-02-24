@@ -10,6 +10,8 @@ package com.upheadmanagment.millmitra.entity;
 import com.upheadmanagment.millmitra.enums.Shift;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 
@@ -20,6 +22,8 @@ import java.math.BigDecimal;
 @Builder
 @Entity
 @Table
+@DynamicUpdate
+@Audited
 public class TotalShiftReport extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
