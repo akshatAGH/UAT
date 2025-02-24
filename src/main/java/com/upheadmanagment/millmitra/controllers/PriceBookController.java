@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.PriceBookDTO;
-import com.upheadmanagment.millmitra.entity.PriceBook;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -77,13 +76,12 @@ public class PriceBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PutMapping("/{id}/revert") // TODO : Fixed DTO
-    public ResponseEntity<?> revertPriceBook(@PathVariable Long id) {
-        try {
-            PriceBook revertedPriceBook = priceBookService.revertToPreviousVersion(id);
-            return ResponseEntity.ok(revertedPriceBook);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    @PutMapping("/{id}/revert")
+    public ResponseEntity<Object> revertPriceBook(@PathVariable Long id) throws AppException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(priceBookService.revertToPreviousVersion(id));
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }
