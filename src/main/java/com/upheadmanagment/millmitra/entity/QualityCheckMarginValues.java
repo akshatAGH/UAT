@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.serializer.BooleanToStringConverter;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -25,9 +24,6 @@ public class QualityCheckMarginValues extends BaseEntity {
     private Long id;
 
     private String accessKey;
-    private BigDecimal mergingValue;
     private BigDecimal upperMarginValue;
     private BigDecimal lowerMarginValue;
-    private boolean upperLimit;
-    private BigDecimal claimUnitAmount;
 }
