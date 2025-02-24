@@ -853,7 +853,7 @@ public class ProductionService {
         if (currentShift == null) {
             throw new RuntimeException("No shift properties found for the given time");
         }
-        ShiftProperties nextShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(currentShift.getShift())
+        ShiftProperties otherShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(currentShift.getShift())
                 .orElseThrow(() -> new RuntimeException("No next shift found"));
 
         LocalDate requestDate = requestTime.toLocalDate();
@@ -862,10 +862,10 @@ public class ProductionService {
         if (currentShift.isStatingShift()) {
             if (currentShift.getToHour().isBefore(currentShift.getFromHour())) {
                 // Shift crosses midnight (Night Shift)
-                return requestDate.plusDays(1).atTime(nextShift.getToHour());
+                return requestDate.atTime(otherShift.getToHour());
             } else {
                 // Regular shift
-                return requestDate.atTime(nextShift.getToHour()).plusDays(1);
+                return requestDate.atTime(otherShift.getToHour()).plusDays(1);
             }
         } else {
             return requestDate.atTime(currentShift.getToHour());
@@ -957,18 +957,11 @@ public class ProductionService {
         if (shiftIdLog.isPresent()) {
             return shiftIdLog.get();
         } else {
-            ShiftIdLog newShiftLog = new ShiftIdLog();
-            if (shiftProperties.isStatingShift()) {
-                newShiftLog = ShiftIdLog.builder()
-                        .startTime(localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()))
-                        .endTime(calculateFinalShiftEndTime(localDateTime).minusSeconds(1))
-                        .build();
-            } else {
-                newShiftLog = ShiftIdLog.builder()
-                        .startTime(calculateFinalShiftStartTime(localDateTime))
-                        .endTime(localDateTime.toLocalDate().atTime(shiftProperties.getToHour()).minusSeconds(1))
-                        .build();
-            }
+            ShiftIdLog newShiftLog = ShiftIdLog.builder()
+                    .startTime(calculateFinalShiftStartTime(localDateTime))
+//                        .endTime(localDateTime.toLocalDate().atTime(shiftProperties.getToHour()).minusSeconds(1))
+                    .endTime(calculateFinalShiftEndTime(localDateTime).minusSeconds(1))
+                    .build();
             return shiftIdLogRepo.save(newShiftLog);
         }
     }

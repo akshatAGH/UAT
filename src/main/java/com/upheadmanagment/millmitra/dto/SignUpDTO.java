@@ -22,6 +22,6 @@ public class SignUpDTO extends BaseDTO {
     public String lastName;
     public String password;
     public List<String> role;
-    public Long millId;
+    public List<Long> millId;
     private String profilePic;
 }

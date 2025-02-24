@@ -128,7 +128,7 @@ public class UserService {
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
     }
 
-    public UserDTO register(SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
+    public UserDTO register(SignUpDTO signUpDto) {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         User user = modelMapper.map(signUpDto, User.class);
         user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
@@ -140,16 +140,14 @@ public class UserService {
 
         User savedUser = userRepository.save(user);
         Objects.requireNonNull(cacheManager.getCache("userCache")).put(savedUser.getUsername(), savedUser);
-        if (millRepo.existsById(signUpDto.getMillId())) {
-            userMillRepo.save(UserMill.builder()
-                    .userId(savedUser.getId())
-                    .millId(signUpDto.getMillId())
-                    .build());
-        } else {
-            userRepository.delete(savedUser); // Cleanup if a mill is invalid
-            throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
+        for (Long millId : signUpDto.getMillId()) {
+            if (millRepo.existsById(millId)) {
+                userMillRepo.save(UserMill.builder()
+                        .userId(savedUser.getId())
+                        .millId(millId)
+                        .build());
+            }
         }
-
         for (String role : signUpDto.getRole()) {
             if (StringUtils.hasLength(role)) {
                 Roles newRole = Roles.valueOf(role);
@@ -228,7 +226,7 @@ public class UserService {
         }
     }
 
-    public UserDTO editUserDetails(SignUpDTO signUpDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public UserDTO editUserDetails(SignUpDTO signUpDTO) throws EntityNotFoundException {
         User user = userRepository.findById(signUpDTO.id).orElseThrow(() -> {
             try {
                 return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
@@ -266,17 +264,18 @@ public class UserService {
         Objects.requireNonNull(cacheManager.getCache("userCache")).put(updatedUser.getUsername(), updatedUser);
 
         // Mill association logic
-        if (signUpDTO.getMillId() != null)
-            if (millRepo.existsById(signUpDTO.getMillId())) {
-                if (!userMillRepo.existsByUserIdAndMillId(user.getId(), signUpDTO.getMillId())) {
-                    userMillRepo.save(UserMill.builder()
-                            .userId(user.getId())
-                            .millId(signUpDTO.getMillId())
-                            .build());
+        if (!signUpDTO.getMillId().isEmpty()) {
+            for (Long millId : signUpDTO.getMillId()) {
+                if (millRepo.existsById(millId)) {
+                    if (!userMillRepo.existsByUserIdAndMillId(user.getId(), millId)) {
+                        userMillRepo.save(UserMill.builder()
+                                .userId(user.getId())
+                                .millId(millId)
+                                .build());
+                    }
                 }
-            } else {
-                throw new EntityNotFoundException(massagesUtil.languageProcess("UserService.register.EntityNotFoundException.message", null));
             }
+        }
 
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
 
