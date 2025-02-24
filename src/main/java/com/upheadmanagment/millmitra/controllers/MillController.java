@@ -35,12 +35,20 @@ public class MillController {
 
     // 1. Get All Mill
     @GetMapping("/getAll")
+    public ResponseEntity<Object> getAllMill() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(millService.getMill());
+        return ResponseEntity.ok(response);
+    }
+    @GetMapping("/getAll/specific")
     public ResponseEntity<Object> getAllMill(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                              @RequestParam(name = "size", defaultValue = "10", required = false) int size) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(millService.getMill(page, size));
+        response.setData(millService.getMillSpecificBackend(page, size));
         return ResponseEntity.ok(response);
     }
 
