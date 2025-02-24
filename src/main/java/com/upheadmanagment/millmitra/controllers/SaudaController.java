@@ -174,11 +174,12 @@ public class SaudaController {
     }
 
     @GetMapping("/saudaReport")
-    public ResponseEntity<Object> saudaReport(@RequestParam(name = "request-date") LocalDateTime requestDate) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> saudaReport(@RequestParam(name = "from-date",required = false) LocalDateTime fromDate,
+                                                @RequestParam(name = "to-date",required = false) LocalDateTime toDate) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSauda(requestDate));
+        response.setData(saudaService.getAllSauda(fromDate, toDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
