@@ -957,19 +957,11 @@ public class ProductionService {
         if (shiftIdLog.isPresent()) {
             return shiftIdLog.get();
         } else {
-            ShiftIdLog newShiftLog = new ShiftIdLog();
-//            if (shiftProperties.isStatingShift()) {
-//                newShiftLog = ShiftIdLog.builder()
-//                        .startTime(localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()))
-//                        .endTime(calculateFinalShiftEndTime(localDateTime).minusSeconds(1))
-//                        .build();
-//            } else {
-            newShiftLog = ShiftIdLog.builder()
+            ShiftIdLog newShiftLog = ShiftIdLog.builder()
                     .startTime(calculateFinalShiftStartTime(localDateTime))
 //                        .endTime(localDateTime.toLocalDate().atTime(shiftProperties.getToHour()).minusSeconds(1))
                     .endTime(calculateFinalShiftEndTime(localDateTime).minusSeconds(1))
                     .build();
-//            }
             return shiftIdLogRepo.save(newShiftLog);
         }
     }
