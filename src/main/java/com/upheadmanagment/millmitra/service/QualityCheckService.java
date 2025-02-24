@@ -197,9 +197,8 @@ public class QualityCheckService {
 
     public QualityCheckMarginValuesDTO editQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) throws EntityNotFoundException {
         QualityCheckMarginValues qualityCheckMarginValues = qualityCheckMarginValuesRepo.findById(qualityCheckMarginValuesDTO.getId()).orElseThrow(() -> new EntityNotFoundException("QualityCheckMarginValues not found"));
-        PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getMergingValue(), qualityCheckMarginValues::setMergingValue);
-        PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getClaimUnitAmount(), qualityCheckMarginValues::setClaimUnitAmount);
-        PartialUpdateUtil.updateBooleanIfNotNull(qualityCheckMarginValuesDTO.getUpperLimit(), qualityCheckMarginValues::setUpperLimit);
+        PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getLowerMarginValue(), qualityCheckMarginValues::setLowerMarginValue);
+        PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getUpperMarginValue(), qualityCheckMarginValues::setUpperMarginValue);
         return modelMapper.map(qualityCheckMarginValuesRepo.save(qualityCheckMarginValues), QualityCheckMarginValuesDTO.class);
     }
 
