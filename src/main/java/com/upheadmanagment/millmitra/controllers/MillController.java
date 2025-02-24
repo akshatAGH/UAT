@@ -42,7 +42,7 @@ public class MillController {
         response.setData(millService.getMill());
         return ResponseEntity.ok(response);
     }
-    @GetMapping("/getAll/specific")
+    @GetMapping("/get-all-mill")
     public ResponseEntity<Object> getAllMill(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                              @RequestParam(name = "size", defaultValue = "10", required = false) int size) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
