@@ -12,6 +12,8 @@ import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.DispatchType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 
@@ -21,6 +23,8 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+@DynamicUpdate
+@Audited
 public class DispatchDelivery extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -9,6 +9,8 @@ import com.upheadmanagment.millmitra.enums.LoadingChargesState;
 import com.upheadmanagment.millmitra.enums.ProductDiscountState;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 
@@ -19,6 +21,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 @Table
+@DynamicUpdate
+@Audited
 public class ProductSaudaTerm extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

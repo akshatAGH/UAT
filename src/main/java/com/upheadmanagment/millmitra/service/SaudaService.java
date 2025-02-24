@@ -380,7 +380,7 @@ public class SaudaService {
         return responseDTO;
     }
 
-    // Purpose executive collect all request information
+    // Purchase executive collect all request information
     public List<BhaavResponseDTO> getAllRequest(Long bhaavBookId) {
         return bhaavResponseRepo.findAllByBhaavBookIdAndDeletedFalse(bhaavBookId).stream().map(s -> {
             BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
@@ -402,7 +402,7 @@ public class SaudaService {
         }).toList();
     }
 
-    // Purpose executive actions
+    // Purchase executive actions
     @Transactional
     public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
@@ -430,10 +430,12 @@ public class SaudaService {
             bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
             bhaavResponse.setOfficerNegotiatedTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
-            bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
-            SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
-            if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
-                bhaavResponse.setSaudaTermId(saudaTerm.getId());
+            if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name())) {
+                bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
+                SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+                if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
+                    bhaavResponse.setSaudaTermId(saudaTerm.getId());
+            }
         }
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) { // TODO: Negotiation process
@@ -603,7 +605,7 @@ public class SaudaService {
     }
 
     // Get all commited sauda reports
-    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate,LocalDateTime toDate) throws AppException, InvalidArgumentException {
+    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate, LocalDateTime toDate) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())

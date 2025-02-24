@@ -10,6 +10,8 @@ import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -23,6 +25,8 @@ import java.util.Map;
 @NoArgsConstructor
 @Builder
 @Table(name = "bhaav_book")
+@DynamicUpdate
+@Audited
 public class BhaavBook extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,5 +49,5 @@ public class BhaavBook extends BaseEntity {
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapToJsonConverter.class)
-    private Map<Long,BigDecimal> priceBook;
+    private Map<Long, BigDecimal> priceBook;
 }

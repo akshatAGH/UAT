@@ -7,10 +7,11 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
 import com.upheadmanagment.millmitra.serializer.StringListToJsonConverter;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -22,7 +23,9 @@ import java.util.List;
 @Builder
 @Entity
 @Table
-public class Inventory extends BaseEntity{
+@DynamicUpdate
+@Audited
+public class Inventory extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -7,9 +7,9 @@
 package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,6 +19,10 @@ import java.time.LocalDate;
 @Data
 @Builder
 @Table
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Audited
 public class ConsumptionData extends BaseEntity { // TODO NOT USE
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

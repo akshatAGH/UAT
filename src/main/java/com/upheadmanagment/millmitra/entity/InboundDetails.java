@@ -11,6 +11,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,9 +22,10 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "inbound_details")
-@DynamicUpdate
+@Table
 @DynamicInsert
+@DynamicUpdate
+@Audited
 public class InboundDetails extends BaseEntity {
     public Long brokerId;
     public Long partyId;

@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.time.LocalDateTime;
 
@@ -19,6 +21,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 @Table
+@DynamicUpdate
+@Audited
 public class ShiftIdLog extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

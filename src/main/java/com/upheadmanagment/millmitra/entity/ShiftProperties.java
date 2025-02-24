@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.entity;
 import com.upheadmanagment.millmitra.enums.Shift;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 import java.time.LocalTime;
 
@@ -19,6 +21,8 @@ import java.time.LocalTime;
 @NoArgsConstructor
 @Builder
 @Table
+@DynamicUpdate
+@Audited
 public class ShiftProperties extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

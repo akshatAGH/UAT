@@ -11,6 +11,8 @@ import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 import org.springframework.data.annotation.LastModifiedBy;
 
 import java.math.BigDecimal;
@@ -23,6 +25,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 @Table
+@DynamicUpdate
+@Audited
 public class ProductSaudaResponse extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -10,6 +10,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -20,6 +21,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @Table(name = "transaction_data")
 @DynamicUpdate
 @DynamicInsert
+@Audited
 public class TransactionData extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
