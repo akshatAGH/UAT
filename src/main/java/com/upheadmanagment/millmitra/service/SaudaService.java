@@ -603,17 +603,18 @@ public class SaudaService {
     }
 
     // Get all commited sauda reports
-    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
+    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate,LocalDateTime toDate) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
                 .map(BhaavBook::getId)
                 .collect(Collectors.toSet());
 
-        LocalDate dateOnly = dateTime.toLocalDate();
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
-        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNot(dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), SaudaStatus.CLOSED).stream().filter(
+        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNot(fromDate, toDate, SaudaStatus.CLOSED).stream().filter(
                 saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
         ).map(s -> DeliveryTrackingDTO.builder()
                 .saudaBookDTO(this.mapToSaudaEntity(s))
