@@ -23,10 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -219,6 +216,25 @@ public class InboundService {
         // Fetching all inbound details based on the provided date range
         Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
                         dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(this::mapFromInboundDetailsEntity)
+                .toList()
+                .stream()
+                .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+
+        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
+        return groupedBySaudaId.entrySet().stream()
+                .map(entry -> InboundResponseDTO.builder()
+                        .inboundingDetails(entry.getValue())
+                        .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+    }
+
+    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        // Fetching all inbound details based on the provided date range
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
+                        fromDate,toDate)
                 .stream()
                 .map(this::mapFromInboundDetailsEntity)
                 .toList()

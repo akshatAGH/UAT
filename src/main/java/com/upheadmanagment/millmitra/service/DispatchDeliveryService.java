@@ -30,6 +30,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -143,16 +144,20 @@ public class DispatchDeliveryService {
                 .orElse(null);
     }
 
-    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime date) {
-        LocalDate today;
-        if (date == null) {
-            today = LocalDate.now();
-        } else {
-            today = date.toLocalDate();
-        }
-        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(
-                        today.atStartOfDay(), today.atTime(23, 59, 59)
-                )
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today) {
+        LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
+        LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(from, to)
+                .stream()
+                .map(this::mapFromEntity)
+                .toList();
+    }
+
+
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate,LocalDateTime toDate) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate)
                 .stream()
                 .map(this::mapFromEntity)
                 .toList();

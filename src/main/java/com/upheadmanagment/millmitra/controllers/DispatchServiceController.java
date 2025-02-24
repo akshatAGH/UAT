@@ -77,10 +77,11 @@ public class DispatchServiceController {
      */
     @GetMapping("/getByDate")
     public ResponseEntity<Object> getAllDispatchDeliveryByDate(
-            @RequestParam(value = "date", required = false) LocalDateTime date
+            @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
+            @RequestParam(value = "to-date", required = false) LocalDateTime toDate
     ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date));
+        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
