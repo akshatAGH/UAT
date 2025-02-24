@@ -49,8 +49,8 @@ public class MillService {
     @Transactional
     public MillDTO createMill(MillDTO millDTO) throws InvalidArgumentException, AppException {
         Mill mill = modelMapper.map(millDTO, Mill.class);
-        if (millRepo.millDataExist(mill.getId())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("MillService.createMillDTO.InvalidArgumentException.message", null));
+        if (millRepo.existsByMillNameAndMillCityAndDeletedFalse(mill.getMillName(),mill.getMillCity()) || millRepo.existsByMillNameHindiAndMillCityHindiAndDeletedFalse(mill.getMillNameHindi(),mill.getMillCityHindi())) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("MillService.createMillDTO.InvalidArgumentException.message", null));
         }
         try {
             Mill saveMill = millRepo.save(mill);
@@ -60,12 +60,25 @@ public class MillService {
         }
     }
 
-    public ContainWithPageInformation getMill(int page, int size) {
+    public ContainWithPageInformation getMill() {
+        List<Mill> millPage = millRepo.findAllByDeletedFalse();
+
+        List<MillDTO> millDTOS = millPage.stream()
+                .map(this::mapFromEntity)
+                .toList();
+
+        return new ContainWithPageInformation(
+                millDTOS,
+                new Pagination(0, millPage.size(), 0)
+        );
+    }
+
+    public ContainWithPageInformation getMillSpecificBackend(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Mill> millPage = millRepo.findAllByDeletedFalse(pageable);
 
         List<MillDTO> millDTOS = millPage.getContent().stream()
-                .map(this::mapFromEntity)
+                .map(this::mapFromEntitySpecificBackend)
                 .toList();
 
         return new ContainWithPageInformation(
@@ -122,8 +135,19 @@ public class MillService {
         responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
         responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
         responseMill.setState(stateService.mapFromEntity(stateService.getStateFromCache(mill.getMillState())));
+        responseMill.setMillName(responseMill.getMillName()+", "+responseMill.getMillCity());
+        return responseMill;
+    }
+    public MillDTO mapFromEntitySpecificBackend(Mill mill) {
+        if (mill == null) {
+            return null;
+        }
+        MillDTO responseMill = modelMapper.map(mill, MillDTO.class);
+        responseMill.setMillName(LanguageDetect.getFieldValue(responseMill, "millName"));
+        responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
+        responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
+        responseMill.setState(stateService.mapFromEntity(stateService.getStateFromCache(mill.getMillState())));
         return responseMill;
     }
 }
-
 
