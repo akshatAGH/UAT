@@ -7,9 +7,11 @@
 package com.upheadmanagment.millmitra.utils;
 
 import com.upheadmanagment.millmitra.entity.ImageLog;
+import com.upheadmanagment.millmitra.entity.OtherFileLog;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ImageLogRepo;
+import com.upheadmanagment.millmitra.repository.OtherFileLogRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,6 +42,8 @@ public class FileUtilsService {
 
     @Autowired
     private ImageLogRepo imageLogRepo;
+    @Autowired
+    private OtherFileLogRepo otherFileLogRepo;
 
 
     public String uploadFile(MultipartFile file) throws AppException, InvalidArgumentException {
@@ -166,11 +170,87 @@ public class FileUtilsService {
 //        }
 //    }
 
+    public String uploadMultipleFiles(List<MultipartFile> files,String dirName,String subDirName) throws AppException {
+        try {
+            String fullPath = String.format("%s/%s/%s", uploadDir+File.separator+"Docs", dirName, subDirName);
+            File directory = new File(fullPath);
+            if (!directory.exists()) {
+                directory.mkdirs();
+            }
+            OtherFileLog otherFileLog = otherFileLogRepo.save(OtherFileLog.builder().build());
+            for (MultipartFile file : files) {
+                String originalFileName = file.getOriginalFilename();
+                if (originalFileName == null || originalFileName.isEmpty()) {
+                    continue;
+                }
+                String newFileName = generateFileName(originalFileName);
+                File newFile = new File(fullPath + "/" + newFileName);
+                FileOutputStream fileOutputStream = new FileOutputStream(newFile);
+                fileOutputStream.write(file.getBytes());
+                fileOutputStream.close();
+                otherFileLog.setFileName(originalFileName);
+                otherFileLog.setModifyName(newFileName);
+                otherFileLog.setDirectory(fullPath);
+                otherFileLog.setParent(dirName);
+                otherFileLog.setChild(subDirName);
+                otherFileLogRepo.save(otherFileLog);
+            }
+            return "Files uploaded successfully";
+        } catch (Exception e) {
+            log.error("Error occurred while uploading the file: {}", e.getMessage());
+            throw new AppException("Error occurred while uploading the file. Please try again later.");
+        }
+    }
+
+//    public String uploadMultiplePdfFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
+//        try {
+//            String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
+//            File directory = new File(fullPath);
+//            if (!directory.exists()) {
+//                directory.mkdirs();
+//            }
+//
+//            OtherFileLog otherFileLog = otherFileLogRepo.save(OtherFileLog.builder().build());
+//
+//            for (MultipartFile file : files) {
+//                String originalFileName = file.getOriginalFilename();
+//
+//                if (originalFileName == null || originalFileName.isEmpty()) {
+//                    continue;
+//                }
+//
+//                // Validate PDF file type
+//                if (!Objects.equals(file.getContentType(), "application/pdf")) {
+//                    log.warn("Skipping non-PDF file: {}", originalFileName);
+//                    continue;
+//                }
+//
+//                String newFileName = generateFileName(originalFileName);
+//                File newFile = new File(fullPath + File.separator + newFileName);
+//
+//                try (FileOutputStream fileOutputStream = new FileOutputStream(newFile)) {
+//                    fileOutputStream.write(file.getBytes());
+//                }
+//
+//                otherFileLog.setFileName(originalFileName);
+//                otherFileLog.setModifyName(newFileName);
+//                otherFileLog.setDirectory(fullPath);
+//                otherFileLog.setParent(dirName);
+//                otherFileLog.setChild(subDirName);
+//                otherFileLogRepo.save(otherFileLog);
+//            }
+//
+//            return "PDF files uploaded successfully";
+//        } catch (Exception e) {
+//            log.error("Error occurred while uploading the PDF file: {}", e.getMessage());
+//            throw new AppException("Error occurred while uploading the PDF file. Please try again later.");
+//        }
+//    }
 
     private String generateFileName(String originalFileName) {
         String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
         String timestamp = String.valueOf(System.currentTimeMillis());
-        return UUID.randomUUID().toString() + "-" + timestamp + extension;
+        return UUID.randomUUID() + "-" + timestamp + extension;
     }
 
 

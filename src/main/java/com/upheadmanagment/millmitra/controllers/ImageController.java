@@ -17,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -38,6 +39,17 @@ public class ImageController {
         response.setMessage("Image uploaded successfully");
         response.setData(Map.of(
                 "fileName", fileUtilsService.uploadFile(file)
+        ));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/upload/docs")
+    public ResponseEntity<Object> uploadDocs(@RequestBody List<MultipartFile> file,@RequestParam String dirName,@RequestParam String subDirName) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("Document uploaded successfully");
+        response.setData(Map.of(
+                "fileName", fileUtilsService.uploadMultipleFiles(file,dirName,subDirName)
         ));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
