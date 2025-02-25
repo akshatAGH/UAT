@@ -229,12 +229,24 @@ public class InboundService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
+    public List<InboundingDTO> getInboundDetailsByDateInList(LocalDateTime dateTime) {
+        // Convert to LocalDate to compare without time
+        LocalDate dateOnly = dateTime.toLocalDate();
+
+        // Fetching all inbound details based on the provided date range
+        return inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
+                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(this::mapFromInboundDetailsEntity)
+                .toList();
+    }
+
     public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         // Fetching all inbound details based on the provided date range
         Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
-                        fromDate,toDate)
+                        fromDate, toDate)
                 .stream()
                 .map(this::mapFromInboundDetailsEntity)
                 .toList()
@@ -525,7 +537,7 @@ public class InboundService {
 
         return records;
     }
-    
+
     public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
         AtomicBoolean display = new AtomicBoolean(true);
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
