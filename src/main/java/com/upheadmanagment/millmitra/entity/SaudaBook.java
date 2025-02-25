@@ -11,6 +11,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
+import org.springframework.data.annotation.LastModifiedBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -38,6 +39,7 @@ public class SaudaBook extends BaseEntity {
     private Long bhaavId;
     private Long brokerId;
     private Long partyId;
+    @LastModifiedBy
     private Long validateBy;
     private int truck;
     private BigDecimal price;
