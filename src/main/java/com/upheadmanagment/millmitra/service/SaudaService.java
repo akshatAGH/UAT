@@ -1061,7 +1061,8 @@ public class SaudaService {
 
     public SaudaBookDTO mapToSaudaEntity(SaudaBook saudaBook) {
         SaudaBookDTO dto = modelMapper.map(saudaBook, SaudaBookDTO.class);
-        dto.setValidateUser(userService.mapFromEntity(userRepo.findById(saudaBook.getValidateBy()).orElse(User.builder().build())));
+        if (dto.getValidateBy() != null)
+            dto.setValidateUser(userService.mapFromEntity(userRepo.findById(saudaBook.getValidateBy()).orElse(User.builder().build())));
         if (saudaBook.getBrokerId() != null) {
             dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(saudaBook.getBrokerId()).orElse(Broker.builder().build())));
         } else if (saudaBook.getPartyId() != null) {
