@@ -80,16 +80,16 @@ public class ProductionService {
     public ProductionDetailsDTO getProductionDetails() throws AppException {
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
 
-        ShiftProperties shiftProperties = this.findShiftProperties(currentTime.getHour());
+        TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
+                .orElseThrow(() -> new AppException("Previous shift properties not found for hour " + currentTime));
+
+        ShiftProperties shiftProperties = this.findShiftProperties(timeFormat.getFromHour().getHour());
 
         if (shiftProperties == null) {
             throw new AppException("Shift properties not found for hour");
         }
 
         Shift shift = shiftProperties.getShift();
-
-        TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
-                .orElseThrow(() -> new AppException("Previous shift properties not found for hour " + currentTime));
 
         List<ProductDTO> productDTOList = productsRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
                 .map(productService::mapFromProductEntity).toList();
@@ -198,7 +198,7 @@ public class ProductionService {
         return productionDetailsDTO;
     }
 
-    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type) throws InvalidArgumentException {
+    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
@@ -211,7 +211,12 @@ public class ProductionService {
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
         if (isPastInformation(localDateTime)) {
-            localDateTime = collectToDate(localDateTime, shift);
+//            localDateTime = collectToDate(localDateTime, shift); // Map in 7 am but need end of the shift means 7 pm
+            shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(shift).orElse(
+                    this.findShiftProperties(localDateTime.toLocalTime().getHour())
+            ); // Stage 3 find shift properties
+            timeFormats = this.findAllTimeFormatsInShift(shiftProperties); // Stage 3 find all time formats
+        } else if (isBackendRequest) {
             shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(shift).orElse(
                     this.findShiftProperties(localDateTime.toLocalTime().getHour())
             ); // Stage 3 find shift properties
@@ -749,7 +754,11 @@ public class ProductionService {
         );
         totalShiftReport.setQuantity(totalShiftReport.getQuantity().add(quantity));
         totalShiftReportRepo.save(totalShiftReport);
-        this.stockUpdate(productBagMapping, totalShiftReport.getQuantity());
+        ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
+                ShiftIdLog.builder().shiftId(shiftId)
+                        .startTime(this.calculateFinalShiftStartTime(LocalDateTime.now()))
+                        .endTime(this.calculateFinalShiftEndTime(LocalDateTime.now())).build());
+        this.stockUpdate(productBagMapping, totalShiftReport.getQuantity(), shiftIdLog);
     }
 
     private List<TimeFormat> collectAllToRequestHour(LocalTime requestTime, ShiftProperties shiftProperties) {
@@ -985,15 +994,15 @@ public class ProductionService {
     }
 
     @Transactional
-    protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount) {
+    protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
-                productBagMapping.getId(), this.calculateFinalShiftStartTime(LocalDateTime.now()), this.calculateFinalShiftEndTime(LocalDateTime.now())
+                productBagMapping.getId(), shiftIdLog.getStartTime(), shiftIdLog.getEndTime()
         ).orElseGet(() -> {
             List<StockStatement> stockStatements = stockStatementRepo.findAllByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(productBagMapping.getId());
             BigDecimal openingStock = stockStatements.isEmpty() ? BigDecimal.ZERO :
                     Objects.requireNonNullElse(stockStatements.get(0).getOpening(), BigDecimal.ZERO)
                             .add(Objects.requireNonNullElse(stockStatements.get(0).getProduction(), BigDecimal.ZERO))
-                            .subtract(Objects.requireNonNullElse(stockStatements.get(0).getConsumption(), BigDecimal.ONE));
+                            .subtract(Objects.requireNonNullElse(stockStatements.get(0).getConsumption(), BigDecimal.ZERO));
             return StockStatement.builder()
                     .opening(openingStock)
                     .productBagMappingId(productBagMapping.getId())
