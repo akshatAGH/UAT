@@ -853,6 +853,7 @@ public class SaudaService {
     }
 
     // Cancel Sauda
+    @Transactional
     public BhaavResponseDTO cancelSauda(Long bhaavResponseId) throws InvalidArgumentException, EntityNotFoundException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseId).orElseThrow(() -> {
             try {
@@ -868,7 +869,8 @@ public class SaudaService {
                 throw new RuntimeException(e);
             }
         });
-        saudaBookRepo.delete(saudaBook);
+        saudaBook.setDeleted(true);
+        saudaBookRepo.save(saudaBook);
 
 //        bhaavResponse.setApproveStatus(ResponseStatus.PENDING);
         bhaavResponse.setApproveStatus(ResponseStatus.REJECT);
