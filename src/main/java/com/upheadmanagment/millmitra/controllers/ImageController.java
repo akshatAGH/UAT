@@ -32,6 +32,14 @@ public class ImageController {
         return fileUtilsService.getFile(fileName);
     }
 
+    @GetMapping("/get/docs/{fileName}")
+    public ResponseEntity<Object> getDocs(@PathVariable String fileName) throws AppException {
+        String[] dirNameAndSubDirName = fileName.split("/");
+        String dirName = dirNameAndSubDirName[0];
+        String subDirName = dirNameAndSubDirName[1];
+        return fileUtilsService.getOtherFile(dirName,subDirName);
+    }
+
     @PostMapping("/upload")
     public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();

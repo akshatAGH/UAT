@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -201,7 +202,6 @@ public class FileUtilsService {
             throw new AppException("Error occurred while uploading the file. Please try again later.");
         }
     }
-
 //    public String uploadMultiplePdfFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
 //        try {
 //            String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
@@ -247,12 +247,72 @@ public class FileUtilsService {
 //        }
 //    }
 
+    public ResponseEntity<Object> getOtherFile(String dirName, String subDirName) throws AppException {
+        try {
+            List<OtherFileLog> fileLogs = otherFileLogRepo.findByParentAndChild(dirName, subDirName)
+                    .orElseThrow(() -> new AppException("No files found in the directory"));
+
+            if (fileLogs.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No files found in the specified directory.");
+            }
+
+            String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
+            File directory = new File(fullPath);
+
+            if (!directory.exists() || !directory.isDirectory()) {
+                throw new AppException("Invalid directory path.");
+            }
+
+            List<String> fileUrls = new ArrayList<>();
+            for (OtherFileLog fileLog : fileLogs) {
+                fileUrls.add(ServletUriComponentsBuilder.fromCurrentContextPath()
+                        .path("/file/get/docs/")
+                        .path(dirName).path("/").path(subDirName).path("/")
+                        .path(fileLog.getModifyName())
+                        .toUriString());
+            }
+            return ResponseEntity.ok(fileUrls);
+
+            // Option 2: Return Files as a ZIP (Uncomment below if you want zip instead of URLs)
+        /*
+        File zipFile = new File(fullPath + ".zip");
+        try (ZipOutputStream zipOut = new ZipOutputStream(new FileOutputStream(zipFile))) {
+            for (OtherFileLog fileLog : fileLogs) {
+                File fileToZip = new File(fullPath + "/" + fileLog.getModifyName());
+                if (fileToZip.exists()) {
+                    try (FileInputStream fis = new FileInputStream(fileToZip)) {
+                        ZipEntry zipEntry = new ZipEntry(fileToZip.getName());
+                        zipOut.putNextEntry(zipEntry);
+                        byte[] bytes = new byte[1024];
+                        int length;
+                        while ((length = fis.read(bytes)) >= 0) {
+                            zipOut.write(bytes, 0, length);
+                        }
+                    }
+                }
+            }
+        }
+
+        Resource resource = new InputStreamResource(new FileInputStream(zipFile));
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + zipFile.getName() + "\"");
+        return ResponseEntity.ok()
+                .headers(headers)
+                .contentLength(zipFile.length())
+                .body(resource);
+        */
+
+        } catch (Exception e) {
+            log.error("Error occurred while fetching the files: {}", e.getMessage());
+            throw new AppException("Error occurred while fetching the files from: " + dirName + "/" + subDirName);
+        }
+    }
+
     private String generateFileName(String originalFileName) {
         String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
         String timestamp = String.valueOf(System.currentTimeMillis());
         return UUID.randomUUID() + "-" + timestamp + extension;
     }
-
 
     private String imageURLGenerator(String fileName) {
         return ServletUriComponentsBuilder.fromCurrentContextPath()
