@@ -16,22 +16,19 @@ import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -74,10 +71,15 @@ public class StateService {
     }
 
     @CachePut(value = "state", key = "#result.id")
-    public State saveAndStoreCatch(StateDTO stateDTO)throws InvalidArgumentException {
-        if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
-        }
+    public State saveAndStoreCatch(StateDTO stateDTO) throws InvalidArgumentException {
+        Optional<State> stateOptional = stateRepo.findByStateNameIgnoreCase(stateDTO.getStateName());
+        if (stateOptional.isPresent())
+            if (!stateOptional.get().isDeleted()) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("StateService.createState.InvalidArgumentException.message", null));
+            } else {
+                stateOptional.get().setDeleted(false);
+                return stateRepo.save(stateOptional.get());
+            }
         State state = modelMapper.map(stateDTO, State.class);
         return stateRepo.save(state);
     }
