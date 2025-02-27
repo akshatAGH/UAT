@@ -983,9 +983,6 @@ public class SaudaService {
         bhaavResponse.setInNegotiationProcess(false);
 
         // First, Create a Default Sauda Term and add it in bhaavResponse
-        SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), null);
-        if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
-            bhaavResponse.setSaudaTermId(saudaTerm.getId());
 
         bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
         bhaavResponse.setLatestResponsePrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
