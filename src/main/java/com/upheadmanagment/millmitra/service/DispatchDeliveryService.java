@@ -25,7 +25,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -83,6 +82,10 @@ public class DispatchDeliveryService {
         Map<Long, Products> productsMap = productsRepo.findAllById(productIds).stream()
                 .collect(Collectors.toMap(Products::getId, product -> product));
 
+        productSaudaResponse.setOfficerStatus(status);
+        productSaudaResponseRepo.save(productSaudaResponse);
+        dispatchDeliveryRepo.save(dispatchDelivery);
+
         for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
             DeliveryLog deliveryLog = DeliveryLog.builder()
                     .dispatchDeliveryId(dispatchDelivery.getId())
@@ -110,10 +113,6 @@ public class DispatchDeliveryService {
                 dispatchProductsRecords.add(dispatchProductsRecord);
             }
         }
-        
-        productSaudaResponse.setOfficerStatus(status);
-        productSaudaResponseRepo.save(productSaudaResponse);
-        dispatchDeliveryRepo.save(dispatchDelivery);
 
         dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
 
@@ -154,7 +153,7 @@ public class DispatchDeliveryService {
     }
 
 
-    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate,LocalDateTime toDate) {
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate)

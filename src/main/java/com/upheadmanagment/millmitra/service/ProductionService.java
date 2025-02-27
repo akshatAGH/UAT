@@ -138,7 +138,7 @@ public class ProductionService {
         TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
                 .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
 
-        // If end shift then updates shift Id
+        // If end shift then updates shift I'd
         if (isEndReportInformationForShift(LocalDateTime.now(), shiftProperties))
 //            productionDetailsDTO.setShiftId(getShiftId(LocalDate.now().atTime(fromTime), shiftProperties).getShiftId());
             productionDetailsDTO.setShiftId(getShiftIdFromTime(LocalDate.now().atTime(fromTime)));
@@ -236,7 +236,7 @@ public class ProductionService {
         if (isPastInformation(localDateTime))
             shiftIdLog = getShiftId(localDateTime.minusSeconds(1), shiftProperties);
         else
-            shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
+            shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift I'd
 
         if (productBagMappings.isEmpty()) {
             return ProductionTableDTO.builder()
@@ -294,7 +294,7 @@ public class ProductionService {
                                 reportInformation.add(String.valueOf(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
                             }
                         } else {
-                            reportInformation.add(String.valueOf(report.getQuantity()));
+                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
                     } else
                         reportInformation.add("--");
@@ -370,7 +370,7 @@ public class ProductionService {
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<Mill> mills = millRepo.findAllByDeletedFalse(); // Stage 2 find all mills
 
-        String shiftIdLog = getShiftIdFromTime(localDateTime); // Stage 4 find shift Id
+        String shiftIdLog = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
 
         if (productBagMappings.isEmpty()) {
@@ -429,7 +429,7 @@ public class ProductionService {
                                 reportInformation.add(String.valueOf(report.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
                             }
                         } else {
-                            reportInformation.add(String.valueOf(report.getQuantity()));
+                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
                     } else
                         reportInformation.add("--");
@@ -544,7 +544,7 @@ public class ProductionService {
         if (isPastInformation(localDateTime))
             shiftIdLog = getShiftId(localDateTime.minusSeconds(1), shiftProperties);
         else
-            shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift Id
+            shiftIdLog = getShiftId(localDateTime, shiftProperties); // Stage 4 find shift I'd
 
         if (productBagMappings.isEmpty()) {
             return ProductionTableDTO.builder()
@@ -714,7 +714,7 @@ public class ProductionService {
     @Transactional
     public List<AdjustmentReport> createAdjustmentReport(AdjustmentRequestDTO requestDTO) throws AppException {
 
-        // Shift Id collect :
+        // Shift I'd collect :
         TotalShiftReport totalShiftReport = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(new TotalShiftReport());
         requestDTO.setShiftId(totalShiftReport.getShiftId());
 
@@ -1065,9 +1065,9 @@ Logic:
 
 If fromHour ≤ requestTime:
 
-If shift does not cross midnight, add fromHour → toHour duration.
+If shift does not cross midnight, add from Hour → to-hour duration.
 Else, handle the shift spanning midnight.
-If fromHour is greater than requestTime:
+If from Hour is greater than requestTime:
 
 Adjust the request date accordingly.
 
@@ -1105,7 +1105,7 @@ Purpose:
 Logic:
 
 Identify which shift is the starting shift (is_stating_shift = 1).
-If the request time falls under the starting shift, return its from_hour as the final shift start time.
+If the request time falls under the starting shift, return it from_hour as the final shift start time.
 If the request time falls under the other shift, return the previous day's starting shift start time.
 
 Example Table
