@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers;
 import com.upheadmanagment.millmitra.dto.AdjustmentRequestDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductionDetailsDTO;
+import com.upheadmanagment.millmitra.dto.ReprocessingDTO;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -129,6 +130,17 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.createProductionDetails(productionDetailsDTO));
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/create-reprocessing")
+    public ResponseEntity<Object> createReprocessing(
+            @RequestBody ReprocessingDTO reprocessingDTO
+    ) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.createReprocessing(reprocessingDTO));
         return ResponseEntity.ok(response);
     }
 
