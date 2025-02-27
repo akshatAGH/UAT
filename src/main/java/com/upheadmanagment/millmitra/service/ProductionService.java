@@ -294,7 +294,7 @@ public class ProductionService {
                                 reportInformation.add(String.valueOf(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
                             }
                         } else {
-                            reportInformation.add(String.valueOf(report.getQuantity()));
+                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
                     } else
                         reportInformation.add("--");
@@ -429,7 +429,7 @@ public class ProductionService {
                                 reportInformation.add(String.valueOf(report.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
                             }
                         } else {
-                            reportInformation.add(String.valueOf(report.getQuantity()));
+                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
                     } else
                         reportInformation.add("--");
