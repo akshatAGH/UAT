@@ -845,7 +845,7 @@ public class SaudaService {
     public Map<String, Object> collectGetSMSCount(Long bhaavBookId) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBookId).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).partiesIds(new ArrayList<>()).build());
         return Map.of(
-                "smsCount", (smsRecord.getBrokerIds().size() + smsRecord.getPartiesIds().size())
+                "smsCount", (Objects.requireNonNullElse(smsRecord.getBrokerIds(), new ArrayList<>()).size() + Objects.requireNonNullElse(smsRecord.getPartiesIds(), new ArrayList<>()).size())
         );
     }
 
