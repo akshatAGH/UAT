@@ -248,7 +248,7 @@ public class FileUtilsService {
 //        }
 //    }
 
-    public ResponseEntity<Object> getDocsBySaudaId(@PathVariable String saudaId) throws AppException {
+    public ResponseEntity<Object> getDocsBySaudaId(String saudaId) throws AppException {
         try {
             // Fetch all logs related to the saudaId (assuming it is stored in `parent`)
             List<OtherFileLog> fileLogs = otherFileLogRepo.findByParent(saudaId);
