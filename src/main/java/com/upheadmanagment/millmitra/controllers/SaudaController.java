@@ -6,9 +6,9 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
+import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -22,7 +22,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sauda")
@@ -174,8 +173,8 @@ public class SaudaController {
     }
 
     @GetMapping("/saudaReport")
-    public ResponseEntity<Object> saudaReport(@RequestParam(name = "from-date",required = false) LocalDateTime fromDate,
-                                                @RequestParam(name = "to-date",required = false) LocalDateTime toDate) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> saudaReport(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
+                                              @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -198,6 +197,15 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.requestWithCommit(bhaavResponseDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/standalone-sauda")
+    public ResponseEntity<Object> createStandaloneSauda(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.createStandaloneSauda(bhaavResponseDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
