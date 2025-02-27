@@ -470,7 +470,7 @@ public class SaudaService {
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
         dto.setDeliveryDate(bhaavResponse.getExpectedDeliveryDate());
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationServicePurchase.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
+            notificationServicePurchase.sendApproveNotification(bhaavResponse, dto); // Send success massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
             notificationServicePurchase.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse);
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
@@ -592,7 +592,7 @@ public class SaudaService {
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationServicePurchase.sendApproveNotification(bhaavResponse.getBrokerId(), bhaavResponse, dto); // Send success massage
+            notificationServicePurchase.sendApproveNotification(bhaavResponse, dto); // Send success massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
             notificationServicePurchase.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse); // Send negotiation massage
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
@@ -779,7 +779,7 @@ public class SaudaService {
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         dto.setStateName(stateDTO);
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationServicePurchase.sendApproveNotification(finalBhaavResponse.getBrokerId(), finalBhaavResponse, dto); // Send success massage
+            notificationServicePurchase.sendApproveNotification(finalBhaavResponse, dto); // Send success massage
         }
         return dto;
     }
@@ -845,7 +845,7 @@ public class SaudaService {
     public Map<String, Object> collectGetSMSCount(Long bhaavBookId) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBookId).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).partiesIds(new ArrayList<>()).build());
         return Map.of(
-                "smsCount", (smsRecord.getBrokerIds().size() + smsRecord.getPartiesIds().size())
+                "smsCount", (Objects.requireNonNullElse(smsRecord.getBrokerIds(), new ArrayList<>()).size() + Objects.requireNonNullElse(smsRecord.getPartiesIds(), new ArrayList<>()).size())
         );
     }
 
@@ -983,9 +983,6 @@ public class SaudaService {
         bhaavResponse.setInNegotiationProcess(false);
 
         // First, Create a Default Sauda Term and add it in bhaavResponse
-        SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), null);
-        if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
-            bhaavResponse.setSaudaTermId(saudaTerm.getId());
 
         bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
         bhaavResponse.setLatestResponsePrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
@@ -1001,6 +998,7 @@ public class SaudaService {
             // Update Sauda Term
             bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
             SaudaTerm updateSaudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+            log.info("Sauda Term In update Process : {}", updateSaudaTerm);
             if (!Objects.equals(updateSaudaTerm.getId(), bhaavResponse.getSaudaTermId()))
                 bhaavResponse.setSaudaTermId(updateSaudaTerm.getId());
 
@@ -1039,8 +1037,9 @@ public class SaudaService {
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         dto.setStateName(stateDTO);
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationServicePurchase.sendApproveNotification(finalBhaavResponse.getBrokerId(), finalBhaavResponse, dto); // Send success massage
+            notificationServicePurchase.sendApproveNotification(finalBhaavResponse, dto); // Send success massage
         }
+        log.info("Sauda Term : {}", dto.getSaudaTerm());
         return dto;
     }
 

@@ -9,8 +9,8 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.entity.BhaavBook;
-import com.upheadmanagment.millmitra.entity.SMSRecord;
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
+import com.upheadmanagment.millmitra.entity.SMSRecord;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
 import com.upheadmanagment.millmitra.repository.*;
@@ -89,17 +89,26 @@ public class NotificationServicePurchase {
         });
     }
 
-    @Async // TODO: PENDING
-    public void sendApproveNotification(Long brokerId, BhaavResponse bhaavResponse, BhaavResponseDTO bhaavResponseDTO) {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).brokerIds(new ArrayList<>()).build());
-        log.info("Sending approve message to broker: {}", brokerId);
-        brokerRepo.findById(brokerId).ifPresent(broker -> {
-            smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-            log.info("Sending notification to broker: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", broker.getId(), broker.getName(), bhaavResponseDTO.getDeliveryDate());
-            bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
-            bhaavResponseRepo.save(bhaavResponse);
-            smsRecordRepo.save(smsRecord);
-        });
+    @Async
+    public void sendApproveNotification(BhaavResponse bhaavResponse, BhaavResponseDTO bhaavResponseDTO) {
+        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId())
+                .orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId())
+                        .partiesIds(new ArrayList<>())
+                        .brokerIds(new ArrayList<>()).build());
+        if (bhaavResponse.getBrokerId() != null)
+            brokerRepo.findById(bhaavResponse.getBrokerId()).ifPresent(broker -> {
+                smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
+                log.info("Sending notification to broker: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", broker.getId(), broker.getName(), bhaavResponseDTO.getDeliveryDate());
+                bhaavResponseRepo.updateSendSMSStatus(bhaavResponse.getId(), MassageStatus.SUCCESS);
+                smsRecordRepo.save(smsRecord);
+            });
+        else if (bhaavResponse.getPartyId() != null)
+            partyRepo.findById(bhaavResponse.getPartyId()).ifPresent(party -> {
+                smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
+                log.info("Sending notification to party: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", party.getId(), party.getName(), bhaavResponseDTO.getDeliveryDate());
+                bhaavResponseRepo.updateSendSMSStatus(bhaavResponse.getId(), MassageStatus.SUCCESS);
+                smsRecordRepo.save(smsRecord);
+            });
     }
 
     @Async // TODO: PENDING
@@ -145,9 +154,7 @@ public class NotificationServicePurchase {
 
     private void updateList(List<Long> originalIds, List<Long> newIds) {
         if (newIds == null && originalIds == null) {
-            return;
         } else if (newIds == null) {
-            return;
         } else if (originalIds == null) {
             throw new IllegalArgumentException("Original list cannot be null when new list is provided.");
         } else {
