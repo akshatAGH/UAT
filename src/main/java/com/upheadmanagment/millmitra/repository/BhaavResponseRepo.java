@@ -7,10 +7,14 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
+import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,4 +39,9 @@ public interface BhaavResponseRepo extends JpaRepository<BhaavResponse, Long> {
     Optional<BhaavResponse> findByBhaavBookIdAndPartyId(Long bhaavBookId, Long partyId);
 
     List<Long> findAllBrokerIdByBhaavBookId(Long bhaavBookId);
+
+    @Modifying
+    @Transactional
+    @Query("update BhaavResponse set sendMassageStatus = :sendMassageStatus where id = :id and deleted = false")
+    void updateSendSMSStatus(Long id, MassageStatus sendMassageStatus);
 }
