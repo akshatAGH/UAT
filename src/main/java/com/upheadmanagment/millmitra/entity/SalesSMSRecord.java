@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -31,10 +31,10 @@ public class SalesSMSRecord extends BaseEntity {
     private Long productBhaavBookId;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> brokerIds;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> customerIds;
 }

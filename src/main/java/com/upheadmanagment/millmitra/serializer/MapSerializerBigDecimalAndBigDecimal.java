@@ -13,35 +13,43 @@ import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 import java.io.IOException;
-import java.util.List;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Converter
-public class ListToJsonConverter implements AttributeConverter<List<Long>, String> {
+public class MapSerializerBigDecimalAndBigDecimal implements AttributeConverter<Map<BigDecimal, BigDecimal>, String> {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public String convertToDatabaseColumn(List<Long> attribute) {
+    public String convertToDatabaseColumn(Map<BigDecimal, BigDecimal> attribute) {
         if (attribute == null) {
             return null;
         }
         try {
             return objectMapper.writeValueAsString(attribute);
         } catch (JsonProcessingException e) {
-            throw new RuntimeException("Failed to convert list to JSON string", e);
+            throw new RuntimeException("Failed to convert map to JSON string", e);
         }
     }
 
     @Override
-    public List<Long> convertToEntityAttribute(String dbData) {
+    public Map<BigDecimal, BigDecimal> convertToEntityAttribute(String dbData) {
         if (dbData == null || dbData.isEmpty()) {
             return null;
         }
         try {
-            return objectMapper.readValue(dbData, new TypeReference<List<Long>>() {
+            Map<String, BigDecimal> tempMap = objectMapper.readValue(dbData, new TypeReference<Map<String, BigDecimal>>() {
             });
+            // Convert keys from String to BigDecimal
+            return tempMap.entrySet().stream()
+                    .collect(Collectors.toMap(
+                            e -> new BigDecimal(e.getKey()), // Corrected key conversion
+                            Map.Entry::getValue
+                    ));
         } catch (IOException e) {
-            throw new RuntimeException("Failed to convert JSON string to list", e);
+            throw new RuntimeException("Failed to convert JSON string to map", e);
         }
     }
 }
