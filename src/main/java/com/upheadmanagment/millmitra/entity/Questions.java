@@ -6,10 +6,12 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.ArithmeticOperation;
 import com.upheadmanagment.millmitra.enums.FieldType;
 import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.OptionType;
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
+import com.upheadmanagment.millmitra.serializer.ListSerializerString;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
@@ -17,7 +19,6 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
-import java.lang.annotation.ElementType;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -68,7 +69,7 @@ public class Questions extends BaseEntity {
 
     private boolean action;
     @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> questionIDs;
 
     private boolean singleRow;
@@ -76,4 +77,13 @@ public class Questions extends BaseEntity {
     private String placeHolderHindi;
     private String accessKey;
     private boolean edit;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private ArithmeticOperation operation = ArithmeticOperation.NONE;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListSerializerString.class)
+    @Builder.Default
+    private List<String> accessKeys = List.of();
 }

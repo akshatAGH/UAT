@@ -43,6 +43,10 @@ public class QuestionDTO extends BaseDTO {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String dynamicContentValue;
+
+    private String operation;
+
+    private List<String> accessKeys;
 }
 
 
