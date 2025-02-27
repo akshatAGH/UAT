@@ -19,10 +19,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -130,7 +127,9 @@ public class SmallPackingService {
                 products,
                 smallPacking.getProduct().getBagWeight(),
                 smallPacking.getOpening(),
-                smallPacking.getClosing(),
+                Objects.requireNonNullElse(smallPacking.getOpening(), BigDecimal.ZERO)
+                        .add(Objects.requireNonNullElse(smallPacking.getProduction(), BigDecimal.ZERO))
+                        .subtract(Objects.requireNonNullElse(smallPacking.getDelivery(), BigDecimal.ZERO)),
                 smallPacking.getProduction(),
                 smallPacking.getDelivery()
         );

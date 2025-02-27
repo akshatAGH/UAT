@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class WheatStockService {
@@ -57,35 +58,7 @@ public class WheatStockService {
                 .build();
     }
 
-    public WheatStockEntityDTO getWheatStock() {
-        List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
-        return modelMapper.map(wheatStockEntity.get(0), WheatStockEntityDTO.class);
-    }
-
-    private List<StockStatementDTO> getStockStatement() {
-        List<StockStatement> stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
-
-        return stockStatement.stream().map(stock -> {
-            StockStatementDTO stockStatementDTO1 = modelMapper.map(stock, StockStatementDTO.class);
-            stockStatementDTO1.setProductBagMappingId(stock.getProductBagMappingId());
-            ProductBagMapping productBagMapping = productBagMappingRepo.findById(stock.getProductBagMappingId()).orElse(null);
-            stockStatementDTO1.setProductBagMapping(
-                    modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
-            );
-            return stockStatementDTO1;
-        }).toList();
-    }
-
-    private ReprocessingDTO getReprocessing() {
-        List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
-        BigDecimal totalAmount = reprocessing.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return ReprocessingDTO.builder()
-                .totalAmount(totalAmount)
-                .consumed(totalAmount)
-                .totalAmount(totalAmount)
-                .build();
-    }
-
+    // TODO : Controller Missing
     public ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
         ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
         if (productBagMappingRepo.findByCreatedAtBetweenAndProduct_IdAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now(), productBagMapping.getProduct().getId()).isEmpty()) {
@@ -98,6 +71,53 @@ public class WheatStockService {
                 modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
         );
         return reprocessingDTO1;
+    }
+
+    private WheatStockEntityDTO getWheatStock() {
+        List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
+        WheatStockEntityDTO wheatStockEntityDTO = new WheatStockEntityDTO();
+        if (wheatStockEntity.isEmpty()) {
+            return wheatStockEntityDTO;
+        } else {
+            wheatStockEntityDTO = modelMapper.map(wheatStockEntity.get(0), WheatStockEntityDTO.class);
+            wheatStockEntityDTO.setTotal(
+                    Objects.requireNonNullElse(wheatStockEntityDTO.getOpening(), BigDecimal.ZERO)
+                            .add(Objects.requireNonNullElse(wheatStockEntityDTO.getReceived(), BigDecimal.ZERO))
+            );
+            wheatStockEntityDTO.setClosing(
+                    wheatStockEntityDTO.getTotal().subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))
+            );
+        }
+        return wheatStockEntityDTO;
+    }
+
+    private List<StockStatementDTO> getStockStatement() {
+        List<StockStatement> stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
+
+        return stockStatement.stream().map(stock -> {
+            StockStatementDTO stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
+            stockStatementDTO.setProductBagMappingId(stock.getProductBagMappingId());
+            ProductBagMapping productBagMapping = productBagMappingRepo.findById(stock.getProductBagMappingId()).orElse(null);
+            stockStatementDTO.setProductBagMapping(
+                    modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
+            );
+            stockStatementDTO.setClosing(
+                    Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO)
+                            .add(Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO))
+                            .subtract(Objects.requireNonNullElse(stock.getConsumption(), BigDecimal.ZERO))
+            );
+            return stockStatementDTO;
+        }).toList();
+    }
+
+    private ReprocessingDTO getReprocessing() {
+        List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
+        BigDecimal totalAmount = reprocessing.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return ReprocessingDTO.builder()
+                .totalAmount(totalAmount)
+                .consumed(totalAmount)
+                .totalAmount(totalAmount)
+                .build();
     }
 
     private Long collectAllJuteBag(LocalDateTime requestTime) {
