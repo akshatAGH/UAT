@@ -21,18 +21,18 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/img")
+@RequestMapping("/")
 @Tag(name = "Image APIs")
 public class ImageController {
     @Autowired
     private FileUtilsService fileUtilsService;
 
-    @GetMapping("/get/{fileName}")
+    @GetMapping("img/get/{fileName}")
     public ResponseEntity<Object> getImage(@PathVariable String fileName) throws AppException {
         return fileUtilsService.getFile(fileName);
     }
 
-    @GetMapping("/get/docs/{fileName}")
+    @GetMapping("api/v1/mill-mitra/img/get/docs/{fileName}")
     // TODO:
     // Change the method
     // to fetch all image user saudaId in json format https://pastecode.io/s/rt49r3rk
@@ -43,7 +43,7 @@ public class ImageController {
         return fileUtilsService.getOtherFile(dirName, subDirName);
     }
 
-    @PostMapping("/upload")
+    @PostMapping("img/upload")
     public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -54,7 +54,7 @@ public class ImageController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PostMapping("/upload/docs")
+    @PostMapping("api/v1/mill-mitra/img/upload/docs")
     public ResponseEntity<Object> uploadDocs(@RequestBody List<MultipartFile> file, @RequestParam String dirName, @RequestParam String subDirName) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
