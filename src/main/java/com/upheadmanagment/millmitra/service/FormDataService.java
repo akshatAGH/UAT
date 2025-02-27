@@ -120,7 +120,7 @@ public class FormDataService {
                         .accessKey(questionDTO.getAccessKey())
                         .edit(questionDTO.isEdit())
                         .dynamicContentKey(questionDTO.getDynamicContentKey())
-                        .operation(ArithmeticOperation.valueOf(questionDTO.getOperation()))
+                        .operation(ArithmeticOperation.valueOf(Objects.requireNonNullElse(questionDTO.getOperation(), ArithmeticOperation.NONE.name())))
                         .accessKeys(questionDTO.getAccessKeys())
                         .build());
 
