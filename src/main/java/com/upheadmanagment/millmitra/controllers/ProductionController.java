@@ -44,7 +44,7 @@ public class ProductionController {
         if (shift.equalsIgnoreCase("ALL_DAY")) {
             response.setData(productionService.getTotalShiftReportTable(requestTime, type));
         } else {
-            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type));
+            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, false));
         }
         return ResponseEntity.ok(response);
     }
@@ -53,14 +53,15 @@ public class ProductionController {
     public ResponseEntity<Object> getProductionReport(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                       @RequestParam(name = "shiftType", required = false) String shift,
                                                       @RequestParam(name = "type", required = false) String type) throws InvalidArgumentException {
+//        requestTime = requestTime.toLocalDate().atTime(18, 59, 59);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (shift.equalsIgnoreCase("ALL_DAY")) {
-            response.setData(productionService.mergeBothShift(productionService.getShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type),
-                    productionService.getShiftReportTable(requestTime, Shift.DAY_SHIFT, type)));
+            response.setData(productionService.mergeBothShift(productionService.getShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type, true),
+                    productionService.getShiftReportTable(requestTime, Shift.DAY_SHIFT, type, true)));
         } else {
-            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type));
+            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, true));
         }
         return ResponseEntity.ok(response);
     }

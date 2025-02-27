@@ -80,6 +80,15 @@ public class InboundController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/get-inbound-details")
+    public ResponseEntity<Object> getAllInboundDetails(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.getInboundDetailsByDateInList(requestDate));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @GetMapping("/getInboundDetailsWithoutMill")
     public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "from-date",required = false) LocalDateTime fromDate,
                                                                     @RequestParam(name = "to-date",required = false) LocalDateTime toDate) throws InvalidArgumentException, AppException {

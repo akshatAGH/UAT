@@ -853,6 +853,7 @@ public class SaudaService {
     }
 
     // Cancel Sauda
+    @Transactional
     public BhaavResponseDTO cancelSauda(Long bhaavResponseId) throws InvalidArgumentException, EntityNotFoundException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseId).orElseThrow(() -> {
             try {
@@ -868,7 +869,8 @@ public class SaudaService {
                 throw new RuntimeException(e);
             }
         });
-        saudaBookRepo.delete(saudaBook);
+        saudaBook.setDeleted(true);
+        saudaBookRepo.save(saudaBook);
 
 //        bhaavResponse.setApproveStatus(ResponseStatus.PENDING);
         bhaavResponse.setApproveStatus(ResponseStatus.REJECT);
@@ -1061,18 +1063,23 @@ public class SaudaService {
 
     public SaudaBookDTO mapToSaudaEntity(SaudaBook saudaBook) {
         SaudaBookDTO dto = modelMapper.map(saudaBook, SaudaBookDTO.class);
-        dto.setValidateUser(userService.mapFromEntity(userRepo.findById(saudaBook.getValidateBy()).orElse(User.builder().build())));
+        if (saudaBook.getValidateBy() != null)
+            dto.setValidateUser(userService.mapFromEntity(userRepo.findById(saudaBook.getValidateBy()).orElse(User.builder().build())));
         if (saudaBook.getBrokerId() != null) {
             dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(saudaBook.getBrokerId()).orElse(Broker.builder().build())));
         } else if (saudaBook.getPartyId() != null) {
             dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(saudaBook.getPartyId()).orElse(Party.builder().build())));
         }
-        dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().build())));
-        dto.setState(stateService.mapFromEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
+        if (saudaBook.getBhaavId() != null)
+            dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().build())));
+        if (saudaBook.getState() != null)
+            dto.setState(stateService.mapFromEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
         return dto;
     }
 
     public BhaavBookDTO mapToBhaavEntity(BhaavBook bhaavBook) {
+        if (bhaavBook == null)
+            return null;
         BhaavBookDTO bhaavBookDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         bhaavBookDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         bhaavBookDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
