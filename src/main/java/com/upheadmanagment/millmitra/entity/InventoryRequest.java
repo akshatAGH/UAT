@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -45,7 +45,7 @@ public class InventoryRequest extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private InventoryEnums.QuantityType quantityType;
     @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> millIds;
     private boolean urgent;
     private String purpose;

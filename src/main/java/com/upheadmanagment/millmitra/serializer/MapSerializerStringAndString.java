@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -13,17 +13,15 @@ import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Converter
-public class MapToJsonConverter implements AttributeConverter<Map<Long, BigDecimal>, String> {
+public class MapSerializerStringAndString implements AttributeConverter<Map<String, String>, String> {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public String convertToDatabaseColumn(Map<Long,BigDecimal> attribute) {
+    public String convertToDatabaseColumn(Map<String, String> attribute) {
         if (attribute == null) {
             return null;
         }
@@ -35,21 +33,16 @@ public class MapToJsonConverter implements AttributeConverter<Map<Long, BigDecim
     }
 
     @Override
-    public Map<Long, BigDecimal> convertToEntityAttribute(String dbData) {
+    public Map<String, String> convertToEntityAttribute(String dbData) {
         if (dbData == null || dbData.isEmpty()) {
             return null;
         }
         try {
-            Map<String, BigDecimal> tempMap = objectMapper.readValue(dbData, new TypeReference<Map<String, BigDecimal>>() {});
-            // Convert keys from String to Long
-            return tempMap.entrySet().stream()
-                    .collect(Collectors.toMap(
-                            e -> Long.parseLong(e.getKey()),
-                            Map.Entry::getValue
-                    ));
+            return objectMapper.readValue(dbData, new TypeReference<Map<String, String>>() {
+            });
         } catch (IOException e) {
             throw new RuntimeException("Failed to convert JSON string to map", e);
         }
     }
-
 }
+

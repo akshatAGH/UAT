@@ -33,11 +33,14 @@ public class ImageController {
     }
 
     @GetMapping("/get/docs/{fileName}")
+    // TODO:
+    // Change the method
+    // to fetch all image user saudaId in json format https://pastecode.io/s/rt49r3rk
     public ResponseEntity<Object> getDocs(@PathVariable String fileName) throws AppException {
         String[] dirNameAndSubDirName = fileName.split("/");
         String dirName = dirNameAndSubDirName[0];
         String subDirName = dirNameAndSubDirName[1];
-        return fileUtilsService.getOtherFile(dirName,subDirName);
+        return fileUtilsService.getOtherFile(dirName, subDirName);
     }
 
     @PostMapping("/upload")
@@ -52,12 +55,12 @@ public class ImageController {
     }
 
     @PostMapping("/upload/docs")
-    public ResponseEntity<Object> uploadDocs(@RequestBody List<MultipartFile> file,@RequestParam String dirName,@RequestParam String subDirName) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> uploadDocs(@RequestBody List<MultipartFile> file, @RequestParam String dirName, @RequestParam String subDirName) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Document uploaded successfully");
         response.setData(Map.of(
-                "fileName", fileUtilsService.uploadMultipleFiles(file,dirName,subDirName)
+                "fileName", fileUtilsService.uploadMultipleFiles(file, dirName, subDirName)
         ));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

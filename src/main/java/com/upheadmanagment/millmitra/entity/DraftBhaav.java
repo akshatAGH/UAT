@@ -6,8 +6,8 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
-import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
+import com.upheadmanagment.millmitra.serializer.MapSerializerLongAndBigDecimal;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -44,25 +44,25 @@ public class DraftBhaav extends BaseEntity {
     private boolean active;
 
     @Column(name = "mill_ids", columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> millIds;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
+    @Convert(converter = MapSerializerLongAndBigDecimal.class)
     private Map<Long, BigDecimal> priceBook;
 
     private String requestType;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> brokerIds;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> partyIds;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> segmentIds;
 
     private boolean draft;

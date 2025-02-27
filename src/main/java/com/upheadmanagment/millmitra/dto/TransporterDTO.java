@@ -9,9 +9,6 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.annotation.RequireField;
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
-import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import lombok.*;
 
 import java.util.List;
@@ -21,7 +18,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class TransporterDTO extends BaseDTO{
+public class TransporterDTO extends BaseDTO {
 
     private String name;
     private String nameHindi;
@@ -35,7 +32,7 @@ public class TransporterDTO extends BaseDTO{
     private Long regionId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private RegionDTO region;
-    
+
     private boolean isFavourite;
     private String profileImage;
     private boolean block;

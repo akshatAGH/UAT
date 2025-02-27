@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.service.ProductionService;
 import com.upheadmanagment.millmitra.service.WheatStockService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -141,6 +142,15 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(wheatStockService.createReprocessing(reprocessingDTO));
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/update")
+    public ResponseEntity<Object> updateProductionDetails(@RequestBody @Valid ProductionDetailsDTO productionDetailsDTO) throws InvalidArgumentException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(productionService.insertProductionDetailsForAdmin(productionDetailsDTO));
         return ResponseEntity.ok(response);
     }
 
