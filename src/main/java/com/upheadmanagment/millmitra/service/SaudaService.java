@@ -998,6 +998,7 @@ public class SaudaService {
             // Update Sauda Term
             bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
             SaudaTerm updateSaudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
+            log.info("Sauda Term In update Process : {}", updateSaudaTerm);
             if (!Objects.equals(updateSaudaTerm.getId(), bhaavResponse.getSaudaTermId()))
                 bhaavResponse.setSaudaTermId(updateSaudaTerm.getId());
 
@@ -1038,6 +1039,7 @@ public class SaudaService {
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             notificationServicePurchase.sendApproveNotification(finalBhaavResponse.getBrokerId(), finalBhaavResponse, dto); // Send success massage
         }
+        log.info("Sauda Term : {}", dto.getSaudaTerm());
         return dto;
     }
 
