@@ -126,7 +126,8 @@ public class ShootingService {
         return new ShootingInfo(mills, List.copyOf(bags));
     }
 
-    public ShootingDTO mapFromShootingReport(Shooting shooting, List<Mill> mills) {
+    public ShootingDTO mapFromShootingReport(Shooting shooting, List<Mill> ignoredMills) {
+        List<Mill> mills = millRepo.findAll();
         ShootingDTO shootingResponse = modelMapper.map(shooting, ShootingDTO.class);
 
         List<MillUnitConsumtionDTO> millDetailsDTO = shooting.getMillBagsQuantity().entrySet().stream()

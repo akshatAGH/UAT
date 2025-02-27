@@ -198,6 +198,70 @@ public class ProductionService {
         return productionDetailsDTO;
     }
 
+    @Transactional
+    public ProductionDetailsDTO insertProductionDetailsForAdmin(ProductionDetailsDTO productionDetailsDTO) throws AppException {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
+        String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
+        String fromHour = array[0].trim();
+        String toHour = array[1].trim();
+
+        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withSecond(0);
+        LocalTime toTime = LocalTime.parse(toHour, formatter).withSecond(0);
+
+        // Fetch Shift Properties
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
+                .orElseThrow(() -> new AppException("Shift properties not found for shift " + productionDetailsDTO.getShift()));
+
+        // Fetch TimeFormat using converted times
+        TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
+                .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
+
+        for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
+            Products product = productsRepo.findById(collectProductionProduct.productId())
+                    .orElse(null);
+
+            Mill mill = millRepo.findById(collectProductionProduct.millId())
+                    .orElse(null);
+
+            if (product == null || mill == null) {
+                log.error("Product or Mill not found in insertProductionDetailsForAdmin: {}, {}", collectProductionProduct.productId(), collectProductionProduct.millId());
+                continue;
+            }
+
+            // Find or create ProductBagMapping
+            Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeightAndInternalBrandFalseAndDeletedFalse(product, collectProductionProduct.bagWeight());
+
+            ProductBagMapping productBagMapping = existingMapping.orElseGet(() -> {
+                ProductBagMapping newMapping = new ProductBagMapping();
+                newMapping.setProduct(product);
+                newMapping.setBagWeight(collectProductionProduct.bagWeight());
+                return productBagMappingRepo.save(newMapping);
+            });
+
+            ShiftReport shiftReport = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(
+                    productBagMapping,
+                    mill,
+                    timeFormat,
+                    productionDetailsDTO.getShiftId()
+            ).orElse(ShiftReport.builder().shiftId(productionDetailsDTO.getShiftId()).build());
+            shiftReport.setShiftProperties(shiftProperties);
+            shiftReport.setTimeFormat(timeFormat);
+            shiftReport.setRemarks(productionDetailsDTO.getRemarks());
+
+            // Populate ShiftReport
+            shiftReport.setProduct(productBagMapping);
+            shiftReport.setMill(mill);
+            shiftReport.setQuantity(collectProductionProduct.quantity());
+            shiftReport.setChakki(collectProductionProduct.chakki());
+
+            // Save ShiftReport
+            shiftReportRepo.save(shiftReport);
+
+            totalShiftInformationUpdate(productionDetailsDTO.getShiftId(), productBagMapping, mill, collectProductionProduct.chakki(), collectProductionProduct.quantity(), shiftProperties.getShift());
+        }
+        return productionDetailsDTO;
+    }
+
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
