@@ -121,6 +121,7 @@ public class FormDataService {
                         .edit(questionDTO.isEdit())
                         .dynamicContentKey(questionDTO.getDynamicContentKey())
                         .operation(ArithmeticOperation.valueOf(questionDTO.getOperation()))
+                        .accessKeys(questionDTO.getAccessKeys())
                         .build());
 
                 // Generate Default Answers
@@ -184,6 +185,8 @@ public class FormDataService {
                     questionDTOResponse.setDynamicContentValue(baseUrl + "/api/v1/mill-mitra/form/get-template?id=" + questionTemplate.getId());
                 questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
                 questionDTOResponse.setPlaceHolder(LanguageDetect.getFieldValue(questions, "placeHolder"));
+                questionDTOResponse.setOperation(questions.getOperation().getValue());
+                questionDTOResponse.setAccessKeys(questions.getAccessKeys());
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
@@ -232,6 +235,8 @@ public class FormDataService {
                     questionDTOResponse.setDynamicContentValue(baseUrl + "/api/v1/mill-mitra/form/get-template?id=" + questionTemplate.getId());
                 questionDTOResponse.setQuestion(LanguageDetect.getFieldValue(questions, "question"));
                 questionDTOResponse.setPlaceHolder(LanguageDetect.getFieldValue(questions, "placeHolder"));
+                questionDTOResponse.setOperation(questions.getOperation().getValue());
+                questionDTOResponse.setAccessKeys(questions.getAccessKeys());
                 return questionDTOResponse;
             }).toList();
             QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
