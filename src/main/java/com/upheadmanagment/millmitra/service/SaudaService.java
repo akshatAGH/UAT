@@ -955,7 +955,19 @@ public class SaudaService {
     }
 
     private String generateSaudaId(List<String> saudaIds) {
-        SaudaIdParameter saudaIdParameter = saudaIdParameterRepo.findAll().get(0);
+        List<SaudaIdParameter> saudaIdParameterOptional = saudaIdParameterRepo.findAll();
+        SaudaIdParameter saudaIdParameter;
+        if (saudaIdParameterOptional.isEmpty()) {
+            saudaIdParameter = SaudaIdParameter.builder()
+                    .prefix("S")
+                    .randomValue(SuffixFiledType.TEXT)
+                    .valueLength(3L)
+                    .fieldSeparator(Separator.DASH)
+                    .suffix(SuffixFiledType.NUMBER)
+                    .suffixLength(3L)
+                    .build();
+        }
+        saudaIdParameter = saudaIdParameterOptional.get(0);
 
         String value;
         if (saudaIdParameter.getRandomValue().equals(SuffixFiledType.NUMBER)) {
