@@ -286,11 +286,11 @@ public class InboundService {
     public ClaimInformation getClaimInformation(Long inboundId) throws EntityNotFoundException {
         ClaimInformation claimInformation = new ClaimInformation();
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException("Inbound details not found"));
-        if (inboundDetails.getInitialQualityCheckReportId() != null) {
-            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
-        } else {
-            claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
-        }
+//        if (inboundDetails.getInitialQualityCheckReportId() != null) {
+//            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
+//        } else {
+        claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
+//        }
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId()));
         } else
