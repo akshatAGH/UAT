@@ -11,7 +11,7 @@ import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 @Converter
-public class BooleanToStringConverter implements AttributeConverter<Boolean, String> {
+public class BooleanSerializerToString implements AttributeConverter<Boolean, String> {
 
     private static final ObjectMapper objectMapper = new ObjectMapper();
 

@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -31,6 +31,6 @@ public class TransportSMSRecord extends BaseEntity {
     private Long transportRequestId;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> transportIds;
 }

@@ -6,8 +6,8 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.serializer.BigDecimalMapToJsonConverter;
-import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.MapSerializerBigDecimalAndBigDecimal;
+import com.upheadmanagment.millmitra.serializer.MapSerializerLongAndBigDecimal;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -31,7 +31,7 @@ public class Shooting extends BaseEntity {
     private Long id;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
+    @Convert(converter = MapSerializerLongAndBigDecimal.class)
     private Map<Long, BigDecimal> millBagsQuantity;
 
     private BigDecimal wholeMeal;
@@ -44,7 +44,7 @@ public class Shooting extends BaseEntity {
     private BigDecimal dryWheatMoisture;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = BigDecimalMapToJsonConverter.class)
+    @Convert(converter = MapSerializerBigDecimalAndBigDecimal.class)
     private Map<BigDecimal, BigDecimal> bagDetails;
 }
 

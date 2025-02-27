@@ -120,6 +120,7 @@ public class FormDataService {
                         .accessKey(questionDTO.getAccessKey())
                         .edit(questionDTO.isEdit())
                         .dynamicContentKey(questionDTO.getDynamicContentKey())
+                        .operation(ArithmeticOperation.valueOf(questionDTO.getOperation()))
                         .build());
 
                 // Generate Default Answers

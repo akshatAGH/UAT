@@ -13,43 +13,35 @@ import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.List;
 
 @Converter
-public class BigDecimalMapToJsonConverter implements AttributeConverter<Map<BigDecimal, BigDecimal>, String> {
+public class ListSerializerLong implements AttributeConverter<List<Long>, String> {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public String convertToDatabaseColumn(Map<BigDecimal, BigDecimal> attribute) {
+    public String convertToDatabaseColumn(List<Long> attribute) {
         if (attribute == null) {
             return null;
         }
         try {
             return objectMapper.writeValueAsString(attribute);
         } catch (JsonProcessingException e) {
-            throw new RuntimeException("Failed to convert map to JSON string", e);
+            throw new RuntimeException("Failed to convert list to JSON string", e);
         }
     }
 
     @Override
-    public Map<BigDecimal, BigDecimal> convertToEntityAttribute(String dbData) {
+    public List<Long> convertToEntityAttribute(String dbData) {
         if (dbData == null || dbData.isEmpty()) {
             return null;
         }
         try {
-            Map<String, BigDecimal> tempMap = objectMapper.readValue(dbData, new TypeReference<Map<String, BigDecimal>>() {
+            return objectMapper.readValue(dbData, new TypeReference<List<Long>>() {
             });
-            // Convert keys from String to BigDecimal
-            return tempMap.entrySet().stream()
-                    .collect(Collectors.toMap(
-                            e -> new BigDecimal(e.getKey()), // Corrected key conversion
-                            Map.Entry::getValue
-                    ));
         } catch (IOException e) {
-            throw new RuntimeException("Failed to convert JSON string to map", e);
+            throw new RuntimeException("Failed to convert JSON string to list", e);
         }
     }
 }

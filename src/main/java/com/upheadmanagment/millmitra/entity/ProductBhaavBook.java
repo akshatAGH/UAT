@@ -6,8 +6,8 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.serializer.ListToJsonConverter;
-import com.upheadmanagment.millmitra.serializer.MapToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
+import com.upheadmanagment.millmitra.serializer.MapSerializerLongAndBigDecimal;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -34,31 +34,31 @@ public class ProductBhaavBook extends BaseEntity {
     private boolean active;
 
     @Column(name = "product_ids", columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> productIds;
 
     @Column(name = "mill_ids", columnDefinition = "json")
-    @Convert(converter = ListToJsonConverter.class)
+    @Convert(converter = ListSerializerLong.class)
     private List<Long> millIds;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
+    @Convert(converter = MapSerializerLongAndBigDecimal.class)
     private Map<Long, BigDecimal> productPriceListPerQuintal;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
+    @Convert(converter = MapSerializerLongAndBigDecimal.class)
     private Map<Long, BigDecimal> productPriceListListPerBag;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
+    @Convert(converter = MapSerializerLongAndBigDecimal.class)
     private Map<Long, BigDecimal> freightPriceList;
 
 
     @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
+    @Convert(converter = MapSerializerLongAndBigDecimal.class)
     private Map<Long, BigDecimal> additionalExpensesListPerQuintal;
 
     @Column(columnDefinition = "json")
-    @Convert(converter = MapToJsonConverter.class)
+    @Convert(converter = MapSerializerLongAndBigDecimal.class)
     private Map<Long, BigDecimal> additionalExpensesListListPerBag;
 }

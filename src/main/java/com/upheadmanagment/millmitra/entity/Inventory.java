@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
-import com.upheadmanagment.millmitra.serializer.StringListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListSerializerString;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -35,9 +35,9 @@ public class Inventory extends BaseEntity {
     private String nameHindi;
     private String productSpecs;
     private String productSpecsHindi;
-    @Convert(converter = StringListToJsonConverter.class)
+    @Convert(converter = ListSerializerString.class)
     private List<String> make;
-    @Convert(converter = StringListToJsonConverter.class)
+    @Convert(converter = ListSerializerString.class)
     private List<String> makeHindi;
     @Column(unique = true)
     private String stockKeepingUnit;

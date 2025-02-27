@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
-import com.upheadmanagment.millmitra.serializer.StringListToJsonConverter;
+import com.upheadmanagment.millmitra.serializer.ListSerializerString;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -35,7 +35,7 @@ public class TransporterSauda extends BaseEntity {
     private Long transportRequestId;
     private Long transporterId;
     @Column(columnDefinition = "json")
-    @Convert(converter = StringListToJsonConverter.class)
+    @Convert(converter = ListSerializerString.class)
     private List<String> truckNumber;
     private int truckCount;
     private Boolean saudaTermAdvancePayment;

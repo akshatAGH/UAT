@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.RecordStatus;
-import com.upheadmanagment.millmitra.serializer.BooleanToStringConverter;
+import com.upheadmanagment.millmitra.serializer.BooleanSerializerToString;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.EntityListeners;
@@ -49,6 +49,6 @@ public abstract class BaseEntity implements Serializable {
     private Long updatedBy;
 
     @Column(columnDefinition = "text")
-    @Convert(converter = BooleanToStringConverter.class)
+    @Convert(converter = BooleanSerializerToString.class)
     private boolean deleted;
 }
