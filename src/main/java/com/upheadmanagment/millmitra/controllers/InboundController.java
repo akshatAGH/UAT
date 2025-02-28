@@ -91,12 +91,11 @@ public class InboundController {
     }
 
     @GetMapping("/getInboundDetailsWithoutMill")
-    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
-                                                                  @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "requestDate", required = false) LocalDateTime fromDate) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        List<InboundResponseDTO> inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate, toDate);
+        List<InboundResponseDTO> inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate);
         response.setData(inboundResponseDTOs);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
