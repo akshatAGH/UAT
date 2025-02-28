@@ -36,16 +36,21 @@ public class QualityCheckReportDTO extends BaseDTO {
 
     @JsonInclude(value = ALWAYS)
     private String moisture;
+    private String moistureLimit;
 
     @JsonInclude(value = ALWAYS)
     private String hectorLiter;
+    private String hectorLiterLimit;
 
     @JsonInclude(value = ALWAYS)
     private String refraction;
+    private String refractionLimit;
 
     private String gluten;
+    private String glutenLimit;
     private String glutenType;
     private String sedimentationValue;
+    private String sedimentationValueLimit;
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private String status;
