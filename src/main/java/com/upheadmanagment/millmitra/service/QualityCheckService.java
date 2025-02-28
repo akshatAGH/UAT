@@ -336,17 +336,17 @@ public class QualityCheckService {
     }
 
     private boolean isWithinLimit(String accessKey, BigDecimal value) {
-        return qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
+        return !qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
                 .map(entity -> {
                     BigDecimal upperMargin = entity.getUpperMarginValue();
                     BigDecimal lowerMargin = entity.getLowerMarginValue();
 
                     // If either limit is null, skip that check
-                    boolean withinUpperLimit = (upperMargin == null) || (value.compareTo(upperMargin) <= 0);
-                    boolean withinLowerLimit = (lowerMargin == null) || (value.compareTo(lowerMargin) >= 0);
+                    boolean withinUpperLimit = (upperMargin == null) || (value.compareTo(upperMargin) < 0);
+                    boolean withinLowerLimit = (lowerMargin == null) || (value.compareTo(lowerMargin) > 0);
 
                     return withinUpperLimit && withinLowerLimit;
                 })
-                .orElse(false); // If an entity is not found, return false
+                .orElse(true);
     }
 }

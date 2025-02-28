@@ -22,7 +22,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -49,6 +48,27 @@ public class FileUtilsService {
     @Autowired
     private OtherFileLogRepo otherFileLogRepo;
 
+    private static HttpHeaders getHttpHeaders(UrlResource jpgResource) throws AppException {
+        if (jpgResource == null) {
+            throw new AppException("Error occurred while fetching the file.");
+        }
+        String extension = Objects.requireNonNull(jpgResource.getFilename()).substring(jpgResource.getFilename().lastIndexOf("."));
+        HttpHeaders headers = new HttpHeaders();
+        if (extension.equalsIgnoreCase(".png")) {
+            headers.add(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_PNG_VALUE);
+        } else if (extension.equalsIgnoreCase(".jpeg") || extension.equalsIgnoreCase(".jpg")) {
+            headers.add(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_JPEG_VALUE);
+        }
+        return headers;
+    }
+
+    public static String getExtension(String fileName) {
+        String extension = "";
+        if (fileName.contains(".")) {
+            extension = fileName.substring(fileName.lastIndexOf(".") + 1);
+        }
+        return extension.toLowerCase();
+    }
 
     public String uploadFile(MultipartFile file) throws AppException, InvalidArgumentException {
         if (file.isEmpty() || !ALLOWED_FILE_UPLOAD_EXTENSIONS.contains(getExtension(Objects.requireNonNull(file.getOriginalFilename())))) {
@@ -83,7 +103,7 @@ public class FileUtilsService {
         }
     }
 
-    public ResponseEntity<Object> getFile(String fileName) throws AppException {
+    public ResponseEntity<Object> getFile(String fileName) throws AppException { // TODO:
         try {
             String dir = imageLogRepo.findFieldNameByModifyName(fileName);
             String fullPath = String.format("%s/%s", dir, fileName);
@@ -100,21 +120,6 @@ public class FileUtilsService {
             throw new AppException("Error occurred while fetching the file: " + fileName);
         }
     }
-
-    private static HttpHeaders getHttpHeaders(UrlResource jpgResource) throws AppException {
-        if (jpgResource == null) {
-            throw new AppException("Error occurred while fetching the file.");
-        }
-        String extension = Objects.requireNonNull(jpgResource.getFilename()).substring(jpgResource.getFilename().lastIndexOf("."));
-        HttpHeaders headers = new HttpHeaders();
-        if (extension.equalsIgnoreCase(".png")) {
-            headers.add(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_PNG_VALUE);
-        } else if (extension.equalsIgnoreCase(".jpeg") || extension.equalsIgnoreCase(".jpg")) {
-            headers.add(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_JPEG_VALUE);
-        }
-        return headers;
-    }
-
 
     public String updateFile(String fileName, MultipartFile newFile) throws AppException, InvalidArgumentException {
         if (newFile.isEmpty() ||
@@ -151,28 +156,6 @@ public class FileUtilsService {
             throw new AppException("Error occurred while updating the file: " + fileName);
         }
     }
-//    public ResponseEntity<Object> deleteFile(String fileName) throws AppException {
-//        try {
-//            // Fetch existing file information
-//            String dir = imageLogRepo.findFieldNameByModifyName(fileName);
-//            String fullPath = String.format("%s/%s", dir, fileName);
-//            Path filePath = Paths.get(fullPath);
-//
-//            // Delete the file
-//            Files.deleteIfExists(filePath);
-//
-//            // Delete the log
-//            ImageLog uploadImageLog = imageLogRepo.findByModifyName(fileName);
-//            if (uploadImageLog != null) {
-//                imageLogRepo.delete(uploadImageLog);
-//            }
-//
-//            return ResponseEntity.ok("File deleted successfully");
-//        } catch (Exception e) {
-//            log.error("Error occurred while deleting the file: {}", e.getMessage());
-//            throw new AppException("Error occurred while deleting the file: " + fileName);
-//        }
-//    }
 
     @Transactional
     public String uploadMultipleFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
@@ -231,51 +214,6 @@ public class FileUtilsService {
         }
     }
 
-//    public String uploadMultiplePdfFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
-//        try {
-//            String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
-//            File directory = new File(fullPath);
-//            if (!directory.exists()) {
-//                directory.mkdirs();
-//            }
-//
-//            OtherFileLog otherFileLog = otherFileLogRepo.save(OtherFileLog.builder().build());
-//
-//            for (MultipartFile file : files) {
-//                String originalFileName = file.getOriginalFilename();
-//
-//                if (originalFileName == null || originalFileName.isEmpty()) {
-//                    continue;
-//                }
-//
-//                // Validate PDF file type
-//                if (!Objects.equals(file.getContentType(), "application/pdf")) {
-//                    log.warn("Skipping non-PDF file: {}", originalFileName);
-//                    continue;
-//                }
-//
-//                String newFileName = generateFileName(originalFileName);
-//                File newFile = new File(fullPath + File.separator + newFileName);
-//
-//                try (FileOutputStream fileOutputStream = new FileOutputStream(newFile)) {
-//                    fileOutputStream.write(file.getBytes());
-//                }
-//
-//                otherFileLog.setFileName(originalFileName);
-//                otherFileLog.setModifyName(newFileName);
-//                otherFileLog.setDirectory(fullPath);
-//                otherFileLog.setParent(dirName);
-//                otherFileLog.setChild(subDirName);
-//                otherFileLogRepo.save(otherFileLog);
-//            }
-//
-//            return "PDF files uploaded successfully";
-//        } catch (Exception e) {
-//            log.error("Error occurred while uploading the PDF file: {}", e.getMessage());
-//            throw new AppException("Error occurred while uploading the PDF file. Please try again later.");
-//        }
-//    }
-
     public ResponseEntity<Object> getDocsBySaudaId(String saudaId) throws AppException {
         try {
             // Fetch all logs related to the saudaId (assuming it is stored in `parent`)
@@ -297,8 +235,7 @@ public class FileUtilsService {
             for (OtherFileLog fileLog : fileLogs) {
                 String subFolder = fileLog.getChild();
                 String fileUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
-                        .path("/file/get/docs/")
-                        .path(saudaId).path("/").path(subFolder).path("/")
+                        .path("/img/doc-img/get/")
                         .path(fileLog.getModifyName())
                         .toUriString();
 
@@ -327,7 +264,6 @@ public class FileUtilsService {
         }
     }
 
-
     private String generateFileName(String originalFileName) {
         String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
         String timestamp = String.valueOf(System.currentTimeMillis());
@@ -338,13 +274,5 @@ public class FileUtilsService {
         return ServletUriComponentsBuilder.fromCurrentContextPath()
                 .build()
                 .toUriString() + "/img/get/" + fileName;
-    }
-
-    public static String getExtension(String fileName) {
-        String extension = "";
-        if (fileName.contains(".")) {
-            extension = fileName.substring(fileName.lastIndexOf(".") + 1);
-        }
-        return extension.toLowerCase();
     }
 }
