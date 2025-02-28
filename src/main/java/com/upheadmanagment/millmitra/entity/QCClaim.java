@@ -42,6 +42,12 @@ public class QCClaim extends BaseEntity {
     private BigDecimal glutenClaimAmount;
     private BigDecimal sedimentationValueClaimAmount;
 
+    private BigDecimal moistureClaimPercentage;
+    private BigDecimal hectorLiterClaimPercentage;
+    private BigDecimal refractionClaimPercentage;
+    private BigDecimal glutenClaimPercentage;
+    private BigDecimal sedimentationValueClaimPercentage;
+
     @Enumerated(EnumType.STRING)
     private ResponseStatus moistureClaimStatus;
     @Enumerated(EnumType.STRING)

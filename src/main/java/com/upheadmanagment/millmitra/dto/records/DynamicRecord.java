@@ -16,6 +16,7 @@ public record DynamicRecord(
         Long parentId,
         String unitType,
         BigDecimal acceptedValue,
+        BigDecimal otherValue,
         ResponseStatus claimStatus,
         boolean claimTrigger
 ) {
