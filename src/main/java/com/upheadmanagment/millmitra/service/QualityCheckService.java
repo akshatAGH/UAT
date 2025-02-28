@@ -324,7 +324,7 @@ public class QualityCheckService {
                     String upperMargin = Objects.requireNonNullElse(String.valueOf(entity.getUpperMarginValue()), "");
                     String lowerMargin = Objects.requireNonNullElse(String.valueOf(entity.getLowerMarginValue()), "");
                     if (StringUtils.hasLength(upperMargin) && StringUtils.hasLength(lowerMargin)) {
-                        return upperMargin + " - " + lowerMargin;
+                        return lowerMargin + " - " + upperMargin;
                     } else if (StringUtils.hasLength(upperMargin)) {
                         return "≤ " + upperMargin;  // Using Unicode ≤ symbol
                     } else if (StringUtils.hasLength(lowerMargin)) {
