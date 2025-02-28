@@ -1,6 +1,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -37,5 +38,13 @@ public class UnloadingReport extends BaseEntity {
     private BigDecimal rezaAcceptedAmount;
     private BigDecimal mixedBagsAcceptedAmount;
     private BigDecimal plasticBagsAcceptedAmount;
-    private BigDecimal acceptedAmount;
+
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus dankiDamageStatus;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus rezaStatus;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus mixedBagsStatus;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus plasticBagsStatus;
 }

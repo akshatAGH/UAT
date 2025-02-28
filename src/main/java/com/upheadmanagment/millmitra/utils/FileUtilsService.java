@@ -21,12 +21,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -172,37 +174,63 @@ public class FileUtilsService {
 //        }
 //    }
 
-    public String uploadMultipleFiles(List<MultipartFile> files,String dirName,String subDirName) throws AppException {
+    @Transactional
+    public String uploadMultipleFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
+        List<File> savedFiles = new ArrayList<>();
+        String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
+        File directory = new File(fullPath);
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw new AppException("Could not create directory structure for upload.");
+        }
+
         try {
-            String fullPath = String.format("%s/%s/%s", uploadDir+File.separator+"Docs", dirName, subDirName);
-            File directory = new File(fullPath);
-            if (!directory.exists()) {
-                directory.mkdirs();
-            }
-            OtherFileLog otherFileLog = otherFileLogRepo.save(OtherFileLog.builder().build());
             for (MultipartFile file : files) {
                 String originalFileName = file.getOriginalFilename();
                 if (originalFileName == null || originalFileName.isEmpty()) {
                     continue;
                 }
                 String newFileName = generateFileName(originalFileName);
-                File newFile = new File(fullPath + "/" + newFileName);
-                FileOutputStream fileOutputStream = new FileOutputStream(newFile);
-                fileOutputStream.write(file.getBytes());
-                fileOutputStream.close();
-                otherFileLog.setFileName(originalFileName);
-                otherFileLog.setModifyName(newFileName);
-                otherFileLog.setDirectory(fullPath);
-                otherFileLog.setParent(dirName);
-                otherFileLog.setChild(subDirName);
-                otherFileLogRepo.save(otherFileLog);
+                File newFile = new File(fullPath, newFileName);
+
+                // Write file to disk
+                try (FileOutputStream fos = new FileOutputStream(newFile)) {
+                    fos.write(file.getBytes());
+                } catch (IOException ioe) {
+                    throw new AppException("Error writing file to disk: " + newFileName);
+                }
+
+                // Save file log in the database
+                OtherFileLog fileLog = OtherFileLog.builder()
+                        .fileName(originalFileName)
+                        .modifyName(newFileName)
+                        .directory(fullPath)
+                        .parent(dirName)
+                        .child(subDirName)
+                        .build();
+                OtherFileLog savedRecord = otherFileLogRepo.save(fileLog);
+
+                // Validate database operation: if not stored properly, delete the file
+                if (savedRecord == null || savedRecord.getId() == null) {
+                    newFile.delete();
+                    throw new AppException("Failed to store file metadata in database for file: " + newFileName);
+                }
+
+                // Keep track of successfully saved files
+                savedFiles.add(newFile);
             }
             return "Files uploaded successfully";
         } catch (Exception e) {
+            // In case of any error, delete any files that were already saved
+            for (File f : savedFiles) {
+                if (f.exists()) {
+                    f.delete();
+                }
+            }
             log.error("Error occurred while uploading the file: {}", e.getMessage());
             throw new AppException("Error occurred while uploading the file. Please try again later.");
         }
     }
+
 //    public String uploadMultiplePdfFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
 //        try {
 //            String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
@@ -256,8 +284,12 @@ public class FileUtilsService {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No files found.");
             }
 
+            log.info("Found {} files for saudaId {}", fileLogs.size(), saudaId);
+
             Map<String, Object> response = new HashMap<>();
             response.put("folderName", saudaId);
+
+            log.info("Response: {}", response);
 
             // Group files by subFolder name
             Map<String, List<String>> subFolders = new HashMap<>();
@@ -273,6 +305,8 @@ public class FileUtilsService {
                 subFolders.computeIfAbsent(subFolder, k -> new ArrayList<>()).add(fileUrl);
             }
 
+            log.info("Subfolders: {}", subFolders);
+
             // Convert to required structure
             List<Map<String, Object>> subFolderList = new ArrayList<>();
             for (Map.Entry<String, List<String>> entry : subFolders.entrySet()) {
@@ -281,6 +315,8 @@ public class FileUtilsService {
                 subFolderData.put("images", entry.getValue());
                 subFolderList.add(subFolderData);
             }
+
+            log.info("Subfolders: {}", subFolderList);
 
             response.put("subFolder", subFolderList);
 

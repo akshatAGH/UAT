@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
@@ -38,4 +39,6 @@ public class InwardWeight extends BaseEntity {
     private BigDecimal netWeight;
     private boolean claimTrigger;
     private BigDecimal acceptedAmount;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus claimStatus;
 }

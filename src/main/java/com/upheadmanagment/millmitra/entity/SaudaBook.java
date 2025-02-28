@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -49,4 +50,6 @@ public class SaudaBook extends BaseEntity {
     private SaudaStatus status;
     private int truckDelivered;
     private BigDecimal lateArrivalAmount;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus claimStatus;
 }

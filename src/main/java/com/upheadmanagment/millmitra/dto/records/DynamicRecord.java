@@ -6,6 +6,8 @@
 
 package com.upheadmanagment.millmitra.dto.records;
 
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
+
 import java.math.BigDecimal;
 
 public record DynamicRecord(
@@ -13,6 +15,8 @@ public record DynamicRecord(
         Object fieldData,
         Long parentId,
         String unitType,
-        BigDecimal acceptedValue
+        BigDecimal acceptedValue,
+        ResponseStatus claimStatus,
+        boolean claimTrigger
 ) {
 }

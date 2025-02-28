@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -40,4 +41,15 @@ public class QCClaim extends BaseEntity {
     private BigDecimal refractionClaimAmount;
     private BigDecimal glutenClaimAmount;
     private BigDecimal sedimentationValueClaimAmount;
+
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus moistureClaimStatus;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus hectorLiterClaimStatus;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus refractionClaimStatus;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus glutenClaimStatus;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus sedimentationValueClaimStatus;
 }

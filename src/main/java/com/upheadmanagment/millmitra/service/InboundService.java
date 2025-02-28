@@ -8,6 +8,7 @@ import com.upheadmanagment.millmitra.dto.records.DynamicRecord;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.FormSuffix;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -291,11 +292,11 @@ public class InboundService {
         claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
 //        }
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-            claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId()));
+            claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
         } else
             claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
         if (inboundDetails.getInwardWeightId() != null) {
-            claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId()));
+            claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
         } else
             claimInformation.setWeightShortageClaim(new ArrayList<>());
         if (inboundDetails.getUnloadingReportId() != null) {
@@ -310,37 +311,37 @@ public class InboundService {
     }
 
     @Transactional
-    public void updateClaimInformation(ClaimInformation claimInformation, Long inboundId) {
-        if (claimInformation.getInitialQualityCheckClaim() != null) {
-            claimInformation.getInitialQualityCheckClaim().forEach(record -> {
-                QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
-                if (qcClaim != null) {
-                    switch (record.fieldName()) {
-                        case "moisture":
-                            qcClaim.setMoistureClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
-                            break;
-                        case "hectorLiter":
-                            qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
-                            break;
-                        case "refraction":
-                            qcClaim.setRefractionClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
-                            break;
-                        case "gluten":
-                            qcClaim.setGlutenClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
-                            break;
-                        case "sedimentationValue":
-                            qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
-                            break;
-                    }
-                    qcClaimRepo.save(qcClaim);
-                }
-            });
-        }
+    public void updateClaimInformation(ClaimInformation claimInformation, Long inboundId, ResponseStatus requestStatus) {
+//        if (claimInformation.getInitialQualityCheckClaim() != null) {
+//            claimInformation.getInitialQualityCheckClaim().forEach(record -> {
+//                QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+//                if (qcClaim != null) {
+//                    switch (record.fieldName()) {
+//                        case "moisture":
+//                            qcClaim.setMoistureClaimAmount(record.acceptedValue());
+//                            inboundDetailsRepo.claimUpdate(inboundId);
+//                            break;
+//                        case "hectorLiter":
+//                            qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+//                            inboundDetailsRepo.claimUpdate(inboundId);
+//                            break;
+//                        case "refraction":
+//                            qcClaim.setRefractionClaimAmount(record.acceptedValue());
+//                            inboundDetailsRepo.claimUpdate(inboundId);
+//                            break;
+//                        case "gluten":
+//                            qcClaim.setGlutenClaimAmount(record.acceptedValue());
+//                            inboundDetailsRepo.claimUpdate(inboundId);
+//                            break;
+//                        case "sedimentationValue":
+//                            qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+//                            inboundDetailsRepo.claimUpdate(inboundId);
+//                            break;
+//                    }
+//                    qcClaimRepo.save(qcClaim);
+//                }
+//            });
+//        }
         if (claimInformation.getIntermediateQualityCheckClaim() != null) {
             claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
                 QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
@@ -348,23 +349,33 @@ public class InboundService {
                     switch (record.fieldName()) {
                         case "moisture":
                             qcClaim.setMoistureClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            qcClaim.setMoistureClaimStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "hectorLiter":
                             qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            qcClaim.setHectorLiterClaimStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "refraction":
                             qcClaim.setRefractionClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            qcClaim.setRefractionClaimStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "gluten":
                             qcClaim.setGlutenClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            qcClaim.setGlutenClaimStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "sedimentationValue":
                             qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            qcClaim.setSedimentationValueClaimStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                     }
                     qcClaimRepo.save(qcClaim);
@@ -378,19 +389,27 @@ public class InboundService {
                     switch (record.fieldName()) {
                         case "dankiDamage":
                             unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setDankiDamageStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "reza":
                             unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setRezaStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "mixedBags":
                             unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setMixedBagsStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "plasticBags":
                             unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setPlasticBagsStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                     }
                     unloadingReportRepo.save(unloadingReport);
@@ -402,8 +421,10 @@ public class InboundService {
                 InwardWeight inwardWeight = inwardWeightRepo.findById(record.parentId()).orElse(null);
                 if (inwardWeight != null) {
                     inwardWeight.setAcceptedAmount(record.acceptedValue());
+                    inwardWeight.setClaimStatus(requestStatus);
                     inwardWeightRepo.save(inwardWeight);
-                    inboundDetailsRepo.claimUpdate(inboundId);
+                    if (requestStatus.equals(ResponseStatus.ACCEPT))
+                        inboundDetailsRepo.claimUpdate(inboundId);
                 }
             });
         }
@@ -412,6 +433,7 @@ public class InboundService {
                 SaudaBook saudaBook = saudaBookRepo.findById(record.parentId()).orElse(null);
                 if (saudaBook != null) {
                     saudaBook.setLateArrivalAmount(record.acceptedValue());
+                    saudaBook.setClaimStatus(requestStatus);
                     saudaBookRepo.save(saudaBook);
                 }
             });
@@ -419,50 +441,66 @@ public class InboundService {
     }
 
     // Helper methods
-    private List<DynamicRecord> getQualityCheckClaim(Long qualityCheckReportId) {
+    private List<DynamicRecord> getQualityCheckClaim(Long qualityCheckReportId, InboundDetails inboundDetails) {
         List<DynamicRecord> records = new ArrayList<>();
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(qualityCheckReportId).orElse(null);
         QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(qualityCheckReportId).orElse(null);
-
+        Optional<InwardWeight> inwardWeight = inwardWeightRepo.findById(inboundDetails.getInwardWeightId());
+        boolean isTrigger = inwardWeight.map(e -> e.getNetWeight() != null).orElse(false);
         if (qualityCheckReport != null && qcClaim != null) {
             if (qcClaim.isMoistureClaim())
                 records.add(new DynamicRecord("moisture",
                         qualityCheckReport.getMoisture(),
                         qualityCheckReportId,
                         FormSuffix.PERCENTAGE.getValue(),
-                        qcClaim.getMoistureClaimAmount()));
+                        qcClaim.getMoistureClaimAmount(),
+                        Objects.requireNonNullElse(qcClaim.getMoistureClaimStatus(), ResponseStatus.PENDING),
+                        isTrigger
+                ));
 
             if (qcClaim.isHectorLiterClaim())
                 records.add(new DynamicRecord("hectorLiter",
                         qualityCheckReport.getHectorLiter(),
                         qualityCheckReportId,
                         FormSuffix.NONE.getValue(),
-                        qcClaim.getHectorLiterClaimAmount()));
+                        qcClaim.getHectorLiterClaimAmount(),
+                        Objects.requireNonNullElse(qcClaim.getHectorLiterClaimStatus(), ResponseStatus.PENDING),
+                        isTrigger
+                ));
 
             if (qcClaim.isRefractionClaim())
                 records.add(new DynamicRecord("refraction",
                         qualityCheckReport.getRefraction(),
                         qualityCheckReportId,
                         FormSuffix.PERCENTAGE.getValue(),
-                        qcClaim.getRefractionClaimAmount()));
+                        qcClaim.getRefractionClaimAmount(),
+                        Objects.requireNonNull(qcClaim.getRefractionClaimStatus()),
+                        isTrigger
+                ));
 
             if (qcClaim.isGlutenClaim())
                 records.add(new DynamicRecord("gluten",
                         qualityCheckReport.getGluten(),
                         qualityCheckReportId,
                         FormSuffix.PERCENTAGE.getValue(),
-                        qcClaim.getGlutenClaimAmount()));
+                        qcClaim.getGlutenClaimAmount(),
+                        Objects.requireNonNull(qcClaim.getGlutenClaimStatus()),
+                        isTrigger
+                ));
             if (qcClaim.isSedimentationValueClaim())
                 records.add(new DynamicRecord("sedimentationValue",
                         qualityCheckReport.getSedimentationValue(),
                         qualityCheckReportId,
                         FormSuffix.LIQUID_MILLILITER.getValue(),
-                        qcClaim.getSedimentationValueClaimAmount()));
+                        qcClaim.getSedimentationValueClaimAmount(),
+                        Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimStatus(), ResponseStatus.PENDING),
+                        isTrigger
+                ));
         }
         return records;
     }
 
-    private List<DynamicRecord> getInwardClaim(Long inwardId) {
+    private List<DynamicRecord> getInwardClaim(Long inwardId, SaudaStatus saudaStatus) {
         List<DynamicRecord> records = new ArrayList<>();
         InwardWeight inwardWeight = inwardWeightRepo.findById(inwardId).orElse(null);
 
@@ -471,7 +509,10 @@ public class InboundService {
                     inwardWeight.getNetWeight(),
                     inwardId,
                     FormSuffix.QUANTITY_KILOGRAM.getValue(),
-                    inwardWeight.getAcceptedAmount()));
+                    inwardWeight.getAcceptedAmount(),
+                    Objects.requireNonNullElse(inwardWeight.getClaimStatus(), ResponseStatus.PENDING),
+                    saudaStatus.equals(SaudaStatus.PAYMENT_COMPLETED) || saudaStatus.equals(SaudaStatus.UNLOADING_COMPLETE) || saudaStatus.equals(SaudaStatus.CLOSED)
+            ));
         }
 
         return records;
@@ -487,28 +528,40 @@ public class InboundService {
                         unloadingReport.getDankiDamage(),
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
-                        unloadingReport.getDankiDamageAcceptedAmount()));
+                        unloadingReport.getDankiDamageAcceptedAmount(),
+                        Objects.requireNonNullElse(unloadingReport.getDankiDamageStatus(), ResponseStatus.PENDING),
+                        true
+                ));
 
             if (unloadingReport.getReza() != null && unloadingReport.getReza() > 0)
                 records.add(new DynamicRecord("reza",
                         unloadingReport.getReza(),
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
-                        unloadingReport.getRezaAcceptedAmount()));
+                        unloadingReport.getRezaAcceptedAmount(),
+                        Objects.requireNonNullElse(unloadingReport.getRezaStatus(), ResponseStatus.PENDING),
+                        true
+                ));
 
             if (unloadingReport.getMixedBags() != null && unloadingReport.getMixedBags() > 0)
                 records.add(new DynamicRecord("mixedBags",
                         unloadingReport.getMixedBags(),
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
-                        unloadingReport.getMixedBagsAcceptedAmount()));
+                        unloadingReport.getMixedBagsAcceptedAmount(),
+                        Objects.requireNonNullElse(unloadingReport.getMixedBagsStatus(), ResponseStatus.PENDING),
+                        true
+                ));
 
             if (unloadingReport.getPlasticBags() != null && unloadingReport.getPlasticBags() > 0)
                 records.add(new DynamicRecord("plasticBags",
                         unloadingReport.getPlasticBags(),
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
-                        unloadingReport.getPlasticBagsAcceptedAmount()));
+                        unloadingReport.getPlasticBagsAcceptedAmount(),
+                        Objects.requireNonNullElse(unloadingReport.getPlasticBagsStatus(), ResponseStatus.PENDING),
+                        true
+                ));
         }
 
         return records;
@@ -531,7 +584,10 @@ public class InboundService {
                     daysLate,
                     saudaId,
                     "days",
-                    saudaBook.getLateArrivalAmount()));
+                    saudaBook.getLateArrivalAmount(),
+                    Objects.requireNonNullElse(saudaBook.getClaimStatus(), ResponseStatus.PENDING),
+                    true
+            ));
         }
 
         return records;
