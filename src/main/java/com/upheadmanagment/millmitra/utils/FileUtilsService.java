@@ -235,8 +235,7 @@ public class FileUtilsService {
             for (OtherFileLog fileLog : fileLogs) {
                 String subFolder = fileLog.getChild();
                 String fileUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
-                        .path("/file/get/docs/")
-                        .path(saudaId).path("/").path(subFolder).path("/")
+                        .path("/img/doc-img/get/")
                         .path(fileLog.getModifyName())
                         .toUriString();
 
