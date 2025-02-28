@@ -32,12 +32,12 @@ public class ImageController {
         return fileUtilsService.getFile(fileName);
     }
 
-    @GetMapping("/get/docs/{saudaId}")
+    @GetMapping("api/v1/mill-mitra/img/get/docs/{saudaId}")
     public ResponseEntity<Object> getDocsBySaudaId(@PathVariable String saudaId) throws AppException {
         return fileUtilsService.getDocsBySaudaId(saudaId);
     }
 
-    @PostMapping("/upload")
+    @PostMapping("img/upload")
     public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
