@@ -342,8 +342,8 @@ public class QualityCheckService {
                     BigDecimal lowerMargin = entity.getLowerMarginValue();
 
                     // If either limit is null, skip that check
-                    boolean withinUpperLimit = (upperMargin == null) || (value.compareTo(upperMargin) <= 0);
-                    boolean withinLowerLimit = (lowerMargin == null) || (value.compareTo(lowerMargin) >= 0);
+                    boolean withinUpperLimit = (upperMargin == null) || (value.compareTo(upperMargin) < 0);
+                    boolean withinLowerLimit = (lowerMargin == null) || (value.compareTo(lowerMargin) > 0);
 
                     return withinUpperLimit && withinLowerLimit;
                 })
