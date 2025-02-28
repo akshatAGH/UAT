@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -350,30 +351,35 @@ public class InboundService {
                         case "moisture":
                             qcClaim.setMoistureClaimAmount(record.acceptedValue());
                             qcClaim.setMoistureClaimStatus(requestStatus);
+                            qcClaim.setMoistureClaimPercentage(record.otherValue());
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "hectorLiter":
                             qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
                             qcClaim.setHectorLiterClaimStatus(requestStatus);
+                            qcClaim.setHectorLiterClaimPercentage(record.otherValue());
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "refraction":
                             qcClaim.setRefractionClaimAmount(record.acceptedValue());
                             qcClaim.setRefractionClaimStatus(requestStatus);
+                            qcClaim.setRefractionClaimPercentage(record.otherValue());
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "gluten":
                             qcClaim.setGlutenClaimAmount(record.acceptedValue());
                             qcClaim.setGlutenClaimStatus(requestStatus);
+                            qcClaim.setGlutenClaimPercentage(record.otherValue());
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "sedimentationValue":
                             qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
                             qcClaim.setSedimentationValueClaimStatus(requestStatus);
+                            qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
@@ -420,11 +426,19 @@ public class InboundService {
             claimInformation.getWeightShortageClaim().forEach(record -> {
                 InwardWeight inwardWeight = inwardWeightRepo.findById(record.parentId()).orElse(null);
                 if (inwardWeight != null) {
-                    inwardWeight.setAcceptedAmount(record.acceptedValue());
+                    inwardWeight.setAcceptedAmount(Objects.requireNonNullElse(record.acceptedValue(), BigDecimal.ZERO));
                     inwardWeight.setClaimStatus(requestStatus);
                     inwardWeightRepo.save(inwardWeight);
-                    if (requestStatus.equals(ResponseStatus.ACCEPT))
+                    inwardWeight.setDriverClaimAmount(Objects.requireNonNullElse(record.otherValue(), BigDecimal.ZERO));
+                    if (requestStatus.equals(ResponseStatus.ACCEPT)) {
                         inboundDetailsRepo.claimUpdate(inboundId);
+                        if (inwardWeight.getDriverClaimAmount() != null && inwardWeight.getDriverClaimAmount().compareTo(BigDecimal.ZERO) > 0) {
+                            inboundDetailsRepo.findById(inboundId).ifPresent(inboundDetails -> {
+                                inboundDetails.setPaymentAmount(inboundDetails.getPaymentAmount().subtract(Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO)));
+                                inboundDetailsRepo.save(inboundDetails);
+                            });
+                        }
+                    }
                 }
             });
         }
@@ -454,6 +468,7 @@ public class InboundService {
                         qualityCheckReportId,
                         FormSuffix.PERCENTAGE.getValue(),
                         qcClaim.getMoistureClaimAmount(),
+                        Objects.requireNonNullElse(qcClaim.getMoistureClaimPercentage(), BigDecimal.ZERO),
                         Objects.requireNonNullElse(qcClaim.getMoistureClaimStatus(), ResponseStatus.PENDING),
                         isTrigger
                 ));
@@ -464,6 +479,7 @@ public class InboundService {
                         qualityCheckReportId,
                         FormSuffix.NONE.getValue(),
                         qcClaim.getHectorLiterClaimAmount(),
+                        Objects.requireNonNullElse(qcClaim.getHectorLiterClaimPercentage(), BigDecimal.ZERO),
                         Objects.requireNonNullElse(qcClaim.getHectorLiterClaimStatus(), ResponseStatus.PENDING),
                         isTrigger
                 ));
@@ -474,6 +490,7 @@ public class InboundService {
                         qualityCheckReportId,
                         FormSuffix.PERCENTAGE.getValue(),
                         qcClaim.getRefractionClaimAmount(),
+                        Objects.requireNonNullElse(qcClaim.getRefractionClaimPercentage(), BigDecimal.ZERO),
                         Objects.requireNonNullElse(qcClaim.getRefractionClaimStatus(), ResponseStatus.PENDING),
                         isTrigger
                 ));
@@ -484,6 +501,7 @@ public class InboundService {
                         qualityCheckReportId,
                         FormSuffix.PERCENTAGE.getValue(),
                         qcClaim.getGlutenClaimAmount(),
+                        Objects.requireNonNullElse(qcClaim.getGlutenClaimPercentage(), BigDecimal.ZERO),
                         Objects.requireNonNullElse(qcClaim.getGlutenClaimStatus(), ResponseStatus.PENDING),
                         isTrigger
                 ));
@@ -493,6 +511,7 @@ public class InboundService {
                         qualityCheckReportId,
                         FormSuffix.LIQUID_MILLILITER.getValue(),
                         qcClaim.getSedimentationValueClaimAmount(),
+                        Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimPercentage(), BigDecimal.ZERO),
                         Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimStatus(), ResponseStatus.PENDING),
                         isTrigger
                 ));
@@ -510,6 +529,7 @@ public class InboundService {
                     inwardId,
                     FormSuffix.QUANTITY_KILOGRAM.getValue(),
                     inwardWeight.getAcceptedAmount(),
+                    Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO),
                     Objects.requireNonNullElse(inwardWeight.getClaimStatus(), ResponseStatus.PENDING),
                     saudaStatus.equals(SaudaStatus.PAYMENT_COMPLETED) || saudaStatus.equals(SaudaStatus.UNLOADING_COMPLETE) || saudaStatus.equals(SaudaStatus.CLOSED)
             ));
@@ -529,6 +549,7 @@ public class InboundService {
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
                         unloadingReport.getDankiDamageAcceptedAmount(),
+                        BigDecimal.ZERO,
                         Objects.requireNonNullElse(unloadingReport.getDankiDamageStatus(), ResponseStatus.PENDING),
                         true
                 ));
@@ -539,6 +560,7 @@ public class InboundService {
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
                         unloadingReport.getRezaAcceptedAmount(),
+                        BigDecimal.ZERO,
                         Objects.requireNonNullElse(unloadingReport.getRezaStatus(), ResponseStatus.PENDING),
                         true
                 ));
@@ -549,6 +571,7 @@ public class InboundService {
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
                         unloadingReport.getMixedBagsAcceptedAmount(),
+                        BigDecimal.ZERO,
                         Objects.requireNonNullElse(unloadingReport.getMixedBagsStatus(), ResponseStatus.PENDING),
                         true
                 ));
@@ -559,6 +582,7 @@ public class InboundService {
                         unloadingId,
                         FormSuffix.QUANTITY_BAG.getValue(),
                         unloadingReport.getPlasticBagsAcceptedAmount(),
+                        BigDecimal.ZERO,
                         Objects.requireNonNullElse(unloadingReport.getPlasticBagsStatus(), ResponseStatus.PENDING),
                         true
                 ));
@@ -585,6 +609,7 @@ public class InboundService {
                     saudaId,
                     "days",
                     saudaBook.getLateArrivalAmount(),
+                    BigDecimal.ZERO,
                     Objects.requireNonNullElse(saudaBook.getClaimStatus(), ResponseStatus.PENDING),
                     true
             ));

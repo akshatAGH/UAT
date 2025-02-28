@@ -39,6 +39,7 @@ public class InwardWeight extends BaseEntity {
     private BigDecimal netWeight;
     private boolean claimTrigger;
     private BigDecimal acceptedAmount;
+    private BigDecimal driverClaimAmount;
     @Enumerated(EnumType.STRING)
     private ResponseStatus claimStatus;
 }
