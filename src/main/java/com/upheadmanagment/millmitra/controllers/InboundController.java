@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -90,8 +91,8 @@ public class InboundController {
     }
 
     @GetMapping("/getInboundDetailsWithoutMill")
-    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "from-date",required = false) LocalDateTime fromDate,
-                                                                    @RequestParam(name = "to-date",required = false) LocalDateTime toDate) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
+                                                                  @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -119,8 +120,8 @@ public class InboundController {
     }
 
     @PutMapping("/update-claim-information")
-    public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation, @RequestParam(name = "inboundId") Long inboundId) throws InvalidArgumentException {
-        inboundService.updateClaimInformation(claimInformation, inboundId);
+    public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation, @RequestParam(name = "inboundId") Long inboundId, ResponseStatus requestStatus) throws InvalidArgumentException {
+        inboundService.updateClaimInformation(claimInformation, inboundId, requestStatus);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
