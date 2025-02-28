@@ -121,6 +121,24 @@ public class FileUtilsService {
         }
     }
 
+    public ResponseEntity<Object> getDocFile(String fileName) throws AppException {
+        try {
+            String dir = otherFileLogRepo.findFieldNameByModifyName(fileName);
+            String fullPath = String.format("%s/%s", dir, fileName);
+            Path jpgPath = Paths.get(fullPath);
+            UrlResource jpgResource = new UrlResource(jpgPath.toUri());
+            if (jpgResource.exists() && jpgResource.isReadable()) {
+                HttpHeaders headers = getHttpHeaders(jpgResource);
+                return ResponseEntity.ok().headers(headers).body(jpgResource);
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (Exception e) {
+            log.error("Error occurred while fetching the file: ", e);
+            throw new AppException("Error occurred while fetching the file: " + fileName);
+        }
+    }
+
     public String updateFile(String fileName, MultipartFile newFile) throws AppException, InvalidArgumentException {
         if (newFile.isEmpty() ||
                 !(Objects.requireNonNull(newFile.getOriginalFilename()).toLowerCase().endsWith(".png") ||
