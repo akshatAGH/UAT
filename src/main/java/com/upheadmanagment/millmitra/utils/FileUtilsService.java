@@ -21,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -247,66 +248,49 @@ public class FileUtilsService {
 //        }
 //    }
 
-    public ResponseEntity<Object> getOtherFile(String dirName, String subDirName) throws AppException {
+    public ResponseEntity<Object> getDocsBySaudaId(String saudaId) throws AppException {
         try {
-            List<OtherFileLog> fileLogs = otherFileLogRepo.findByParentAndChild(dirName, subDirName)
-                    .orElseThrow(() -> new AppException("No files found in the directory"));
-
+            // Fetch all logs related to the saudaId (assuming it is stored in `parent`)
+            List<OtherFileLog> fileLogs = otherFileLogRepo.findByParent(saudaId);
             if (fileLogs.isEmpty()) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No files found in the specified directory.");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No files found.");
             }
 
-            String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
-            File directory = new File(fullPath);
+            Map<String, Object> response = new HashMap<>();
+            response.put("folderName", saudaId);
 
-            if (!directory.exists() || !directory.isDirectory()) {
-                throw new AppException("Invalid directory path.");
-            }
+            // Group files by subFolder name
+            Map<String, List<String>> subFolders = new HashMap<>();
 
-            List<String> fileUrls = new ArrayList<>();
             for (OtherFileLog fileLog : fileLogs) {
-                fileUrls.add(ServletUriComponentsBuilder.fromCurrentContextPath()
+                String subFolder = fileLog.getChild();
+                String fileUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
                         .path("/file/get/docs/")
-                        .path(dirName).path("/").path(subDirName).path("/")
+                        .path(saudaId).path("/").path(subFolder).path("/")
                         .path(fileLog.getModifyName())
-                        .toUriString());
+                        .toUriString();
+
+                subFolders.computeIfAbsent(subFolder, k -> new ArrayList<>()).add(fileUrl);
             }
-            return ResponseEntity.ok(fileUrls);
 
-            // Option 2: Return Files as a ZIP (Uncomment below if you want zip instead of URLs)
-        /*
-        File zipFile = new File(fullPath + ".zip");
-        try (ZipOutputStream zipOut = new ZipOutputStream(new FileOutputStream(zipFile))) {
-            for (OtherFileLog fileLog : fileLogs) {
-                File fileToZip = new File(fullPath + "/" + fileLog.getModifyName());
-                if (fileToZip.exists()) {
-                    try (FileInputStream fis = new FileInputStream(fileToZip)) {
-                        ZipEntry zipEntry = new ZipEntry(fileToZip.getName());
-                        zipOut.putNextEntry(zipEntry);
-                        byte[] bytes = new byte[1024];
-                        int length;
-                        while ((length = fis.read(bytes)) >= 0) {
-                            zipOut.write(bytes, 0, length);
-                        }
-                    }
-                }
+            // Convert to required structure
+            List<Map<String, Object>> subFolderList = new ArrayList<>();
+            for (Map.Entry<String, List<String>> entry : subFolders.entrySet()) {
+                Map<String, Object> subFolderData = new HashMap<>();
+                subFolderData.put("folderName", entry.getKey());
+                subFolderData.put("images", entry.getValue());
+                subFolderList.add(subFolderData);
             }
-        }
 
-        Resource resource = new InputStreamResource(new FileInputStream(zipFile));
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + zipFile.getName() + "\"");
-        return ResponseEntity.ok()
-                .headers(headers)
-                .contentLength(zipFile.length())
-                .body(resource);
-        */
+            response.put("subFolder", subFolderList);
 
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
-            log.error("Error occurred while fetching the files: {}", e.getMessage());
-            throw new AppException("Error occurred while fetching the files from: " + dirName + "/" + subDirName);
+            log.error("Error fetching documents for saudaId {}: {}", saudaId, e.getMessage());
+            throw new AppException("Error occurred while fetching the documents.");
         }
     }
+
 
     private String generateFileName(String originalFileName) {
         String extension = originalFileName.substring(originalFileName.lastIndexOf("."));

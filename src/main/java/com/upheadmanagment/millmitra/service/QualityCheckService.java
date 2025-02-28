@@ -22,6 +22,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -256,13 +257,18 @@ public class QualityCheckService {
     public QualityCheckReportDTO mapFromQualityCheckReportEntity(QualityCheckReport qualityCheckReport, boolean inProcess) {
         QualityCheckReportDTO response;
         if (qualityCheckReport != null) {
+            QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(qualityCheckReport.getId()).orElse(null);
             response = modelMapper.map(qualityCheckReport, QualityCheckReportDTO.class);
             response.setGluten(qualityCheckReport.getGluten() + Objects.requireNonNullElse(qualityCheckReport.getGlutenSuffix(), FormSuffix.NONE).getValue());
+            response.setGlutenLimit(limitReturnIfTrigger(qcClaim, "gluten"));
             response.setHectorLiter(qualityCheckReport.getHectorLiter() + Objects.requireNonNullElse(qualityCheckReport.getHectorLiterSuffix(), FormSuffix.NONE).getValue());
+            response.setHectorLiterLimit(limitReturnIfTrigger(qcClaim, "hectorLiter"));
             response.setMoisture(qualityCheckReport.getMoisture() + Objects.requireNonNullElse(qualityCheckReport.getMoistureSuffix(), FormSuffix.NONE).getValue());
+            response.setMoistureLimit(limitReturnIfTrigger(qcClaim, "moisture"));
             response.setRefraction(qualityCheckReport.getRefraction() + Objects.requireNonNullElse(qualityCheckReport.getRefractionSuffix(), FormSuffix.NONE).getValue());
+            response.setRefractionLimit(limitReturnIfTrigger(qcClaim, "refraction"));
             response.setSedimentationValue(qualityCheckReport.getSedimentationValue() + Objects.requireNonNullElse(qualityCheckReport.getSedimentationValueSuffix(), FormSuffix.NONE).getValue());
-
+            response.setSedimentationValueLimit(limitReturnIfTrigger(qcClaim, "sedimentationValue"));
 //            setSuggestedAmount(qualityCheckReport, response);
             response.setStatus("COMPLETE");
         } else {
@@ -288,7 +294,47 @@ public class QualityCheckService {
         }
         return response;
     }
-    
+
+    private String limitReturnIfTrigger(QCClaim qcClaim, String fieldName) {
+        if (qcClaim != null) {
+            switch (fieldName) {
+                case "moisture" -> {
+                    return qcClaim.isMoistureClaim() ? collectLimit("moisture") : null;
+                }
+                case "hectorLiter" -> {
+                    return qcClaim.isHectorLiterClaim() ? collectLimit("hectorLiter") : null;
+                }
+                case "refraction" -> {
+                    return qcClaim.isRefractionClaim() ? collectLimit("refraction") : null;
+                }
+                case "gluten" -> {
+                    return qcClaim.isGlutenClaim() ? collectLimit("gluten") : null;
+                }
+                case "sedimentationValue" -> {
+                    return qcClaim.isSedimentationValueClaim() ? collectLimit("sedimentationValue") : null;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String collectLimit(String accessKey) {
+        return qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
+                .map(entity -> {
+                    String upperMargin = Objects.requireNonNullElse(String.valueOf(entity.getUpperMarginValue()), "");
+                    String lowerMargin = Objects.requireNonNullElse(String.valueOf(entity.getLowerMarginValue()), "");
+                    if (StringUtils.hasLength(upperMargin) && StringUtils.hasLength(lowerMargin)) {
+                        return upperMargin + " - " + lowerMargin;
+                    } else if (StringUtils.hasLength(upperMargin)) {
+                        return "≤ " + upperMargin;  // Using Unicode ≤ symbol
+                    } else if (StringUtils.hasLength(lowerMargin)) {
+                        return "≥ " + lowerMargin;  // Using Unicode ≥ symbol
+                    } else
+                        return null;
+                })
+                .orElse(null);
+    }
+
     private boolean isWithinLimit(String accessKey, BigDecimal value) {
         return qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
                 .map(entity -> {
