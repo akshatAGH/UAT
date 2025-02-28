@@ -54,12 +54,12 @@ public class ImageController {
     }
 
     @PostMapping("api/v1/mill-mitra/img/upload/docs")
-    public ResponseEntity<Object> uploadDocs(@RequestBody List<MultipartFile> files, @RequestParam String dirName, @RequestParam String subDirName) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> uploadDocs(@RequestBody List<MultipartFile> file, @RequestParam String dirName, @RequestParam String subDirName) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Document uploaded successfully");
         response.setData(Map.of(
-                "fileName", fileUtilsService.uploadMultipleFiles(files, dirName, subDirName)
+                "fileName", fileUtilsService.uploadMultipleFiles(file, dirName, subDirName)
         ));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
