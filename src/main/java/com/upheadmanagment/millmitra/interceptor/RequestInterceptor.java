@@ -20,7 +20,7 @@ public class RequestInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
-        log.info(request.getRequestURI());
+//        log.info(request.getRequestURI());
         if (!request.getRequestURI().contains("/api/v1/mill-mitra/")) {
             return true;
         } else {
