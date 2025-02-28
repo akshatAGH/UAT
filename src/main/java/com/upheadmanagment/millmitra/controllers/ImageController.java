@@ -32,6 +32,11 @@ public class ImageController {
         return fileUtilsService.getFile(fileName);
     }
 
+    @GetMapping("img/doc-img/get/{fileName}")
+    public ResponseEntity<Object> getDocsImage(@PathVariable String fileName) throws AppException {
+        return fileUtilsService.getFile(fileName);
+    }
+
     @GetMapping("api/v1/mill-mitra/img/get/docs/{saudaId}")
     public ResponseEntity<Object> getDocsBySaudaId(@PathVariable String saudaId) throws AppException {
         return fileUtilsService.getDocsBySaudaId(saudaId);
