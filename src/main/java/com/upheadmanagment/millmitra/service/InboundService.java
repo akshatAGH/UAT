@@ -474,7 +474,7 @@ public class InboundService {
                         qualityCheckReportId,
                         FormSuffix.PERCENTAGE.getValue(),
                         qcClaim.getRefractionClaimAmount(),
-                        Objects.requireNonNull(qcClaim.getRefractionClaimStatus()),
+                        Objects.requireNonNullElse(qcClaim.getRefractionClaimStatus(), ResponseStatus.PENDING),
                         isTrigger
                 ));
 
@@ -484,7 +484,7 @@ public class InboundService {
                         qualityCheckReportId,
                         FormSuffix.PERCENTAGE.getValue(),
                         qcClaim.getGlutenClaimAmount(),
-                        Objects.requireNonNull(qcClaim.getGlutenClaimStatus()),
+                        Objects.requireNonNullElse(qcClaim.getGlutenClaimStatus(), ResponseStatus.PENDING),
                         isTrigger
                 ));
             if (qcClaim.isSedimentationValueClaim())
