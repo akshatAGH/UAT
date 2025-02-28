@@ -32,14 +32,9 @@ public class ImageController {
         return fileUtilsService.getFile(fileName);
     }
 
-    @GetMapping("api/v1/mill-mitra/img/get/docs/{fileName}")
-    // TODO: Change the method
-    // to fetch all image user saudaId in json format https://pastecode.io/s/rt49r3rk
-    public ResponseEntity<Object> getDocs(@PathVariable String fileName) throws AppException {
-        String[] dirNameAndSubDirName = fileName.split("/");
-        String dirName = dirNameAndSubDirName[0];
-        String subDirName = dirNameAndSubDirName[1];
-        return fileUtilsService.getOtherFile(dirName, subDirName);
+    @GetMapping("api/v1/mill-mitra/img/get/docs/{saudaId}")
+    public ResponseEntity<Object> getDocsBySaudaId(@PathVariable String saudaId) throws AppException {
+        return fileUtilsService.getDocsBySaudaId(saudaId);
     }
 
     @PostMapping("img/upload")
