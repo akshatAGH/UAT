@@ -53,5 +53,11 @@ public class TransporterSauda extends BaseEntity {
     private Long officerId;
     private LocalDateTime officerResponseTime;
 
+    private LocalDateTime lastPaymentDate;
+    private BigDecimal balance;
+    private String remarks;
+
     private boolean isNegotiated;
+
+    public boolean isTDS;
 }
