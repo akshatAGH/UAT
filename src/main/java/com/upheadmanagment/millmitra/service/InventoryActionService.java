@@ -110,7 +110,10 @@ public class InventoryActionService {
                 e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
         ).map(e -> {
             InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
-            Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
+            request.setForWhom(e.getForWhom());
+            request.setPurpose(e.getPurpose());
+            Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).isPresent() ?
+                    inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get() : null;
             request.setRequisitionID(requisitionID);
             request.setInventory(inventory);
             request.setRequestStatus(InventoryEnums.ApprovalStatus.APPROVED);
@@ -374,11 +377,15 @@ public class InventoryActionService {
     }
 
     // partial delivery or full delivery
+    @Transactional
     public InventoryRequestResponseDTO updateDelivery(InventoryRequestResponseDTO inventoryRequestResponseDTO, InventoryEnums.ApprovalStatus status) {
         List<InventoryRequest> inventoryRequests = inventoryRequestResponseDTO.getInventoryList().stream().filter(e -> inventoryRequestRepo.existsById(e.getId())).map(
                 e -> {
                     InventoryRequest inventoryRequest = inventoryRequestRepo.findById(e.getId()).orElse(null);
                     assert inventoryRequest != null;
+                    inventoryRequest.setForWhom(e.getForWhom());
+                    inventoryRequest.setPurpose(e.getPurpose());
+                    inventoryRequest.setPurpose(inventoryRequestResponseDTO.getPurpose());
                     storeLog(inventoryRequest, e);
                     return inventoryRequest;
                 }).toList();
@@ -436,6 +443,7 @@ public class InventoryActionService {
         inventoryRequestResponseDTO.setType(type);
         inventoryRequestResponseDTO.setRequestStatus(status);
         inventoryRequestResponseDTO.setPurpose(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getPurpose());
+        inventoryRequestResponseDTO.setForWhom(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getForWhom());
         inventoryRequestResponseDTO.setUrgent(!inventoryRequests.isEmpty() && inventoryRequests.get(0).isUrgent());
         inventoryRequestResponseDTO.setMills(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getMillIds().stream().map(e -> millService.mapFromEntity(millRepo.findById(e).orElse(null))).toList());
         inventoryRequestResponseDTO.setInventoryList(inventoryRequests.stream().map(this::mapFromInventoryRequest).peek(inventoryRequest -> {

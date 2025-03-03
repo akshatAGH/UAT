@@ -23,6 +23,7 @@ import java.util.List;
 @Setter
 public class InventoryRequestResponseDTO{
     private String purpose;
+    private String forWhom;
     private boolean urgent;
     
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
