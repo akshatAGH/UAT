@@ -460,10 +460,13 @@ public class ProductSaudaService {
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
     }
 
-    public List<PurchaseOrderInformationDTO> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
+    public Map<String,Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-        return purchaseOrderInformationRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream().map(this::mapFromDirectDispatchEntity).toList();
+        return Map.of(
+                "report",purchaseOrderInformationRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream().map(this::mapFromDirectDispatchEntity).toList(),
+                "productList",productsRepo.findAllByDeletedFalse().stream().map(productService::mapFromProductEntity).toList()
+        );
     }
 
     // swapping method.
