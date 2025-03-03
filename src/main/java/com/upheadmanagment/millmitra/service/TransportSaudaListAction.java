@@ -6,8 +6,11 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.dto.RegionDTO;
+import com.upheadmanagment.millmitra.dto.TransporterDTO;
+import com.upheadmanagment.millmitra.entity.TransportSMSRecord;
+import com.upheadmanagment.millmitra.entity.Transporter;
+import com.upheadmanagment.millmitra.entity.TransporterSauda;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -98,6 +101,7 @@ public class TransportSaudaListAction {
                 "new", List.of("ADD_SAUDA"),
                 "commit", List.of(),
                 "request", List.of("REJECT", "NEGOTIATE", "COMMIT"),
+                "reject", List.of(),
                 "negotiate", List.of("REJECT", "NEGOTIATE")
         );
 
@@ -107,6 +111,8 @@ public class TransportSaudaListAction {
             return actions.get("commit");
         } else if (transporterSauda.getTransporterStatus().equals(ResponseStatus.ACCEPT)) {
             return actions.get("request");
+        } else if (transporterSauda.getTransporterStatus().equals(ResponseStatus.REJECT)) {
+            return actions.get("reject");
         } else if (transporterSauda.getTransporterStatus().equals(ResponseStatus.REQUEST)) {
             if (!transporterSauda.isNegotiated()) {
                 return actions.get("request");
