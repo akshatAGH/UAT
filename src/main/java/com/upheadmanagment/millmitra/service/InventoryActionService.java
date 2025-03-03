@@ -374,6 +374,7 @@ public class InventoryActionService {
     }
 
     // partial delivery or full delivery
+    @Transactional
     public InventoryRequestResponseDTO updateDelivery(InventoryRequestResponseDTO inventoryRequestResponseDTO, InventoryEnums.ApprovalStatus status) {
         List<InventoryRequest> inventoryRequests = inventoryRequestResponseDTO.getInventoryList().stream().filter(e -> inventoryRequestRepo.existsById(e.getId())).map(
                 e -> {
