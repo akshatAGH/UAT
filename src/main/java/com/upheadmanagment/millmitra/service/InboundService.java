@@ -531,7 +531,8 @@ public class InboundService {
                     inwardWeight.getAcceptedAmount(),
                     Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO),
                     Objects.requireNonNullElse(inwardWeight.getClaimStatus(), ResponseStatus.PENDING),
-                    saudaStatus.equals(SaudaStatus.PAYMENT_COMPLETED) || saudaStatus.equals(SaudaStatus.UNLOADING_COMPLETE) || saudaStatus.equals(SaudaStatus.CLOSED)
+//                    saudaStatus.equals(SaudaStatus.PAYMENT_COMPLETED) || saudaStatus.equals(SaudaStatus.UNLOADING_COMPLETE) || saudaStatus.equals(SaudaStatus.CLOSED)
+                    true
             ));
         }
 
