@@ -59,5 +59,5 @@ public class TransporterSauda extends BaseEntity {
 
     private boolean isNegotiated;
 
-    public boolean isTDS;
+    public boolean TDS;
 }
