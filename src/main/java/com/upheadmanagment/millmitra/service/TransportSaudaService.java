@@ -26,6 +26,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 
 @Slf4j
@@ -275,19 +276,28 @@ public class TransportSaudaService {
             transporterRegisterDTO.setSerialNo(transporterSauda.getId());
             transporterRegisterDTO.setDate(transporterSauda.getCreatedAt());
             transporterRegisterDTO.setVehicleNo(transporterSauda.getTruckNumber());
-            transporterRegisterDTO.setInvoiceNo("INV021");
+            transporterRegisterDTO.setInvoiceNo("IN" + transporterSauda.getId());
             transporterRegisterDTO.setTransporterName(transporterRepo.findById(transporterSauda.getTransporterId()).orElseThrow().getName());
             transporterRegisterDTO.setRate(stringBuilder.append(totalQuantity).append("MT@").append(freightRate).append("Rs/MT").toString());
             transporterRegisterDTO.setFreightAmount(totalAmount);
             transporterRegisterDTO.setAdvanceDate(transporterSauda.getCreatedAt());
             transporterRegisterDTO.setAdvanceAmount(transporterSauda.getSaudaTermAdvancePaymentAmount());
-            transporterRegisterDTO.setBalance(transporterSauda.getSaudaTermAdvancePaymentAmount());
-            transporterRegisterDTO.setDateOfPayment(transporterSauda.getCreatedAt());
-            transporterRegisterDTO.setPaidToTDS("Yes");
-            transporterRegisterDTO.setRemarks("Remarks");
+            transporterRegisterDTO.setBalance(Objects.requireNonNullElse(transporterSauda.getBalance(), BigDecimal.ZERO));
+            transporterRegisterDTO.setDateOfPayment(Objects.requireNonNullElse(transporterSauda.getLastPaymentDate(), LocalDateTime.now()));
+            transporterRegisterDTO.setPaidToTDS(transporterSauda.isTDS());
+            transporterRegisterDTO.setRemarks(Objects.requireNonNullElse(transporterSauda.getRemarks(),""));
             transporterRegisterDTOS.add(transporterRegisterDTO);
         }
         return transporterRegisterDTOS;
+    }
+
+    public TransportSaudaDTO updateTransportSauda(TransportSaudaDTO transportSaudaDTO) {
+        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getRemarks(), transporterSauda::setRemarks);
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getBalance(), transporterSauda::setBalance);
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getLastPaymentDate(), transporterSauda::setLastPaymentDate);
+        PartialUpdateUtil.updateBooleanIfNotNull(transportSaudaDTO.isTDS(), transporterSauda::setTDS);
+        return mapFromEntity(transportSaudaRepo.save(transporterSauda));
     }
 
     public TransportRequestDTO mapFromTransportRequestEntity(TransportRequest transportRequest) {
