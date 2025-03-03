@@ -402,8 +402,8 @@ public class InventoryActionService {
         if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED))
             updatedQuantity = Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO).subtract(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
         else
-            updatedQuantity = Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO).subtract(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
-        
+            updatedQuantity = Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+
         inventoryRepo.updateQuantity(inventory.getId(), updatedQuantity);
         inventoryRequest.setInventory(inventory);
     }
