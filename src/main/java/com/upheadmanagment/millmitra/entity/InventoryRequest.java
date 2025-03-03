@@ -49,6 +49,7 @@ public class InventoryRequest extends BaseEntity {
     private List<Long> millIds;
     private boolean urgent;
     private String purpose;
+    private String forWhom;
 
     @Builder.Default
     private Long categoryIndex = -1L;
