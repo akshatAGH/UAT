@@ -109,10 +109,10 @@ public class TransportSaudaListAction {
             return actions.get("new");
         } else if (transporterSauda.getOfficerStatus().equals(ResponseStatus.COMMIT)) {
             return actions.get("commit");
+        } else if (transporterSauda.getOfficerStatus().equals(ResponseStatus.REJECT)) {
+            return actions.get("reject");
         } else if (transporterSauda.getTransporterStatus().equals(ResponseStatus.ACCEPT)) {
             return actions.get("request");
-        } else if (transporterSauda.getTransporterStatus().equals(ResponseStatus.REJECT)) {
-            return actions.get("reject");
         } else if (transporterSauda.getTransporterStatus().equals(ResponseStatus.REQUEST)) {
             if (!transporterSauda.isNegotiated()) {
                 return actions.get("request");
