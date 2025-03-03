@@ -432,12 +432,12 @@ public class InboundService {
                     inwardWeight.setDriverClaimAmount(Objects.requireNonNullElse(record.otherValue(), BigDecimal.ZERO));
                     if (requestStatus.equals(ResponseStatus.ACCEPT)) {
                         inboundDetailsRepo.claimUpdate(inboundId);
-                        if (inwardWeight.getDriverClaimAmount() != null && inwardWeight.getDriverClaimAmount().compareTo(BigDecimal.ZERO) > 0) {
-                            inboundDetailsRepo.findById(inboundId).ifPresent(inboundDetails -> {
-                                inboundDetails.setPaymentAmount(inboundDetails.getPaymentAmount().subtract(Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO)));
-                                inboundDetailsRepo.save(inboundDetails);
-                            });
-                        }
+//                        if (inwardWeight.getDriverClaimAmount() != null && inwardWeight.getDriverClaimAmount().compareTo(BigDecimal.ZERO) > 0) {
+//                            inboundDetailsRepo.findById(inboundId).ifPresent(inboundDetails -> {
+//                                inboundDetails.setPaymentAmount(inboundDetails.getPaymentAmount().subtract(Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO)));
+//                                inboundDetailsRepo.save(inboundDetails);
+//                            });
+//                        }
                     }
                 }
             });
