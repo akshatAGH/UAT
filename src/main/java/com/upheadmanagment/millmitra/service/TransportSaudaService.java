@@ -242,6 +242,7 @@ public class TransportSaudaService {
         TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId())
                 .orElseThrow(() -> new InvalidArgumentException("Transport Request not found"));
         transportRequest.setStatus(ResponseStatus.PENDING);
+        transportRequest.setType(TransportSaudaType.INITIAL);
         transportRequestRepo.save(transportRequest);
 
         transporterSauda = transportSaudaRepo.save(transporterSauda);
