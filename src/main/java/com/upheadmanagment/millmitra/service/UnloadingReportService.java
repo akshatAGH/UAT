@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -114,7 +115,6 @@ public class UnloadingReportService {
         }
     }
 
-    // Get all UnloadingReports with pagination
     public ContainWithPageInformation getUnloadingReports(int page, int size) {
         // Create Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
@@ -132,9 +132,6 @@ public class UnloadingReportService {
         );
     }
 
-    //    Delete UnloadingReport data---------------------------------------
-
-    //    Update UnloadingReport -------------------------------
     public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {
         UnloadingReport oldReportData = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> {
             try {
@@ -197,17 +194,11 @@ public class UnloadingReportService {
 
         UnloadingReportDTO response = modelMapper.map(unloadingReport, UnloadingReportDTO.class);
         response.setSuggestedAmounts(suggestedAmount);
-        if (shipment.getBags() == null || unloadingReport.getTotalBags() == null) {
-            response.setIsClaimed(false);
-            response.setBagDifference(null);
-        } else {
-            if (shipment.getBags() > unloadingReport.getTotalBags()) {
-                response.setIsClaimed(true);
-                response.setBagDifference(shipment.getBags() - unloadingReport.getTotalBags());
-            } else {
-                response.setIsClaimed(false);
-                response.setBagDifference(0L);
-            }
+        if (Objects.requireNonNullElse(unloadingReport.getReza(), 0L) > 0L ||
+                Objects.requireNonNullElse(unloadingReport.getMixedBags(), 0L) > 0L ||
+                Objects.requireNonNullElse(unloadingReport.getPlasticBags(), 0L) > 0L ||
+                Objects.requireNonNullElse(unloadingReport.getDankiDamage(), 0L) > 0L) {
+            response.setIsClaimed(true);
         }
         return response;
     }
