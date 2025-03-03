@@ -23,15 +23,15 @@ public class ShipmentRequestDTO extends BaseDTO {
     public LocalDateTime arrivalDate;
     public String driverName;
     public String driverImage;
+    public String invoiceImage;
     private String invoiceNumber;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime invoiceDate;
     private String supplier;
     private BigDecimal weight;
     private String weightUnit;
     private Integer bags;
     private BigDecimal freightAmount;
-    public String invoiceImage;
-
     private Long saudaId;
     private Long brokerId;
 }
