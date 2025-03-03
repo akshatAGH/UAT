@@ -31,8 +31,6 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private Long brokerId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long customerId;
-    //    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-//    private Long stateId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long regionId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -68,14 +66,12 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private BrokerDTO broker;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private CustomerDto customer;
-    //    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-//    private StateDTO state;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private RegionDTO region;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private UserDTO responseBy;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private ProductBhaavBookDTO productBhaavBook;
+    private ProductBhaavBookDTO productBhaavBook; //
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private ProductDTO product;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

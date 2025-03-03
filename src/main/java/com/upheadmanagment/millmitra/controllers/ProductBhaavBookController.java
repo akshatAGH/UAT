@@ -84,6 +84,16 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/sauda-status/report")
+    public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate") LocalDateTime fromDate,
+                                                           @RequestParam(name = "toDate") LocalDateTime toDate) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.saudaStatusReport(fromDate, toDate));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PutMapping("/product-bhaav/dispatch/for-to-exMill")
     public ResponseEntity<Object> forToExMill(@RequestParam(name = "id", required = false) Long id,
                                               @RequestParam(name = "freightAmount") BigDecimal freightAmount) throws InvalidArgumentException, EntityNotFoundException {

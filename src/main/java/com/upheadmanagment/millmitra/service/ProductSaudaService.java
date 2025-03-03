@@ -40,6 +40,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -77,8 +78,6 @@ public class ProductSaudaService {
     @Autowired
     private SalesBrokerCustomerAndSegmentationService salesBrokerCustomerAndSegmentationService;
     @Autowired
-    private StateRepo stateRepo;
-    @Autowired
     private StateService stateService;
     @Autowired
     private UserService userService;
@@ -86,8 +85,6 @@ public class ProductSaudaService {
     private UserRepo userRepo;
     @Autowired
     private ProductSaudaIdParamsRepo productSaudaIdParamsRepo;
-    @Autowired
-    private FreightService freightService;
     @Autowired
     private PurchaseOrderInformationRepo purchaseOrderInformationRepo;
     @Autowired
@@ -316,7 +313,7 @@ public class ProductSaudaService {
 
     // Sales executive actions Network
     @Transactional
-    public ProductSaudaResponseDTO salesExecutiveProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws AppException, InvalidArgumentException {
+    public ProductSaudaResponseDTO salesExecutiveProcess(ProductSaudaResponseDTO productSaudaResponseDTO) {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseDTO.getId()).orElseThrow(() -> {
             try {
                 throw new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
@@ -463,6 +460,12 @@ public class ProductSaudaService {
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
     }
 
+    public List<PurchaseOrderInformationDTO> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        return purchaseOrderInformationRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream().map(this::mapFromDirectDispatchEntity).toList();
+    }
+
     // swapping method.
     @Transactional
     public PurchaseOrderInformationDTO swapForToExMill(Long id, BigDecimal freightAmount) throws EntityNotFoundException, InvalidArgumentException {
@@ -606,7 +609,7 @@ public class ProductSaudaService {
 
     // Sales Head Process
     @Transactional
-    public ProductSaudaResponseDTO salesHeadProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws AppException, InvalidArgumentException {
+    public ProductSaudaResponseDTO salesHeadProcess(ProductSaudaResponseDTO productSaudaResponseDTO) {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseDTO.getId()).orElseThrow(() -> {
             try {
                 throw new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
@@ -999,12 +1002,12 @@ public class ProductSaudaService {
         return result;
     }
 
-    public BigDecimal getBagFromQuintal(BigDecimal quantity) {
+    private BigDecimal getBagFromQuintal(BigDecimal quantity) {
         // 1 Quintal = 100 Kg = 1*100 bag
         return quantity.multiply(BigDecimal.valueOf(100));
     }
 
-    public BigDecimal getQuintalFromBag(BigDecimal quantity) {
+    private BigDecimal getQuintalFromBag(BigDecimal quantity) {
         // 1 Quintal = 100 Kg = 1*100 bag
         return quantity.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
     }
