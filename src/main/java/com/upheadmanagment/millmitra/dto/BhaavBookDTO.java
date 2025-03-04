@@ -29,9 +29,9 @@ public class BhaavBookDTO extends BaseDTO {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long state; //TODO: Changes
+    private Long state;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private StateDTO stateName; //TODO: Changes
+    private StateDTO stateName;
     private Boolean active;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

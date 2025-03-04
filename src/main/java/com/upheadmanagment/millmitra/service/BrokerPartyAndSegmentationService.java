@@ -651,12 +651,10 @@ public class BrokerPartyAndSegmentationService {
 
 
     public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long partyId) throws InvalidArgumentException {
-        // Step 1: Check if both brokerId and partyId are provided
         if (brokerId == null && partyId == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess(" BrokerPartyAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
+            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerPartyAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));
         }
         List<Segmentation> segments;
-        // Fetch segments based on brokerId or partyId
         if (brokerId != null) {
             segments = segmentationRepo.findAllByBrokerIdAndPurchaseSupplierTrueAndDeletedFalse(true);
         } else {

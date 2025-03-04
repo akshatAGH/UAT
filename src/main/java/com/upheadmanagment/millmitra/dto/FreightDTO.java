@@ -17,14 +17,11 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 public class FreightDTO extends BaseDTO {
-    //    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-//    private Long stateId;   //TODO: changes for Region
+
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long regionId;
     private BigDecimal amountPerQuintal;
     private BigDecimal amountPerBag;
-    //    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-//    private StateDTO state;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private RegionDTO region;
 }

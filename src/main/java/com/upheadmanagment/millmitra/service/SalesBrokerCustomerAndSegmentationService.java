@@ -577,7 +577,7 @@ public class SalesBrokerCustomerAndSegmentationService {
     public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long customerId) throws InvalidArgumentException {
         // Step 1: Check if both brokerId and CustomerId are provided
         if (brokerId == null && customerId == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerCustomerAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
+            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerCustomerAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));
         }
         List<Segmentation> segments;
         // Fetch segments based on brokerId or CustomerId
