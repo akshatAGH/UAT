@@ -8,7 +8,6 @@
 
     import com.upheadmanagment.millmitra.dto.GlobalResponse;
     import com.upheadmanagment.millmitra.dto.ProductDTO;
-    import com.upheadmanagment.millmitra.exception.AppException;
     import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
     import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
     import com.upheadmanagment.millmitra.service.ProductService;
@@ -20,7 +19,6 @@
     import org.springframework.http.ResponseEntity;
     import org.springframework.web.bind.annotation.*;
 
-    import java.math.BigDecimal;
     import java.util.List;
 
     @Slf4j
@@ -38,6 +36,15 @@
                 required = false, defaultValue = "false") boolean internalProduct) throws InvalidArgumentException {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.getAllProducts(internalProduct));
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
+        @GetMapping("/get-productSku")
+        public ResponseEntity<Object> getAllProductSku() throws InvalidArgumentException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.getAllProductsSKU());
             response.setStatus(HttpStatus.OK.value());
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);
@@ -88,25 +95,16 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
-        @PutMapping("/add-quantity")
-        public ResponseEntity<Object> addQuantity(@RequestParam Long productId, @RequestParam BigDecimal addedQuantity)
-                throws InvalidArgumentException, EntityNotFoundException {
-            GlobalResponse<Object> response = new GlobalResponse<>();
-            response.setData(productService.addProductQuantity(productId, addedQuantity));
-            response.setStatus(HttpStatus.OK.value());
-            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        }
 
-        @PutMapping("/revert-doc")
-        public ResponseEntity<Object> revertDoc(@RequestParam Long productId)
-                throws InvalidArgumentException, AppException {
-            GlobalResponse<Object> response = new GlobalResponse<>();
-            response.setData(productService.revertToPreviousVersion(productId));
-            response.setStatus(HttpStatus.OK.value());
-            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        }
+//        @PutMapping("/revert-doc")
+//        public ResponseEntity<Object> revertDoc(@RequestParam Long productId)
+//                throws InvalidArgumentException, AppException {
+//            GlobalResponse<Object> response = new GlobalResponse<>();
+//            response.setData(productService.revertToPreviousVersion(productId));
+//            response.setStatus(HttpStatus.OK.value());
+//            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+//            return new ResponseEntity<>(response, HttpStatus.OK);
+//        }
 
         @GetMapping("/get-logs-grouped-by-date")
         public ResponseEntity<Object> getLogsGroupedByDate() throws InvalidArgumentException {

@@ -11,8 +11,6 @@ import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
-import java.math.BigDecimal;
-
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
@@ -28,8 +26,5 @@ public class Products extends BaseEntity {
     private Long id;
     private String productName;
     private String productNameHindi;
-    private BigDecimal unitPricePerQuintal;
-    private BigDecimal unitPricePerBag;
-    private BigDecimal quantity;
     private boolean internalBrand;
 }

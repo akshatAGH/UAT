@@ -33,7 +33,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -577,7 +577,7 @@ public class SalesBrokerCustomerAndSegmentationService {
     public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long customerId) throws InvalidArgumentException {
         // Step 1: Check if both brokerId and CustomerId are provided
         if (brokerId == null && customerId == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerCustomerAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
+            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerCustomerAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));
         }
         List<Segmentation> segments;
         // Fetch segments based on brokerId or CustomerId

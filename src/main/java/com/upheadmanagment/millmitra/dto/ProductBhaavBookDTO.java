@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.records.Supplier;
 import lombok.*;
+
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -16,7 +17,7 @@ import java.util.List;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ProductBhaavBookDTO extends BaseDTO{
+public class ProductBhaavBookDTO extends BaseDTO {
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Supplier supplier;
@@ -25,6 +26,6 @@ public class ProductBhaavBookDTO extends BaseDTO{
 
     private boolean active;
 
-    private List<ProductDTO> products;
+    private List<ProductBagMappingDTO> products;
     private List<MillDTO> mill;
 }

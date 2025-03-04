@@ -6,16 +6,16 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.PriceBookDTO;
+import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.records.LogsWithDate;
-import com.upheadmanagment.millmitra.entity.PriceBook;
+import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.Products;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.ProductQuantityLogRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -24,8 +24,6 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
-import org.hibernate.envers.AuditReader;
-import org.hibernate.envers.AuditReaderFactory;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -35,6 +33,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @Service
 public class ProductService {
@@ -48,12 +47,15 @@ public class ProductService {
     private ProductQuantityLogRepo productQuantityLogRepo;
     @PersistenceContext
     private EntityManager entityManager;
+    @Autowired
+    private ProductBagMappingRepo productBagMappingRepo;
 
     @Transactional
     public ProductDTO createProduct(ProductDTO productDTO) {
-        Products products = modelMapper.map(productDTO, Products.class);
-        products.setUnitPricePerBag(productDTO.getUnitPricePerQuintal().divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
-        products = productsRepo.save(products);
+        Products products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(productDTO.getProductName()).orElse(modelMapper.map(productDTO, Products.class));
+        products.setDeleted(false);
+        Products finalProducts = productsRepo.save(products);
+        productDTO.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight));
         return mapFromProductEntity(products);
     }
 
@@ -69,10 +71,9 @@ public class ProductService {
                 });
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
-        PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerQuintal(), products::setUnitPricePerQuintal);
         PartialUpdateUtil.updateBooleanIfNotNull(productDTO.getInternalBrand(), products::setInternalBrand);
-        products.setUnitPricePerBag(products.getUnitPricePerQuintal().divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
-        products = productsRepo.save(products);
+        Products finalProducts = productsRepo.save(products);
+        productDTO.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight));
         return mapFromProductEntity(products);
     }
 
@@ -80,19 +81,11 @@ public class ProductService {
     public List<ProductDTO> bulkUpdateProduct(List<ProductDTO> productList) {
         List<ProductDTO> updatedProducts = new ArrayList<>();
         for (ProductDTO productDTO : productList) {
-            Optional<Products> productsOptional = productsRepo.findByIdAndDeletedFalse(productDTO.getId());
-            Products products;
-
-            if (productsOptional.isPresent()) {
-                products = productsOptional.get();
-            } else {
-                continue;
+            try {
+                updatedProducts.add(updateProduct(productDTO));
+            } catch (EntityNotFoundException e) {
+                throw new RuntimeException(e);
             }
-            PartialUpdateUtil.updateIfNotNull(productDTO.getUnitPricePerQuintal(), products::setUnitPricePerQuintal);
-            products.setUnitPricePerBag(products.getUnitPricePerQuintal().divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
-            products = productsRepo.save(products);
-            updatedProducts.add(mapFromProductEntity(products));
-
         }
         return updatedProducts;
     }
@@ -102,6 +95,13 @@ public class ProductService {
             return productsRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(this::mapFromProductEntity).toList();
         List<Products> products = productsRepo.findAllByDeletedFalse();
         return products.stream().map(this::mapFromProductEntity).toList();
+    }
+
+    public List<ProductBagMappingDTO> getAllProductsSKU() {
+        return Stream.concat(
+                        productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream(),
+                        productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse().stream())
+                .map(this::mapFromProductBagMapping).toList();
     }
 
     public ProductDTO getProductById(Long id) throws EntityNotFoundException {
@@ -129,77 +129,43 @@ public class ProductService {
 
         products.setDeleted(true);
         Products updatedProducts = productsRepo.save(products);
+        productBagMappingRepo.saveAll(productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().peek(productBagMapping -> productBagMapping.setDeleted(true)).toList());
         return mapFromProductEntity(updatedProducts);
     }
 
-    @Transactional
-    public ProductDTO addProductQuantity(Long productId, BigDecimal addedQuantity) throws EntityNotFoundException {
-        Products product = productsRepo.findByIdAndDeletedFalse(productId)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(
-                                massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-
-        // Current quantity in product
-        BigDecimal presentQuantity = product.getQuantity();
-
-        // Calculate new quantity
-        BigDecimal newQuantity = presentQuantity.add(addedQuantity);
-
-        ProductQuantityLog quantityLog = ProductQuantityLog.builder()
-                .productId(productId)
-                .presentQuantity(presentQuantity)
-                .newQuantity(newQuantity)
-                .quantity(addedQuantity)
-                .build();
-        productQuantityLogRepo.save(quantityLog);
-
-        // Update product quantity
-        product.setQuantity(newQuantity);
-        Products updatedProduct = productsRepo.save(product);
-
-        // Return updated product as DTO
-        return mapFromProductEntity(updatedProduct);
-    }
-
-    @Transactional
-    public ProductDTO revertToPreviousVersion(Long productId) throws AppException {
-        AuditReader auditReader = AuditReaderFactory.get(entityManager);
-        List<Number> revisions = auditReader.getRevisions(Products.class, productId);
-        List<Number> productLogRevisions = auditReader.getRevisions(ProductQuantityLog.class, productId);
-
-        if (revisions == null || revisions.size() < 2) {
-            throw new AppException("No previous version found.");
-        }
-
-        if (productLogRevisions == null || productLogRevisions.size() < 2) {
-            throw new AppException("No previous version found.");
-        }
-
-        Number previousRevision = revisions.get(revisions.size() - 2);
-        Number previousProductLogRevision = productLogRevisions.get(productLogRevisions.size() - 2);
-        Products previousVersion = auditReader.find(Products.class, productId, previousRevision);
-        ProductQuantityLog previousProductLog = auditReader.find(ProductQuantityLog.class, productId, previousProductLogRevision);
-
-        if (previousVersion == null) {
-            throw new AppException("Could not find the previous version.");
-        }
-
-        if (previousProductLog == null) {
-            throw new AppException("Could not find the previous version.");
-        }
-
-        Products updatedProduct = productsRepo.save(previousVersion);
-
-        productQuantityLogRepo.save(previousProductLog);
-
-        return mapFromProductEntity(updatedProduct);
-    }
-
+//    @Transactional // TODO: Change it in Ex Mill Price
+//    public ProductDTO revertToPreviousVersion(Long productId) throws AppException {
+//        AuditReader auditReader = AuditReaderFactory.get(entityManager);
+//        List<Number> revisions = auditReader.getRevisions(Products.class, productId);
+//        List<Number> productLogRevisions = auditReader.getRevisions(ProductQuantityLog.class, productId);
+//
+//        if (revisions == null || revisions.size() < 2) {
+//            throw new AppException("No previous version found.");
+//        }
+//
+//        if (productLogRevisions == null || productLogRevisions.size() < 2) {
+//            throw new AppException("No previous version found.");
+//        }
+//
+//        Number previousRevision = revisions.get(revisions.size() - 2);
+//        Number previousProductLogRevision = productLogRevisions.get(productLogRevisions.size() - 2);
+//        Products previousVersion = auditReader.find(Products.class, productId, previousRevision);
+//        ProductQuantityLog previousProductLog = auditReader.find(ProductQuantityLog.class, productId, previousProductLogRevision);
+//
+//        if (previousVersion == null) {
+//            throw new AppException("Could not find the previous version.");
+//        }
+//
+//        if (previousProductLog == null) {
+//            throw new AppException("Could not find the previous version.");
+//        }
+//
+//        Products updatedProduct = productsRepo.save(previousVersion);
+//
+//        productQuantityLogRepo.save(previousProductLog);
+//
+//        return mapFromProductEntity(updatedProduct);
+//    }
 
     public List<LogsWithDate> getLogsGroupedByDate() {
         List<ProductQuantityLog> logs = productQuantityLogRepo.findAllByDeletedFalse();
@@ -245,6 +211,28 @@ public class ProductService {
         }
         ProductDTO response = modelMapper.map(products, ProductDTO.class);
         response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
+        response.setBagWeightList(productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().map(ProductBagMapping::getBagWeight).toList());
         return response;
+    }
+
+    public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
+        ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
+        productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
+        return productBagMappingDTO;
+    }
+
+    @Transactional
+    protected void findExistingOrCreateSku(Products product, double bagSize) {
+        ProductBagMapping productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, bagSize).orElseGet(() -> {
+            ProductBagMapping bagMapping = new ProductBagMapping();
+            bagMapping.setProduct(product);
+            bagMapping.setBagWeight(bagSize);
+            bagMapping.setInternalBrand(product.isInternalBrand());
+            return productBagMappingRepo.save(bagMapping);
+        });
+        if (productBagMapping.isDeleted()) {
+            productBagMapping.setDeleted(false);
+            productBagMappingRepo.save(productBagMapping);
+        }
     }
 }

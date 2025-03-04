@@ -23,7 +23,7 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @DynamicUpdate
 @Audited
-public class ConsumptionData extends BaseEntity { // TODO NOT USE
+public class ConsumptionData extends BaseEntity { 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

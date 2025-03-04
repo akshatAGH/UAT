@@ -19,11 +19,6 @@ import java.math.BigDecimal;
 @Builder
 public class AdditionalExpensesDTO extends BaseDTO {
 
-//    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-//    private Long stateId;  //TODO: changes for Region
-//    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-//    private StateDTO state;  //TODO: changes for Region
-
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @RequireField(message = "Please provide region id")
     private Long regionId;
@@ -34,7 +29,7 @@ public class AdditionalExpensesDTO extends BaseDTO {
     @RequireField(message = "Please provide product id")
     private Long productId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private ProductDTO product;
+    private ProductBagMappingDTO product;
 
     @RequireField(message = "Please provide price per quintal")
     private BigDecimal pricePerQuintal;

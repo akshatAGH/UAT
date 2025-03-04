@@ -31,7 +31,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -651,12 +651,10 @@ public class BrokerPartyAndSegmentationService {
 
 
     public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long partyId) throws InvalidArgumentException {
-        // Step 1: Check if both brokerId and partyId are provided
         if (brokerId == null && partyId == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess(" BrokerPartyAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));  // TODO: change massage
+            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerPartyAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));
         }
         List<Segmentation> segments;
-        // Fetch segments based on brokerId or partyId
         if (brokerId != null) {
             segments = segmentationRepo.findAllByBrokerIdAndPurchaseSupplierTrueAndDeletedFalse(true);
         } else {

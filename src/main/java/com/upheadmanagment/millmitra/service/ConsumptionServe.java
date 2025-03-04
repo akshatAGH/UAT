@@ -13,7 +13,7 @@ import com.upheadmanagment.millmitra.repository.ConsumptionDataRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

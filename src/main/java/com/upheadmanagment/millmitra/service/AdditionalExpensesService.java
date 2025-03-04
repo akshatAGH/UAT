@@ -11,12 +11,12 @@ import com.upheadmanagment.millmitra.dto.AdditionalExpensesResponse;
 import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.AdditionalExpenses;
-import com.upheadmanagment.millmitra.entity.Products;
+import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.Region;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.AdditionalExpensesRepo;
-import com.upheadmanagment.millmitra.repository.ProductsRepo;
+import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.RegionRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -44,7 +44,7 @@ public class AdditionalExpensesService {
     @Autowired
     private StateRepo stateRepo;
     @Autowired
-    private ProductsRepo productRepo;
+    private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RegionRepo regionRepo;
     @Autowired
@@ -60,40 +60,41 @@ public class AdditionalExpensesService {
 
 
     @Transactional
-    public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException {
-//        if (additionalExpensesDTO.getStateId() != null) {
-//            stateRepo.findById(additionalExpensesDTO.getStateId())
-//                    .orElseThrow(() -> {
-//                        try {
-//                            return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.StateNotFound.message", null));
-//                        } catch (InvalidArgumentException e) {
-//                            throw new RuntimeException(e);
-//                        }
-//                    });
-//        }
-        if (additionalExpensesDTO.getProductId() != null) {
-            productRepo.findById(additionalExpensesDTO.getProductId())
-                    .orElseThrow(() -> {
-                        try {
-                            return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.ProductNotFound.message", null));
-                        } catch (InvalidArgumentException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+    public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO dto)
+            throws EntityNotFoundException, InvalidArgumentException {
+        Long productId = dto.getProductId();
+
+        if (productId != null && !productBagMappingRepo.existsByIdAndDeletedFalse(productId)) {
+            throw new EntityNotFoundException(
+                    massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.ProductNotFound.message", null)
+            );
         }
 
-        AdditionalExpenses savedAdditionalExpenses = additionalExpensesRepo.save(
-                AdditionalExpenses.builder()
-                        .pricePerQuintal(additionalExpensesDTO.getPricePerQuintal() == null ? BigDecimal.ZERO : additionalExpensesDTO.getPricePerQuintal())
-                        .pricePerBag(additionalExpensesDTO.getPricePerBag() == null ? BigDecimal.ZERO : additionalExpensesDTO.getPricePerBag())
-                        .percentage(additionalExpensesDTO.getPercentage())
-//                        .stateId(additionalExpensesDTO.getStateId()) //TODO: changes for Region
-                        .regionId(additionalExpensesDTO.getRegionId())
-                        .productId(additionalExpensesDTO.getProductId())
-                        .build()
-        );
+        Optional<AdditionalExpenses> optionalExpense = additionalExpensesRepo.findByProductIdAndRegionId(productId, dto.getRegionId());
+        AdditionalExpenses expense;
 
-        return mapFromEntity(savedAdditionalExpenses);
+        if (optionalExpense.isPresent()) {
+            expense = optionalExpense.get();
+            if (!expense.isDeleted()) {
+                throw new InvalidArgumentException(
+                        massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.AlreadyExists.message", null)
+                );
+            }
+            expense.setDeleted(false);
+            expense.setPricePerBag(BigDecimal.ZERO);
+            expense.setPercentage(BigDecimal.ZERO);
+            expense.setPricePerQuintal(BigDecimal.ZERO);
+        } else {
+            expense = new AdditionalExpenses();
+            expense.setPricePerQuintal(dto.getPricePerQuintal() != null ? dto.getPricePerQuintal() : BigDecimal.ZERO);
+            expense.setPricePerBag(dto.getPricePerBag() != null ? dto.getPricePerBag() : BigDecimal.ZERO);
+            expense.setPercentage(dto.getPercentage());
+            expense.setRegionId(dto.getRegionId());
+            expense.setProductId(productId);
+        }
+
+        expense = additionalExpensesRepo.save(expense);
+        return mapFromEntity(expense);
     }
 
     @Transactional
@@ -171,13 +172,13 @@ public class AdditionalExpensesService {
 
     public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpenses() {
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
-        List<Products> products = productRepo.findAllByDeletedFalse();
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
 
         return new ResponseWithLastUpdate<>(regionRepo.findAllByDeletedFalse().stream().map(region ->
                 AdditionalExpensesResponse.builder()
                         .regionId(region.getId())
                         .regionName(LanguageDetect.getFieldValue(region, "regionName"))
-                        .products(products.stream()
+                        .products(productBagMappings.stream()
                                 .map(product -> {
                                     // Find the first matching expense for the region and product
                                     AdditionalExpenses expenses = additionalExpenses.stream()
@@ -189,7 +190,7 @@ public class AdditionalExpensesService {
                                     return new ProductListForAdditionalExpenses(
                                             expenses != null ? expenses.getId() : null,
                                             product.getId(),
-                                            LanguageDetect.getFieldValue(product, "productName"),
+                                            LanguageDetect.getFieldValue(product.getProduct(), "productName"),
                                             expenses != null ? expenses.getPricePerQuintal() : null,
                                             expenses != null ? expenses.getPricePerBag() : null,
                                             expenses != null ? expenses.getPercentage() : null,
@@ -205,13 +206,13 @@ public class AdditionalExpensesService {
 
     public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpensesHindi() {
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
-        List<Products> products = productRepo.findAllByDeletedFalse();
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
 
         return new ResponseWithLastUpdate<>(regionRepo.findAllByDeletedFalse().stream().map(region ->
                 AdditionalExpensesResponse.builder()
                         .regionId(region.getId())
                         .regionName(LanguageDetect.getFieldValue(region, "regionName"))
-                        .products(products.stream()
+                        .products(productBagMappings.stream()
                                 .map(product -> {
                                     // Find the first matching expense for the region and product
                                     AdditionalExpenses expenses = additionalExpenses.stream()
@@ -223,11 +224,11 @@ public class AdditionalExpensesService {
                                     return new ProductListForAdditionalExpenses(
                                             expenses != null ? expenses.getId() : null,
                                             product.getId(),
-                                            LanguageDetect.getFieldValue(product, "productName"),
+                                            LanguageDetect.getFieldValue(product.getProduct(), "productName"),
                                             expenses != null ? expenses.getPricePerQuintal() : null,
                                             expenses != null ? expenses.getPricePerBag() : null,
                                             expenses != null ? expenses.getPercentage() : null,
-                                            product.getProductNameHindi()
+                                            product.getProduct().getProductNameHindi()
                                     );
                                 })
                                 .collect(Collectors.toList()) // Collect the products into a list
@@ -272,12 +273,8 @@ public class AdditionalExpensesService {
         if (additionalExpenses.getRegionId() != null) {
             response.setRegion(regionService.mapFromEntity(regionRepo.findById(additionalExpenses.getRegionId()).orElse(Region.builder().build())));
         }
-//
-//        if (additionalExpenses.getStateId() != null) {
-//            response.setState(stateService.mapFromEntity(stateRepo.findById(additionalExpenses.getStateId()).orElse(State.builder().build())));
-//        }
         if (additionalExpenses.getProductId() != null) {
-            response.setProduct(productService.mapFromProductEntity(productRepo.findById(additionalExpenses.getProductId()).orElse(Products.builder().build())));
+            response.setProduct(productService.mapFromProductBagMapping(productBagMappingRepo.findById(additionalExpenses.getProductId()).orElse(ProductBagMapping.builder().build())));
         }
 
         return response;

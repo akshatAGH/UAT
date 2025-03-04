@@ -17,6 +17,8 @@ import java.util.Optional;
 
 @Repository
 public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, Long> {
+    Optional<ProductBagMapping> findByProductAndBagWeight(Products product, double bagWeight);
+
     Optional<ProductBagMapping> findByProductAndBagWeightAndInternalBrandFalseAndDeletedFalse(Products product, double bagWeight);
 
     Optional<ProductBagMapping> findByProductAndBagWeightAndInternalBrandTrueAndDeletedFalse(Products product, double bagWeight);
@@ -30,4 +32,12 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
     Optional<ProductBagMapping> findByProductIdAndBagWeight(Long aLong, Double aDouble);
 
     Optional<ProductBagMapping> findByCreatedAtBetweenAndProduct_IdAndDeletedFalse(LocalDateTime localDateTime, LocalDateTime now, Long id);
+
+    List<ProductBagMapping> findAllByProductAndDeletedFalse(Products product);
+
+    List<ProductBagMapping> findAllByDeletedFalse();
+
+    Optional<Object> findByIdAndDeletedFalse(Long productId);
+
+    boolean existsByIdAndDeletedFalse(Long id);
 }
