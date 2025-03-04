@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -43,10 +43,6 @@ public class TransportSaudaService {
     @Autowired
     private TransportService transportService;
     @Autowired
-    private BrokerRepo brokerRepo;
-    @Autowired
-    private CustomerRepo customerRepo;
-    @Autowired
     private RegionRepo regionRepo;
     @Autowired
     private MillRepo millRepo;
@@ -62,8 +58,6 @@ public class TransportSaudaService {
     private NotificationServiceTransport notificationServiceTransport;
     @Autowired
     private TransportSMSRecordRepo transportSMSRecordRepo;
-    @Autowired
-    private UserAuthProvider userAuthProvider;
 
     // Update Transport Request For Network
     @Transactional
@@ -280,8 +274,8 @@ public class TransportSaudaService {
             transporterRegisterDTO.setTransporterName(transporterRepo.findById(transporterSauda.getTransporterId()).orElseThrow().getName());
             transporterRegisterDTO.setRate(stringBuilder.append(totalQuantity).append("MT@").append(freightRate).append("Rs/MT").toString());
             transporterRegisterDTO.setFreightAmount(totalAmount);
-            transporterRegisterDTO.setAdvanceDate(transporterSauda.getCreatedAt());
             transporterRegisterDTO.setAdvanceAmount(transporterSauda.getSaudaTermAdvancePaymentAmount());
+            transporterRegisterDTO.setAdvanceDate(transporterSauda.getLastPaymentDate());
             transporterRegisterDTO.setBalance(Objects.requireNonNullElse(transporterSauda.getBalance(), BigDecimal.ZERO));
             transporterRegisterDTO.setDateOfPayment(Objects.requireNonNullElse(transporterSauda.getLastPaymentDate(), LocalDateTime.now()));
             transporterRegisterDTO.setPaidToTDS(transporterSauda.isTDS());
@@ -295,7 +289,9 @@ public class TransportSaudaService {
         TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getRemarks(), transporterSauda::setRemarks);
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getBalance(), transporterSauda::setBalance);
-        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getLastPaymentDate(), transporterSauda::setLastPaymentDate);
+        if (transporterSauda.getBalance() != null) {
+            PartialUpdateUtil.updateIfNotNull(LocalDateTime.now(), transporterSauda::setLastPaymentDate);
+        }
         PartialUpdateUtil.updateBooleanIfNotNull(transportSaudaDTO.isTDS(), transporterSauda::setTDS);
         return mapFromEntity(transportSaudaRepo.save(transporterSauda));
     }

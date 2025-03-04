@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.DeclareFieldValue;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -20,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -117,7 +118,7 @@ public class FormDataService {
                         .active(true)
                         .action(questionDTO.isAction())
                         .questionIDs(questionDTO.getQuestionIDs())
-                        .accessKey(questionDTO.getAccessKey())
+                        .accessKey(Objects.requireNonNullElse(questionDTO.getAccessKey(),UUID.randomUUID().toString()))
                         .edit(questionDTO.isEdit())
                         .dynamicContentKey(questionDTO.getDynamicContentKey())
                         .operation(ArithmeticOperation.valueOf(Objects.requireNonNullElse(questionDTO.getOperation(), ArithmeticOperation.NONE.name())))
@@ -285,37 +286,6 @@ public class FormDataService {
         QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionsTemplate, QuestionsTemplateDTO.class);
         questionsTemplateResponseDTO.setQuestions(questionDTOS);
         return questionsTemplateResponseDTO;
-    }
-
-    //TODO: CREATE A NEW CONTROLLER FOR THIS METHOD (/get/all/fullTemplate)
-    public List<ElementTemplateDTO> getAllFormElementWithFullTemplate() {
-        return elementTemplateRepo.findAll().stream().map(elementTemplate -> {
-            List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(questionTemplate -> {
-                List<QuestionDTO> questionDTOS = questionsRepo.findAllByParentElementIdAndQuestionsTemplateId(elementTemplate.getId(), questionTemplate.getId()).stream().map(questions -> {
-                    List<QuestionsAnswersDTO> questionAnswers = questionsAnswersRepo.findAllByQuestionId(questions.getId()).stream().map(questionsAnswers -> modelMapper.map(questionsAnswers, QuestionsAnswersDTO.class)).toList();
-                    QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
-                    questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
-                    return questionDTOResponse;
-                }).toList();
-                QuestionsTemplateDTO questionsTemplateResponseDTO = modelMapper.map(questionTemplate, QuestionsTemplateDTO.class);
-                questionsTemplateResponseDTO.setQuestions(questionDTOS);
-                return questionsTemplateResponseDTO;
-            }).toList();
-
-            ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
-            elementTemplateDTO.setElementType(elementTemplate.getElementType().name());
-            elementTemplateDTO.setQuestionsTemplateDTOS(questionsTemplateDTOS);
-            return elementTemplateDTO;
-        }).toList();
-    }
-
-    //TODO: CREATE A NEW CONTROLLER FOR THIS METHOD (/get/active)
-    public List<ElementTemplateDTO> getElementWhichAreActive() {
-        return elementTemplateRepo.findAllByActive(true).stream().map(elementTemplate -> {
-            ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
-            elementTemplateDTO.setElementType(elementTemplate.getElementType().name());
-            return elementTemplateDTO;
-        }).toList();
     }
 
     @Transactional
@@ -501,16 +471,41 @@ public class FormDataService {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
             answer.setAnswerMappingId(answerMappingId);
             answer.setElementId(elementId);
-//            answer.setAnswer(answer.isAction() ? calculateAnswerSum(answer.getQuestionIDs()).toString() : answer.getAnswer());
+            if(StringUtils.hasLength(answer.getAnswer())){
+                Questions questions = questionsRepo.findById(answer.getQuestionId()).orElse(null);
+                if(questions != null && questions.getOperation() != ArithmeticOperation.NONE){
+                    answer.setAnswer(calculateAnswerSum(questions, userAnswer).toString());
+                }
+            }
         }).map(answer -> modelMapper.map(answer, UserAnswers.class)).toList());
 
         return userAnswer;
     }
 
-    private BigDecimal calculateAnswerSum(List<Long> questionIds) {
-        List<UserAnswers> userAnswers = userAnswersRepo.findAllByQuestionIdIn(questionIds);
+    private BigDecimal calculateAnswerSum(Questions questions, List<UserAnswerDTO> userAnswerList) {
+        List<BigDecimal> values = new ArrayList<>();
+        for (String accessKey : questions.getAccessKeys()) {
+            DeclareFieldValue declareFieldValue = getClaimFieldValue(accessKey, userAnswerList);
+            values.add(declareFieldValue.value());
+        }
 
-        return userAnswers.stream().map(UserAnswers::getAnswer).filter(answer -> answer != null && !answer.isEmpty()).map(BigDecimal::new).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return values.stream().reduce(BigDecimal.ZERO, questions.getOperation()==ArithmeticOperation.MULTIPLICATION ? BigDecimal::multiply :
+                questions.getOperation()==ArithmeticOperation.SUBTRACTION ? BigDecimal::subtract : BigDecimal::add);
+
+    }
+
+    private DeclareFieldValue getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
+        for (UserAnswerDTO userAnswer : userAnswerList) {
+            if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
+                try {
+                    Questions question = questionsRepo.findById(userAnswer.getQuestionId()).orElse(Questions.builder().formSuffix(FormSuffix.NONE).build());
+                    return new DeclareFieldValue(new BigDecimal(userAnswer.getAnswer()), question.getFormSuffix());
+                } catch (NumberFormatException e) {
+                    log.error("Error while parsing claim amount", e);
+                }
+            }
+        }
+        return new DeclareFieldValue(BigDecimal.ZERO, FormSuffix.NONE);
     }
 
     private String calculateNextVersion(String currentVersion) {
