@@ -37,5 +37,8 @@ public class ProductDTO extends BaseDTO {
     private BigDecimal additionalAmount;
 
     private Boolean internalBrand;
+
+    private BigDecimal bagSize;
+    private String productSKU;
 }
 
