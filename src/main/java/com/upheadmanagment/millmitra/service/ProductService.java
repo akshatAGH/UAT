@@ -129,6 +129,7 @@ public class ProductService {
 
         products.setDeleted(true);
         Products updatedProducts = productsRepo.save(products);
+        productBagMappingRepo.saveAll(productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().peek(productBagMapping -> productBagMapping.setDeleted(true)).toList());
         return mapFromProductEntity(updatedProducts);
     }
 
@@ -231,7 +232,7 @@ public class ProductService {
         });
         if (productBagMapping.isDeleted()) {
             productBagMapping.setDeleted(false);
-            productBagMapping = productBagMappingRepo.save(productBagMapping);
+            productBagMappingRepo.save(productBagMapping);
         }
     }
 }

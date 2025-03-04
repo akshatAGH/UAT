@@ -15,11 +15,13 @@ import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -76,8 +78,13 @@ public class ProductionService {
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private StockStatementRepo stockStatementRepo;
+    @Autowired
+    private ProductionLineRepo productionLineRepo;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
 
         TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
@@ -97,6 +104,8 @@ public class ProductionService {
                 .map(millService::mapFromEntity).toList();
         Set<Integer> bagWeightList = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
                 .map(ProductBagMapping::getBagWeight).map(Double::intValue).collect(Collectors.toCollection(TreeSet::new));
+        List<ProductionLineDTO> productionLineDTO = productionLineRepo.findAllByMillIdContains(userAuthProvider.getUserDetails().getMills())
+                .stream().map(productionLine -> modelMapper.map(productionLine, ProductionLineDTO.class)).toList();
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String formattedFromHour = timeFormat.getFromHour().format(formatter);
@@ -114,6 +123,7 @@ public class ProductionService {
         productionDetailsDTO.setTimeFormat(formattedFromHour + " - " + formattedToHour);
         productionDetailsDTO.setShift(shift);
         productionDetailsDTO.setRemarks(null);
+        productionDetailsDTO.setProductionLine(productionLineDTO);
         productionDetailsDTO.setShiftId(getShiftId(LocalDate.now().atTime(currentTime), shiftProperties).getShiftId());
 
         return productionDetailsDTO;
