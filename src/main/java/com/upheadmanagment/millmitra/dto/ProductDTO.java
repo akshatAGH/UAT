@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -20,8 +21,8 @@ public class ProductDTO extends BaseDTO {
     private String productName;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String productNameHindi;
-    private BigDecimal unitPricePerQuintal;
-    private BigDecimal unitPricePerBag;
+    private BigDecimal unitPricePerQuintal; // NOT USED
+    private BigDecimal unitPricePerBag;// NOT USED
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private BigDecimal quantityPerUnit;
@@ -31,14 +32,13 @@ public class ProductDTO extends BaseDTO {
     private String type;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    private BigDecimal quantity;
+    private BigDecimal quantity;// NOT USED
 
     private BigDecimal freightAmount;
     private BigDecimal additionalAmount;
 
     private Boolean internalBrand;
 
-    private BigDecimal bagSize;
-    private String productSKU;
+    private List<Double> bagWeightList;
 }
 

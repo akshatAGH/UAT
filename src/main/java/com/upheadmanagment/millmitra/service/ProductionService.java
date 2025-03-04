@@ -120,7 +120,7 @@ public class ProductionService {
     }
 
     @Transactional
-    public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException {
+    public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException, InvalidArgumentException {
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
@@ -167,12 +167,7 @@ public class ProductionService {
             // Find or create ProductBagMapping
             Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeightAndInternalBrandFalseAndDeletedFalse(product, collectProductionProduct.bagWeight());
 
-            ProductBagMapping productBagMapping = existingMapping.orElseGet(() -> {
-                ProductBagMapping newMapping = new ProductBagMapping();
-                newMapping.setProduct(product);
-                newMapping.setBagWeight(collectProductionProduct.bagWeight());
-                return productBagMappingRepo.save(newMapping);
-            });
+            ProductBagMapping productBagMapping = existingMapping.orElseThrow(() -> new InvalidArgumentException("Product sku not found"));
 
             ShiftReport shiftReport = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(
                     productBagMapping,

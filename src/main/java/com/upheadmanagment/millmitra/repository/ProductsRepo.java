@@ -24,4 +24,6 @@ public interface ProductsRepo extends JpaRepository<Products, Long> {
     Optional<Products> findByIdAndDeletedFalse(Long id);
 
     Optional<Products> findByIdAndInternalBrandTrueAndDeletedFalse(Long id);
+
+    Optional<Products> findByProductNameIgnoreCaseAndDeletedTrue(String productName);
 }
