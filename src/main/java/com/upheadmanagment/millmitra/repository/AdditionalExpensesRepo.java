@@ -30,4 +30,6 @@ public interface AdditionalExpensesRepo extends JpaRepository<AdditionalExpenses
     LocalDateTime findLastUpdateTime();
 
     List<AdditionalExpenses> findAllByRegionIdAndDeletedFalse(Long regionId);
+
+    Optional<AdditionalExpenses> findByProductIdAndRegionId(Long productId, Long regionId);
 }

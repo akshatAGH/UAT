@@ -59,24 +59,42 @@ public class AdditionalExpensesService {
     private MassagesUtil massagesUtil;
 
 
-    @Transactional // TODO check if instant present in base delete true
-    public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException, InvalidArgumentException {
-        if (additionalExpensesDTO.getProductId() != null) {
-            if (!productBagMappingRepo.existsByIdAndDeletedFalse(additionalExpensesDTO.getProductId()))
-                throw new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.ProductNotFound.message", null));
+    @Transactional
+    public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO dto)
+            throws EntityNotFoundException, InvalidArgumentException {
+        Long productId = dto.getProductId();
+
+        if (productId != null && !productBagMappingRepo.existsByIdAndDeletedFalse(productId)) {
+            throw new EntityNotFoundException(
+                    massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.ProductNotFound.message", null)
+            );
         }
 
-        AdditionalExpenses savedAdditionalExpenses = additionalExpensesRepo.save(
-                AdditionalExpenses.builder()
-                        .pricePerQuintal(additionalExpensesDTO.getPricePerQuintal() == null ? BigDecimal.ZERO : additionalExpensesDTO.getPricePerQuintal())
-                        .pricePerBag(additionalExpensesDTO.getPricePerBag() == null ? BigDecimal.ZERO : additionalExpensesDTO.getPricePerBag())
-                        .percentage(additionalExpensesDTO.getPercentage())
-                        .regionId(additionalExpensesDTO.getRegionId())
-                        .productId(additionalExpensesDTO.getProductId())
-                        .build()
-        );
+        Optional<AdditionalExpenses> optionalExpense = additionalExpensesRepo.findByProductIdAndRegionId(productId, dto.getRegionId());
+        AdditionalExpenses expense;
 
-        return mapFromEntity(savedAdditionalExpenses);
+        if (optionalExpense.isPresent()) {
+            expense = optionalExpense.get();
+            if (!expense.isDeleted()) {
+                throw new InvalidArgumentException(
+                        massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.AlreadyExists.message", null)
+                );
+            }
+            expense.setDeleted(false);
+            expense.setPricePerBag(BigDecimal.ZERO);
+            expense.setPercentage(BigDecimal.ZERO);
+            expense.setPricePerQuintal(BigDecimal.ZERO);
+        } else {
+            expense = new AdditionalExpenses();
+            expense.setPricePerQuintal(dto.getPricePerQuintal() != null ? dto.getPricePerQuintal() : BigDecimal.ZERO);
+            expense.setPricePerBag(dto.getPricePerBag() != null ? dto.getPricePerBag() : BigDecimal.ZERO);
+            expense.setPercentage(dto.getPercentage());
+            expense.setRegionId(dto.getRegionId());
+            expense.setProductId(productId);
+        }
+
+        expense = additionalExpensesRepo.save(expense);
+        return mapFromEntity(expense);
     }
 
     @Transactional
