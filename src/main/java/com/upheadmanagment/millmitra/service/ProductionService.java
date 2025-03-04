@@ -21,7 +21,6 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -104,7 +103,7 @@ public class ProductionService {
                 .map(millService::mapFromEntity).toList();
         Set<Integer> bagWeightList = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream()
                 .map(ProductBagMapping::getBagWeight).map(Double::intValue).collect(Collectors.toCollection(TreeSet::new));
-        List<ProductionLineDTO> productionLineDTO = productionLineRepo.findAllByMillIdContains(userAuthProvider.getUserDetails().getMills())
+        List<ProductionLineDTO> productionLineDTO = productionLineRepo.findAllByMillIdIn(userAuthProvider.getUserDetails().getMills())
                 .stream().map(productionLine -> modelMapper.map(productionLine, ProductionLineDTO.class)).toList();
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
