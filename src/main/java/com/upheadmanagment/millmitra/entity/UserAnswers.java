@@ -42,5 +42,4 @@ public class UserAnswers extends BaseEntity {
 
     private String answer;
     private boolean action;
-//    private List<Long> questionIDs; //TODO: Deserializer issue
 }

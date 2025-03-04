@@ -87,7 +87,6 @@ public class AdditionalExpensesService {
                         .pricePerQuintal(additionalExpensesDTO.getPricePerQuintal() == null ? BigDecimal.ZERO : additionalExpensesDTO.getPricePerQuintal())
                         .pricePerBag(additionalExpensesDTO.getPricePerBag() == null ? BigDecimal.ZERO : additionalExpensesDTO.getPricePerBag())
                         .percentage(additionalExpensesDTO.getPercentage())
-//                        .stateId(additionalExpensesDTO.getStateId()) //TODO: changes for Region
                         .regionId(additionalExpensesDTO.getRegionId())
                         .productId(additionalExpensesDTO.getProductId())
                         .build()
