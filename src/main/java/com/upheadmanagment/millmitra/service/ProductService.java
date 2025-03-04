@@ -222,7 +222,7 @@ public class ProductService {
         return response;
     }
 
-    private ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
+    public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
         return productBagMappingDTO;

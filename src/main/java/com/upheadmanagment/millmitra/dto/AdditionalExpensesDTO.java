@@ -34,7 +34,7 @@ public class AdditionalExpensesDTO extends BaseDTO {
     @RequireField(message = "Please provide product id")
     private Long productId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private ProductDTO product;
+    private ProductBagMappingDTO product;
 
     @RequireField(message = "Please provide price per quintal")
     private BigDecimal pricePerQuintal;
