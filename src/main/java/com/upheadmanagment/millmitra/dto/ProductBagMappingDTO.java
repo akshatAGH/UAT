@@ -19,4 +19,5 @@ public class ProductBagMappingDTO extends BaseDTO {
 
     private int bagWeight;
     private boolean internalBrand;
+    private String productSKU;
 }

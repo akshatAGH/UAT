@@ -28,11 +28,8 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 @Service
@@ -218,8 +215,11 @@ public class ProductService {
     public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
+        productBagMappingDTO.setProductSKU(productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + " " + getHindiName());
         return productBagMappingDTO;
     }
+
+
 
     @Transactional
     protected void findExistingOrCreateSku(Products product, double bagSize) {
@@ -234,5 +234,11 @@ public class ProductService {
             productBagMapping.setDeleted(false);
             productBagMappingRepo.save(productBagMapping);
         }
+    }
+
+    private String getHindiName() {
+        if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
+            return "किलो";
+        return "kg";
     }
 }
