@@ -23,7 +23,7 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-public class PurchaseOrderInformationDTO extends BaseDTO{
+public class PurchaseOrderInformationDTO extends BaseDTO {
 
     private Long productSaudaResponseId;
     private Long purchaseOrderNumber;
@@ -51,7 +51,7 @@ public class PurchaseOrderInformationDTO extends BaseDTO{
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<DirectProductRequest> productRequests;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private List<ProductDTO> product;
+    private List<ProductBagMappingDTO> product;
 
     private BigDecimal billingAmount;
     private BigDecimal freightAmount;
