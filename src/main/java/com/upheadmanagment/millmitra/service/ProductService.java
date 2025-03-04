@@ -30,7 +30,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 
 @Service
 public class ProductService {
@@ -94,11 +93,10 @@ public class ProductService {
         return products.stream().map(this::mapFromProductEntity).toList();
     }
 
-    public List<ProductBagMappingDTO> getAllProductsSKU() {
-        return Stream.concat(
-                        productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse().stream(),
-                        productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse().stream())
-                .map(this::mapFromProductBagMapping).toList();
+    public List<ProductDTO> getAllProductsSKU() {
+        List<ProductDTO> productDTOS = new ArrayList<>();
+        productsRepo.findAllByDeletedFalse().forEach(products -> productDTOS.addAll(mapProductEntityExplicitly(products)));
+        return productDTOS;
     }
 
     public ProductDTO getProductById(Long id) throws EntityNotFoundException {
@@ -219,7 +217,18 @@ public class ProductService {
         return productBagMappingDTO;
     }
 
-
+    public List<ProductDTO> mapProductEntityExplicitly(Products products) {
+        if (products == null) {
+            return List.of();
+        }
+        return productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().map(ProductBagMapping::getBagWeight).toList()
+                .stream().map(bagWeight -> {
+                    ProductDTO response = modelMapper.map(products, ProductDTO.class);
+                    response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
+                    response.setProductSku(response.getProductName() + " " + bagWeight + " " + getHindiName());
+                    return response;
+                }).toList();
+    }
 
     @Transactional
     protected void findExistingOrCreateSku(Products product, double bagSize) {
@@ -236,7 +245,7 @@ public class ProductService {
         }
     }
 
-    private String getHindiName() {
+    public String getHindiName() {
         if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
             return "किलो";
         return "kg";
