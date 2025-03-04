@@ -40,5 +40,6 @@ public class ProductDTO extends BaseDTO {
     private Boolean internalBrand;
 
     private List<Double> bagWeightList;
+    private String productSku;
 }
 

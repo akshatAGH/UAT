@@ -190,7 +190,7 @@ public class AdditionalExpensesService {
                                     return new ProductListForAdditionalExpenses(
                                             expenses != null ? expenses.getId() : null,
                                             product.getId(),
-                                            LanguageDetect.getFieldValue(product.getProduct(), "productName"),
+                                            LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + productService.getHindiName(),
                                             expenses != null ? expenses.getPricePerQuintal() : null,
                                             expenses != null ? expenses.getPricePerBag() : null,
                                             expenses != null ? expenses.getPercentage() : null,
