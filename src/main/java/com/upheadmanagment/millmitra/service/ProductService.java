@@ -221,13 +221,13 @@ public class ProductService {
         if (products == null) {
             return List.of();
         }
-        return productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().map(ProductBagMapping::getBagWeight).toList()
-                .stream().map(bagWeight -> {
-                    ProductDTO response = modelMapper.map(products, ProductDTO.class);
-                    response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-                    response.setProductSku(response.getProductName() + " " + bagWeight + " " + getHindiName());
-                    return response;
-                }).toList();
+        return productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().map(productBagMapping -> {
+            ProductDTO response = modelMapper.map(products, ProductDTO.class);
+            response.setId(productBagMapping.getId());
+            response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
+            response.setProductSku(response.getProductName() + " " + productBagMapping.getBagWeight() + " " + getHindiName());
+            return response;
+        }).toList();
     }
 
     @Transactional
