@@ -6,18 +6,22 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.records.LogsWithDate;
+import com.upheadmanagment.millmitra.entity.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.ExMillPriceRepo;
 import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.ProductQuantityLogRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -28,6 +32,8 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,6 +51,10 @@ public class ProductService {
     private EntityManager entityManager;
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
+    @Autowired
+    private ExMillPriceRepo exMillPriceRepo;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     @Transactional
     public ProductDTO createProduct(ProductDTO productDTO) {
@@ -94,8 +104,9 @@ public class ProductService {
     }
 
     public List<ProductDTO> getAllProductsSKU() {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<ProductDTO> productDTOS = new ArrayList<>();
-        productsRepo.findAllByDeletedFalse().forEach(products -> productDTOS.addAll(mapProductEntityExplicitly(products)));
+        productsRepo.findAllByDeletedFalse().forEach(products -> productDTOS.addAll(mapProductEntityExplicitly(products, authUserDetails.getMills())));
         return productDTOS;
     }
 
@@ -217,7 +228,7 @@ public class ProductService {
         return productBagMappingDTO;
     }
 
-    public List<ProductDTO> mapProductEntityExplicitly(Products products) {
+    public List<ProductDTO> mapProductEntityExplicitly(Products products, List<Long> mills) {
         if (products == null) {
             return List.of();
         }
@@ -226,6 +237,16 @@ public class ProductService {
             response.setId(productBagMapping.getId());
             response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
             response.setProductSku(response.getProductName() + " " + productBagMapping.getBagWeight() + " " + getHindiName());
+            List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);
+            response.setUnitPricePerQuintal(exMillPrices.stream()
+                    .map(ExMillPrice::getUnitPricePerQuintal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
+            response.setUnitPricePerBag(exMillPrices.stream()
+                    .map(ExMillPrice::getUnitPricePerBag)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
+
             return response;
         }).toList();
     }
