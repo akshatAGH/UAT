@@ -19,11 +19,11 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -47,7 +47,7 @@ public class DispatchDeliveryService {
     @Autowired
     private DeliveryLogRepo deliveryLogRepo;
     @Autowired
-    private ProductsRepo productsRepo;
+    private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private DispatchProductsRecordRepo dispatchProductsRecordRepo;
     @Autowired
@@ -79,8 +79,8 @@ public class DispatchDeliveryService {
         List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
                 .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
                 .toList();
-        Map<Long, Products> productsMap = productsRepo.findAllById(productIds).stream()
-                .collect(Collectors.toMap(Products::getId, product -> product));
+        Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
+                .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
         productSaudaResponse.setOfficerStatus(status);
         productSaudaResponseRepo.save(productSaudaResponse);
@@ -101,12 +101,12 @@ public class DispatchDeliveryService {
                 if (dispatchProductsRecordDTO.isPartialDispatch()) {
                     status = ProductResponse.SCHEDULED;
                 }
-                Products product = productsMap.get(dispatchProductsRecordDTO.getProductId());
-                if (product == null) {
-                    throw new AppException("Invalid Product Id: " + dispatchProductsRecordDTO.getProductId());
+                ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
+                if (productBagMapping == null) {
+                    throw new AppException("Invalid Request");
                 }
                 DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
-                        .productId(product.getId())
+                        .productId(productBagMapping.getId())
                         .deliveryLogId(deliveryLog.getId())
                         .quantity(dispatchProductsRecordDTO.getQuantity())
                         .build();
@@ -179,10 +179,10 @@ public class DispatchDeliveryService {
                                             .map(
                                                     record -> DispatchProductsRecordDTO.builder()
                                                             .productId(record.getProductId())
-                                                            .productName(productsRepo.findById(record.getProductId()).isPresent() ? LanguageDetect.getFieldValue(
-                                                                    modelMapper.map(productsRepo.findById(record.getProductId()).get(), Products.class),
-                                                                    "productName"
-                                                            ) : null)
+                                                            .productName(productBagMappingRepo.findById(record.getProductId()).isPresent() ?
+                                                                    LanguageDetect.getFieldValue(
+                                                                            productBagMappingRepo.findById(record.getProductId()).get().getProduct(), "productName"
+                                                                    ) : "--")
                                                             .quantity(record.getQuantity())
                                                             .build()
                                             )
@@ -192,7 +192,6 @@ public class DispatchDeliveryService {
                         })
                         .toList()
         );
-
         return dto;
     }
 

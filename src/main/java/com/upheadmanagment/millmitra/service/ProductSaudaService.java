@@ -7,14 +7,10 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.ProductDTO;
-import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
-import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -22,12 +18,12 @@ import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -52,7 +48,7 @@ public class ProductSaudaService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
     @Autowired
-    private ProductsRepo productsRepo;
+    private ExMillPriceRepo exMillPriceRepo;
     @Autowired
     private FreightRepo freightRepo;
     @Autowired
@@ -103,6 +99,8 @@ public class ProductSaudaService {
     private RegionService regionService;
     @Autowired
     private TransportRequestRepo transportRequestRepo;
+    @Autowired
+    private ProductBagMappingRepo productBagMappingRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -117,7 +115,8 @@ public class ProductSaudaService {
     }
 
     @Transactional
-    public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
+    public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalDate today = LocalDate.now();
         List<List<Long>> existingProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59));
         log.error("{}", ListUtils.collectUniqueValues(existingProductIds));
@@ -126,16 +125,18 @@ public class ProductSaudaService {
         if (productBhaavBookDTO.getProductIds().isEmpty()) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.TodayProduct.Present.message", null));
         }
-        Map<Long, BigDecimal> unitPricePerQuintal = productsRepo.findAllByDeletedFalse().stream()
+        List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
+
+        Map<Long, BigDecimal> unitPricePerQuintal = exMillPrices.stream()
                 .collect(Collectors.toMap(
-                        Products::getId,
-                        Products::getUnitPricePerQuintal
+                        ExMillPrice::getProductBagMappingId,
+                        ExMillPrice::getUnitPricePerQuintal
                 ));
 
-        Map<Long, BigDecimal> unitPricePerBag = productsRepo.findAllByDeletedFalse().stream()
+        Map<Long, BigDecimal> unitPricePerBag = exMillPrices.stream()
                 .collect(Collectors.toMap(
-                        Products::getId,
-                        Products::getUnitPricePerBag
+                        ExMillPrice::getProductBagMappingId,
+                        ExMillPrice::getUnitPricePerBag
                 ));
 
         Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByDeletedFalse().stream()
@@ -160,7 +161,7 @@ public class ProductSaudaService {
 
         ProductBhaavBook productBhaavBook = ProductBhaavBook.builder()
                 .productIds(productBhaavBookDTO.getProductIds())
-                .millIds(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList())
+                .millIds(authUserDetails.getMills())
                 .freightPriceList(todayFreightBook)
                 .productPriceListListPerBag(unitPricePerBag)
                 .productPriceListPerQuintal(unitPricePerQuintal)
@@ -378,6 +379,7 @@ public class ProductSaudaService {
     // Direct Dispatch Information
     @Transactional
     public PurchaseOrderInformationDTO directDispatch(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         log.info("Direct Dispatch Information state: {}", purchaseOrderInformationDTO.getRegion());
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
@@ -409,8 +411,13 @@ public class ProductSaudaService {
                             .productId(product.id())
                             .productQuantityPerQuintal(valuePerQuintal)
                             .productQuantityPerBag(valuePerBag)
-                            .unitPricePerQuintal(product.productUnitPrice() != null
-                                    ? product.productUnitPrice() : productsRepo.findById(product.id()).orElse(Products.builder().build()).getUnitPricePerQuintal())
+                            .unitPricePerQuintal(Objects.requireNonNullElseGet(product.productUnitPrice(), () -> {
+                                List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(product.id(), authUserDetails.getMills());
+                                return exMillPrices.stream()
+                                        .map(ExMillPrice::getUnitPricePerQuintal)
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                                        .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP);
+                            }))
                             .type(type)
                             .purchaseOrderInformationId(savepurchaseOrderInformation)
                             .build();
@@ -419,12 +426,6 @@ public class ProductSaudaService {
                         directSaudaProduct.setFreightAmount(BigDecimal.ZERO);
                         directSaudaProduct.setAdditionalAmount(BigDecimal.ZERO);
                     } else {
-                        /*
-                        Freight freight = freightRepo.findByStateIdAndDeletedFalse(purchaseOrderInformationDTO.getStateId()).orElse(Freight.builder().build());
-                        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndStateIdAndDeletedFalse(product.id(), purchaseOrderInformationDTO.getStateId()).orElse(AdditionalExpenses.builder().pricePerQuintal(BigDecimal.ZERO).build());
-                        directSaudaProduct.setFreightAmount(freight.getAmountPerQuintal());
-                        directSaudaProduct.setAdditionalAmount(additionalExpenses.getPricePerQuintal());
-                        */
                         directSaudaProduct.setFreightAmount(product.freightAmount());
                         directSaudaProduct.setAdditionalAmount(product.additionalAmount());
                     }
@@ -460,12 +461,12 @@ public class ProductSaudaService {
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
     }
 
-    public Map<String,Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
+    public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         return Map.of(
-                "report",purchaseOrderInformationRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream().map(this::mapFromDirectDispatchEntity).toList(),
-                "productList",productsRepo.findAllByDeletedFalse().stream().map(productService::mapFromProductEntity).toList()
+                "report", purchaseOrderInformationRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream().map(this::mapFromDirectDispatchEntity).toList(),
+                "productList", productBagMappingRepo.findAllByDeletedFalse().stream().map(productService::mapFromProductBagMapping).toList()
         );
     }
 
@@ -675,7 +676,7 @@ public class ProductSaudaService {
     //    Mapper methods
     public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
         ProductBhaavBookDTO productBhaavBookDTO = modelMapper.map(productBhaavBook, ProductBhaavBookDTO.class);
-        productBhaavBookDTO.setProducts(productsRepo.findAllById(productBhaavBook.getProductIds()).stream().map(productService::mapFromProductEntity).toList());
+        productBhaavBookDTO.setProducts(productBagMappingRepo.findAllById(productBhaavBook.getProductIds()).stream().map(productService::mapFromProductBagMapping).toList());
         productBhaavBookDTO.setMill(millRepo.findAllById(productBhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
         return productBhaavBookDTO;
     }
@@ -713,7 +714,7 @@ public class ProductSaudaService {
             response.setProductBhaavBook(productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).map(this::mapFromProductBookEntity).orElse(null));
         }
         if (productSaudaResponse.getProductId() != null) {
-            response.setProduct(productsRepo.findById(productSaudaResponse.getProductId()).map(productService::mapFromProductEntity).orElse(null));
+            response.setProduct(productBagMappingRepo.findById(productSaudaResponse.getProductId()).map(productService::mapFromProductBagMapping).orElse(null));
         }
         response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
         if (productSaudaResponse.getProductUnitPrice() != null && productSaudaResponse.getFreightUnitPrice() != null)
@@ -745,7 +746,7 @@ public class ProductSaudaService {
     }
 
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
-        List<ProductDTO> products = new ArrayList<>();
+        List<ProductBagMappingDTO> products = new ArrayList<>();
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
         PurchaseOrderInformationDTO response = modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class);
         // If the total amount isn't present then calculate total amount
@@ -770,17 +771,17 @@ public class ProductSaudaService {
         }
         directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(
                 directSaudaProduct -> {
-                    ProductDTO product = productsRepo.findById(directSaudaProduct.getProductId()).map(productService::mapFromProductEntity).orElse(ProductDTO.builder().build());
+                    ProductBagMappingDTO product = productBagMappingRepo.findById(directSaudaProduct.getProductId()).map(productService::mapFromProductBagMapping).orElse(ProductBagMappingDTO.builder().build());
                     if (directSaudaProduct.getProductQuantityPerQuintal() != null) {
-                        product.setQuantityPerUnit(directSaudaProduct.getProductQuantityPerQuintal());
+                        product.getProduct().setQuantityPerUnit(directSaudaProduct.getProductQuantityPerQuintal());
                     }
                     if (directSaudaProduct.getProductQuantityPerBag() != null) {
-                        product.setQuantityPerBag(directSaudaProduct.getProductQuantityPerBag());
+                        product.getProduct().setQuantityPerBag(directSaudaProduct.getProductQuantityPerBag());
                     }
-                    product.setFreightAmount(directSaudaProduct.getFreightAmount());
-                    product.setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
-                    product.setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
-                    product.setType(directSaudaProduct.getType());
+                    product.getProduct().setFreightAmount(directSaudaProduct.getFreightAmount());
+                    product.getProduct().setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
+                    product.getProduct().setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
+                    product.getProduct().setType(directSaudaProduct.getType());
                     products.add(product);
                 }
         );

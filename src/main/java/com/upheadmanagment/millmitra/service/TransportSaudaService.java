@@ -13,13 +13,12 @@ import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -47,8 +46,6 @@ public class TransportSaudaService {
     @Autowired
     private MillRepo millRepo;
     @Autowired
-    private ProductsRepo productsRepo;
-    @Autowired
     private MillService millService;
     @Autowired
     private RegionService regionService;
@@ -58,6 +55,8 @@ public class TransportSaudaService {
     private NotificationServiceTransport notificationServiceTransport;
     @Autowired
     private TransportSMSRecordRepo transportSMSRecordRepo;
+    @Autowired
+    private ProductBagMappingRepo productBagMappingRepo;
 
     // Update Transport Request For Network
     @Transactional
@@ -68,8 +67,8 @@ public class TransportSaudaService {
         Mill mill = millRepo.findById(transportRequestDTO.getMillId()).orElseThrow(
                 () -> new RuntimeException("Mill not found")
         );
-        List<Long> productsIds = productsRepo.findAllById(transportRequestDTO.getProductIds()).stream().map(
-                Products::getId
+        List<Long> productsIds = productBagMappingRepo.findAllById(transportRequestDTO.getProductIds()).stream().map(
+                ProductBagMapping::getId
         ).toList();
         PartialUpdateUtil.updateIfNotNull(mill.getId(), transportRequest::setMillId);
         PartialUpdateUtil.updateIfNotNull(productsIds, transportRequest::setProductIds);
@@ -279,7 +278,7 @@ public class TransportSaudaService {
             transporterRegisterDTO.setBalance(Objects.requireNonNullElse(transporterSauda.getBalance(), BigDecimal.ZERO));
             transporterRegisterDTO.setDateOfPayment(Objects.requireNonNullElse(transporterSauda.getLastPaymentDate(), LocalDateTime.now()));
             transporterRegisterDTO.setPaidToTDS(transporterSauda.isTDS());
-            transporterRegisterDTO.setRemarks(Objects.requireNonNullElse(transporterSauda.getRemarks(),""));
+            transporterRegisterDTO.setRemarks(Objects.requireNonNullElse(transporterSauda.getRemarks(), ""));
             transporterRegisterDTOS.add(transporterRegisterDTO);
         }
         return transporterRegisterDTOS;
@@ -318,17 +317,17 @@ public class TransportSaudaService {
             region = null;
         }
 
-        List<Products> products;
+        List<ProductBagMapping> products;
         if (transportRequest.getProductIds() == null) {
             products = List.of();
         } else {
-            products = productsRepo.findAllById(transportRequest.getProductIds());
+            products = productBagMappingRepo.findAllById(transportRequest.getProductIds());
         }
 
         TransportRequestDTO transportRequestDTO = modelMapper.map(transportRequest, TransportRequestDTO.class);
         transportRequestDTO.setMill(millService.mapFromEntity(mill));
         transportRequestDTO.setRegion(regionService.mapFromEntity(region));
-        transportRequestDTO.setProducts(products.stream().map(productService::mapFromProductEntity).toList());
+        transportRequestDTO.setProducts(products.stream().map(productService::mapFromProductBagMapping).toList());
         return transportRequestDTO;
     }
 

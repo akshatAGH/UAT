@@ -73,7 +73,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private ProductBhaavBookDTO productBhaavBook; //
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private ProductDTO product;
+    private ProductBagMappingDTO product;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private BigDecimal latestResponsePrice;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
