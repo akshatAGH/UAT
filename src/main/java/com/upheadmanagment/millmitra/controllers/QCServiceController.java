@@ -65,10 +65,10 @@ public class QCServiceController {
     @GetMapping("/QcParameter/getAll")
     public ResponseEntity<Object> getAllQCParameter() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.CREATED.value());
+        response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(qualityCheckService.getAllQualityCheckMarginValues());
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/Quality_Check/submit")
