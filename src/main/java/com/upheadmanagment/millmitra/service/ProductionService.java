@@ -159,8 +159,7 @@ public class ProductionService {
             return productionDetailsDTO;
         }
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-            log.info("Production Id : {}", productionDetailsDTO.getProductionId());
-            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(productionDetailsDTO.getProductionId()).orElseThrow(
+            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
                     () -> new InvalidArgumentException("Production line not found")
             );
             Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
@@ -219,7 +218,7 @@ public class ProductionService {
                 .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
 
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(productionDetailsDTO.getProductionId()).orElseThrow(
+            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
                     () -> new InvalidArgumentException("Production line not found")
             );
             Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(

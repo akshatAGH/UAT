@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 public record CollectProductionProduct(
         Long productId,
         Long millId,
+        Long productionLineId,
         int bagWeight,
         BigDecimal quantity,
         boolean chakki
