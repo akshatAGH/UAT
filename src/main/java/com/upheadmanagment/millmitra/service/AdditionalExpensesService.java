@@ -253,7 +253,7 @@ public class AdditionalExpensesService {
                                             product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " किलो"
                                     );
                                 })
-                                .collect(Collectors.toList()) // Collect the products into a list
+                                .collect(Collectors.toList())
                         )
                         .build()
 

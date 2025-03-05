@@ -6,7 +6,13 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.AdditionalExpensesResponse;
 import com.upheadmanagment.millmitra.dto.ExMillPriceBookDTO;
+import com.upheadmanagment.millmitra.dto.records.ExMillPriceDetails;
+import com.upheadmanagment.millmitra.dto.records.ExMillPriceFormat;
+import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
+import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
+import com.upheadmanagment.millmitra.entity.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
@@ -16,6 +22,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ExMillPriceRepo;
 import com.upheadmanagment.millmitra.repository.MillRepo;
 import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -29,6 +36,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -63,20 +71,25 @@ public class ExMillPriceBookService {
     }
 
     @Transactional
-    public ExMillPriceBookDTO update(ExMillPriceBookDTO priceBookDTO, Long id) throws InvalidArgumentException, AppException, EntityNotFoundException {
+    public ExMillPriceBookDTO update(ExMillPriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         if (Objects.nonNull(priceBookDTO.getMillId()) && !millRepo.existsById(priceBookDTO.getMillId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null));
         }
         if (Objects.nonNull(priceBookDTO.getProductBagMappingId()) && !productBagMappingRepo.existsById(priceBookDTO.getProductBagMappingId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null));
         }
-        ExMillPrice existingExMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        ExMillPrice existingExMillPrice;
+        if (priceBookDTO.getId() != null) {
+            existingExMillPrice = exMillPriceRepo.findByIdAndDeletedFalse((priceBookDTO.getId())).orElseThrow(() -> {
+                try {
+                    return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null));
+                } catch (InvalidArgumentException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        } else {
+            existingExMillPrice = new ExMillPrice();
+        }
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getMillId(), existingExMillPrice::setMillId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getProductBagMappingId(), existingExMillPrice::setProductBagMappingId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerQuintal(), existingExMillPrice::setUnitPricePerQuintal);
@@ -97,7 +110,7 @@ public class ExMillPriceBookService {
                 continue;
             }
             try {
-                ExMillPriceBookDTO updatedPriceBook = update(priceBookDTO, priceBookDTO.getId());
+                ExMillPriceBookDTO updatedPriceBook = update(priceBookDTO);
                 updatedPriceBooks.add(updatedPriceBook);
             } catch (Exception ignored) {
             }
@@ -122,6 +135,42 @@ public class ExMillPriceBookService {
         exMillPrice.setDeleted(true);
         exMillPrice = exMillPriceRepo.save(exMillPrice);
         return mapFromEntity(exMillPrice);
+    }
+
+    public ResponseWithLastUpdate<ExMillPriceFormat> getExMillPriceFormat() {
+        List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByDeletedFalse();
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
+        List<Mill> mills = millRepo.findAllByDeletedFalse();
+
+        List<ExMillPriceFormat> priceFormats = mills.stream().map(mill -> {
+            List<ExMillPriceDetails> details = productBagMappings.stream().map(product -> {
+                ExMillPrice exMillPrice = exMillPrices.stream()
+                        .filter(p -> p.getMillId().equals(mill.getId()) &&
+                                p.getProductBagMappingId().equals(product.getId()))
+                        .findFirst()
+                        .orElse(null);
+
+                return new ExMillPriceDetails(
+                        mill.getId(),
+                        exMillPrice != null ? exMillPrice.getId() : null,
+                        product.getId(),
+                        LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + productService.getHindiName(),
+                        product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + productService.getHindiName(),
+                        exMillPrice != null ? exMillPrice.getUnitPricePerQuintal() : null,
+                        exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null
+                );
+            }).collect(Collectors.toList());
+
+            return new ExMillPriceFormat(
+                    mill.getId(),
+                    LanguageDetect.getFieldValue(mill, "millName"),
+                    mill.getMillNameHindi(),
+                    exMillPriceRepo.findLastUpdateTime(),
+                    details
+            );
+        }).collect(Collectors.toList());
+
+        return new ResponseWithLastUpdate<>(priceFormats, exMillPriceRepo.findLastUpdateTime());
     }
 
     public ExMillPriceBookDTO mapFromEntity(ExMillPrice exMillPrice) {
