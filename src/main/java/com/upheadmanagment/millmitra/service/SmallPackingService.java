@@ -93,13 +93,13 @@ public class SmallPackingService {
                 smallPackingEntity.setProduct(productBagMapping);
                 smallPackingEntity.setTotalSmallPackingId(totalSmallPackingRepo.findById(totalSmallPackingEntity.getId()).orElseThrow().getId());
                 smallPackingEntity.setOpening(BigDecimal.ZERO);
-                smallPackingEntity.setDelivery(smallPackingRecord.delivery());
-                smallPackingEntity.setProduction(smallPackingRecord.production());
+                smallPackingEntity.setDelivery(Objects.requireNonNullElse(smallPackingRecord.delivery(), BigDecimal.ZERO));
+                smallPackingEntity.setProduction(Objects.requireNonNullElse(smallPackingRecord.production(), BigDecimal.ZERO));
                 smallPackingEntity.setClosing(Objects.requireNonNullElse(smallPackingEntity.getOpening(), BigDecimal.ZERO).add(Objects.requireNonNullElse(smallPackingEntity.getProduction(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(smallPackingEntity.getDelivery(), BigDecimal.ZERO)));
                 smallPackingEntity = smallPackingRepo.save(smallPackingEntity);
 
-                totalSmallPackingEntity.setProduction(totalSmallPackingEntity.getProduction().add(smallPackingRecord.production()));
-                totalSmallPackingEntity.setDelivery(totalSmallPackingEntity.getDelivery().add(smallPackingRecord.delivery()));
+                totalSmallPackingEntity.setProduction(Objects.requireNonNullElse(totalSmallPackingEntity.getProduction(), BigDecimal.ZERO).add(Objects.requireNonNullElse(smallPackingRecord.production(), BigDecimal.ZERO)));
+                totalSmallPackingEntity.setDelivery(Objects.requireNonNullElse(totalSmallPackingEntity.getDelivery(), BigDecimal.ZERO).add(Objects.requireNonNullElse(smallPackingRecord.delivery(), BigDecimal.ZERO)));
                 totalSmallPackingEntity.setClosing(Objects.requireNonNullElse(totalSmallPackingEntity.getOpening(), BigDecimal.ZERO)
                         .add(Objects.requireNonNullElse(totalSmallPackingEntity.getProduction(), BigDecimal.ZERO))
                         .subtract(Objects.requireNonNullElse(totalSmallPackingEntity.getDelivery(), BigDecimal.ZERO)));
