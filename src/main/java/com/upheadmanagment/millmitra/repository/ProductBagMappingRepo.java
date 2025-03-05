@@ -37,7 +37,7 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
 
     List<ProductBagMapping> findAllByDeletedFalse();
 
-    Optional<Object> findByIdAndDeletedFalse(Long productId);
+    Optional<ProductBagMapping> findByIdAndDeletedFalse(Long productId);
 
     boolean existsByIdAndDeletedFalse(Long id);
 }

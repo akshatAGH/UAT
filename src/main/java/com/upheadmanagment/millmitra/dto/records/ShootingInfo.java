@@ -6,13 +6,13 @@
 
 package com.upheadmanagment.millmitra.dto.records;
 
-import com.upheadmanagment.millmitra.dto.MillDTO;
+import com.upheadmanagment.millmitra.dto.ProductionLineDTO;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 public record ShootingInfo(
-        List<MillDTO> mills,
+        List<ProductionLineDTO> productionLine,
         List<BigDecimal> bagWeights
 ) {
 }

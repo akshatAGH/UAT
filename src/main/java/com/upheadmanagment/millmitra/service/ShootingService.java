@@ -7,17 +7,17 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BagDetailsDTO;
-import com.upheadmanagment.millmitra.dto.MillDTO;
 import com.upheadmanagment.millmitra.dto.MillUnitConsumtionDTO;
+import com.upheadmanagment.millmitra.dto.ProductionLineDTO;
 import com.upheadmanagment.millmitra.dto.ShootingDTO;
 import com.upheadmanagment.millmitra.dto.records.ShootingInfo;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -32,10 +32,12 @@ import java.util.stream.Collectors;
 public class ShootingService {
     @Autowired
     private ShootingRepo shootingRepo;
+    //    @Autowired
+//    private MillRepo millRepo;
     @Autowired
-    private MillRepo millRepo;
+    private ProductionLineRepo productionLineRepo;
     @Autowired
-    private MillService millService;
+    private ProductionLineService productionLineService;
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
@@ -48,11 +50,10 @@ public class ShootingService {
     private WheatStockService wheatStockService;
 
     public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate) {
-        List<Mill> mills = millRepo.findAllByDeletedFalse();
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
         shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
             shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> {
-                ShootingDTO shootingDTO = this.mapFromShootingReport(shooting, mills);
+                ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
                 shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
                 shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
                 shootingDTOS.add(shootingDTO);
@@ -66,12 +67,6 @@ public class ShootingService {
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
         if (StringUtils.hasLength(shiftId))
             shootingDTO.setShiftId(shiftId);
-        // Collect the mill IDs and find the corresponding mills
-        List<Long> millIds = shootingDTO.getMillDetails().stream()
-                .map(MillUnitConsumtionDTO::getMillId)
-                .toList();
-
-        List<Mill> mills = millRepo.findAllByIdInAndDeletedFalse(millIds);
 
         // Map the mill ID to its consumption
         Map<Long, BigDecimal> millIdToConsumption = shootingDTO.getMillDetails().stream()
@@ -102,7 +97,7 @@ public class ShootingService {
 
         shooting = shootingRepo.save(shooting);
 
-        return this.mapFromShootingReport(shooting, mills);
+        return this.mapFromShootingReport(shooting);
     }
 
     private Shooting getShooting(ShootingDTO shootingDTO, Map<Long, BigDecimal> millIdToConsumption, Map<BigDecimal, BigDecimal> bagDetailsMap) {
@@ -120,21 +115,21 @@ public class ShootingService {
     }
 
     public ShootingInfo getShootingInformation() {
-        List<MillDTO> mills = millRepo.findAllByDeletedFalse().stream().map(millService::mapFromEntity).toList();
+        List<ProductionLineDTO> productionLineDTOS = productionLineRepo.findAllByDeletedFalse().stream().map(productionLineService::mapFromEntity).toList();
         List<Shooting> shootings = shootingRepo.findAllByDeletedFalse();
         Set<BigDecimal> bags = shootings.stream().map(Shooting::getBagDetails).flatMap(map -> map.values().stream()).collect(Collectors.toSet());
-        return new ShootingInfo(mills, List.copyOf(bags));
+        return new ShootingInfo(productionLineDTOS, List.copyOf(bags));
     }
 
-    public ShootingDTO mapFromShootingReport(Shooting shooting, List<Mill> ignoredMills) {
-        List<Mill> mills = millRepo.findAll();
+    public ShootingDTO mapFromShootingReport(Shooting shooting) {
+        List<ProductionLine> productionLines = productionLineRepo.findAll();
         ShootingDTO shootingResponse = modelMapper.map(shooting, ShootingDTO.class);
 
         List<MillUnitConsumtionDTO> millDetailsDTO = shooting.getMillBagsQuantity().entrySet().stream()
                 .map(e -> {
                     MillUnitConsumtionDTO millUnitConsumtionDTO = new MillUnitConsumtionDTO();
-                    Mill mill = mills.stream().filter(m -> m.getId().equals(e.getKey())).findFirst().orElse(null);
-                    millUnitConsumtionDTO.setMill(millService.mapFromEntity(mill));
+                    ProductionLine productionLine = productionLines.stream().filter(m -> m.getId().equals(e.getKey())).findFirst().orElse(null);
+                    millUnitConsumtionDTO.setProductionLine(productionLineService.mapFromEntity(productionLine));
                     millUnitConsumtionDTO.setMillBagsQuantity(e.getValue());
                     return millUnitConsumtionDTO;
                 })
@@ -155,7 +150,7 @@ public class ShootingService {
         if (shiftProperties == null) {
             return null;
         }
-        localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getToHour()).minusSeconds(1);
+        localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()).minusSeconds(1);
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 

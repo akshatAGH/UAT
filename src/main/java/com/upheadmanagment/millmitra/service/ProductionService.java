@@ -81,6 +81,8 @@ public class ProductionService {
     private ProductionLineRepo productionLineRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;
+    @Autowired
+    private ProductionLineService productionLineService;
 
     public ProductionDetailsDTO getProductionDetails() throws AppException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
@@ -130,7 +132,7 @@ public class ProductionService {
 
     @Transactional
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException, InvalidArgumentException {
-
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
         String fromHour = array[0].trim();
@@ -162,21 +164,22 @@ public class ProductionService {
             return productionDetailsDTO;
         }
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-            Products product = productsRepo.findById(collectProductionProduct.productId())
-                    .orElse(null);
+            Mill mill = null;
+            if (!authUserDetails.getMills().isEmpty())
+                mill = millRepo.findById(authUserDetails.getMills().get(0))
+                        .orElse(null);
 
-            Mill mill = millRepo.findById(collectProductionProduct.millId())
-                    .orElse(null);
+//            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(productionDetailsDTO.getProductionId()).orElse(null);
 
-            if (product == null || mill == null) {
+            if (mill == null) {
                 log.error("Product or Mill not found for id: {}, {}", collectProductionProduct.productId(), collectProductionProduct.millId());
                 continue;
             }
 
             // Find or create ProductBagMapping
-            Optional<ProductBagMapping> existingMapping = productBagMappingRepo.findByProductAndBagWeightAndInternalBrandFalseAndDeletedFalse(product, collectProductionProduct.bagWeight());
 
-            ProductBagMapping productBagMapping = existingMapping.orElseThrow(() -> new InvalidArgumentException("Product sku not found"));
+            ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
+                    .orElseThrow(() -> new InvalidArgumentException("Product sku not found"));
 
             ShiftReport shiftReport = shiftReportRepo.findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(
                     productBagMapping,
@@ -427,7 +430,7 @@ public class ProductionService {
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
 
-        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         return tableDTO;
@@ -557,7 +560,7 @@ public class ProductionService {
         List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
         tableDTO.setSmallPacking(smallPackings);
 
-        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting, mills)));
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog);
         return tableDTO;
@@ -746,9 +749,10 @@ public class ProductionService {
     }
 
     public List<HeaderInformation> getAdjustmentFieldInformation() {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse();
-        List<Mill> mills = millRepo.findAllByDeletedFalse();
+        List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
         List<HeaderInformation> headerInformation = new ArrayList<>();
         for (ProductBagMapping productBagMapping : productBagMappings) {
 
@@ -756,17 +760,17 @@ public class ProductionService {
                 continue;
 
             String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
-            List<String> subHeaders = mills.stream()
-                    .map(Mill::getMillName)
+            List<String> subHeaders = productionLines.stream()
+                    .map(ProductionLine::getProductionLineName)
                     .toList();
-            List<MillDTO> subHeaderIds = mills.stream()
-                    .map(millService::mapFromEntity)
+            List<ProductionLineDTO> subHeaderIds = productionLines.stream()
+                    .map(productionLineService::mapFromEntity)
                     .toList();
             headerInformation.add(HeaderInformation.builder()
                     .headerName(productName)
                     .headerId(productBagMapping.getId())
                     .subHeaders(subHeaders)
-                    .millList(subHeaderIds)
+                    .productionLines(subHeaderIds)
                     .build());
         }
         return headerInformation;
@@ -783,8 +787,7 @@ public class ProductionService {
     public List<AdjustmentReport> createAdjustmentReport(AdjustmentRequestDTO requestDTO) throws AppException {
 
         // Shift I'd collect :
-        TotalShiftReport totalShiftReport = totalShiftReportRepo.findDistinctFirstByOrderByCreatedAtDesc().orElse(new TotalShiftReport());
-        requestDTO.setShiftId(totalShiftReport.getShiftId());
+        requestDTO.setShiftId(getShiftIdFromTimeForAdjustment(LocalDateTime.now()));
 
         List<AdjustmentDTO> adjustmentDTOList = requestDTO.getProductionDetails();
         List<Adjustment> adjustments = new ArrayList<>();
@@ -792,12 +795,13 @@ public class ProductionService {
         for (AdjustmentDTO adjustment : adjustmentDTOList) {
             ProductBagMapping productBagMapping = productBagMappingRepo.findById(adjustment.getProductId())
                     .orElseThrow(() -> new AppException("Product Bag Mapping not found for id " + adjustment.getProductId()));
-            Mill mill = millRepo.findById(adjustment.getMillId())
-                    .orElseThrow(() -> new AppException("Mill not found for id " + adjustment.getMillId()));
+            ProductionLine productionLine = productionLineRepo.findById(adjustment.getMillId())
+                    .orElseThrow(() -> new AppException("Production Line not found for id " + adjustment.getMillId()));
 
             Adjustment adjustmentEntity = new Adjustment();
             adjustmentEntity.setProduct(productBagMapping);
-            adjustmentEntity.setMill(mill);
+            adjustmentEntity.setMill(millRepo.findById(productionLine.getMillId()).orElse(null));
+            adjustmentEntity.setProductionLine(productionLine);
             adjustmentEntity.setQuantity(adjustment.getQuantity());
             adjustmentEntity.setShiftId(requestDTO.getShiftId());
             adjustments.add(adjustmentEntity);
@@ -1100,6 +1104,16 @@ public class ProductionService {
             }
         return name;
     }
+
+    private String getShiftIdFromTimeForAdjustment(LocalDateTime localDateTime) {
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
+        if (shiftProperties == null) {
+            return null;
+        }
+        localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()).minusSeconds(1);
+        return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
+    }
+
 }
 
 /*
