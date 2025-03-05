@@ -160,6 +160,7 @@ public class ExMillPriceBookService {
                     mill.getId(),
                     LanguageDetect.getFieldValue(mill, "millName"),
                     mill.getMillNameHindi(),
+                    exMillPriceRepo.findLastUpdateTime(),
                     details
             );
         }).collect(Collectors.toList());
