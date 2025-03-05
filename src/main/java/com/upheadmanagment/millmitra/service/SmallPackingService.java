@@ -12,9 +12,9 @@ import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.*;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -63,24 +63,18 @@ public class SmallPackingService {
             smallPacking.setShiftId(shiftId);
         ArrayList<SmallPacking> smallPackings = new ArrayList<>();
         for (SmallPackingRecord smallPackingRecord : smallPacking.getSmallPackings()) {
-            Products product = productsRepo.findByIdAndInternalBrandTrueAndDeletedFalse(smallPackingRecord.productId()).orElseThrow(
-                    () -> new EntityNotFoundException("Internal Product not found")
-            );
-            ProductBagMapping productBagMapping = productBagMappingRepo.findByProductIdAndBagWeight(product.getId(), smallPackingRecord.bagWeight()).orElse(
-                    ProductBagMapping.builder()
-                            .product(product)
-                            .bagWeight(smallPackingRecord.bagWeight())
-                            .internalBrand(true)
-                            .build()
+
+            ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(smallPackingRecord.productId()).orElseThrow(
+                    () -> new EntityNotFoundException("Product SKU not found")
             );
             productBagMappingRepo.save(productBagMapping);
 
-            List<TotalSmallPacking> totalSmallPacking = totalSmallPackingRepo.findByProductOrderByCreatedAtDesc(product);
+            List<TotalSmallPacking> totalSmallPacking = totalSmallPackingRepo.findByProductOrderByCreatedAtDesc(productBagMapping.getProduct());
 
             TotalSmallPacking totalSmallPackingEntity;
             if (totalSmallPacking.isEmpty()) {
                 totalSmallPackingEntity = new TotalSmallPacking();
-                totalSmallPackingEntity.setProduct(product);
+                totalSmallPackingEntity.setProduct(productBagMapping.getProduct());
                 totalSmallPackingEntity.setOpening(BigDecimal.ZERO);
                 totalSmallPackingEntity.setDelivery(BigDecimal.ZERO);
                 totalSmallPackingEntity.setProduction(BigDecimal.ZERO);
@@ -118,7 +112,6 @@ public class SmallPackingService {
         return smallPackings.stream().map(this::mapFromSmallPackingEntity).toList();
 
     }
-
 
     public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
         ProductDTO products = productService.mapFromProductEntity(smallPacking.getProduct().getProduct());
