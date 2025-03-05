@@ -16,7 +16,9 @@ import java.util.Optional;
 public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
     Optional<ShiftReport> findByShiftPropertiesAndDeletedFalse(ShiftProperties shiftProperties);
 
-    Optional<ShiftReport> findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalseAndChakkiTrue(ProductBagMapping product, Mill mill, TimeFormat timeFormat, String shiftId);
+    Optional<ShiftReport> findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalseAndChakkiTrue(ProductBagMapping product, ProductionLine productionLine, TimeFormat timeFormat, String shiftId);
 
-    Optional<ShiftReport> findByProductAndMillAndTimeFormatAndShiftIdAndDeletedFalse(ProductBagMapping product, Mill mill, TimeFormat timeFormat, String shiftId);
+    Optional<ShiftReport> findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(ProductBagMapping product, ProductionLine productionLine, TimeFormat timeFormat, String shiftId);
 }
+
+

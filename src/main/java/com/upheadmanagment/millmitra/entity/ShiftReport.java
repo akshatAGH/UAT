@@ -44,6 +44,10 @@ public class ShiftReport extends BaseEntity {
     @JoinColumn(name = "mill_id")
     private Mill mill;
 
+    @ManyToOne(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "production_line_id")
+    private ProductionLine productionLine;
+
     private BigDecimal quantity;
 
     private String remarks;
