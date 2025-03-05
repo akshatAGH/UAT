@@ -159,6 +159,7 @@ public class ProductionService {
             return productionDetailsDTO;
         }
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
+            log.info("Production Id : {}", productionDetailsDTO.getProductionId());
             ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(productionDetailsDTO.getProductionId()).orElseThrow(
                     () -> new InvalidArgumentException("Production line not found")
             );
