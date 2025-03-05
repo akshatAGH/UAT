@@ -95,12 +95,14 @@ public class SmallPackingService {
                 smallPackingEntity.setOpening(BigDecimal.ZERO);
                 smallPackingEntity.setDelivery(smallPackingRecord.delivery());
                 smallPackingEntity.setProduction(smallPackingRecord.production());
-                smallPackingEntity.setClosing(smallPackingEntity.getOpening().add(smallPackingEntity.getProduction()).subtract(smallPackingEntity.getDelivery()));
+                smallPackingEntity.setClosing(Objects.requireNonNullElse(smallPackingEntity.getOpening(), BigDecimal.ZERO).add(Objects.requireNonNullElse(smallPackingEntity.getProduction(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(smallPackingEntity.getDelivery(), BigDecimal.ZERO)));
                 smallPackingEntity = smallPackingRepo.save(smallPackingEntity);
 
                 totalSmallPackingEntity.setProduction(totalSmallPackingEntity.getProduction().add(smallPackingRecord.production()));
                 totalSmallPackingEntity.setDelivery(totalSmallPackingEntity.getDelivery().add(smallPackingRecord.delivery()));
-                totalSmallPackingEntity.setClosing(totalSmallPackingEntity.getOpening().add(totalSmallPackingEntity.getProduction()).subtract(totalSmallPackingEntity.getDelivery()));
+                totalSmallPackingEntity.setClosing(Objects.requireNonNullElse(totalSmallPackingEntity.getOpening(), BigDecimal.ZERO)
+                        .add(Objects.requireNonNullElse(totalSmallPackingEntity.getProduction(), BigDecimal.ZERO))
+                        .subtract(Objects.requireNonNullElse(totalSmallPackingEntity.getDelivery(), BigDecimal.ZERO)));
                 totalSmallPackingRepo.save(totalSmallPackingEntity);
             } else {
                 smallPackingEntity = existingSmallPacking.get();
