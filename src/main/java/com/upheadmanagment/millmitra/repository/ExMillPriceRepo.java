@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ExMillPriceRepo extends JpaRepository<ExMillPrice, Long> {
-    List<ExMillPrice> findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(Long productBagMappingId, List<Long> millId);
+    List<ExMillPrice> findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(Long productBagMappingId, List<Long> millId);
 
     List<ExMillPrice> findAllByMillIdInAndDeletedFalse(List<Long> millId);
 

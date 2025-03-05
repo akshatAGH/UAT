@@ -6,14 +6,12 @@
 
 package com.upheadmanagment.millmitra.dto.records;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 public record ExMillPriceFormat(
         Long millId,
         String millName,
         String millNameHindi,
-        LocalDateTime lastUpdateTime,
         List<ExMillPriceDetails> products
 ) {
 }

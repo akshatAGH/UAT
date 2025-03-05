@@ -190,7 +190,7 @@ public class AdditionalExpensesService {
                                             .filter(e -> e.getRegionId().equals(region.getId()) && e.getProductId().equals(product.getId()))
                                             .findFirst()
                                             .orElse(null);
-                                    List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(product.getId(), authUserDetails.getMills());
+                                    List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(product.getId(), authUserDetails.getMills());
 
                                     // Map product to ProductListForAdditionalExpenses
                                     return new ProductListForAdditionalExpenses(
@@ -233,7 +233,7 @@ public class AdditionalExpensesService {
                                             .filter(e -> e.getRegionId().equals(region.getId()) && e.getProductId().equals(product.getId()))
                                             .findFirst()
                                             .orElse(null);
-                                    List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(product.getId(), millIds);
+                                    List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(product.getId(), millIds);
                                     // Map product to ProductListForAdditionalExpenses
                                     return new ProductListForAdditionalExpenses(
                                             expenses != null ? expenses.getId() : null,

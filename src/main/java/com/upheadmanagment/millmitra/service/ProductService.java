@@ -237,7 +237,7 @@ public class ProductService {
             response.setId(productBagMapping.getId());
             response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
             response.setProductSku(response.getProductName() + " " + productBagMapping.getBagWeight() + " " + getHindiName());
-            List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);
+            List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);
             response.setUnitPricePerQuintal(exMillPrices.stream()
                     .map(ExMillPrice::getUnitPricePerQuintal)
                     .reduce(BigDecimal.ZERO, BigDecimal::add)
