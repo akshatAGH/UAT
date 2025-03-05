@@ -8,14 +8,21 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ExMillPrice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 public interface ExMillPriceRepo extends JpaRepository<ExMillPrice, Long> {
-    Optional<ExMillPrice> findByProductBagMappingIdAfterAndMillIdAndDeletedFalse(Long productBagMappingId, Long millId);
-
     List<ExMillPrice> findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(Long productBagMappingId, List<Long> millId);
 
     List<ExMillPrice> findAllByMillIdInAndDeletedFalse(List<Long> millId);
+
+    List<ExMillPrice> findAllByDeletedFalse();
+
+    @Query("SELECT MAX(a.updatedAt) FROM ExMillPrice a")
+    LocalDateTime findLastUpdateTime();
+
+    Optional<ExMillPrice> findByIdAndDeletedFalse(Long id);
 }

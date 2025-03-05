@@ -7,16 +7,18 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-@EqualsAndHashCode(callSuper = true)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class AdditionalExpensesResponse extends BaseDTO {
+public class AdditionalExpensesResponse {
     private Long regionId;
     private String regionName;
     private List<ProductListForAdditionalExpenses> products;
