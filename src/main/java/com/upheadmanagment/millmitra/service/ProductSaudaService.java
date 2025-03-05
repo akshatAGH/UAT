@@ -412,7 +412,7 @@ public class ProductSaudaService {
                             .productQuantityPerQuintal(valuePerQuintal)
                             .productQuantityPerBag(valuePerBag)
                             .unitPricePerQuintal(Objects.requireNonNullElseGet(product.productUnitPrice(), () -> {
-                                List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(product.id(), authUserDetails.getMills());
+                                List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(product.id(), authUserDetails.getMills());
                                 return exMillPrices.stream()
                                         .map(ExMillPrice::getUnitPricePerQuintal)
                                         .reduce(BigDecimal.ZERO, BigDecimal::add)
