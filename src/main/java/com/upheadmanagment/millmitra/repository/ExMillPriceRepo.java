@@ -15,8 +15,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ExMillPriceRepo extends JpaRepository<ExMillPrice, Long> {
-    Optional<ExMillPrice> findByProductBagMappingIdAfterAndMillIdAndDeletedFalse(Long productBagMappingId, Long millId);
-
     List<ExMillPrice> findAllByProductBagMappingIdAfterAndMillIdInAndDeletedFalse(Long productBagMappingId, List<Long> millId);
 
     List<ExMillPrice> findAllByMillIdInAndDeletedFalse(List<Long> millId);
@@ -25,4 +23,6 @@ public interface ExMillPriceRepo extends JpaRepository<ExMillPrice, Long> {
 
     @Query("SELECT MAX(a.updatedAt) FROM ExMillPrice a")
     LocalDateTime findLastUpdateTime();
+
+    Optional<ExMillPrice> findByIdAndDeletedFalse(Long id);
 }

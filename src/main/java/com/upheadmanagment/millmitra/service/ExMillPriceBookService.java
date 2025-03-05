@@ -71,20 +71,25 @@ public class ExMillPriceBookService {
     }
 
     @Transactional
-    public ExMillPriceBookDTO update(ExMillPriceBookDTO priceBookDTO, Long id) throws InvalidArgumentException, AppException, EntityNotFoundException {
+    public ExMillPriceBookDTO update(ExMillPriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         if (Objects.nonNull(priceBookDTO.getMillId()) && !millRepo.existsById(priceBookDTO.getMillId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null));
         }
         if (Objects.nonNull(priceBookDTO.getProductBagMappingId()) && !productBagMappingRepo.existsById(priceBookDTO.getProductBagMappingId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null));
         }
-        ExMillPrice existingExMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        ExMillPrice existingExMillPrice;
+        if (priceBookDTO.getId() != null) {
+            existingExMillPrice = exMillPriceRepo.findByIdAndDeletedFalse((priceBookDTO.getId())).orElseThrow(() -> {
+                try {
+                    return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null));
+                } catch (InvalidArgumentException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        } else {
+            existingExMillPrice = new ExMillPrice();
+        }
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getMillId(), existingExMillPrice::setMillId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getProductBagMappingId(), existingExMillPrice::setProductBagMappingId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerQuintal(), existingExMillPrice::setUnitPricePerQuintal);
@@ -105,7 +110,7 @@ public class ExMillPriceBookService {
                 continue;
             }
             try {
-                ExMillPriceBookDTO updatedPriceBook = update(priceBookDTO, priceBookDTO.getId());
+                ExMillPriceBookDTO updatedPriceBook = update(priceBookDTO);
                 updatedPriceBooks.add(updatedPriceBook);
             } catch (Exception ignored) {
             }
@@ -167,7 +172,6 @@ public class ExMillPriceBookService {
 
         return new ResponseWithLastUpdate<>(priceFormats, exMillPriceRepo.findLastUpdateTime());
     }
-
 
     public ExMillPriceBookDTO mapFromEntity(ExMillPrice exMillPrice) {
         Mill mill = millRepo.findById(exMillPrice.getMillId()).orElse(null);
