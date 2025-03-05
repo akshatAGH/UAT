@@ -7,11 +7,15 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.ExMillPriceBookDTO;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.ExMillPrice;
+import com.upheadmanagment.millmitra.entity.Mill;
+import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.ExMillPriceRepo;
+import com.upheadmanagment.millmitra.repository.MillRepo;
+import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -20,8 +24,11 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -44,27 +51,28 @@ public class ExMillPriceBookService {
     @Transactional
     public ExMillPriceBookDTO save(ExMillPriceBookDTO exMillPriceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         if (!millRepo.existsById(exMillPriceBookDTO.getMillId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound",null));
+            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null));
         }
         if (!productBagMappingRepo.existsById(exMillPriceBookDTO.getProductBagMappingId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound",null));
+            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null));
         }
         ExMillPrice exMillPrice = mapper.map(exMillPriceBookDTO, ExMillPrice.class);
+        exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
         exMillPrice = exMillPriceRepo.save(exMillPrice);
         return mapFromEntity(exMillPrice);
     }
 
     @Transactional
-    public ExMillPriceBookDTO update(ExMillPriceBookDTO priceBookDTO,Long id) throws InvalidArgumentException, AppException, EntityNotFoundException {
-        if (!millRepo.existsById(priceBookDTO.getMillId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound",null));
+    public ExMillPriceBookDTO update(ExMillPriceBookDTO priceBookDTO, Long id) throws InvalidArgumentException, AppException, EntityNotFoundException {
+        if (Objects.nonNull(priceBookDTO.getMillId()) && !millRepo.existsById(priceBookDTO.getMillId())) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null));
         }
-        if (!productBagMappingRepo.existsById(priceBookDTO.getProductBagMappingId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound",null));
+        if (Objects.nonNull(priceBookDTO.getProductBagMappingId()) && !productBagMappingRepo.existsById(priceBookDTO.getProductBagMappingId())) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null));
         }
         ExMillPrice existingExMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> {
             try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound",null));
+                return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
@@ -72,24 +80,27 @@ public class ExMillPriceBookService {
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getMillId(), existingExMillPrice::setMillId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getProductBagMappingId(), existingExMillPrice::setProductBagMappingId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerQuintal(), existingExMillPrice::setUnitPricePerQuintal);
-        PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerBag(), existingExMillPrice::setUnitPricePerBag);
+        existingExMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(existingExMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
 
         existingExMillPrice = exMillPriceRepo.save(existingExMillPrice);
         return mapFromEntity(existingExMillPrice);
     }
 
     @Transactional
-    public List<ExMillPriceBookDTO> batchUpdate(List<ExMillPriceBookDTO> priceBookRequest) throws AppException, InvalidArgumentException, EntityNotFoundException {
+    public List<ExMillPriceBookDTO> batchUpdate(List<ExMillPriceBookDTO> priceBookRequest) {
         List<ExMillPriceBookDTO> updatedPriceBooks = new ArrayList<>();
         for (ExMillPriceBookDTO priceBookDTO : priceBookRequest) {
             if (!millRepo.existsById(priceBookDTO.getMillId())) {
-                throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound",null));
+                continue;
             }
             if (!productBagMappingRepo.existsById(priceBookDTO.getProductBagMappingId())) {
-                throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound",null));
+                continue;
             }
-            ExMillPriceBookDTO updatedPriceBook = update(priceBookDTO, priceBookDTO.getId());
-            updatedPriceBooks.add(updatedPriceBook);
+            try {
+                ExMillPriceBookDTO updatedPriceBook = update(priceBookDTO, priceBookDTO.getId());
+                updatedPriceBooks.add(updatedPriceBook);
+            } catch (Exception ignored) {
+            }
         }
         return updatedPriceBooks;
     }
@@ -103,7 +114,7 @@ public class ExMillPriceBookService {
     public ExMillPriceBookDTO delete(Long id) throws InvalidArgumentException, AppException, EntityNotFoundException {
         ExMillPrice exMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> {
             try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound",null));
+                return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null));
             } catch (InvalidArgumentException e) {
                 throw new RuntimeException(e);
             }
@@ -114,12 +125,12 @@ public class ExMillPriceBookService {
     }
 
     public ExMillPriceBookDTO mapFromEntity(ExMillPrice exMillPrice) {
-       Mill mill = millRepo.findById(exMillPrice.getMillId()).orElse(null);
-       ProductBagMapping productBagMapping = productBagMappingRepo.findById(exMillPrice.getProductBagMappingId()).orElse(null);
-       ExMillPriceBookDTO exMillPriceBookDTO = mapper.map(exMillPrice, ExMillPriceBookDTO.class);
-       exMillPriceBookDTO.setMill(millService.mapFromEntity(mill));
-       exMillPriceBookDTO.setProductBagMapping(productService.mapFromProductBagMapping(productBagMapping));
-       return exMillPriceBookDTO;
+        Mill mill = millRepo.findById(exMillPrice.getMillId()).orElse(null);
+        ProductBagMapping productBagMapping = productBagMappingRepo.findById(exMillPrice.getProductBagMappingId()).orElse(null);
+        ExMillPriceBookDTO exMillPriceBookDTO = mapper.map(exMillPrice, ExMillPriceBookDTO.class);
+        exMillPriceBookDTO.setMill(millService.mapFromEntity(mill));
+        exMillPriceBookDTO.setProductBagMapping(productService.mapFromProductBagMapping(productBagMapping));
+        return exMillPriceBookDTO;
     }
 
 }
