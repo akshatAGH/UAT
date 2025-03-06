@@ -455,6 +455,8 @@ public class InventoryActionService {
         inventoryRequestResponseDTO.setPurpose(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getPurpose());
         inventoryRequestResponseDTO.setForWhom(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getForWhom());
         inventoryRequestResponseDTO.setUrgent(!inventoryRequests.isEmpty() && inventoryRequests.get(0).isUrgent());
+        inventoryRequestResponseDTO.setDepartment(inventoryRequests.isEmpty() ? null : Objects.requireNonNullElse(inventoryRequests.get(0).getDepartment(), ""));
+        inventoryRequestResponseDTO.setEmployeeName(inventoryRequests.isEmpty() ? null : Objects.requireNonNullElse(inventoryRequests.get(0).getEmployeeName(), ""));
         inventoryRequestResponseDTO.setMills(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getMillIds().stream().map(e -> millService.mapFromEntity(millRepo.findById(e).orElse(null))).toList());
         inventoryRequestResponseDTO.setInventoryList(inventoryRequests.stream().map(this::mapFromInventoryRequest).peek(inventoryRequest -> {
             inventoryRequest.setStatus(null);
