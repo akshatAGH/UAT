@@ -50,6 +50,7 @@ public class InventoryRequest extends BaseEntity {
     private boolean urgent;
     private String purpose;
     private String forWhom;
+    private String dept;
 
     @Builder.Default
     private Long categoryIndex = -1L;
