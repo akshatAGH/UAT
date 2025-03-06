@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.MillRepo;
+import com.upheadmanagment.millmitra.repository.ProductionLineRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -44,6 +45,8 @@ public class MillService {
     private MassagesUtil massagesUtil;
     @Autowired
     private StateService stateService;
+    @Autowired
+    private ProductionLineRepo productionLineRepo;
 
     // Create Mill data ---------------------------------------
     @Transactional
@@ -136,6 +139,7 @@ public class MillService {
         responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
         responseMill.setState(stateService.mapFromEntity(stateService.getStateFromCache(mill.getMillState())));
         responseMill.setMillName(responseMill.getMillName()+", "+responseMill.getMillCity());
+        responseMill.setTotalProductionLine(productionLineRepo.countAllByMillIdAndDeletedFalse(mill.getId()));
         return responseMill;
     }
     public MillDTO mapFromEntitySpecificBackend(Mill mill) {
@@ -147,6 +151,7 @@ public class MillService {
         responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
         responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
         responseMill.setState(stateService.mapFromEntity(stateService.getStateFromCache(mill.getMillState())));
+        responseMill.setTotalProductionLine(productionLineRepo.countAllByMillIdAndDeletedFalse(mill.getId()));
         return responseMill;
     }
 }
