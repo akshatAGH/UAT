@@ -115,8 +115,14 @@ public class TransportSaudaService {
         return mapFromEntity(transporterSauda);
     }
 
-    public Map<String,List<String>> getAllTrucks(){
-        return null;
+    public Map<String, Object> getAllTrucks(Long requestId) {
+        List<Long> requestIds = transportRequestRepo.findAllByProductSaudaResponseIdAndDeletedFalse(requestId).stream().map(TransportRequest::getId).toList();
+        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByTransportRequestIdInAndOfficerStatusAndDeletedFalse(requestIds, ResponseStatus.COMMIT);
+        if (transporterSaudas.isEmpty()) {
+            return Map.of("transporter", "", "trackNumber", List.of());
+        } else {
+            return Map.of("transporter", transporterSaudas.get(0).getTransporterId(), "trackNumber", transporterSaudas.get(0).getTruckNumber());
+        }
     }
 
     // CallBackUrl
