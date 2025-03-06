@@ -21,4 +21,6 @@ public interface SmallPackingRepo extends JpaRepository<SmallPacking, Long> {
 
     @Query("SELECT sp FROM SmallPacking sp WHERE sp.totalSmallPackingId IN :totalSmallPackingIds")
     List<SmallPacking> findAllByTotalSmallPackingIds(@Param("totalSmallPackingIds") List<Long> totalSmallPackingIds);
+
+    Optional<SmallPacking> findByIdAndDeletedFalse(Long id);
 }
