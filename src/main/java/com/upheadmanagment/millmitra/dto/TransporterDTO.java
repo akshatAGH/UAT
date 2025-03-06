@@ -33,7 +33,7 @@ public class TransporterDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private RegionDTO region;
 
-    private boolean isFavourite;
+    private boolean favourite;
     private String profileImage;
     private boolean block;
 
