@@ -151,6 +151,15 @@ public class InventoryActionController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/get-user-information")
+    public ResponseEntity<Object> getUserInformation() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        response.setData(inventoryActionService.getUserInformation());
+        return ResponseEntity.ok(response);
+    }
+
     @PutMapping("/edit-by-request")
     public ResponseEntity<Object> editByRequest(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
