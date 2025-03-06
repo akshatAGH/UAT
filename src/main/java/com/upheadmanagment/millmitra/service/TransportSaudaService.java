@@ -121,7 +121,8 @@ public class TransportSaudaService {
         if (transporterSaudas.isEmpty()) {
             return Map.of("transporter", "", "trackNumber", List.of());
         } else {
-            return Map.of("transporter", transporterSaudas.get(0).getTransporterId(), "trackNumber", transporterSaudas.get(0).getTruckNumber());
+            List<String> transporterNames = transporterRepo.findAllByIdAndDeletedFalse(transporterSaudas.get(0).getTransporterId()).stream().map(Transporter::getName).toList();
+            return Map.of("transporter", transporterNames, "trackNumber", transporterSaudas.get(0).getTruckNumber());
         }
     }
 
