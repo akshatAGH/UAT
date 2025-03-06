@@ -48,7 +48,7 @@ public class Testing {
         log.info(request.toString());
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(timeFormatRepo.test());
+//        response.setData(timeFormatRepo.test());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }
