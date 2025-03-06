@@ -997,8 +997,8 @@ public class ProductionService {
                 .orElseThrow(() -> new RuntimeException("No starting shift found"));
         ShiftProperties endShift = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse()
                 .orElseThrow(() -> new RuntimeException("No next shift found"));
-        long startingShiftDuration = calculateShiftDuration(startingShift.getFromHour(), startingShift.getToHour());
-        long endShiftDuration = calculateShiftDuration(endShift.getFromHour(), endShift.getToHour());
+        long startingShiftDuration = Math.abs(calculateShiftDuration(startingShift.getFromHour(), startingShift.getToHour()));
+        long endShiftDuration = Math.abs(calculateShiftDuration(endShift.getFromHour(), endShift.getToHour()));
 
         return startingShiftTime.plusHours(startingShiftDuration + endShiftDuration).toLocalDate().atTime(endShift.getToHour());
     }
@@ -1009,10 +1009,10 @@ public class ProductionService {
                 .orElseThrow(() -> new RuntimeException("No starting shift found"));
 
         LocalDateTime startingShiftStartTime = requestTime.toLocalDate().atTime(startingShift.getFromHour());
-        if (startingShiftStartTime.isBefore(requestTime)) {
-            return startingShiftStartTime;
-        } else {
+        if (requestTime.isBefore(startingShiftStartTime)) {
             return startingShiftStartTime.minusDays(1);
+        } else {
+            return startingShiftStartTime;
         }
 //        LocalDate requestDate = requestTime.toLocalDate();
 //

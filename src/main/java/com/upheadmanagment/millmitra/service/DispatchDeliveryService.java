@@ -88,6 +88,7 @@ public class DispatchDeliveryService {
 
         for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
             DeliveryLog deliveryLog = DeliveryLog.builder()
+                    .transporterName(deliveryLogDTO.getTransporterName())
                     .dispatchDeliveryId(dispatchDelivery.getId())
                     .truckName(deliveryLogDTO.getTruckName())
                     .inTime(deliveryLogDTO.getInTime())
