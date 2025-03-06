@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ShiftIdLogRepo extends JpaRepository<ShiftIdLog, Long> {
-    @Query("SELECT s FROM ShiftIdLog s WHERE (:givenTime IS NULL OR :givenTime BETWEEN s.startTime AND s.endTime)")
+    @Query("SELECT s FROM ShiftIdLog s WHERE (:givenTime BETWEEN s.startTime AND s.endTime)")
     Optional<ShiftIdLog> findShiftLogByTime(@Param("givenTime") LocalDateTime givenTime);
 
     List<ShiftIdLog> findAllByEndTimeBetween(LocalDateTime endTimeAfter, LocalDateTime endTimeBefore);

@@ -31,6 +31,7 @@ public class DeliveryLog extends BaseEntity {
     private Long id;
     private Long dispatchDeliveryId;
 
+    private String transporterName;
     private String truckName;
     private LocalTime inTime;
     private LocalTime outTime;

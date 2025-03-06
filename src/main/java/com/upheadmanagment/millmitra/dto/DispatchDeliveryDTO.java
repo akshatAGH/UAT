@@ -49,4 +49,5 @@ public class DispatchDeliveryDTO extends BaseDTO {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<DeliveryLogDTO> deliveryLog;
 
+
 }
