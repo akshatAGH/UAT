@@ -115,8 +115,8 @@ public class TransportSaudaService {
         return mapFromEntity(transporterSauda);
     }
 
-    public List<String> getAllTrucks(){
-        return transportSaudaRepo.getAllTrucks();
+    public Map<String,List<String>> getAllTrucks(){
+        return null;
     }
 
     // CallBackUrl

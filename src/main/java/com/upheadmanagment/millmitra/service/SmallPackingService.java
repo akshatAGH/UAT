@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -41,6 +42,8 @@ public class SmallPackingService {
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
+    @Autowired
+    private ModelMapper modelMapper;
 
 
     public SmallPackingDTO getSmallPacking() {
@@ -127,7 +130,15 @@ public class SmallPackingService {
         PartialUpdateUtil.updateIfNotNull(smallPacking.getProduction(), smallPackingEntity::setProduction);
         PartialUpdateUtil.updateIfNotNull(smallPacking.getClosing(), smallPackingEntity::setClosing);
         smallPackingRepo.save(smallPackingEntity);
-        return null;
+        TotalSmallPacking totalSmallPackingEntity = totalSmallPackingRepo.findById(smallPackingEntity.getTotalSmallPackingId()).orElseThrow(
+                () -> new EntityNotFoundException("Total Small Packing not found")
+        );
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getOpening(), totalSmallPackingEntity::setOpening);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getDelivery(), totalSmallPackingEntity::setDelivery);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getProduction(), totalSmallPackingEntity::setProduction);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getClosing(), totalSmallPackingEntity::setClosing);
+        totalSmallPackingRepo.save(totalSmallPackingEntity);
+        return mapToSmallPackingResponseDTO(smallPackingEntity);
     }
 
     public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
@@ -143,6 +154,10 @@ public class SmallPackingService {
                 smallPacking.getProduction(),
                 smallPacking.getDelivery()
         );
+    }
+
+    public SmallPackingResponseDTO mapToSmallPackingResponseDTO(SmallPacking smallPacking) {
+        return modelMapper.map(smallPacking, SmallPackingResponseDTO.class);
     }
 
     private String getShiftIdFromTime(LocalDateTime localDateTime) {

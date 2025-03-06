@@ -100,6 +100,11 @@ public class ShootingService {
         return this.mapFromShootingReport(shooting);
     }
 
+    @Transactional
+    public ShootingDTO updateShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
+        return null;
+    }
+
     private Shooting getShooting(ShootingDTO shootingDTO, Map<Long, BigDecimal> millIdToConsumption, Map<BigDecimal, BigDecimal> bagDetailsMap) {
         Shooting shooting = new Shooting();
         shooting.setMillBagsQuantity(millIdToConsumption);
