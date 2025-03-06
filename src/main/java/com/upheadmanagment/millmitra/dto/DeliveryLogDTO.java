@@ -7,10 +7,8 @@
 
 package com.upheadmanagment.millmitra.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 
-import java.time.LocalTime;
 import java.util.List;
 
 @Data
@@ -26,9 +24,9 @@ public class DeliveryLogDTO extends BaseDTO {
     private String truckName;
     private String transporterName;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
-    private LocalTime inTime;
+    //    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
+    private String inTime;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
-    private LocalTime outTime;
+    //    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss", timezone = "Asia/Kolkata")
+    private String outTime;
 }
