@@ -37,4 +37,6 @@ public class MillDTO extends  BaseDTO{
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO state;
 
+    private int totalProductionLine;
+
 }
