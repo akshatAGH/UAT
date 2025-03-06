@@ -116,8 +116,7 @@ public class TransportSaudaService {
     }
 
     public Map<String,List<String>> getAllTrucks(){
-        List<String> trucks = transportSaudaRepo.getAllTrucks();
-        return Map.of("trucks",trucks);
+        return null;
     }
 
     // CallBackUrl
