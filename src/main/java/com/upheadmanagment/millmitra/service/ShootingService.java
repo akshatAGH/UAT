@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.records.ShootingInfo;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,7 +103,25 @@ public class ShootingService {
 
     @Transactional
     public ShootingDTO updateShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
-        return null;
+        Shooting shooting = shootingRepo.findById(shootingDTO.getId()).orElseThrow(() -> new InvalidArgumentException("Shooting not found"));
+
+        PartialUpdateUtil.updateIfNotNull(shootingDTO.getWholeMeal(), shooting::setWholeMeal);
+        PartialUpdateUtil.updateIfNotNull(shootingDTO.getCleaning(), shooting::setCleaning);
+        PartialUpdateUtil.updateIfNotNull(shootingDTO.getLight(), shooting::setLight);
+        PartialUpdateUtil.updateIfNotNull(shootingDTO.getPowerFactor(), shooting::setPowerFactor);
+        PartialUpdateUtil.updateIfNotNull(shootingDTO.getShootingTime(), shooting::setShootingTime);
+        PartialUpdateUtil.updateIfNotNull(shootingDTO.getDryWheatMoisture(), shooting::setDryWheatMoisture);
+
+        Map<Long, BigDecimal> millIdToConsumption = shootingDTO.getMillDetails().stream()
+                .collect(Collectors.toMap(MillUnitConsumtionDTO::getMillId, MillUnitConsumtionDTO::getMillBagsQuantity));
+
+        Map<BigDecimal, BigDecimal> bagDetailsMap = shootingDTO.getBagDetails().stream()
+                .collect(Collectors.toMap(BagDetailsDTO::getBagSize, BagDetailsDTO::getBagCount));
+
+        PartialUpdateUtil.updateIfNotNull(shootingDTO.getShiftId(), shooting::setShiftId);
+        PartialUpdateUtil.updateIfNotNull(shootingDTO.getId(), shooting::setId);
+
+        return this.mapFromShootingReport(shootingRepo.save(shooting));
     }
 
     private Shooting getShooting(ShootingDTO shootingDTO, Map<Long, BigDecimal> millIdToConsumption, Map<BigDecimal, BigDecimal> bagDetailsMap) {
