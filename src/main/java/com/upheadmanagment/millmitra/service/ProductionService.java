@@ -424,38 +424,39 @@ public class ProductionService {
             footerInformation.add(productDetailsDTO);
         });
 
+        // Adjustment :
         List<FooterInformation> adjustmentInfo = new ArrayList<>();
         FooterInformation adjustmentFooter = FooterInformation.builder()
                 .totalAmounts(List.of())
                 .build();
         adjustmentFooter.setFooterName(this.getHindiName("Adjustment"));
         adjustmentInfo.add(adjustmentFooter);
-        BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59)).stream()
+        BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).stream()
                 .map(Adjustment::getQuantity)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
             productionLines.forEach(mill -> {
-                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineInAndDeletedFalse(shiftIdLog.getShiftId(), productBagMapping, productionLines)
-                        .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
+                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineInAndDeletedFalse(shiftIdLog.getShiftId(), productBagMapping, productionLines)
+                        .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
                 if (type.equalsIgnoreCase("kgs")) {
-                    total.add(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                    total.add(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
                 } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                     if (totalAdjustment.compareTo(BigDecimal.ZERO) == 0) {
-                        total.add(totalShiftReport.getQuantity());
+                        total.add(adjustment.getQuantity());
                     } else {
-                        total.add(totalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
+                        total.add(adjustment.getQuantity().divide(totalAdjustment, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
                     }
                 } else {
-                    total.add(totalShiftReport.getQuantity());
+                    total.add(adjustment.getQuantity());
                 }
             });
-            FooterInformation productDetailsDTO = FooterInformation.builder()
+            FooterInformation adjustInformation = FooterInformation.builder()
                     .footerName(productName)
                     .totalAmounts(total)
                     .build();
-            adjustmentInfo.add(productDetailsDTO);
+            adjustmentInfo.add(adjustInformation);
         });
 
 
