@@ -84,6 +84,15 @@ public class ProductionService {
     @Autowired
     private ProductionLineService productionLineService;
 
+    private static long calculateShiftDuration(LocalTime from, LocalTime to) {
+        if (to.isBefore(from)) {
+            // Shift crosses midnight
+            return ChronoUnit.HOURS.between(from, LocalTime.MIDNIGHT) + ChronoUnit.HOURS.between(LocalTime.MIDNIGHT, to);
+        } else {
+            return ChronoUnit.HOURS.between(from, to);
+        }
+    }
+
     public ProductionDetailsDTO getProductionDetails() throws AppException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
@@ -924,27 +933,36 @@ public class ProductionService {
 
     private LocalDateTime calculateFinalShiftEndTime(LocalDateTime requestTime) {
         // Find the next shift (not the current one)
-        ShiftProperties currentShift = this.findShiftProperties(requestTime.toLocalTime().getHour());
-        if (currentShift == null) {
-            throw new RuntimeException("No shift properties found for the given time");
-        }
-        ShiftProperties otherShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(currentShift.getShift())
+//        ShiftProperties currentShift = this.findShiftProperties(requestTime.toLocalTime().getHour());
+//        if (currentShift == null) {
+//            throw new RuntimeException("No shift properties found for the given time");
+//        }
+//        ShiftProperties otherShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(currentShift.getShift())
+//                .orElseThrow(() -> new RuntimeException("No next shift found"));
+//
+//        LocalDate requestDate = requestTime.toLocalDate();
+//
+//        // If the shift is the starting shift, return the next shift's end time
+//        if (currentShift.isStatingShift()) {
+//            if (currentShift.getToHour().isBefore(currentShift.getFromHour())) {
+//                // Shift crosses midnight (Night Shift)
+//                return requestDate.atTime(otherShift.getToHour());
+//            } else {
+//                // Regular shift
+//                return requestDate.atTime(otherShift.getToHour()).plusDays(1);
+//            }
+//        } else {
+//            return requestDate.atTime(currentShift.getToHour());
+//        }
+        LocalDateTime startingShiftTime = calculateFinalShiftStartTime(requestTime);
+        ShiftProperties startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
+                .orElseThrow(() -> new RuntimeException("No starting shift found"));
+        ShiftProperties endShift = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse()
                 .orElseThrow(() -> new RuntimeException("No next shift found"));
+        long startingShiftDuration = calculateShiftDuration(startingShift.getFromHour(), startingShift.getToHour());
+        long endShiftDuration = calculateShiftDuration(endShift.getFromHour(), endShift.getToHour());
 
-        LocalDate requestDate = requestTime.toLocalDate();
-
-        // If the shift is the starting shift, return the next shift's end time
-        if (currentShift.isStatingShift()) {
-            if (currentShift.getToHour().isBefore(currentShift.getFromHour())) {
-                // Shift crosses midnight (Night Shift)
-                return requestDate.atTime(otherShift.getToHour());
-            } else {
-                // Regular shift
-                return requestDate.atTime(otherShift.getToHour()).plusDays(1);
-            }
-        } else {
-            return requestDate.atTime(currentShift.getToHour());
-        }
+        return startingShiftTime.plusHours(startingShiftDuration + endShiftDuration).toLocalDate().atTime(endShift.getToHour());
     }
 
     private LocalDateTime calculateFinalShiftStartTime(LocalDateTime requestTime) {
@@ -952,20 +970,22 @@ public class ProductionService {
         ShiftProperties startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
                 .orElseThrow(() -> new RuntimeException("No starting shift found"));
 
-//        // Find the other shift (not the starting shift)
-//        ShiftProperties otherShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(startingShift.getShift())
-//                .orElseThrow(() -> new RuntimeException("No other shift found"));
-
-        LocalDate requestDate = requestTime.toLocalDate();
-
-        // Check if the request time belongs to the starting shift
-        if (requestTime.toLocalTime().isAfter(startingShift.getFromHour()) ||
-                requestTime.toLocalTime().equals(startingShift.getFromHour())) {
-            return requestDate.atTime(startingShift.getFromHour());
+        LocalDateTime startingShiftStartTime = requestTime.toLocalDate().atTime(startingShift.getFromHour());
+        if (startingShiftStartTime.isBefore(requestTime)) {
+            return startingShiftStartTime;
         } else {
-            // If request time is in the other shift, return the previous day's starting shift time
-            return requestDate.minusDays(1).atTime(startingShift.getFromHour());
+            return startingShiftStartTime.minusDays(1);
         }
+//        LocalDate requestDate = requestTime.toLocalDate();
+//
+//        // Check if the request time belongs to the starting shift
+//        if (requestTime.toLocalTime().isAfter(startingShift.getFromHour()) ||
+//                requestTime.toLocalTime().equals(startingShift.getFromHour())) {
+//            return requestDate.atTime(startingShift.getFromHour());
+//        } else {
+//            // If request time is in the other shift, return the previous day's starting shift time
+//            return requestDate.minusDays(1).atTime(startingShift.getFromHour());
+//        }
     }
 
     private boolean isPastInformation(LocalDateTime requestTime) {
