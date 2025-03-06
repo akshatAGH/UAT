@@ -115,6 +115,10 @@ public class TransportSaudaService {
         return mapFromEntity(transporterSauda);
     }
 
+    public List<String> getAllTrucks(){
+        return transportSaudaRepo.getAllTrucks();
+    }
+
     // CallBackUrl
     @Transactional
     public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) throws EntityNotFoundException {
