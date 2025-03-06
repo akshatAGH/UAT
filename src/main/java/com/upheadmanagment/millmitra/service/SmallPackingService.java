@@ -8,12 +8,14 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.SmallPackingDTO;
+import com.upheadmanagment.millmitra.dto.SmallPackingResponseDTO;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -40,6 +42,8 @@ public class SmallPackingService {
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
+    @Autowired
+    private ModelMapper modelMapper;
 
 
     public SmallPackingDTO getSmallPacking() {
@@ -117,94 +121,24 @@ public class SmallPackingService {
     }
 
     @Transactional
-    public List<SmallPackingRecord> updateSmallPacking(SmallPackingDTO smallPacking) throws EntityNotFoundException {
-        List<SmallPacking> smallPackings = new ArrayList<>();
-
-        for (SmallPackingRecord smallPackingRecord : smallPacking.getSmallPackings()) {
-            // Get the product mapping
-            ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(smallPackingRecord.productId())
-                    .orElseThrow(() -> new EntityNotFoundException("Product SKU not found"));
-            productBagMappingRepo.save(productBagMapping);
-
-            // Retrieve or create the TotalSmallPacking entity
-            List<TotalSmallPacking> totalSmallPackingList = totalSmallPackingRepo.findByProductOrderByCreatedAtDesc(productBagMapping.getProduct());
-            TotalSmallPacking totalSmallPackingEntity;
-            if (totalSmallPackingList.isEmpty()) {
-                totalSmallPackingEntity = new TotalSmallPacking();
-                totalSmallPackingEntity.setProduct(productBagMapping.getProduct());
-                totalSmallPackingEntity.setOpening(BigDecimal.ZERO);
-                totalSmallPackingEntity.setDelivery(BigDecimal.ZERO);
-                totalSmallPackingEntity.setProduction(BigDecimal.ZERO);
-                totalSmallPackingEntity.setClosing(BigDecimal.ZERO);
-                totalSmallPackingEntity = totalSmallPackingRepo.save(totalSmallPackingEntity);
-            } else {
-                totalSmallPackingEntity = totalSmallPackingList.get(0);
-            }
-
-            // Find an existing SmallPacking record within the last day
-            Optional<SmallPacking> existingSmallPackingOpt = smallPackingRepo
-                    .findByProductAndTotalSmallPackingIdAndCreatedAtBetween(
-                            productBagMapping,
-                            totalSmallPackingEntity.getId(),
-                            LocalDateTime.now().minusDays(1),
-                            LocalDateTime.now()
-                    );
-
-            SmallPacking smallPackingEntity;
-            if (existingSmallPackingOpt.isPresent()) {
-                // Update the existing entity using PartialUpdateUtil
-                smallPackingEntity = existingSmallPackingOpt.get();
-
-                // Capture the old values to compute the deltas
-                BigDecimal oldProduction = (smallPackingEntity.getProduction() != null) ? smallPackingEntity.getProduction() : BigDecimal.ZERO;
-                BigDecimal oldDelivery = (smallPackingEntity.getDelivery() != null) ? smallPackingEntity.getDelivery() : BigDecimal.ZERO;
-
-                PartialUpdateUtil.updateIfNotNull(smallPackingRecord.production(), smallPackingEntity::setProduction);
-                PartialUpdateUtil.updateIfNotNull(smallPackingRecord.delivery(), smallPackingEntity::setDelivery);
-
-                // Recalculate closing for the SmallPacking entity: opening + production - delivery
-                BigDecimal opening = (smallPackingEntity.getOpening() != null) ? smallPackingEntity.getOpening() : BigDecimal.ZERO;
-                BigDecimal updatedProduction = (smallPackingEntity.getProduction() != null) ? smallPackingEntity.getProduction() : BigDecimal.ZERO;
-                BigDecimal updatedDelivery = (smallPackingEntity.getDelivery() != null) ? smallPackingEntity.getDelivery() : BigDecimal.ZERO;
-                smallPackingEntity.setClosing(opening.add(updatedProduction).subtract(updatedDelivery));
-
-                // Compute differences for the total updates
-                BigDecimal diffProduction = updatedProduction.subtract(oldProduction);
-                BigDecimal diffDelivery = updatedDelivery.subtract(oldDelivery);
-
-                // Update the totalSmallPacking totals accordingly
-                totalSmallPackingEntity.setProduction(totalSmallPackingEntity.getProduction().add(diffProduction));
-                totalSmallPackingEntity.setDelivery(totalSmallPackingEntity.getDelivery().add(diffDelivery));
-                totalSmallPackingEntity.setClosing(totalSmallPackingEntity.getOpening()
-                        .add(totalSmallPackingEntity.getProduction())
-                        .subtract(totalSmallPackingEntity.getDelivery()));
-                totalSmallPackingRepo.save(totalSmallPackingEntity);
-
-                // Save the updated smallPacking entity
-                smallPackingEntity = smallPackingRepo.save(smallPackingEntity);
-            } else {
-                // If no existing record found, create a new one (similar to create method)
-                smallPackingEntity = new SmallPacking();
-                smallPackingEntity.setProduct(productBagMapping);
-                smallPackingEntity.setTotalSmallPackingId(totalSmallPackingEntity.getId());
-                smallPackingEntity.setOpening(BigDecimal.ZERO);
-                BigDecimal newProduction = Objects.requireNonNullElse(smallPackingRecord.production(), BigDecimal.ZERO);
-                BigDecimal newDelivery = Objects.requireNonNullElse(smallPackingRecord.delivery(), BigDecimal.ZERO);
-                smallPackingEntity.setProduction(newProduction);
-                smallPackingEntity.setDelivery(newDelivery);
-                smallPackingEntity.setClosing(smallPackingEntity.getOpening().add(newProduction).subtract(newDelivery));
-                smallPackingEntity = smallPackingRepo.save(smallPackingEntity);
-
-                totalSmallPackingEntity.setProduction(totalSmallPackingEntity.getProduction().add(newProduction));
-                totalSmallPackingEntity.setDelivery(totalSmallPackingEntity.getDelivery().add(newDelivery));
-                totalSmallPackingEntity.setClosing(totalSmallPackingEntity.getOpening()
-                        .add(totalSmallPackingEntity.getProduction())
-                        .subtract(totalSmallPackingEntity.getDelivery()));
-                totalSmallPackingRepo.save(totalSmallPackingEntity);
-            }
-            smallPackings.add(smallPackingEntity);
-        }
-        return smallPackings.stream().map(this::mapFromSmallPackingEntity).toList();
+    public SmallPackingResponseDTO updateSmallPacking(SmallPackingResponseDTO smallPacking) throws EntityNotFoundException {
+        SmallPacking smallPackingEntity = smallPackingRepo.findByIdAndDeletedFalse(smallPacking.getId()).orElseThrow(
+                () -> new EntityNotFoundException("Small Packing not found")
+        );
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getOpening(), smallPackingEntity::setOpening);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getDelivery(), smallPackingEntity::setDelivery);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getProduction(), smallPackingEntity::setProduction);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getClosing(), smallPackingEntity::setClosing);
+        smallPackingRepo.save(smallPackingEntity);
+        TotalSmallPacking totalSmallPackingEntity = totalSmallPackingRepo.findById(smallPackingEntity.getTotalSmallPackingId()).orElseThrow(
+                () -> new EntityNotFoundException("Total Small Packing not found")
+        );
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getOpening(), totalSmallPackingEntity::setOpening);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getDelivery(), totalSmallPackingEntity::setDelivery);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getProduction(), totalSmallPackingEntity::setProduction);
+        PartialUpdateUtil.updateIfNotNull(smallPacking.getClosing(), totalSmallPackingEntity::setClosing);
+        totalSmallPackingRepo.save(totalSmallPackingEntity);
+        return mapToSmallPackingResponseDTO(smallPackingEntity);
     }
 
     public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
@@ -220,6 +154,10 @@ public class SmallPackingService {
                 smallPacking.getProduction(),
                 smallPacking.getDelivery()
         );
+    }
+
+    public SmallPackingResponseDTO mapToSmallPackingResponseDTO(SmallPacking smallPacking) {
+        return modelMapper.map(smallPacking, SmallPackingResponseDTO.class);
     }
 
     private String getShiftIdFromTime(LocalDateTime localDateTime) {

@@ -103,7 +103,7 @@ public class InventoryActionService {
 
     // update request
     @Transactional
-    public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO,String employeeName,String department) {
+    public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO,String purpose,String employeeName,String department) {
         List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
         String requisitionID = generateRequisitionID(allDistinctRequisitionID);
 
@@ -112,7 +112,6 @@ public class InventoryActionService {
         ).map(e -> {
             InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
             request.setForWhom(e.getForWhom());
-            request.setPurpose(e.getPurpose());
             Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).isPresent() ?
                     inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get() : null;
             request.setRequisitionID(requisitionID);
@@ -120,6 +119,7 @@ public class InventoryActionService {
             request.setRequestStatus(InventoryEnums.ApprovalStatus.APPROVED);
             request.setType(InventoryEnums.StockType.USED);
             request.setMillIds(userAuthProvider.getUserDetails().getMills());
+            request.setPurpose(purpose);
             request.setEmployeeName(employeeName);
             request.setDepartment(department);
             e.setDeliveryQuantity(e.getQuantity());

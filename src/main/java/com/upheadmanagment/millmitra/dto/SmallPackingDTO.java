@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
+import com.upheadmanagment.millmitra.entity.TotalSmallPacking;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -28,3 +29,4 @@ public class SmallPackingDTO extends BaseDTO {
     private List<SmallPackingRecord> smallPackings;
     private String shiftId;
 }
+

@@ -35,4 +35,5 @@ public interface TransporterRepo extends JpaRepository<Transporter, Long> {
 
     Optional<Transporter> findByIdAndDeletedFalse(Long id);
 
+    List<Transporter> findAllByIdAndDeletedFalse(Long id);
 }

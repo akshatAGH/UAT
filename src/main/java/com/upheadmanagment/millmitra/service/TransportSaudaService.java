@@ -115,6 +115,17 @@ public class TransportSaudaService {
         return mapFromEntity(transporterSauda);
     }
 
+    public Map<String, Object> getAllTrucks(Long requestId) {
+        List<Long> requestIds = transportRequestRepo.findAllByProductSaudaResponseIdAndDeletedFalse(requestId).stream().map(TransportRequest::getId).toList();
+        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByTransportRequestIdInAndOfficerStatusAndDeletedFalse(requestIds, ResponseStatus.COMMIT);
+        if (transporterSaudas.isEmpty()) {
+            return Map.of("transporter", "", "trackNumber", List.of());
+        } else {
+            List<String> transporterNames = transporterRepo.findAllByIdAndDeletedFalse(transporterSaudas.get(0).getTransporterId()).stream().map(Transporter::getName).toList();
+            return Map.of("transporter", transporterNames, "trackNumber", transporterSaudas.get(0).getTruckNumber());
+        }
+    }
+
     // CallBackUrl
     @Transactional
     public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) throws EntityNotFoundException {
