@@ -9,10 +9,8 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.BaseDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
-import com.upheadmanagment.millmitra.entity.Inventory;
-import com.upheadmanagment.millmitra.entity.InventoryLog;
-import com.upheadmanagment.millmitra.entity.InventoryRequest;
-import com.upheadmanagment.millmitra.entity.RequisitionIdParameter;
+import com.upheadmanagment.millmitra.dto.records.UserRecord;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
@@ -61,6 +59,8 @@ public class InventoryActionService {
     private RequisitionIdParameterRepo requisitionIdParameterRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;
+    @Autowired
+    private UserRepo userRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -393,6 +393,13 @@ public class InventoryActionService {
         inventoryRequestRepo.updateRequestStatusByRequisitionID(status, inventoryRequestResponseDTO.getRequisitionID());
 
         return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+    }
+
+    public Map<String,Object> getUserInformation() {
+        List<User> users = userRepo.findAllByDeletedFalse();
+        List<UserRecord> userRecords = users.stream().map(e -> new UserRecord(e.getId(), e.getUsername(), e.getFirstName()+" "+e.getLastName())).toList();
+        List<String> departments = List.of("Purchase","Unload","Sales","Production","Lab","Store","Dispatch","Admin");
+        return Map.of("users",userRecords,"departments",departments);
     }
 
     @Transactional
