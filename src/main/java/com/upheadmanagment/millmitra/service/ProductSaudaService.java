@@ -444,6 +444,7 @@ public class ProductSaudaService {
                     .productIds(List.of())
                     .status(ResponseStatus.PENDING)
                     .type(TransportSaudaType.INITIAL)
+                    .productSaudaResponseId(purchaseOrderInformationDTO.getProductSaudaResponseId())
                     .build());
         }
 
@@ -849,6 +850,7 @@ public class ProductSaudaService {
                     .productIds(List.of())
                     .status(ResponseStatus.PENDING)
                     .type(TransportSaudaType.INITIAL)
+                    .productSaudaResponseId(productSaudaResponse.getId())
                     .build());
         }
     }

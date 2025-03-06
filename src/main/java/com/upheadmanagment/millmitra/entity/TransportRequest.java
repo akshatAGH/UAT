@@ -44,4 +44,6 @@ public class TransportRequest extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Builder.Default
     private TransportSaudaType type = TransportSaudaType.INITIAL;
+
+    private Long productSaudaResponseId;
 }
