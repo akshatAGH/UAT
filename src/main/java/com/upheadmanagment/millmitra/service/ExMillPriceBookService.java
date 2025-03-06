@@ -22,8 +22,12 @@ import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.envers.AuditReader;
+import org.hibernate.envers.AuditReaderFactory;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -52,6 +56,8 @@ public class ExMillPriceBookService {
     private MillService millService;
     @Autowired
     private ProductService productService;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Transactional
     public ExMillPriceBookDTO save(ExMillPriceBookDTO exMillPriceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
@@ -167,6 +173,24 @@ public class ExMillPriceBookService {
         }).collect(Collectors.toList());
 
         return new ResponseWithLastUpdate<>(priceFormats, exMillPriceRepo.findLastUpdateTime());
+    }
+
+    @Transactional
+    public ExMillPriceBookDTO revertToPreviousVersion(Long id) throws AppException {
+        AuditReader auditReader = AuditReaderFactory.get(entityManager);
+        List<Number> revisions = auditReader.getRevisions(ExMillPrice.class, id);
+        if (revisions.isEmpty() || revisions.size() < 2) {
+            throw new AppException("No previous version found to revert.");
+        }
+        Number previousRevision = revisions.get(revisions.size() - 2);
+        ExMillPrice previousVersion = auditReader.find(ExMillPrice.class, id, previousRevision);
+
+        if (previousVersion != null) {
+            previousVersion = exMillPriceRepo.save(previousVersion);
+            return mapper.map(previousVersion, ExMillPriceBookDTO.class);
+        } else {
+            throw new AppException("Could not find the previous version.");
+        }
     }
 
     public ExMillPriceBookDTO mapFromEntity(ExMillPrice exMillPrice) {
