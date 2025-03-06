@@ -15,8 +15,6 @@ import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
-import java.time.LocalTime;
-
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
@@ -33,7 +31,7 @@ public class DeliveryLog extends BaseEntity {
 
     private String transporterName;
     private String truckName;
-    private LocalTime inTime;
-    private LocalTime outTime;
+    private String inTime;
+    private String outTime;
 
 }
