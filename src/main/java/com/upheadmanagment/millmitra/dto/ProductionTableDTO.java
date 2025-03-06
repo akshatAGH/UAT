@@ -22,6 +22,7 @@ public class ProductionTableDTO {
     private List<HeaderInformation> headerInformation;
     private List<ShiftReportDTO> bodyInformation;
     private List<FooterInformation> footerInformation;
+    private List<FooterInformation> adjustmentInformation;
     private Object adjustmentRequest;
     private Object smallPacking;
     private Object shootingReport;
