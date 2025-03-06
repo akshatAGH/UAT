@@ -87,7 +87,8 @@ public class InventoryActionService {
                         e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
                 ).map(e -> {
                     InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
-                    Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
+                    Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).isPresent()?
+                            inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get() : null;
                     request.setInventory(inventory);
                     request.setRequisitionID(requisitionID);
                     request.setRequestStatus(status);
@@ -102,7 +103,7 @@ public class InventoryActionService {
 
     // update request
     @Transactional
-    public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO) {
+    public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO,String employeeName,String department) {
         List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
         String requisitionID = generateRequisitionID(allDistinctRequisitionID);
 
@@ -119,6 +120,8 @@ public class InventoryActionService {
             request.setRequestStatus(InventoryEnums.ApprovalStatus.APPROVED);
             request.setType(InventoryEnums.StockType.USED);
             request.setMillIds(userAuthProvider.getUserDetails().getMills());
+            request.setEmployeeName(employeeName);
+            request.setDepartment(department);
             e.setDeliveryQuantity(e.getQuantity());
             storeLog(request, e);
             return request;
@@ -452,6 +455,8 @@ public class InventoryActionService {
         inventoryRequestResponseDTO.setPurpose(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getPurpose());
         inventoryRequestResponseDTO.setForWhom(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getForWhom());
         inventoryRequestResponseDTO.setUrgent(!inventoryRequests.isEmpty() && inventoryRequests.get(0).isUrgent());
+        inventoryRequestResponseDTO.setDepartment(inventoryRequests.isEmpty() ? null : Objects.requireNonNullElse(inventoryRequests.get(0).getDepartment(), ""));
+        inventoryRequestResponseDTO.setEmployeeName(inventoryRequests.isEmpty() ? null : Objects.requireNonNullElse(inventoryRequests.get(0).getEmployeeName(), ""));
         inventoryRequestResponseDTO.setMills(inventoryRequests.isEmpty() ? null : inventoryRequests.get(0).getMillIds().stream().map(e -> millService.mapFromEntity(millRepo.findById(e).orElse(null))).toList());
         inventoryRequestResponseDTO.setInventoryList(inventoryRequests.stream().map(this::mapFromInventoryRequest).peek(inventoryRequest -> {
             inventoryRequest.setStatus(null);

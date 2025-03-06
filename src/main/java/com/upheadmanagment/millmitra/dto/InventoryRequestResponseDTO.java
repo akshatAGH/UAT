@@ -37,4 +37,6 @@ public class InventoryRequestResponseDTO{
     private InventoryEnums.StockType type;
     private InventoryEnums.ApprovalStatus requestStatus;
     private List<InventoryRequestDTO> inventoryList;
+    private String employeeName;
+    private String department;
 }
