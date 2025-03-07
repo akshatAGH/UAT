@@ -468,8 +468,8 @@ public class ProductionService {
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
-            productionLines.forEach(mill -> {
-                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineInAndDeletedFalse(shiftIdLog.getShiftId(), productBagMapping, productionLines)
+            productionLines.forEach(productionLine -> {
+                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog.getShiftId(), productBagMapping, productionLine)
                         .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
                 if (type.equalsIgnoreCase("kgs")) {
                     total.add(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
@@ -613,11 +613,11 @@ public class ProductionService {
             List<BigDecimal> total = new ArrayList<>();
             List<String> adjustmentProductInfo = new ArrayList<>();
 
-            productionLines.forEach(mill -> {
-                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineInAndDeletedFalse(shiftIdLog, productBagMapping, productionLines)
+            productionLines.forEach(productionLine -> {
+                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog, productBagMapping, productionLine)
                         .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
 
-                BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog, productBagMapping, mill)
+                BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog, productBagMapping, productionLine)
                         .stream()
                         .map(TotalShiftReport::getQuantity)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
