@@ -137,7 +137,7 @@ public class ProductionController {
     @PostMapping("/create-reprocessing")
     public ResponseEntity<Object> createReprocessing(
             @RequestBody ReprocessingDTO reprocessingDTO
-    ) throws InvalidArgumentException, AppException {
+    ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
