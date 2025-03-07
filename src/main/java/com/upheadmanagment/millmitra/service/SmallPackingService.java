@@ -10,23 +10,22 @@ import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
-import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
-import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -54,8 +53,6 @@ public class SmallPackingService {
     @Autowired
     private UserAuthProvider userAuthProvider;
     @Autowired
-    private TimeFormatRepo timeFormatRepo;
-    @Autowired
     private SmallPackingShiftReportRepo smallPackingShiftReportRepo;
     @Autowired
     private SmallPackingTotalShiftReportRepo smallPackingTotalShiftReportRepo;
@@ -80,91 +77,11 @@ public class SmallPackingService {
         return smallPackingDTO;
     }
 
-    @Transactional
-    public List<SmallPackingRecord> createSmallPacking(SmallPackingDTO smallPacking) throws EntityNotFoundException {
-        String shiftId = getShiftIdFromTime(LocalDateTime.now());
-        if (StringUtils.hasLength(shiftId))
-            smallPacking.setShiftId(shiftId);
-        ArrayList<SmallPacking> smallPackings = new ArrayList<>();
-        for (SmallPackingRecord smallPackingRecord : smallPacking.getSmallPackings()) {
-
-            ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(smallPackingRecord.productId()).orElseThrow(
-                    () -> new EntityNotFoundException("Product SKU not found")
-            );
-            productBagMappingRepo.save(productBagMapping);
-
-            List<TotalSmallPacking> totalSmallPacking = totalSmallPackingRepo.findByProductOrderByCreatedAtDesc(productBagMapping.getProduct());
-
-            TotalSmallPacking totalSmallPackingEntity;
-            if (totalSmallPacking.isEmpty()) {
-                totalSmallPackingEntity = new TotalSmallPacking();
-                totalSmallPackingEntity.setProduct(productBagMapping.getProduct());
-                totalSmallPackingEntity.setOpening(BigDecimal.ZERO);
-                totalSmallPackingEntity.setDelivery(BigDecimal.ZERO);
-                totalSmallPackingEntity.setProduction(BigDecimal.ZERO);
-                totalSmallPackingEntity.setClosing(BigDecimal.ZERO);
-                totalSmallPackingEntity.setShiftId(smallPacking.getShiftId());
-                totalSmallPackingEntity = totalSmallPackingRepo.save(totalSmallPackingEntity);
-            } else {
-                totalSmallPackingEntity = totalSmallPacking.get(0);
-            }
-
-            Optional<SmallPacking> existingSmallPacking = smallPackingRepo.findByProductAndTotalSmallPackingIdAndCreatedAtBetween(productBagMapping, totalSmallPackingEntity.getId(), LocalDateTime.now().minusDays(1), LocalDateTime.now());
-
-            SmallPacking smallPackingEntity;
-            if (existingSmallPacking.isEmpty()) {
-                smallPackingEntity = new SmallPacking();
-                smallPackingEntity.setProduct(productBagMapping);
-                smallPackingEntity.setTotalSmallPackingId(totalSmallPackingRepo.findById(totalSmallPackingEntity.getId()).orElseThrow().getId());
-                smallPackingEntity.setOpening(BigDecimal.ZERO);
-                smallPackingEntity.setDelivery(Objects.requireNonNullElse(smallPackingRecord.delivery(), BigDecimal.ZERO));
-                smallPackingEntity.setProduction(Objects.requireNonNullElse(smallPackingRecord.production(), BigDecimal.ZERO));
-                smallPackingEntity.setClosing(Objects.requireNonNullElse(smallPackingEntity.getOpening(), BigDecimal.ZERO).add(Objects.requireNonNullElse(smallPackingEntity.getProduction(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(smallPackingEntity.getDelivery(), BigDecimal.ZERO)));
-                smallPackingEntity = smallPackingRepo.save(smallPackingEntity);
-
-                totalSmallPackingEntity.setProduction(Objects.requireNonNullElse(totalSmallPackingEntity.getProduction(), BigDecimal.ZERO).add(Objects.requireNonNullElse(smallPackingRecord.production(), BigDecimal.ZERO)));
-                totalSmallPackingEntity.setDelivery(Objects.requireNonNullElse(totalSmallPackingEntity.getDelivery(), BigDecimal.ZERO).add(Objects.requireNonNullElse(smallPackingRecord.delivery(), BigDecimal.ZERO)));
-                totalSmallPackingEntity.setClosing(Objects.requireNonNullElse(totalSmallPackingEntity.getOpening(), BigDecimal.ZERO)
-                        .add(Objects.requireNonNullElse(totalSmallPackingEntity.getProduction(), BigDecimal.ZERO))
-                        .subtract(Objects.requireNonNullElse(totalSmallPackingEntity.getDelivery(), BigDecimal.ZERO)));
-                totalSmallPackingRepo.save(totalSmallPackingEntity);
-            } else {
-                smallPackingEntity = existingSmallPacking.get();
-            }
-
-            smallPackings.add(smallPackingEntity);
-        }
-
-        return smallPackings.stream().map(this::mapFromSmallPackingEntity).toList();
-
-    }
-
-    @Transactional
-    public SmallPackingResponseDTO updateSmallPacking(SmallPackingResponseDTO smallPacking) throws EntityNotFoundException {
-        SmallPacking smallPackingEntity = smallPackingRepo.findByIdAndDeletedFalse(smallPacking.getId()).orElseThrow(
-                () -> new EntityNotFoundException("Small Packing not found")
-        );
-        PartialUpdateUtil.updateIfNotNull(smallPacking.getOpening(), smallPackingEntity::setOpening);
-        PartialUpdateUtil.updateIfNotNull(smallPacking.getDelivery(), smallPackingEntity::setDelivery);
-        PartialUpdateUtil.updateIfNotNull(smallPacking.getProduction(), smallPackingEntity::setProduction);
-        PartialUpdateUtil.updateIfNotNull(smallPacking.getClosing(), smallPackingEntity::setClosing);
-        smallPackingRepo.save(smallPackingEntity);
-        TotalSmallPacking totalSmallPackingEntity = totalSmallPackingRepo.findById(smallPackingEntity.getTotalSmallPackingId()).orElseThrow(
-                () -> new EntityNotFoundException("Total Small Packing not found")
-        );
-        PartialUpdateUtil.updateIfNotNull(smallPacking.getOpening(), totalSmallPackingEntity::setOpening);
-        PartialUpdateUtil.updateIfNotNull(smallPacking.getDelivery(), totalSmallPackingEntity::setDelivery);
-        PartialUpdateUtil.updateIfNotNull(smallPacking.getProduction(), totalSmallPackingEntity::setProduction);
-        PartialUpdateUtil.updateIfNotNull(smallPacking.getClosing(), totalSmallPackingEntity::setClosing);
-        totalSmallPackingRepo.save(totalSmallPackingEntity);
-        return mapToSmallPackingResponseDTO(smallPackingEntity);
-    }
-
     public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
-        ProductDTO products = productService.mapFromProductEntity(smallPacking.getProduct().getProduct());
+        ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(smallPacking.getProduct());
         return new SmallPackingRecord(
-                products.getId(),
-                products,
+                productBagMappingDTO.getId(),
+                productBagMappingDTO,
                 smallPacking.getProduct().getBagWeight(),
                 smallPacking.getOpening(),
                 Objects.requireNonNullElse(smallPacking.getOpening(), BigDecimal.ZERO)
@@ -173,10 +90,6 @@ public class SmallPackingService {
                 smallPacking.getProduction(),
                 smallPacking.getDelivery()
         );
-    }
-
-    public SmallPackingResponseDTO mapToSmallPackingResponseDTO(SmallPacking smallPacking) {
-        return modelMapper.map(smallPacking, SmallPackingResponseDTO.class);
     }
 
 //    @Transactional
@@ -411,7 +324,7 @@ public class SmallPackingService {
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
 
-        String shiftIdLog = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
+        String shiftIdLog = productionService.getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
 
         if (productBagMappings.isEmpty()) {
@@ -532,6 +445,21 @@ public class SmallPackingService {
         return tableDTO;
     }
 
+    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift) {
+        ProductionTableDTO response = new ProductionTableDTO();
+        List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
+        allShiftInformation.addAll(nightShift.getBodyInformation());
+        allShiftInformation.addAll(dayShift.getBodyInformation());
+        response.setShiftId(dayShift.getShiftId());
+        response.setHeaderInformation(dayShift.getHeaderInformation());
+        response.setFooterInformation(dayShift.getFooterInformation());
+        response.setBodyInformation(allShiftInformation);
+        response.setAdjustmentRequest(List.of());
+        response.setSmallPacking(dayShift.getSmallPacking());
+        response.setShootingReport(dayShift.getShootingReport());
+        response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
+        return response;
+    }
 
     private String getShiftIdFromTime(LocalDateTime localDateTime) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);

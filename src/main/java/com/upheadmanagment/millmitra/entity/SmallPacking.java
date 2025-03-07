@@ -31,7 +31,7 @@ public class SmallPacking extends BaseEntity {
     @JoinColumn(name = "product_bag_mapping_id")
     private ProductBagMapping product;
 
-    private Long totalSmallPackingId;
+    private String shiftId;
 
     private BigDecimal opening;
     private BigDecimal production;

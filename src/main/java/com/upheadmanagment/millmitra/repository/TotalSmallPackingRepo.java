@@ -20,4 +20,6 @@ public interface TotalSmallPackingRepo extends JpaRepository<TotalSmallPacking, 
     List<TotalSmallPacking> findByProductOrderByCreatedAtDesc(Products product);
 
     List<TotalSmallPacking> findAllByShiftIdAndDeletedFalse(String shiftId);
+
+    Optional<TotalSmallPacking> findByProductAndShiftIdAndDeletedFalse(Products product, String shiftId);
 }
