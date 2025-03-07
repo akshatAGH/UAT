@@ -17,7 +17,6 @@ import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -38,9 +37,8 @@ import java.util.*;
 @Service
 public class ProductionService {
 
+    protected final String bagWeight = "kg";
     private final String displayFormat = "hh:mm a";
-    private final String bagWeight = "kg";
-
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
@@ -886,7 +884,7 @@ public class ProductionService {
         return headerInformation;
     }
 
-    private boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
+    protected boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
         if (StringUtils.hasLength(shiftId)) {
             return totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
         } else
@@ -1123,7 +1121,7 @@ public class ProductionService {
         return requestTime.toLocalDate().isBefore(LocalDateTime.now().toLocalDate());
     }
 
-    private ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
+    protected ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(productService.mapFromProductEntity(productBagMapping.getProduct()));
         return productBagMappingDTO;
@@ -1259,8 +1257,8 @@ public class ProductionService {
 
         return massagesUtil.languageProcess(key, null);
     }
-    
-    private String getShiftIdFromTimeForAdjustment(LocalDateTime localDateTime) {
+
+    protected String getShiftIdFromTimeForAdjustment(LocalDateTime localDateTime) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
         if (shiftProperties == null) {
             return null;
