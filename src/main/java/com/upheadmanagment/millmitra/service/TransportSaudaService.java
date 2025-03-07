@@ -212,10 +212,11 @@ public class TransportSaudaService {
     @Transactional
     public TransportSaudaDTO directSauda(TransportSaudaDTO transportSaudaDTO) throws InvalidArgumentException {
         TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transportSaudaDTO.getTransportRequestId(), transportSaudaDTO.getTransporterId()).
-                orElse(TransporterSauda.builder().build());
+                orElse(TransporterSauda.builder()
+                        .transportRequestId(transportSaudaDTO.getTransportRequestId())
+                        .transporterId(transportSaudaDTO.getTransporterId())
+                        .build());
 
-        transporterSauda.setTransportRequestId(transportSaudaDTO.getTransportRequestId());
-        transporterSauda.setTransporterId(transportSaudaDTO.getTransporterId());
         transporterSauda.setTruckNumber(transportSaudaDTO.getTruckNumber());
         transporterSauda.setTruckCount(transportSaudaDTO.getTruckNumber().size());
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getSaudaTermAdvancePayment(), transporterSauda::setSaudaTermAdvancePayment);
