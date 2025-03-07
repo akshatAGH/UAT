@@ -7,20 +7,25 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
+import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,15 +42,11 @@ public class SmallPackingService {
     @Autowired
     private SmallPackingRepo smallPackingRepo;
     @Autowired
-    private TotalSmallPackingRepo totalSmallPackingRepo;
-    @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private ProductService productService;
     @Autowired
     private ProductsRepo productsRepo;
-    @Autowired
-    private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
     @Autowired
@@ -60,7 +61,10 @@ public class SmallPackingService {
     private ProductionService productionService;
     @Autowired
     private ProductionLineRepo productionLineRepo;
-
+    @Autowired
+    private TimeFormatRepo timeFormatRepo;
+    @Autowired
+    private MillRepo millRepo;
 
     public SmallPackingDTO getSmallPacking() {
         List<ProductDTO> products = productsRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(productService::mapFromProductEntity).toList();
@@ -77,80 +81,73 @@ public class SmallPackingService {
         return smallPackingDTO;
     }
 
-    public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
-        ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(smallPacking.getProduct());
-        return new SmallPackingRecord(
-                productBagMappingDTO.getId(),
-                productBagMappingDTO,
-                smallPacking.getProduct().getBagWeight(),
-                smallPacking.getOpening(),
-                Objects.requireNonNullElse(smallPacking.getOpening(), BigDecimal.ZERO)
-                        .add(Objects.requireNonNullElse(smallPacking.getProduction(), BigDecimal.ZERO))
-                        .subtract(Objects.requireNonNullElse(smallPacking.getDelivery(), BigDecimal.ZERO)),
-                smallPacking.getProduction(),
-                smallPacking.getDelivery()
-        );
-    }
+    public ProductionDetailsDTO createSmallPackingDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException, InvalidArgumentException {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
+        String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
+        String fromHour = array[0].trim();
+        String toHour = array[1].trim();
 
-//    @Transactional
-//    public ProductionDetailsDTO insertProductionDetailsForAdmin(ProductionDetailsDTO productionDetailsDTO) throws AppException, InvalidArgumentException {
-//        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
-//        String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
-//        String fromHour = array[0].trim();
-//        String toHour = array[1].trim();
-//
-//        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withSecond(0);
-//        LocalTime toTime = LocalTime.parse(toHour, formatter).withSecond(0);
-//
-//        // Fetch Shift Properties
-//        ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
-//                .orElseThrow(() -> new AppException("Shift properties not found for shift " + productionDetailsDTO.getShift()));
-//
-//        // Fetch TimeFormat using converted times
-//        TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
-//                .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
-//
-//        for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-//            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
-//                    () -> new InvalidArgumentException("Production line not found")
-//            );
-//            Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
-//                    () -> new InvalidArgumentException("Mill not found")
-//            );
-//
-//            ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
-//                    .orElseThrow(() -> new InvalidArgumentException("Product sku not found"));
-//
-//
-//            ShiftReport shiftReport = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
-//                    productBagMapping,
-//                    productionLine,
-//                    timeFormat,
-//                    productionDetailsDTO.getShiftId()
-//            ).orElse(ShiftReport.builder().shiftId(productionDetailsDTO.getShiftId()).build());
-//            shiftReport.setShiftProperties(shiftProperties);
-//            shiftReport.setTimeFormat(timeFormat);
-//            shiftReport.setRemarks(productionDetailsDTO.getRemarks());
-//
-//            // Populate ShiftReport
-//            shiftReport.setProduct(productBagMapping);
-//            shiftReport.setMill(mill);
-//            shiftReport.setProductionLine(productionLine);
-//            shiftReport.setQuantity(collectProductionProduct.quantity());
-//            shiftReport.setChakki(collectProductionProduct.chakki());
-//
-//            // Save ShiftReport
-//            shiftReportRepo.save(shiftReport);
-//
-//            totalShiftInformationUpdate(productionDetailsDTO.getShiftId(),
-//                    productBagMapping,
-//                    mill, productionLine,
-//                    collectProductionProduct.chakki(),
-//                    collectProductionProduct.quantity(),
-//                    shiftProperties.getShift());
-//        }
-//        return productionDetailsDTO;
-//    }
+        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withSecond(0);
+        LocalTime toTime = LocalTime.parse(toHour, formatter).withSecond(0);
+
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
+                .orElseThrow(() -> new AppException("Shift properties not found for shift " + productionDetailsDTO.getShift()));
+
+        TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
+                .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
+
+        if (productionService.isEndReportInformationForShift(LocalDateTime.now(), shiftProperties))
+            productionDetailsDTO.setShiftId(productionService.getShiftIdFromTime(LocalDate.now().atTime(fromTime)));
+
+        if (productionDetailsDTO.isDownTime()) {
+            SmallPackingShiftReport smallPackingShiftReport = new SmallPackingShiftReport();
+            smallPackingShiftReport.setShiftId(productionDetailsDTO.getShiftId());
+            smallPackingShiftReport.setShiftProperties(shiftProperties);
+            smallPackingShiftReport.setTimeFormat(timeFormat);
+            smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
+            smallPackingShiftReportRepo.save(smallPackingShiftReport);
+            return productionDetailsDTO;
+        }
+        for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
+            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
+                    () -> new InvalidArgumentException("Production line not found")
+            );
+            Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
+                    () -> new InvalidArgumentException("Mill not found")
+            );
+
+            ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
+                    .orElseThrow(() -> new InvalidArgumentException("Product sku not found"));
+
+
+                SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
+                        productBagMapping,
+                        productionLine,
+                        timeFormat,
+                        productionDetailsDTO.getShiftId()
+                ).orElse(SmallPackingShiftReport.builder().shiftId(productionDetailsDTO.getShiftId()).build());
+                smallPackingShiftReport.setShiftProperties(shiftProperties);
+                smallPackingShiftReport.setTimeFormat(timeFormat);
+                smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
+
+                // Populate ShiftReport
+                smallPackingShiftReport.setProduct(productBagMapping);
+                smallPackingShiftReport.setMill(mill);
+                smallPackingShiftReport.setProductionLine(productionLine);
+                smallPackingShiftReport.setQuantity(collectProductionProduct.quantity());
+                smallPackingShiftReport.setChakki(collectProductionProduct.chakki());
+
+                // Save ShiftReport
+                smallPackingShiftReportRepo.save(smallPackingShiftReport);
+
+                productionService.smallPackingTotalShiftInformationUpdate(productionDetailsDTO.getShiftId(),
+                        productBagMapping,
+                        mill, productionLine,
+                        collectProductionProduct.quantity(),
+                        shiftProperties.getShift());
+        }
+        return productionDetailsDTO;
+    }
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
@@ -461,5 +458,20 @@ public class SmallPackingService {
         response.setShootingReport(dayShift.getShootingReport());
         response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
         return response;
+    }
+
+    public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
+        ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(smallPacking.getProduct());
+        return new SmallPackingRecord(
+                productBagMappingDTO.getId(),
+                productBagMappingDTO,
+                smallPacking.getProduct().getBagWeight(),
+                smallPacking.getOpening(),
+                Objects.requireNonNullElse(smallPacking.getOpening(), BigDecimal.ZERO)
+                        .add(Objects.requireNonNullElse(smallPacking.getProduction(), BigDecimal.ZERO))
+                        .subtract(Objects.requireNonNullElse(smallPacking.getDelivery(), BigDecimal.ZERO)),
+                smallPacking.getProduction(),
+                smallPacking.getDelivery()
+        );
     }
 }

@@ -1194,7 +1194,7 @@ public class ProductionService {
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 
-    private boolean isEndReportInformationForShift(LocalDateTime requestTime, ShiftProperties shiftProperties) {
+    protected boolean isEndReportInformationForShift(LocalDateTime requestTime, ShiftProperties shiftProperties) {
 //        List<TimeFormat> timeFormats = this.findAllTimeFormatsInShift(shiftProperties).reversed();
 //        if (shiftProperties == null || timeFormats.isEmpty())
 //            return false;
