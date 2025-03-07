@@ -21,7 +21,7 @@ public class WheatStockSummeryDTO {
 
     private WheatStockEntityDTO wheatStock;
     private List<StockStatementDTO> productStocks;
-    private ReprocessingDTO reprocessing;
+    private List<ReprocessingDTO> reprocessing;
     private long hessianBag;
     private long hdpeBag;
 }

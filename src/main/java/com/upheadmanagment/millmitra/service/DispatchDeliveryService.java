@@ -18,7 +18,6 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
-import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -26,10 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -52,6 +48,8 @@ public class DispatchDeliveryService {
     private DispatchProductsRecordRepo dispatchProductsRecordRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;
+    @Autowired
+    private ProductService productService;
 
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
@@ -145,8 +143,8 @@ public class DispatchDeliveryService {
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today) {
-        LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
-        LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
+        LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
+        LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(23).withMinute(59).withSecond(59);
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(from, to)
                 .stream()
                 .map(this::mapFromEntity)
@@ -178,14 +176,16 @@ public class DispatchDeliveryService {
                                     dispatchProductsRecords.stream()
                                             .filter(record -> record.getDeliveryLogId().equals(log.getId()))
                                             .map(
-                                                    record -> DispatchProductsRecordDTO.builder()
-                                                            .productId(record.getProductId())
-                                                            .productName(productBagMappingRepo.findById(record.getProductId()).isPresent() ?
-                                                                    LanguageDetect.getFieldValue(
-                                                                            productBagMappingRepo.findById(record.getProductId()).get().getProduct(), "productName"
-                                                                    ) : "--")
-                                                            .quantity(record.getQuantity())
-                                                            .build()
+                                                    record -> {
+                                                        Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findById(record.getProductId());
+                                                        return DispatchProductsRecordDTO.builder()
+                                                                .productId(record.getProductId())
+                                                                .productName(productBagMapping.isPresent() ?
+                                                                        productService.mapFromProductBagMapping(productBagMapping.get()).getProductSKU()
+                                                                        : "--")
+                                                                .quantity(record.getQuantity())
+                                                                .build();
+                                                    }
                                             )
                                             .toList()
                             );

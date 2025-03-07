@@ -103,7 +103,8 @@ public class ShootingService {
 
     @Transactional
     public ShootingDTO updateShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
-        Shooting shooting = shootingRepo.findById(shootingDTO.getId()).orElseThrow(() -> new InvalidArgumentException("Shooting not found"));
+        Shooting shooting = shootingRepo.findById(shootingDTO.getId())
+                .orElseThrow(() -> new InvalidArgumentException("Shooting not found"));
 
         PartialUpdateUtil.updateIfNotNull(shootingDTO.getWholeMeal(), shooting::setWholeMeal);
         PartialUpdateUtil.updateIfNotNull(shootingDTO.getCleaning(), shooting::setCleaning);
@@ -112,17 +113,26 @@ public class ShootingService {
         PartialUpdateUtil.updateIfNotNull(shootingDTO.getShootingTime(), shooting::setShootingTime);
         PartialUpdateUtil.updateIfNotNull(shootingDTO.getDryWheatMoisture(), shooting::setDryWheatMoisture);
 
-        Map<Long, BigDecimal> millIdToConsumption = shootingDTO.getMillDetails().stream()
-                .collect(Collectors.toMap(MillUnitConsumtionDTO::getMillId, MillUnitConsumtionDTO::getMillBagsQuantity));
+        if (shootingDTO.getMillDetails() != null) {
+            Map<Long, BigDecimal> millIdToConsumption = shootingDTO.getMillDetails().stream()
+                    .collect(Collectors.toMap(MillUnitConsumtionDTO::getMillId, MillUnitConsumtionDTO::getMillBagsQuantity));
+            shooting.setMillBagsQuantity(millIdToConsumption);
+        }
+        if (shootingDTO.getBagDetails() != null) {
+            Map<BigDecimal, BigDecimal> bagDetailsMap = shootingDTO.getBagDetails().stream()
+                    .collect(Collectors.toMap(BagDetailsDTO::getBagSize, BagDetailsDTO::getBagCount));
+            shooting.setBagDetails(bagDetailsMap);
+        }
 
-        Map<BigDecimal, BigDecimal> bagDetailsMap = shootingDTO.getBagDetails().stream()
-                .collect(Collectors.toMap(BagDetailsDTO::getBagSize, BagDetailsDTO::getBagCount));
+        // Notice: We purposely do not update the shift id here.
+        // Example of what you would normally do if you wanted to update shift id:
+        // PartialUpdateUtil.updateIfNotNull(shootingDTO.getShiftId(), shooting::setShiftId);
 
-        PartialUpdateUtil.updateIfNotNull(shootingDTO.getShiftId(), shooting::setShiftId);
-        PartialUpdateUtil.updateIfNotNull(shootingDTO.getId(), shooting::setId);
+        shooting = shootingRepo.save(shooting);
 
-        return this.mapFromShootingReport(shootingRepo.save(shooting));
+        return mapFromShootingReport(shooting);
     }
+
 
     private Shooting getShooting(ShootingDTO shootingDTO, Map<Long, BigDecimal> millIdToConsumption, Map<BigDecimal, BigDecimal> bagDetailsMap) {
         Shooting shooting = new Shooting();

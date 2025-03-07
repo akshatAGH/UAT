@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,19 +57,10 @@ public class WheatStockService {
                 .build();
     }
 
-    // TODO : Controller Missing
-    public ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) throws AppException {
-        ProductBagMapping productBagMapping = productBagMappingRepo.findById(reprocessingDTO.getProductBagMappingId()).orElseThrow(() -> new AppException("Product Bag Mapping not found"));
-        if (productBagMappingRepo.findByCreatedAtBetweenAndProduct_IdAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now(), productBagMapping.getProduct().getId()).isEmpty()) {
-            throw new AppException("Product Bag Mapping not found");
-        }
+    public ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) {
         Reprocessing reprocessing = modelMapper.map(reprocessingDTO, Reprocessing.class);
         reprocessing = reprocessingRepo.save(reprocessing);
-        ReprocessingDTO reprocessingDTO1 = modelMapper.map(reprocessing, ReprocessingDTO.class);
-        reprocessingDTO1.setProductBagMapping(
-                modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
-        );
-        return reprocessingDTO1;
+        return mapFromEntity(reprocessing);
     }
 
     private WheatStockEntityDTO getWheatStock() {
@@ -110,14 +100,10 @@ public class WheatStockService {
         }).toList();
     }
 
-    private ReprocessingDTO getReprocessing() {
+    private List<ReprocessingDTO> getReprocessing() {
         List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
-        BigDecimal totalAmount = reprocessing.stream().map(Reprocessing::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return ReprocessingDTO.builder()
-                .totalAmount(totalAmount)
-                .consumed(totalAmount)
-                .totalAmount(totalAmount)
-                .build();
+        return reprocessing.stream().map(this::mapFromEntity)
+                .toList();
     }
 
     private Long collectAllJuteBag(LocalDateTime requestTime) {
@@ -128,5 +114,9 @@ public class WheatStockService {
     private Long collectAllPlasticBag(LocalDateTime requestTime) {
         List<UnloadingReport> unloadingReports = unloadingReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestTime, requestTime.withHour(23).withMinute(59).withSecond(59));
         return unloadingReports.stream().map(e -> (e.getPlasticBags() == null ? 0L : e.getPlasticBags())).reduce(0L, Long::sum);
+    }
+
+    private ReprocessingDTO mapFromEntity(Reprocessing reprocessing) {
+        return modelMapper.map(reprocessing, ReprocessingDTO.class);
     }
 }
