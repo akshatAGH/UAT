@@ -112,11 +112,7 @@ public class RoleService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("RoleService.global.InvalidArgumentException.message", new Object[]{roleDTO.getRoleName()}));
         }
         Role odlRole = roleRepo.findById(roleDTO.getId()).orElseThrow(() -> {
-            try {
-                return new InvalidArgumentException(massagesUtil.languageProcess("RoleService.updateRole.InvalidArgumentException.message", new Object[]{roleDTO.getId()}));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
+            return new InvalidArgumentException(massagesUtil.languageProcess("RoleService.updateRole.InvalidArgumentException.message", new Object[]{roleDTO.getId()}));
         });
         odlRole.setRoleName(rolesName);
         Role updatedRole = roleRepo.save(odlRole);

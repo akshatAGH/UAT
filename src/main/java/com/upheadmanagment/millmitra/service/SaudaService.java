@@ -20,6 +20,7 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,7 +28,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -176,13 +176,7 @@ public class SaudaService {
 
     @Transactional
     public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
-        DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         BhaavBook bhaavBook = BhaavBook.builder()
                 .trucks(draftBhaav.getTrucks())
@@ -274,13 +268,7 @@ public class SaudaService {
     // Deactivate a Bhaav
     @Transactional
     public BhaavBookDTO deActiveBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), bhaavBook::setActive);
         BhaavBookDTO response = modelMapper.map(bhaavBookRepo.save(bhaavBook), BhaavBookDTO.class);
         response.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
@@ -291,13 +279,7 @@ public class SaudaService {
     // Callback URL (WEBHOOK)
     @Transactional
     public BhaavBookDTO makeRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(bhaavBook.getMillIds().get(0)).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
 
         if (!bhaavBook.isActive()) {
@@ -308,13 +290,7 @@ public class SaudaService {
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
 
         if (brokerRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber())) {
-            Broker broker = brokerRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
-                try {
-                    return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-                } catch (InvalidArgumentException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            Broker broker = brokerRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
@@ -325,13 +301,7 @@ public class SaudaService {
                             .saudaTermId(null)
                             .build());
         } else if (partyRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber())) {
-            Party party = partyRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> {
-                try {
-                    return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-                } catch (InvalidArgumentException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            Party party = partyRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavBook.getId(), party.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
@@ -401,14 +371,8 @@ public class SaudaService {
 
     // Purchase executive actions
     @Transactional
-    public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
-        BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
-            try {
-                throw new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException | EntityNotFoundException e) {
-                throw new RuntimeException(e);
-            }
-        });
+    public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
+        BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
         Long millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
         bhaavResponse.setApproveStatus(
@@ -513,22 +477,10 @@ public class SaudaService {
 
     // Purchase Head Actions
     @Transactional
-    public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
-        BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+    public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException {
+        BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
 
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponse.getBhaavBookId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponse.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         DeliveryDate deliveryDate = deliveryDateRepo.findAnyByMillIds(bhaavBook.getMillIds()).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
 
@@ -655,13 +607,7 @@ public class SaudaService {
     public BhaavResponseDTO requestWithCommit(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         Long millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         if (!bhaavBook.isActive()) {
             notificationServicePurchase.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
@@ -669,13 +615,7 @@ public class SaudaService {
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
         BhaavResponse bhaavResponse;
         if (bhaavResponseDTO.getBrokerId() != null) {
-            Broker broker = brokerRepo.findById(bhaavResponseDTO.getBrokerId()).orElseThrow(() -> {
-                try {
-                    return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-                } catch (InvalidArgumentException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            Broker broker = brokerRepo.findById(bhaavResponseDTO.getBrokerId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
@@ -683,13 +623,7 @@ public class SaudaService {
                             .priceBookBasePrice(priceBookBasePrice)
                             .build());
         } else if (bhaavResponseDTO.getPartyId() != null) {
-            Party party = partyRepo.findById(bhaavResponseDTO.getPartyId()).orElseThrow(() -> {
-                try {
-                    return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-                } catch (InvalidArgumentException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            Party party = partyRepo.findById(bhaavResponseDTO.getPartyId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavBook.getId(), party.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
@@ -713,7 +647,7 @@ public class SaudaService {
             bhaavResponse.setInNegotiationProcess(false);
         }
 
-        // First, Create Default Sauda Term and add it in bhaavResponse
+        // First, Create a Default Sauda Term and add it in bhaavResponse
         SaudaTerm saudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), null);
         if (!Objects.equals(saudaTerm.getId(), bhaavResponse.getSaudaTermId()))
             bhaavResponse.setSaudaTermId(saudaTerm.getId());
@@ -786,19 +720,11 @@ public class SaudaService {
 
     // Collect Sauda Target Truck Status
     public Map<String, Object> collectTargetTruckStatus(Long bhaavBookId) throws EntityNotFoundException {
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookId).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         AtomicLong archivedTruck = new AtomicLong();
 
-        saudaBookRepo.findAllByBhaavId(bhaavBookId).forEach(saudaBook -> {
-            archivedTruck.addAndGet(saudaBook.getTruck());
-        });
+        saudaBookRepo.findAllByBhaavId(bhaavBookId).forEach(saudaBook -> archivedTruck.addAndGet(saudaBook.getTruck()));
 
         return Map.of(
                 "targetTruck", bhaavBook.getTrucks(),
@@ -822,13 +748,7 @@ public class SaudaService {
             partyIds = partyRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()).stream().map(Party::getId).toList();
 
 
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         if (bhaavBookDTO.getRequestType().equalsIgnoreCase(NotificationRequestType.INDIVIDUAL.name()))
             notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
@@ -852,20 +772,8 @@ public class SaudaService {
     // Cancel Sauda
     @Transactional
     public BhaavResponseDTO cancelSauda(Long bhaavResponseId) throws InvalidArgumentException, EntityNotFoundException {
-        BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseId).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
-        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponseId).orElseThrow(() -> {
-            try {
-                return new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.invalid.sauda.InvalidArgumentException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
+        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponseId).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.invalid.sauda.InvalidArgumentException.message", null)));
         saudaBook.setDeleted(true);
         saudaBookRepo.save(saudaBook);
 
@@ -948,13 +856,7 @@ public class SaudaService {
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
         BhaavResponse bhaavResponse;
         if (bhaavResponseDTO.getBrokerId() != null) {
-            Broker broker = brokerRepo.findById(bhaavResponseDTO.getBrokerId()).orElseThrow(() -> {
-                try {
-                    return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-                } catch (InvalidArgumentException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            Broker broker = brokerRepo.findById(bhaavResponseDTO.getBrokerId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
@@ -962,13 +864,7 @@ public class SaudaService {
                             .priceBookBasePrice(Objects.requireNonNullElse(priceBookBasePrice, BigDecimal.ZERO))
                             .build());
         } else if (bhaavResponseDTO.getPartyId() != null) {
-            Party party = partyRepo.findById(bhaavResponseDTO.getPartyId()).orElseThrow(() -> {
-                try {
-                    return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-                } catch (InvalidArgumentException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            Party party = partyRepo.findById(bhaavResponseDTO.getPartyId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavBook.getId(), party.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())

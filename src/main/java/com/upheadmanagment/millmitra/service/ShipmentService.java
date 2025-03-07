@@ -70,14 +70,8 @@ public class ShipmentService {
     public ShipmentDTO updateShipment(Long shipmentId, ShipmentDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Shipment shipment = shipmentRepo.findById(shipmentId).orElseThrow(() ->
-        {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess(
-                        "ShipmentService.updateShipment.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+                new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ShipmentService.updateShipment.EntityNotFoundException.message", null)));
 
         modelMapper.map(requestDTO, shipment);
         shipment.setArrivalDate(LocalDateTime.now());
@@ -95,8 +89,7 @@ public class ShipmentService {
     }
 
     public ShipmentDTO mapFromShipmentEntity(Shipment shipment) {
-        ShipmentDTO response = modelMapper.map(shipment, ShipmentDTO.class);
 
-        return response;
+        return modelMapper.map(shipment, ShipmentDTO.class);
     }
 }

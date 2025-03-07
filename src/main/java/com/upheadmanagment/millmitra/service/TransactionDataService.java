@@ -83,13 +83,7 @@ public class TransactionDataService {
 
     //    Update TransactionData -------------------------------
     public TransactionDataDTO updateTransactionData(TransactionDataDTO transactionDataDTO) throws EntityNotFoundException {
-        TransactionData oldTransData = transactionDataRepo.findById(transactionDataDTO.getBrokerId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("TransactionDataService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        TransactionData oldTransData = transactionDataRepo.findById(transactionDataDTO.getBrokerId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TransactionDataService.global.EntityNotFoundException.message", null)));
         oldTransData.setBrokerId(transactionDataDTO.getBrokerId());
         TransactionData updatedTransactionData = transactionDataRepo.save(oldTransData);
         return modelMapper.map(updatedTransactionData, TransactionDataDTO.class);
@@ -99,13 +93,7 @@ public class TransactionDataService {
 
     public TransactionDataDTO deleteTransactionData(TransactionDataDTO transactionDataDTO) throws EntityNotFoundException {
 
-        TransactionData transactionData = transactionDataRepo.findById(transactionDataDTO.getBrokerId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("TransactionDataService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        TransactionData transactionData = transactionDataRepo.findById(transactionDataDTO.getBrokerId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TransactionDataService.global.EntityNotFoundException.message", null)));
         transactionDataRepo.delete(transactionData);
 
         return modelMapper.map(transactionData, TransactionDataDTO.class);

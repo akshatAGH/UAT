@@ -116,7 +116,7 @@ public class UnloadingReportService {
     }
 
     public ContainWithPageInformation getUnloadingReports(int page, int size) {
-        // Create Pageable object for pagination
+        // Create a Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
         Page<UnloadingReport> reportPage = unloadingReportRepo.findByDeletedFalse(pageable);
 
@@ -133,13 +133,7 @@ public class UnloadingReportService {
     }
 
     public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {
-        UnloadingReport oldReportData = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        UnloadingReport oldReportData = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null)));
 
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality1(), oldReportData::setJuteQuality1);
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality2(), oldReportData::setJuteQuality2);
@@ -166,13 +160,7 @@ public class UnloadingReportService {
 
     public UnloadingReportDTO deleteUnloadingReport(Long id) throws EntityNotFoundException {
 
-        UnloadingReport unloadingReport = unloadingReportRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        UnloadingReport unloadingReport = unloadingReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null)));
         unloadingReport.setDeleted(true);
         unloadingReportRepo.save(unloadingReport);
         return modelMapper.map(unloadingReport, UnloadingReportDTO.class);

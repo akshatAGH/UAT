@@ -7,8 +7,11 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.dto.DeliveryDateDTO;
+import com.upheadmanagment.millmitra.dto.MillDTO;
+import com.upheadmanagment.millmitra.dto.StateDTO;
+import com.upheadmanagment.millmitra.entity.DeliveryDate;
+import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -32,6 +35,8 @@ public class DeliveryDateService {
     @Autowired
     ModelMapper modelMapper;
     @Autowired
+    MassagesUtil massagesUtil;
+    @Autowired
     private SaudaBookRepo saudaBookRepo;
     @Autowired
     private BrokerRepo brokerRepo;
@@ -43,8 +48,6 @@ public class DeliveryDateService {
     private MillRepo millRepo;
     @Autowired
     private UserMillRepo userMillRepo;
-    @Autowired
-    MassagesUtil massagesUtil;
 
     //    create DeliveryDate
     public DeliveryDateDTO createDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
@@ -141,13 +144,7 @@ public class DeliveryDateService {
     public DeliveryDateDTO updateDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
 
         DeliveryDate existingDeliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId())
-                .orElseThrow(() -> {
-                    try {
-                        return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message", new Object[]{deliveryDateDTO.getId()}));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message", new Object[]{deliveryDateDTO.getId()})));
 
         // Update fields
         PartialUpdateUtil.updateIfNotNull(deliveryDateDTO.getDeliveryDate(), existingDeliveryDate::setDeliveryDate);
@@ -188,13 +185,7 @@ public class DeliveryDateService {
     //Delete DeliveryDate
     public DeliveryDateDTO deleteDeliveryDate(Long id) throws InvalidArgumentException {
 
-        DeliveryDate deliveryDate = deliveryDateRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message", new Object[]{id}));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        DeliveryDate deliveryDate = deliveryDateRepo.findById(id).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message", new Object[]{id})));
         deliveryDate.setDeleted(true);
         deliveryDate = deliveryDateRepo.save(deliveryDate);
         DeliveryDateDTO response = modelMapper.map(deliveryDate, DeliveryDateDTO.class);

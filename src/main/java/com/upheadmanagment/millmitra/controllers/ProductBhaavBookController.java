@@ -86,7 +86,7 @@ public class ProductBhaavBookController {
 
     @GetMapping("/sauda-status/report")
     public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate") LocalDateTime fromDate,
-                                                           @RequestParam(name = "toDate") LocalDateTime toDate) throws InvalidArgumentException {
+                                                          @RequestParam(name = "toDate") LocalDateTime toDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.saudaStatusReport(fromDate, toDate));
         response.setStatus(HttpStatus.OK.value());
@@ -136,7 +136,7 @@ public class ProductBhaavBookController {
     }
 
     @PostMapping("/product-request/executive-process")
-    public ResponseEntity<Object> salesExecutiveProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> salesExecutiveProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.salesExecutiveProcess(productBhaavBookDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -154,7 +154,7 @@ public class ProductBhaavBookController {
     }
 
     @PostMapping("/product-request/sales-head/process")
-    public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.salesHeadProcess(productBhaavBookDTO));
         response.setStatus(HttpStatus.OK.value());
