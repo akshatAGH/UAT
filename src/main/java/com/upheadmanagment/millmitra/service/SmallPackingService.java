@@ -313,7 +313,6 @@ public class SmallPackingService {
         tableDTO.setBodyInformation(bodyInformation);
         tableDTO.setAdjustmentRequest(List.of());
         tableDTO.setSmallPacking(List.of());
-        tableDTO.setShootingReport(List.of());
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         return tableDTO;
@@ -441,7 +440,6 @@ public class SmallPackingService {
         tableDTO.setAdjustmentInformation(List.of());
         tableDTO.setAdjustmentRequest(List.of());
         tableDTO.setSmallPacking(List.of());
-        tableDTO.setShootingReport(List.of());
         return tableDTO;
     }
 
