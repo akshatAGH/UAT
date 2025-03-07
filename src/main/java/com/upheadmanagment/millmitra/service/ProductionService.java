@@ -508,17 +508,17 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) throws InvalidArgumentException {
+    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
 
-        String shiftIdLog = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
+        String shiftId = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
 
         if (productBagMappings.isEmpty()) {
             return ProductionTableDTO.builder()
-                    .shiftId(shiftIdLog)
+                    .shiftId(shiftId)
                     .headerInformation(List.of())
                     .bodyInformation(List.of())
                     .footerInformation(List.of())
@@ -558,12 +558,12 @@ public class ProductionService {
                 String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
                 productionLines.forEach(mill -> {
-                    TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftIdLog, shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
+                    TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
                             reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
                         } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                            BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream()
+                            BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, mill).stream()
                                     .map(TotalShiftReport::getQuantity)
                                     .reduce(BigDecimal.ZERO, BigDecimal::add);
                             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
@@ -595,7 +595,7 @@ public class ProductionService {
 
         // Footer Information :
         List<FooterInformation> footerInformation = new ArrayList<>();
-        BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream()
+        BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .map(TotalShiftReport::getQuantity)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -610,10 +610,10 @@ public class ProductionService {
             List<String> adjustmentProductInfo = new ArrayList<>();
 
             productionLines.forEach(productionLine -> {
-                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog, productBagMapping, productionLine)
+                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
                         .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
 
-                BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog, productBagMapping, productionLine)
+                BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
                         .stream()
                         .map(TotalShiftReport::getQuantity)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
@@ -623,7 +623,7 @@ public class ProductionService {
                     adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
                     total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
                 } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                    BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream()
+                    BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                             .map(Adjustment::getQuantity)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
                     if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
@@ -658,7 +658,7 @@ public class ProductionService {
 
         tableDTO.setBodyInformation(bodyInformation);
 
-        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog, localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftId, localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
         tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
 
 //        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
@@ -666,10 +666,10 @@ public class ProductionService {
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
 
-        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftId).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
-        tableDTO.setShiftId(shiftIdLog);
-        reprocessingRepo.findByShiftId(tableDTO.getShiftId()).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
+        tableDTO.setShiftId(shiftId);
+        reprocessingRepo.findByShiftId(shiftId).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
         return tableDTO;
     }
 
