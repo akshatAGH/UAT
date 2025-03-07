@@ -18,13 +18,13 @@ import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -51,13 +51,7 @@ public class PriceBookService {
 
     @Transactional
     public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
-        State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
         if (priceBookRepo.existsByStateId(state.getId()))
             throw new InvalidArgumentException(massagesUtil.languageProcess("priceBookService.save.InvalidArgumentException.message", null));
         try {
@@ -71,14 +65,8 @@ public class PriceBookService {
 
     @Transactional
     public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException {
-        PriceBook existingPriceBook = priceBookRepo.findById(priceBookDTO.getId()).orElseThrow(() -> {
-            try {
-                return new InvalidArgumentException(massagesUtil.languageProcess(
-                        "PriceBookService.update.InvalidArgumentException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        PriceBook existingPriceBook = priceBookRepo.findById(priceBookDTO.getId()).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess(
+                "PriceBookService.update.InvalidArgumentException.message", null)));
 
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getPrice(), existingPriceBook::setPrice);
 
@@ -130,14 +118,8 @@ public class PriceBookService {
 
     @Transactional
     public PriceBookDTO delete(Long id) throws InvalidArgumentException, AppException {
-        PriceBook priceBook = priceBookRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new InvalidArgumentException(massagesUtil.languageProcess(
-                        "PriceBookService.update.InvalidArgumentException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        PriceBook priceBook = priceBookRepo.findById(id).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess(
+                "PriceBookService.update.InvalidArgumentException.message", null)));
         priceBook.setDeleted(true);
         priceBook = priceBookRepo.save(priceBook);
         PriceBookDTO responseDTO = mapper.map(priceBook, PriceBookDTO.class);

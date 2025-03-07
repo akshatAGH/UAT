@@ -20,6 +20,7 @@ import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,8 +53,8 @@ public class MillService {
     @Transactional
     public MillDTO createMill(MillDTO millDTO) throws InvalidArgumentException, AppException {
         Mill mill = modelMapper.map(millDTO, Mill.class);
-        if (millRepo.existsByMillNameAndMillCityAndDeletedFalse(mill.getMillName(),mill.getMillCity()) || millRepo.existsByMillNameHindiAndMillCityHindiAndDeletedFalse(mill.getMillNameHindi(),mill.getMillCityHindi())) {
-                throw new InvalidArgumentException(massagesUtil.languageProcess("MillService.createMillDTO.InvalidArgumentException.message", null));
+        if (millRepo.existsByMillNameAndMillCityAndDeletedFalse(mill.getMillName(), mill.getMillCity()) || millRepo.existsByMillNameHindiAndMillCityHindiAndDeletedFalse(mill.getMillNameHindi(), mill.getMillCityHindi())) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("MillService.createMillDTO.InvalidArgumentException.message", null));
         }
         try {
             Mill saveMill = millRepo.save(mill);
@@ -93,9 +94,7 @@ public class MillService {
     //    Update Mill -------------------------------
     @Transactional
     public MillDTO updateMill(MillDTO millDTO) throws EntityNotFoundException {
-        Mill oldMillData = millRepo.findById(millDTO.getId()).orElseThrow(() -> {
-            return new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null));
-        });
+        Mill oldMillData = millRepo.findById(millDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null)));
         PartialUpdateUtil.updateIfNotNull(millDTO.getMillName(), oldMillData::setMillName);
         PartialUpdateUtil.updateIfNotNull(millDTO.getMillNameHindi(), oldMillData::setMillNameHindi);
         PartialUpdateUtil.updateIfNotNull(millDTO.getMillAddress(), oldMillData::setMillAddress);
@@ -128,7 +127,7 @@ public class MillService {
         responseMill.setMillAddress(LanguageDetect.getFieldValue(responseMill, "millAddress"));
         responseMill.setMillCity(LanguageDetect.getFieldValue(responseMill, "millCity"));
         responseMill.setState(stateService.mapFromEntity(stateService.getStateFromCache(mill.getMillState())));
-        responseMill.setMillName(responseMill.getMillName()+", "+responseMill.getMillCity());
+        responseMill.setMillName(responseMill.getMillName() + ", " + responseMill.getMillCity());
         responseMill.setTotalProductionLine(productionLineRepo.countAllByMillIdAndDeletedFalse(mill.getId()));
         return responseMill;
     }
