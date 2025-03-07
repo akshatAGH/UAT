@@ -30,10 +30,10 @@ public class ProductSaudaIdParamsService {
 
     public ProductSaudaIdParamsDTO createProductSaudaIdParams(ProductSaudaIdParamsDTO productSaudaIdParamsDTO) throws AppException, InvalidArgumentException {
         if (!isValidSuffixFiledType(productSaudaIdParamsDTO.getSuffix()) || !isValidSuffixFiledType(productSaudaIdParamsDTO.getRandomValue())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Suffix-or-RandomValue.message",null));//Invalid Suffix or RandomValue
+            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Suffix-or-RandomValue.message", null));//Invalid Suffix or RandomValue
         }
         if (!validSeparator(productSaudaIdParamsDTO.getFieldSeparator())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Separator.message",null));//Invalid Separator
+            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Separator.message", null));//Invalid Separator
 
         }
 
@@ -58,18 +58,12 @@ public class ProductSaudaIdParamsService {
 
     public ProductSaudaIdParamsDTO updateProductSaudaIdParams(ProductSaudaIdParamsDTO productSaudaIdParamsDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         ProductSaudaIdParams existingEntity = productSaudaIdParamsRepo.findById(productSaudaIdParamsDTO.getId())
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductSaudaIdParamsService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductSaudaIdParamsService.global.EntityNotFoundException.message", null)));
         if (!isValidSuffixFiledType(productSaudaIdParamsDTO.getSuffix()) || !isValidSuffixFiledType(productSaudaIdParamsDTO.getRandomValue())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Suffix-or-RandomValue.message",null));//Invalid Suffix or RandomValue
+            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Suffix-or-RandomValue.message", null));//Invalid Suffix or RandomValue
         }
         if (!validSeparator(productSaudaIdParamsDTO.getFieldSeparator())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Separator.message",null));//Invalid Separator
+            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Separator.message", null));//Invalid Separator
 
         }
 
@@ -93,13 +87,7 @@ public class ProductSaudaIdParamsService {
 
     public void deleteProductSaudaIdParams(Long id) throws EntityNotFoundException {
         ProductSaudaIdParams productSaudaIdParams = productSaudaIdParamsRepo.findById(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("ProductSaudaIdParamsService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductSaudaIdParamsService.global.EntityNotFoundException.message", null)));
         productSaudaIdParams.setDeleted(true);
         productSaudaIdParamsRepo.save(productSaudaIdParams);
     }

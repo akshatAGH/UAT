@@ -20,8 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 
 @Slf4j
@@ -77,11 +77,16 @@ public class DispatchServiceController {
      */
     @GetMapping("/getByDate")
     public ResponseEntity<Object> getAllDispatchDeliveryByDate(
+            @RequestParam(value = "date", required = false) LocalDateTime date,
             @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
             @RequestParam(value = "to-date", required = false) LocalDateTime toDate
     ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate));
+        if (Objects.nonNull(date)) {
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date));
+        } else {
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate));
+        }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
