@@ -1127,7 +1127,7 @@ public class ProductionService {
         return productBagMappingDTO;
     }
 
-    private List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
+    protected List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
         if (adjustmentList.isEmpty()) {
             return new ArrayList<>();
         }
@@ -1267,7 +1267,7 @@ public class ProductionService {
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 
-    private ReprocessingDTO mapFromReprocessingEntity(Reprocessing reprocessing) {
+    protected ReprocessingDTO mapFromReprocessingEntity(Reprocessing reprocessing) {
         return modelMapper.map(reprocessing, ReprocessingDTO.class);
     }
 }
