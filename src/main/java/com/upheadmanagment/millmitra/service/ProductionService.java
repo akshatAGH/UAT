@@ -558,6 +558,7 @@ public class ProductionService {
             bodyInformation.add(shiftReport);
         });
 
+
         // Footer Information :
         List<FooterInformation> footerInformation = new ArrayList<>();
         BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream()
@@ -1087,7 +1088,7 @@ public class ProductionService {
         return adjustmentReports;
     }
 
-    private ShiftIdLog getShiftId(LocalDateTime localDateTime, ShiftProperties shiftProperties) {
+    protected ShiftIdLog getShiftId(LocalDateTime localDateTime, ShiftProperties shiftProperties) {
         Optional<ShiftIdLog> shiftIdLog = shiftIdLogRepo.findShiftLogByTime(localDateTime);
         if (shiftIdLog.isPresent()) {
             return shiftIdLog.get();
@@ -1139,7 +1140,7 @@ public class ProductionService {
         stockStatementRepo.save(stockStatement);
     }
 
-    private String getShiftInformation(Shift shift) {
+    protected String getShiftInformation(Shift shift) {
         return LanguageDetect.getRequestLanguage().equalsIgnoreCase("en") ?
                 switch (shift) {
                     case DAY_SHIFT -> "Day Shift";
@@ -1150,7 +1151,7 @@ public class ProductionService {
         };
     }
 
-    private String getHindiName(String name) {
+    protected String getHindiName(String name) {
         if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
             switch (name) {
                 case "Hour" -> name = "घंटा";
