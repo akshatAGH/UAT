@@ -60,7 +60,8 @@ public class WheatStockService {
     }
 
     public ReprocessingDTO createReprocessing(ReprocessingDTO reprocessingDTO) {
-        Reprocessing reprocessing = modelMapper.map(reprocessingDTO, Reprocessing.class);
+        Reprocessing reprocessing = reprocessingRepo.findByShiftIdAndDeletedFalse(reprocessingDTO.getShiftId()).orElse(modelMapper.map(reprocessingDTO, Reprocessing.class));
+        PartialUpdateUtil.updateIfNotNull(reprocessingDTO.getRemarks(), reprocessing::setRemarks);
         reprocessing = reprocessingRepo.save(reprocessing);
         return mapFromEntity(reprocessing);
     }

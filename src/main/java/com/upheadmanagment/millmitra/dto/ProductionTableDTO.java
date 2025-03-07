@@ -26,4 +26,5 @@ public class ProductionTableDTO {
     private Object adjustmentRequest;
     private Object smallPacking;
     private Object shootingReport;
+    private ReprocessingDTO reprocessing;
 }

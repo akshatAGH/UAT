@@ -85,6 +85,8 @@ public class ProductionService {
     private SmallPackingTotalShiftReportRepo smallPackingTotalShiftReportRepo;
     @Autowired
     private SmallPackingRepo smallPackingRepo;
+    @Autowired
+    private ReprocessingRepo reprocessingRepo;
 
     private static long calculateShiftDuration(LocalTime from, LocalTime to) {
         if (to.isBefore(from)) {
@@ -506,6 +508,7 @@ public class ProductionService {
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
+        reprocessingRepo.findByShiftId(shiftIdLog.getShiftId()).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
         return tableDTO;
     }
 
@@ -670,6 +673,7 @@ public class ProductionService {
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog);
+        reprocessingRepo.findByShiftId(tableDTO.getShiftId()).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
         return tableDTO;
     }
 
@@ -1279,6 +1283,9 @@ public class ProductionService {
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 
+    private ReprocessingDTO mapFromReprocessingEntity(Reprocessing reprocessing) {
+        return modelMapper.map(reprocessing, ReprocessingDTO.class);
+    }
 }
 
 /*
