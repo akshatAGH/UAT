@@ -56,13 +56,7 @@ public class RequisitionIdParameterService {
 
     public RequisitionIdParameterDTO updateRequisitionIdParameter(RequisitionIdParameterDTO requisitionIdParameterDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         RequisitionIdParameter existingEntity = requisitionIdParameterRepo.findById(requisitionIdParameterDTO.getId())
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("RequisitionIdParameterService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("RequisitionIdParameterService.global.EntityNotFoundException.message", null)));
 
         if (!isValidSuffixFiledType(requisitionIdParameterDTO.getSuffix()) || !isValidSuffixFiledType(requisitionIdParameterDTO.getRandomValue())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("RequisitionIdParameterService.create.InvalidArgumentException.Suffix-or-RandomValue.message", null));
@@ -91,13 +85,7 @@ public class RequisitionIdParameterService {
 
     public void deleteRequisitionIdParameter(Long id) throws EntityNotFoundException {
         RequisitionIdParameter requisitionIdParameter = requisitionIdParameterRepo.findById(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("RequisitionIdParameterService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("RequisitionIdParameterService.global.EntityNotFoundException.message", null)));
         requisitionIdParameterRepo.delete(requisitionIdParameter);
     }
 

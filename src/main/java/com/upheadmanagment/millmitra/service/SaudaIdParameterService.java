@@ -76,11 +76,7 @@ public class SaudaIdParameterService {
     public SaudaIdParameterDTO updateSaudaIdParameter(SaudaIdParameterDTO saudaIdParameterDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         // Check if the provided ID exists
         SaudaIdParameter existingSaudaIdParameter = saudaIdParameterRepo.findById(saudaIdParameterDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaIdParameterService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
+            return new EntityNotFoundException(massagesUtil.languageProcess("SaudaIdParameterService.global.EntityNotFoundException.message", null));
         });
 
         // Validate Separator value
@@ -120,13 +116,7 @@ public class SaudaIdParameterService {
 
     //    Delete
     public SaudaIdParameterDTO deleteSaudaIdParameter(Long id) throws EntityNotFoundException {
-        SaudaIdParameter saudaIdParameter = saudaIdParameterRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SaudaIdParameterService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        SaudaIdParameter saudaIdParameter = saudaIdParameterRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaIdParameterService.global.EntityNotFoundException.message", null)));
         saudaIdParameter.setDeleted(true);
         saudaIdParameter = saudaIdParameterRepo.save(saudaIdParameter);
         return modelMapper.map(saudaIdParameter, SaudaIdParameterDTO.class);
