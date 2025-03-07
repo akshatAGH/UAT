@@ -212,10 +212,11 @@ public class TransportSaudaService {
     @Transactional
     public TransportSaudaDTO directSauda(TransportSaudaDTO transportSaudaDTO) throws InvalidArgumentException {
         TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transportSaudaDTO.getTransportRequestId(), transportSaudaDTO.getTransporterId()).
-                orElse(TransporterSauda.builder().build());
+                orElse(TransporterSauda.builder()
+                        .transportRequestId(transportSaudaDTO.getTransportRequestId())
+                        .transporterId(transportSaudaDTO.getTransporterId())
+                        .build());
 
-        transporterSauda.setTransportRequestId(transportSaudaDTO.getTransportRequestId());
-        transporterSauda.setTransporterId(transportSaudaDTO.getTransporterId());
         transporterSauda.setTruckNumber(transportSaudaDTO.getTruckNumber());
         transporterSauda.setTruckCount(transportSaudaDTO.getTruckNumber().size());
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getSaudaTermAdvancePayment(), transporterSauda::setSaudaTermAdvancePayment);
@@ -238,8 +239,8 @@ public class TransportSaudaService {
     }
 
     @Transactional
-    public TransportSaudaDTO cancelSauda(Long transportRequestId) throws InvalidArgumentException {
-        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndDeletedFalse(transportRequestId).orElseThrow(
+    public TransportSaudaDTO cancelSauda(Long transportSaudaId) throws InvalidArgumentException {
+        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaId).orElseThrow(
                 () -> new InvalidArgumentException("Transporter Sauda not found")
         );
 
@@ -355,7 +356,7 @@ public class TransportSaudaService {
         transportSaudaDTO.setTransportRequest(mapFromTransportRequestEntity(transportRequest));
         transportSaudaDTO.setTransporter(transporterDTO);
         assert transportRequest != null;
-        transportSaudaDTO.setTotalAmount(transporterSauda.getTransporterRequestFreightRate().multiply(transportRequest.getTotalQuantity()));
+        transportSaudaDTO.setTotalAmount(Objects.requireNonNullElse(transporterSauda.getTransporterRequestFreightRate(), BigDecimal.ZERO).multiply(Objects.requireNonNullElse(transportRequest.getTotalQuantity(), BigDecimal.ONE)));
         return transportSaudaDTO;
     }
 
