@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.ProductionService;
+import com.upheadmanagment.millmitra.service.SmallPackingService;
 import com.upheadmanagment.millmitra.service.WheatStockService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,6 +33,8 @@ public class ProductionController {
     @Autowired
     private ProductionService productionService;
     @Autowired
+    private SmallPackingService smallPackingService;
+    @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
     private WheatStockService wheatStockService;
@@ -39,33 +42,52 @@ public class ProductionController {
     @GetMapping("/get")
     public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                                 @RequestParam(name = "shiftType", required = false) String shift,
-                                                                @RequestParam(name = "type", required = false) String type) throws InvalidArgumentException {
+                                                                @RequestParam(name = "type", required = false) String type,
+                                                                @RequestParam(name = "smallPacking", required = false, defaultValue = "false") boolean smallPacking) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        if (shift.equalsIgnoreCase("ALL_DAY")) {
-            response.setData(productionService.getTotalShiftReportTable(requestTime, type));
+        if (smallPacking) {
+            if (shift.equalsIgnoreCase("ALL_DAY")) {
+                response.setData(smallPackingService.getTotalShiftReportTable(requestTime, type));
+            } else {
+                response.setData(smallPackingService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, false));
+            }
         } else {
-            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, false));
+            if (shift.equalsIgnoreCase("ALL_DAY")) {
+                response.setData(productionService.getTotalShiftReportTable(requestTime, type));
+            } else {
+                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, false));
+            }
         }
+
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-production-report")
     public ResponseEntity<Object> getProductionReport(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                       @RequestParam(name = "shiftType", required = false) String shift,
-                                                      @RequestParam(name = "type", required = false) String type) throws InvalidArgumentException {
-//        requestTime = requestTime.toLocalDate().atTime(18, 59, 59);
+                                                      @RequestParam(name = "type", required = false) String type,
+                                                      @RequestParam(name = "smallPacking", required = false, defaultValue = "false") boolean smallPacking) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        if (shift.equalsIgnoreCase("ALL_DAY")) {
-            response.setData(productionService.mergeBothShift(productionService.getShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type, true),
-                    productionService.getShiftReportTable(requestTime, Shift.DAY_SHIFT, type, true)));
+        if (smallPacking) {
+            if (shift.equalsIgnoreCase("ALL_DAY")) {
+                response.setData(smallPackingService.mergeBothShift(smallPackingService.getShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type, true),
+                        smallPackingService.getShiftReportTable(requestTime, Shift.DAY_SHIFT, type, true)));
+            } else {
+                response.setData(smallPackingService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, true));
+            }
         } else {
-            response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, true));
+            if (shift.equalsIgnoreCase("ALL_DAY")) {
+                response.setData(productionService.mergeBothShift(productionService.getShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type, true),
+                        productionService.getShiftReportTable(requestTime, Shift.DAY_SHIFT, type, true)));
+            } else {
+                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, true));
+            }
         }
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-chakki-report")
@@ -81,7 +103,7 @@ public class ProductionController {
         } else {
             response.setData(productionService.getChakkiShiftReportTable(requestTime, Shift.valueOf(shift), type));
         }
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
 
@@ -91,7 +113,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.getAdjustmentFieldInformation());
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/save/adjustment")
@@ -102,7 +124,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.createAdjustmentReport(adjustmentDTO));
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-details")
@@ -111,7 +133,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.getProductionDetails());
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-wheat-stock-summary")
@@ -120,7 +142,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(wheatStockService.getWheatStockSummery());
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/save")
@@ -131,7 +153,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.createProductionDetails(productionDetailsDTO));
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/create-reprocessing")
@@ -142,12 +164,12 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(wheatStockService.createReprocessing(reprocessingDTO));
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-reprocessing")
     public ResponseEntity<Object> updateReprocessing(
-           @RequestParam Long id
+            @RequestParam Long id
     ) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -162,7 +184,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(wheatStockService.getReprocessing());
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/update-reprocessing")
@@ -173,7 +195,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(wheatStockService.updateReprocessing(reprocessingDTO));
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/update")
@@ -182,7 +204,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.insertProductionDetailsForAdmin(productionDetailsDTO));
-         return new ResponseEntity<>(response, HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
 }
