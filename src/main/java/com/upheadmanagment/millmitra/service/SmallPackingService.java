@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -60,6 +61,8 @@ public class SmallPackingService {
     private ProductionService productionService;
     @Autowired
     private ProductionLineRepo productionLineRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
 
     public SmallPackingDTO getSmallPacking() {
@@ -215,7 +218,7 @@ public class SmallPackingService {
         HeaderInformation header = HeaderInformation.builder()
                 .subHeaders(List.of())
                 .build();
-        header.setHeaderName(productionService.getHindiName("Hour"));
+        header.setHeaderName(massagesUtil.languageProcess("global.hour.name", null));
         headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
@@ -277,7 +280,7 @@ public class SmallPackingService {
         FooterInformation footer = FooterInformation.builder()
                 .totalAmounts(List.of())
                 .build();
-        footer.setFooterName(productionService.getHindiName("Total"));
+        footer.setFooterName(massagesUtil.languageProcess("global.total.name", null));
         footerInformation.add(footer);
         BigDecimal totalAmount = smallPackingTotalShiftReportRepo.findAllByShiftIdAndShiftAndDeletedFalse(shiftIdLog.getShiftId(), shiftProperties.getShift()).stream()
                 .map(SmallPackingTotalShiftReport::getQuantity)
@@ -318,7 +321,7 @@ public class SmallPackingService {
         return tableDTO;
     }
 
-    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) {
+    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) throws InvalidArgumentException {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
@@ -343,7 +346,7 @@ public class SmallPackingService {
         HeaderInformation header = HeaderInformation.builder()
                 .subHeaders(List.of())
                 .build();
-        header.setHeaderName(productionService.getHindiName("Hour"));
+        header.setHeaderName(massagesUtil.languageProcess("global.hour.name", null));
         headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
@@ -407,7 +410,7 @@ public class SmallPackingService {
         FooterInformation footer = FooterInformation.builder()
                 .totalAmounts(List.of())
                 .build();
-        footer.setFooterName(productionService.getHindiName("Total"));
+        footer.setFooterName(massagesUtil.languageProcess("global.total.name", null));
         footerInformation.add(footer);
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;

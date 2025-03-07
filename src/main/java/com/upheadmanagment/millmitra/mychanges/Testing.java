@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.mychanges;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -34,12 +35,14 @@ public class Testing {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private TestingService timeFormatRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     @GetMapping
     public ResponseEntity<Object> Test() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(timeFormatRepo.test());
+//        response.setData(massagesUtil.languageTestProcess("global.total.name", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
