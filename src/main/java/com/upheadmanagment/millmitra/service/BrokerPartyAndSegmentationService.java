@@ -24,6 +24,7 @@ import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +32,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -61,7 +61,7 @@ public class BrokerPartyAndSegmentationService {
 
     //    Broker Service
     @Transactional
-    public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (!stateRepo.existsById(brokerDTO.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
@@ -86,13 +86,7 @@ public class BrokerPartyAndSegmentationService {
     public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Broker existingBroker = brokerRepo.findById(brokerDTO.id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
 
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getName(), existingBroker::setName);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getNameHindi(), existingBroker::setNameHindi);
@@ -114,13 +108,7 @@ public class BrokerPartyAndSegmentationService {
 
     @Transactional
     public BrokerDTO addBrokerInSegments(BrokerDTO brokerDTO) throws EntityNotFoundException {
-        Broker broker = brokerRepo.findById(brokerDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Broker broker = brokerRepo.findById(brokerDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
 
         segmentationRepo.saveAll(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(brokerDTO.getSegmentIds()).stream().peek(
                 segmentation -> {
@@ -162,13 +150,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public BrokerDTO getBrokerById(Long id) throws EntityNotFoundException {
-        Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
 
         BrokerDTO dto = mapFromBrokerEntity(broker);
         if (broker.getSegmentIds() != null)
@@ -226,13 +208,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
-        Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
         broker.setDeleted(true);
         brokerRepo.save(broker);
         return mapFromBrokerEntity(broker);
@@ -240,7 +216,7 @@ public class BrokerPartyAndSegmentationService {
 
     // Party Service
     @Transactional
-    public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (!stateRepo.existsById(partyDto.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
@@ -261,16 +237,10 @@ public class BrokerPartyAndSegmentationService {
     }
 
     @Transactional
-    public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+    public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
 
         PartialUpdateUtil.updateIfNotNull(partyDTO.getName(), existingParty::setName);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getNameHindi(), existingParty::setNameHindi);
@@ -297,13 +267,7 @@ public class BrokerPartyAndSegmentationService {
     }
 
     public PartyDto deleteParty(Long id) throws EntityNotFoundException {
-        Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
         party.setDeleted(true);
         partyRepo.save(party);
         return mapFromPartyEntity(party);
@@ -312,13 +276,7 @@ public class BrokerPartyAndSegmentationService {
     @Transactional
     public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException {
         Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
         segmentationRepo.saveAll(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(partyDTO.getSegmentIds()).stream().peek(
                 segmentation -> {
                     if (segmentation.isPartyId())
@@ -370,13 +328,7 @@ public class BrokerPartyAndSegmentationService {
 
 
     public PartyDto partGetById(Long id) throws EntityNotFoundException {
-        Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
 
         PartyDto dto = mapFromPartyEntity(party);
         dto.setBrokers(
@@ -465,7 +417,7 @@ public class BrokerPartyAndSegmentationService {
 
     // Segmentation Service
     @Transactional
-    public SegmentationDTO createSegmentation(SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
+    public SegmentationDTO createSegmentation(SegmentationDTO segmentationDTO) throws AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Segmentation segmentation = modelMapper.map(segmentationDTO, Segmentation.class);
         segmentation.setPurchaseSupplier(true);
@@ -489,13 +441,7 @@ public class BrokerPartyAndSegmentationService {
     @Transactional
     public SegmentationDTO updateSegmentation(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
         PartialUpdateUtil.updateIfNotNull(segmentationDTO.getGroupName(), oldSegmentationData::setGroupName);
         PartialUpdateUtil.updateIfNotNull(segmentationDTO.getGroupNameHindi(), oldSegmentationData::setGroupNameHindi);
         PartialUpdateUtil.updateIfNotNull(segmentationDTO.getDescription(), oldSegmentationData::setDescription);
@@ -520,13 +466,7 @@ public class BrokerPartyAndSegmentationService {
 
     @Transactional
     public SegmentationDTO addIdsInSegment(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
-        Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
 
         List<Long> allIds = updateList(oldSegmentationData.getIds(), segmentationDTO.getIds());
 
@@ -543,13 +483,7 @@ public class BrokerPartyAndSegmentationService {
 
     @Transactional
     public SegmentationDTO removeIdFromSegment(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
-        Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
 
         List<Long> allIds = removeList(oldSegmentationData.getIds(), segmentationDTO.getIds().get(0));
 
@@ -577,13 +511,7 @@ public class BrokerPartyAndSegmentationService {
     @Transactional
     public SegmentationDTO deleteSegmentation(Long id) throws EntityNotFoundException {
 
-        Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
         segmentation.setDeleted(true);
         segmentationRepo.save(segmentation);
 
@@ -611,13 +539,7 @@ public class BrokerPartyAndSegmentationService {
 
 
     public SegmentationDTO segmentGetById(Long id) throws EntityNotFoundException {
-        Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
         return mapFromSegmentEntity(segmentation);
     }
 

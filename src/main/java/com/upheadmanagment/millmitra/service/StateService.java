@@ -88,13 +88,7 @@ public class StateService {
     @CacheEvict(value = "state", key = "#id")
     public StateDTO deleteState(Long id) throws EntityNotFoundException {
         State state = stateRepo.findById(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
         state.setDeleted(true);
         stateRepo.save(state);
         return mapFromEntity(state);
@@ -103,13 +97,7 @@ public class StateService {
     @CachePut(value = "state", key = "#stateDTO.id")
     public State editAndStoreCatch(StateDTO stateDTO) throws EntityNotFoundException {
         State state = stateRepo.findByIdAndDeletedFalse(stateDTO.id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
         PartialUpdateUtil.updateIfNotNull(stateDTO.getStateName(), state::setStateName);
         PartialUpdateUtil.updateIfNotNull(stateDTO.getStateNameHindi(), state::setStateNameHindi);
         return stateRepo.save(state);
