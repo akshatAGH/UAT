@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -55,11 +56,15 @@ public class ProductionService {
     @Autowired
     private ProductService productService;
     @Autowired
+    private MillService millService;
+    @Autowired
     private ModelMapper modelMapper;
     @Autowired
     private TotalShiftReportRepo totalShiftReportRepo;
     @Autowired
     private AdjustmentRepo adjustmentRepo;
+    //    @Autowired
+//    private SmallPackingService smallPackingService; // Circular Dependency
     @Autowired
     private ShootingService shootingService;
     @Autowired
@@ -73,6 +78,8 @@ public class ProductionService {
     @Autowired
     private UserAuthProvider userAuthProvider;
     @Autowired
+    private ProductionLineService productionLineService;
+    @Autowired
     private SmallPackingShiftReportRepo smallPackingShiftReportRepo;
     @Autowired
     private SmallPackingTotalShiftReportRepo smallPackingTotalShiftReportRepo;
@@ -80,6 +87,8 @@ public class ProductionService {
     private SmallPackingRepo smallPackingRepo;
     @Autowired
     private ReprocessingRepo reprocessingRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
     @Autowired
     private AdjustmentService adjustmentService;
 
@@ -493,7 +502,7 @@ public class ProductionService {
         tableDTO.setBodyInformation(bodyInformation);
 
         List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
-        tableDTO.setAdjustmentRequest(adjustmentService.mapFromAdjustmentReport(adjustmentList));
+        tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
 
 //        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).stream().map(TotalSmallPacking::getId).toList();
 //        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
@@ -507,7 +516,7 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) {
+    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) throws InvalidArgumentException {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
@@ -532,7 +541,7 @@ public class ProductionService {
         HeaderInformation header = HeaderInformation.builder()
                 .subHeaders(List.of())
                 .build();
-        header.setHeaderName(this.getHindiName("Hour"));
+        header.setHeaderName(massagesUtil.languageProcess("global.hour.name", null));
         headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
@@ -589,7 +598,7 @@ public class ProductionService {
 
         // Adjustment Information :
         ShiftReportDTO adjustmentInformation = new ShiftReportDTO();
-        adjustmentInformation.setFirstColumnInfo(this.getHindiName("Adjustment"));
+        adjustmentInformation.setFirstColumnInfo(massagesUtil.languageProcess("global.adjustment.name", null));
         List<ProductDetailsDTO> adjustmentProductDetails = new ArrayList<>();
 
         // Footer Information :
@@ -601,7 +610,7 @@ public class ProductionService {
         FooterInformation footer = FooterInformation.builder()
                 .totalAmounts(List.of())
                 .build();
-        footer.setFooterName(this.getHindiName("Total"));
+        footer.setFooterName(massagesUtil.languageProcess("global.total.name", null));
         footerInformation.add(footer);
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
@@ -658,7 +667,7 @@ public class ProductionService {
         tableDTO.setBodyInformation(bodyInformation);
 
         List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog, localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
-        tableDTO.setAdjustmentRequest(adjustmentService.mapFromAdjustmentReport(adjustmentList));
+        tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
 
 //        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
 //        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
@@ -742,7 +751,7 @@ public class ProductionService {
         HeaderInformation header = HeaderInformation.builder()
                 .subHeaders(List.of())
                 .build();
-        header.setHeaderName(this.getHindiName("Hour"));
+        header.setHeaderName(massagesUtil.languageProcess("global.hour.name", null));
         headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
@@ -804,7 +813,7 @@ public class ProductionService {
         FooterInformation footer = FooterInformation.builder()
                 .totalAmounts(List.of())
                 .build();
-        footer.setFooterName(this.getHindiName("Total"));
+        footer.setFooterName(massagesUtil.languageProcess("global.total.name", null));
         footerInformation.add(footer);
         BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndShiftAndDeletedFalseAndChakkiTrue(shiftIdLog.getShiftId(), shiftProperties.getShift()).stream()
                 .map(TotalShiftReport::getQuantity)
@@ -855,11 +864,68 @@ public class ProductionService {
         return response;
     }
 
-    protected boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
+    public List<HeaderInformation> getAdjustmentFieldInformation() {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+        String shiftId = getShiftIdFromTime(LocalDateTime.now());
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse();
+        List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
+        List<HeaderInformation> headerInformation = new ArrayList<>();
+        for (ProductBagMapping productBagMapping : productBagMappings) {
+
+            if (!productionPresent(productBagMapping, shiftId))
+                continue;
+
+            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
+            List<String> subHeaders = productionLines.stream()
+                    .map(ProductionLine::getProductionLineName)
+                    .toList();
+            List<ProductionLineDTO> subHeaderIds = productionLines.stream()
+                    .map(productionLineService::mapFromEntity)
+                    .toList();
+            headerInformation.add(HeaderInformation.builder()
+                    .headerName(productName)
+                    .headerId(productBagMapping.getId())
+                    .subHeaders(subHeaders)
+                    .productionLines(subHeaderIds)
+                    .build());
+        }
+        return headerInformation;
+    }
+
+    private boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
         if (StringUtils.hasLength(shiftId)) {
             return totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
         } else
             return true;
+    }
+
+    @Transactional
+    public List<AdjustmentReport> createAdjustmentReport(AdjustmentRequestDTO requestDTO) throws AppException {
+
+        // Shift I'd collect :
+        requestDTO.setShiftId(getShiftIdFromTimeForAdjustment(LocalDateTime.now()));
+
+        List<AdjustmentDTO> adjustmentDTOList = requestDTO.getProductionDetails();
+        List<Adjustment> adjustments = new ArrayList<>();
+
+        for (AdjustmentDTO adjustment : adjustmentDTOList) {
+            ProductBagMapping productBagMapping = productBagMappingRepo.findById(adjustment.getProductId())
+                    .orElseThrow(() -> new AppException("Product Bag Mapping not found for id " + adjustment.getProductId()));
+            ProductionLine productionLine = productionLineRepo.findById(adjustment.getMillId())
+                    .orElseThrow(() -> new AppException("Production Line not found for id " + adjustment.getMillId()));
+
+            Adjustment adjustmentEntity = new Adjustment();
+            adjustmentEntity.setProduct(productBagMapping);
+            adjustmentEntity.setMill(millRepo.findById(productionLine.getMillId()).orElse(null));
+            adjustmentEntity.setProductionLine(productionLine);
+            adjustmentEntity.setQuantity(adjustment.getQuantity());
+            adjustmentEntity.setShiftId(requestDTO.getShiftId());
+            adjustments.add(adjustmentEntity);
+        }
+
+        adjustmentRepo.saveAll(adjustments);
+
+        return this.mapFromAdjustmentReport(adjustments);
     }
 
     @Transactional
@@ -971,7 +1037,7 @@ public class ProductionService {
         }
     }
 
-    protected LocalDateTime getFromDate(LocalDateTime requestTime, ShiftProperties shiftProperties) {
+    private LocalDateTime getFromDate(LocalDateTime requestTime, ShiftProperties shiftProperties) {
         if (shiftProperties == null)
             return requestTime;
         if (shiftProperties.isStatingShift())
@@ -1063,10 +1129,59 @@ public class ProductionService {
         return requestTime.toLocalDate().isBefore(LocalDateTime.now().toLocalDate());
     }
 
-    protected ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
+    private ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(productService.mapFromProductEntity(productBagMapping.getProduct()));
         return productBagMappingDTO;
+    }
+
+    private List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
+        if (adjustmentList.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<AdjustmentReport> adjustmentReports = new ArrayList<>();
+
+        for (Adjustment adjustment : adjustmentList) {
+            String productKey = adjustment.getProduct().getProduct().getProductName() + " " + adjustment.getProduct().getBagWeight();
+
+            AdjustmentReport adjustmentReport = adjustmentReports.stream()
+                    .filter(report -> report.productName().equals(productKey))
+                    .findFirst()
+                    .orElse(null);
+
+            AdjustmentDTO adjustmentDTO = modelMapper.map(adjustment, AdjustmentDTO.class);
+            adjustmentDTO.setQuantity(adjustment.getQuantity());
+            adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
+            adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
+
+            if (adjustmentReport != null) {
+                // Convert to a mutable list before adding
+                adjustmentReport.adjustmentDetails().add(adjustmentDTO);
+            } else {
+                List<AdjustmentDTO> newAdjustmentList = new ArrayList<>();
+                newAdjustmentList.add(adjustmentDTO);
+                adjustmentReports.add(new AdjustmentReport(productKey, newAdjustmentList)); // Now using a mutable list
+            }
+        }
+
+        List<AdjustmentReport> removeInformation = new ArrayList<>();
+        for (AdjustmentReport adjustmentReport : adjustmentReports) {
+            List<AdjustmentDTO> removeContent = new ArrayList<>();
+            for (AdjustmentDTO adjustmentRequestDTO : adjustmentReport.adjustmentDetails()) {
+                if (adjustmentRequestDTO.getId() == null) {
+                    removeContent.add(adjustmentRequestDTO);
+                }
+            }
+            adjustmentReport.adjustmentDetails().removeAll(removeContent);
+            removeContent.clear();
+            if (adjustmentReport.adjustmentDetails().isEmpty())
+                removeInformation.add(adjustmentReport);
+        }
+
+        adjustmentReports.removeAll(removeInformation);
+
+        return adjustmentReports;
     }
 
     protected ShiftIdLog getShiftId(LocalDateTime localDateTime, ShiftProperties shiftProperties) {
@@ -1087,7 +1202,7 @@ public class ProductionService {
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 
-    protected boolean isEndReportInformationForShift(LocalDateTime requestTime, ShiftProperties shiftProperties) {
+    private boolean isEndReportInformationForShift(LocalDateTime requestTime, ShiftProperties shiftProperties) {
 //        List<TimeFormat> timeFormats = this.findAllTimeFormatsInShift(shiftProperties).reversed();
 //        if (shiftProperties == null || timeFormats.isEmpty())
 //            return false;
@@ -1143,27 +1258,30 @@ public class ProductionService {
     }
 
     protected String getShiftInformation(Shift shift) {
-        return LanguageDetect.getRequestLanguage().equalsIgnoreCase("en") ?
-                switch (shift) {
-                    case DAY_SHIFT -> "Day Shift";
-                    case NIGHT_SHIFT -> "Night Shift";
-                } : switch (shift) {
-            case DAY_SHIFT -> "डे शिफ्ट";
-            case NIGHT_SHIFT -> "नाइट शिफ्ट";
+        String key = switch (shift) {
+            case DAY_SHIFT -> "global.day_shift.name";
+            case NIGHT_SHIFT -> "global.night_shift.name";
         };
+
+        try {
+            return massagesUtil.languageProcess(key, null);
+        } catch (InvalidArgumentException e) {
+            return shift.name();
+        }
     }
 
-    protected String getHindiName(String name) {
-        if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
-            switch (name) {
-                case "Hour" -> name = "घंटा";
-                case "Total" -> name = "कुल";
-                case "Adjustment" -> name = "समायोजन";
-            }
-        return name;
-    }
 
-    protected String getShiftIdFromTimeForAdjustment(LocalDateTime localDateTime) {
+//    protected String getHindiName(String name) {
+//        if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
+//            switch (name) {
+//                case "Hour" -> name = "घंटा";
+//                case "Total" -> name = "कुल";
+//                case "Adjustment" -> name = "समायोजन";
+//            }
+//        return name;
+//    }
+
+    private String getShiftIdFromTimeForAdjustment(LocalDateTime localDateTime) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
         if (shiftProperties == null) {
             return null;
