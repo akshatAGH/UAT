@@ -48,7 +48,7 @@ public class ProductionController {
         } else {
             response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, false));
         }
-        return ResponseEntity.ok(response);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-production-report")
@@ -65,7 +65,7 @@ public class ProductionController {
         } else {
             response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, true));
         }
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-chakki-report")
@@ -81,7 +81,7 @@ public class ProductionController {
         } else {
             response.setData(productionService.getChakkiShiftReportTable(requestTime, Shift.valueOf(shift), type));
         }
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
 
@@ -91,7 +91,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.getAdjustmentFieldInformation());
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/save/adjustment")
@@ -102,7 +102,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.createAdjustmentReport(adjustmentDTO));
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-details")
@@ -111,7 +111,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.getProductionDetails());
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/get-wheat-stock-summary")
@@ -120,7 +120,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(wheatStockService.getWheatStockSummery());
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/save")
@@ -131,7 +131,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.createProductionDetails(productionDetailsDTO));
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PostMapping("/create-reprocessing")
@@ -142,7 +142,38 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(wheatStockService.createReprocessing(reprocessingDTO));
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-reprocessing")
+    public ResponseEntity<Object> updateReprocessing(
+           @RequestParam Long id
+    ) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.getReprocessingById(id));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-reprocessing-list")
+    public ResponseEntity<Object> getReprocessingList() throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.getReprocessing());
+         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/update-reprocessing")
+    public ResponseEntity<Object> updateReprocessing(
+            @RequestBody ReprocessingDTO reprocessingDTO
+    ) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(wheatStockService.updateReprocessing(reprocessingDTO));
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PutMapping("/update")
@@ -151,7 +182,7 @@ public class ProductionController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(productionService.insertProductionDetailsForAdmin(productionDetailsDTO));
-        return ResponseEntity.ok(response);
+         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
 }
