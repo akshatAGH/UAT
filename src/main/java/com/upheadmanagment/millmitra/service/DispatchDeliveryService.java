@@ -145,8 +145,8 @@ public class DispatchDeliveryService {
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today) {
-        LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
-        LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
+        LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
+        LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(23).withMinute(59).withSecond(59);
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(from, to)
                 .stream()
                 .map(this::mapFromEntity)
@@ -181,9 +181,8 @@ public class DispatchDeliveryService {
                                                     record -> DispatchProductsRecordDTO.builder()
                                                             .productId(record.getProductId())
                                                             .productName(productBagMappingRepo.findById(record.getProductId()).isPresent() ?
-                                                                    LanguageDetect.getFieldValue(
-                                                                            productBagMappingRepo.findById(record.getProductId()).get().getProduct(), "productName"
-                                                                    ) : "--")
+                                                                    LanguageDetect.getFieldValue(productBagMappingRepo.findById(record.getProductId()).get().getProduct(), "productName")
+                                                                    : "--")
                                                             .quantity(record.getQuantity())
                                                             .build()
                                             )
