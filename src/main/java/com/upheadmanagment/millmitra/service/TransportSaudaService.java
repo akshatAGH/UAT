@@ -355,7 +355,7 @@ public class TransportSaudaService {
         transportSaudaDTO.setTransportRequest(mapFromTransportRequestEntity(transportRequest));
         transportSaudaDTO.setTransporter(transporterDTO);
         assert transportRequest != null;
-        transportSaudaDTO.setTotalAmount(transporterSauda.getTransporterRequestFreightRate().multiply(transportRequest.getTotalQuantity()));
+        transportSaudaDTO.setTotalAmount(Objects.requireNonNullElse(transporterSauda.getTransporterRequestFreightRate(), BigDecimal.ZERO).multiply(Objects.requireNonNullElse(transportRequest.getTotalQuantity(), BigDecimal.ONE)));
         return transportSaudaDTO;
     }
 
