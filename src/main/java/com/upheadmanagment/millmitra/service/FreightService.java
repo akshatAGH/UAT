@@ -11,11 +11,11 @@ import com.upheadmanagment.millmitra.repository.RegionRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -53,32 +53,9 @@ public class FreightService {
     // Create Freight data
     @Transactional
     public FreightDTO createFreight(FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
-//        if (freightDTO.getStateId() != null) {
-//            stateRepo.findById(freightDTO.getStateId())
-//                    .orElseThrow(() -> {
-//                        try {
-//                            return new EntityNotFoundException(massagesUtil.languageProcess("FreightService.createFreight.EntityNotFoundException.message", null));
-//                        } catch (InvalidArgumentException e) {
-//                            throw new RuntimeException(e);
-//                        }
-//                    });
-//        }
-//        if (freightRepo.existsByStateIdAndDeletedFalse(freightDTO.getStateId())) {
-//            throw new InvalidArgumentException(massagesUtil.languageProcess("FreightService.createFreight.InvalidArgumentException.message", null));
-//        }
-//        Freight freight = Freight.builder()
-//                .amountPerQuintal(freightDTO.getAmountPerQuintal())
-//                .stateId(freightDTO.getStateId())
-//                .build();
         if (freightDTO.getRegionId() != null) {
             regionRepo.findById(freightDTO.getRegionId())
-                    .orElseThrow(() -> {
-                        try {
-                            return new EntityNotFoundException(massagesUtil.languageProcess("FreightService.createFreight.EntityNotFoundException.message", null));
-                        } catch (InvalidArgumentException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FreightService.createFreight.EntityNotFoundException.message", null)));
         }
         if (freightRepo.existsByRegionIdAndDeletedFalse(freightDTO.getRegionId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("FreightService.createFreight.InvalidArgumentException.message", null));
@@ -97,13 +74,7 @@ public class FreightService {
     @Transactional
     public FreightDTO updateFreight(FreightDTO freightDTO) throws EntityNotFoundException {
         Freight freight = freightRepo.findByIdAndDeletedFalse(freightDTO.getId())
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("FreightService.updateFreight.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FreightService.updateFreight.EntityNotFoundException.message", null)));
 
         PartialUpdateUtil.updateIfNotNull(freightDTO.getAmountPerQuintal(), freight::setAmountPerQuintal);
         PartialUpdateUtil.updateIfNotNull(freightDTO.getRegionId(), freight::setRegionId);
@@ -161,13 +132,7 @@ public class FreightService {
     @Transactional
     public FreightDTO deleteFreight(Long id) throws EntityNotFoundException {
         Freight freight = freightRepo.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("FreightService.deleteFreight.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FreightService.deleteFreight.EntityNotFoundException.message", null)));
 
         freight.setDeleted(true);
         Freight updatedFreight = freightRepo.save(freight);
@@ -179,9 +144,6 @@ public class FreightService {
         if (freight.getRegionId() != null) {
             response.setRegion(regionService.mapFromEntity(regionRepo.findById(freight.getRegionId()).orElse(Region.builder().build())));
         }
-//        if (freight.getStateId() != null) {
-//            response.setState(stateService.mapFromEntity(stateRepo.findById(freight.getStateId()).orElse(State.builder().build())));
-//        }
         return response;
     }
 }

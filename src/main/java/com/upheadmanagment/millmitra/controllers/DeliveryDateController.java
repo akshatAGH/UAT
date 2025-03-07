@@ -33,8 +33,8 @@ public class DeliveryDateController {
 
     // 1. Get All DeliveryDate
     @GetMapping("/getAll")
-    public ResponseEntity<GlobalResponse<Object>> getAllDeliveryDate(@RequestParam(defaultValue = "0",required = false) int page,
-                                                                     @RequestParam(defaultValue = "10",required = false) int size) throws InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> getAllDeliveryDate(@RequestParam(defaultValue = "0", required = false) int page,
+                                                                     @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(deliveryDateService.getAllDeliveryDate(page, size));
         response.setStatus(HttpStatus.OK.value());
@@ -44,7 +44,7 @@ public class DeliveryDateController {
     }
 
     @PostMapping("/createDeliveryDate")
-    public ResponseEntity<Object> createDeliveryDate(@RequestBody DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException{
+    public ResponseEntity<Object> createDeliveryDate(@RequestBody DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(deliveryDateService.createDeliveryDate(deliveryDateDTO));
         response.setStatus(HttpStatus.CREATED.value());
@@ -54,7 +54,7 @@ public class DeliveryDateController {
     }
 
     @DeleteMapping("/deleteDeliveryDate")
-    public ResponseEntity<Object> deleteDeliveryDate(@RequestParam(name = "id",required = true) Long id) throws InvalidArgumentException{
+    public ResponseEntity<Object> deleteDeliveryDate(@RequestParam(name = "id", required = true) Long id) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(deliveryDateService.deleteDeliveryDate(id));
         response.setStatus(HttpStatus.OK.value());

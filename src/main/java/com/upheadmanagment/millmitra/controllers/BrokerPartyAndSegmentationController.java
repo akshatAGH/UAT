@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.BrokerPartyAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,7 +28,7 @@ public class BrokerPartyAndSegmentationController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get-All-favourite")
-    public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -38,7 +37,7 @@ public class BrokerPartyAndSegmentationController {
     }
 
     @GetMapping("/get-All")
-    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
