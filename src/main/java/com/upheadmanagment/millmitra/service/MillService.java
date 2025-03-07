@@ -94,11 +94,7 @@ public class MillService {
     @Transactional
     public MillDTO updateMill(MillDTO millDTO) throws EntityNotFoundException {
         Mill oldMillData = millRepo.findById(millDTO.getId()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
+            return new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null));
         });
         PartialUpdateUtil.updateIfNotNull(millDTO.getMillName(), oldMillData::setMillName);
         PartialUpdateUtil.updateIfNotNull(millDTO.getMillNameHindi(), oldMillData::setMillNameHindi);
@@ -116,13 +112,7 @@ public class MillService {
 
     public MillDTO deleteMill(Long id) throws EntityNotFoundException {
 
-        Mill mill = millRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Mill mill = millRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null)));
 
         mill.setDeleted(true);
         Mill deletedMill = millRepo.save(mill);

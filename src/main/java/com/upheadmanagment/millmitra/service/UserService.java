@@ -91,24 +91,12 @@ public class UserService {
                             return userDTO;
                         }
                 )
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
     }
 
     public UserDTO userLogin(CredentialsDTO credentialsDto, String fcmToken) throws InvalidArgumentException, EntityNotFoundException {
         User user = userRepository.findByUsernameAndDeletedFalse(credentialsDto.getUsername())
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
 
             PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
@@ -200,13 +188,7 @@ public class UserService {
     }
 
     public UserDTO resetPassword(ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException {
-        User checkUser = userRepository.findByUsernameAndDeletedFalse(changePasswordDTO.getUsername()).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        User checkUser = userRepository.findByUsernameAndDeletedFalse(changePasswordDTO.getUsername()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
 
         if (!changePasswordDTO.getNewPassword().equals(changePasswordDTO.getConfirmPassword())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.global.passwordWrong.InvalidArgumentException.message", null));
@@ -227,13 +209,7 @@ public class UserService {
     }
 
     public UserDTO editUserDetails(SignUpDTO signUpDTO) throws EntityNotFoundException {
-        User user = userRepository.findById(signUpDTO.id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        User user = userRepository.findById(signUpDTO.id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
 
         // Update basic user details
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getPhoneNo(), user::setPhoneNo);
@@ -290,13 +266,7 @@ public class UserService {
 
     public UserDTO blockUser(Long userId) throws EntityNotFoundException {
         User user = userRepository.findById(userId).orElseThrow(
-                () -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                }
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null))
         );
         user.setDeleted(true);
         User updatedUser = userRepository.save(user);
@@ -326,13 +296,7 @@ public class UserService {
 
     public UserDTO unblockUser(Long userId) throws EntityNotFoundException {
         User user = userRepository.findById(userId).orElseThrow(
-                () -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                }
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null))
         );
         user.setDeleted(false);
         User updatedUser = userRepository.save(user);
