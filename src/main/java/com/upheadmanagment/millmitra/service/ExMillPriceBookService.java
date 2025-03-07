@@ -83,13 +83,7 @@ public class ExMillPriceBookService {
         }
         ExMillPrice existingExMillPrice;
         if (priceBookDTO.getId() != null) {
-            existingExMillPrice = exMillPriceRepo.findByIdAndDeletedFalse((priceBookDTO.getId())).orElseThrow(() -> {
-                try {
-                    return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null));
-                } catch (InvalidArgumentException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            existingExMillPrice = exMillPriceRepo.findByIdAndDeletedFalse((priceBookDTO.getId())).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null)));
         } else {
             existingExMillPrice = new ExMillPrice();
         }
@@ -128,13 +122,7 @@ public class ExMillPriceBookService {
 
     @Transactional
     public ExMillPriceBookDTO delete(Long id) throws InvalidArgumentException, AppException, EntityNotFoundException {
-        ExMillPrice exMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        ExMillPrice exMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null)));
         exMillPrice.setDeleted(true);
         exMillPrice = exMillPriceRepo.save(exMillPrice);
         return mapFromEntity(exMillPrice);

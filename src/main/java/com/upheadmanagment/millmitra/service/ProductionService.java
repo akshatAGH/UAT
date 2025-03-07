@@ -1263,24 +1263,9 @@ public class ProductionService {
             case NIGHT_SHIFT -> "global.night_shift.name";
         };
 
-        try {
-            return massagesUtil.languageProcess(key, null);
-        } catch (InvalidArgumentException e) {
-            return shift.name();
-        }
+        return massagesUtil.languageProcess(key, null);
     }
-
-
-//    protected String getHindiName(String name) {
-//        if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
-//            switch (name) {
-//                case "Hour" -> name = "घंटा";
-//                case "Total" -> name = "कुल";
-//                case "Adjustment" -> name = "समायोजन";
-//            }
-//        return name;
-//    }
-
+    
     private String getShiftIdFromTimeForAdjustment(LocalDateTime localDateTime) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
         if (shiftProperties == null) {

@@ -11,7 +11,6 @@ import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.TimeFormat;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.TimeFormatRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -62,13 +61,7 @@ public class TimeFormatService {
 
     public TimeFormatDTO deleteTimeFormat(Long id) throws EntityNotFoundException {
         TimeFormat timeFormat = timeFormatRepo.findById(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("TimeFormatService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TimeFormatService.global.EntityNotFoundException.message", null)));
         timeFormat.setDeleted(true);
         timeFormat = timeFormatRepo.save(timeFormat);
         return mapFromEntity(timeFormat);
@@ -76,13 +69,7 @@ public class TimeFormatService {
 
     public TimeFormatDTO editTimeFormat(TimeFormatDTO timeFormatDTO) throws EntityNotFoundException {
         TimeFormat timeFormat = timeFormatRepo.findById(timeFormatDTO.getId())
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("TimeFormatService.global.EntityNotFoundException.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TimeFormatService.global.EntityNotFoundException.message", null)));
         PartialUpdateUtil.updateIfNotNull(timeFormatDTO.getFromHourInput(), timeFormat::setFromHour);
         PartialUpdateUtil.updateIfNotNull(timeFormatDTO.getToHourInput(), timeFormat::setToHour);
         TimeFormat updatedTimeFormat = timeFormatRepo.save(timeFormat);
