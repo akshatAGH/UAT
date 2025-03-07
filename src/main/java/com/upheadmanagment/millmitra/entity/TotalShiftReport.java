@@ -50,3 +50,6 @@ public class TotalShiftReport extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private Shift shift;
 }
+
+
+

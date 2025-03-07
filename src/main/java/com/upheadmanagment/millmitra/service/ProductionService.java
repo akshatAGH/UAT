@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
-import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -32,7 +31,6 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -67,8 +65,8 @@ public class ProductionService {
     private SmallPackingRepo smallPackingRepo;
     @Autowired
     private TotalSmallPackingRepo totalSmallPackingRepo;
-    @Autowired
-    private SmallPackingService smallPackingService;
+    //    @Autowired
+//    private SmallPackingService smallPackingService; // Circular Dependency
     @Autowired
     private ShootingService shootingService;
     @Autowired
@@ -469,9 +467,10 @@ public class ProductionService {
         List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
         tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
 
-        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
-        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
-        tableDTO.setSmallPacking(smallPackings);
+//        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).stream().map(TotalSmallPacking::getId).toList();
+//        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
+//        tableDTO.setSmallPacking(smallPackings);
+        tableDTO.setSmallPacking(List.of());
 
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
@@ -599,9 +598,10 @@ public class ProductionService {
         List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog, localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
         tableDTO.setAdjustmentRequest(this.mapFromAdjustmentReport(adjustmentList));
 
-        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
-        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
-        tableDTO.setSmallPacking(smallPackings);
+//        List<Long> totalitarianism = totalSmallPackingRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream().map(TotalSmallPacking::getId).collect(Collectors.toList());
+//        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
+//        tableDTO.setSmallPacking(smallPackings);
+        tableDTO.setSmallPacking(List.of());
 
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
@@ -621,6 +621,7 @@ public class ProductionService {
         response.setAdjustmentRequest(dayShift.getAdjustmentRequest());
         response.setSmallPacking(dayShift.getSmallPacking());
         response.setShootingReport(dayShift.getShootingReport());
+        response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
         return response;
     }
 
@@ -875,7 +876,7 @@ public class ProductionService {
         this.stockUpdate(productBagMapping, totalShiftReport.getQuantity(), shiftIdLog);
     }
 
-    private List<TimeFormat> collectAllToRequestHour(LocalTime requestTime, ShiftProperties shiftProperties) {
+    protected List<TimeFormat> collectAllToRequestHour(LocalTime requestTime, ShiftProperties shiftProperties) {
         if (shiftProperties == null)
             return List.of();
         List<TimeFormat> response = this.findAllTimeFormatsInShift(shiftProperties);
@@ -904,7 +905,7 @@ public class ProductionService {
         return response;
     }
 
-    private List<TimeFormat> findAllTimeFormatsInShift(ShiftProperties shiftProperties) {
+    protected List<TimeFormat> findAllTimeFormatsInShift(ShiftProperties shiftProperties) {
         if (shiftProperties == null)
             return List.of();
         if (shiftProperties.getFromHour().getHour() < shiftProperties.getToHour().getHour())
@@ -920,7 +921,7 @@ public class ProductionService {
         }
     }
 
-    private ShiftProperties findShiftProperties(int requestHour) {
+    protected ShiftProperties findShiftProperties(int requestHour) {
         // TODO: Edge cases Day Shift -> 7 - 18 & Night Shift -> 19 - 6
         List<ShiftProperties> shiftProperties = shiftPropertiesRepo.findAllByDeletedFalse();
         for (ShiftProperties shiftProperty : shiftProperties) {
@@ -1027,7 +1028,7 @@ public class ProductionService {
 //        }
     }
 
-    private boolean isPastInformation(LocalDateTime requestTime) {
+    protected boolean isPastInformation(LocalDateTime requestTime) {
         return requestTime.toLocalDate().isBefore(LocalDateTime.now().toLocalDate());
     }
 
