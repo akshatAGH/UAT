@@ -105,7 +105,8 @@ public class TransportSaudaService {
         transportSaudaDTO.getTransportRequest().setType(TransportSaudaType.DIRECT);
 
         TransportRequestDTO transportRequestDTO = updateTransportRequest(transportSaudaDTO.getTransportRequest(), transportSaudaDTO.getTransportRequest().getId());
-        TransporterSauda transporterSauda = modelMapper.map(transportSaudaDTO.getTransportSauda(), TransporterSauda.class);
+        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transportRequestDTO.getId(), transportSaudaDTO.getTransportSauda().getTransporterId()).
+                orElse(modelMapper.map(transportSaudaDTO.getTransportSauda(), TransporterSauda.class));
         transporterSauda.setTransportRequestId(transportRequestDTO.getId());
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
         transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
