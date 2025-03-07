@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -62,8 +63,6 @@ public class ProductionService {
     private TotalShiftReportRepo totalShiftReportRepo;
     @Autowired
     private AdjustmentRepo adjustmentRepo;
-    //    @Autowired
-//    private SmallPackingService smallPackingService; // Circular Dependency
     @Autowired
     private ShootingService shootingService;
     @Autowired
@@ -91,7 +90,6 @@ public class ProductionService {
 
     private static long calculateShiftDuration(LocalTime from, LocalTime to) {
         if (to.isBefore(from)) {
-            // Shift crosses midnight
             return ChronoUnit.HOURS.between(from, LocalTime.MIDNIGHT) + ChronoUnit.HOURS.between(LocalTime.MIDNIGHT, to);
         } else {
             return ChronoUnit.HOURS.between(from, to);
@@ -103,12 +101,12 @@ public class ProductionService {
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
 
         TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
-                .orElseThrow(() -> new AppException("Previous shift properties not found for hour " + currentTime));
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.time.format.not.found", null)));
 
         ShiftProperties shiftProperties = this.findShiftProperties(timeFormat.getFromHour().getHour());
 
         if (shiftProperties == null) {
-            throw new AppException("Shift properties not found for hour");
+            throw new AppException(massagesUtil.languageProcess("global.shift.not.found", null));
         }
 
         Shift shift = shiftProperties.getShift();
@@ -151,15 +149,14 @@ public class ProductionService {
 
         // Fetch Shift Properties
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
-                .orElseThrow(() -> new AppException("Shift properties not found for shift " + productionDetailsDTO.getShift()));
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
 
         // Fetch TimeFormat using converted times
         TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
-                .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
 
         // If end shift then updates shift I'd
         if (isEndReportInformationForShift(LocalDateTime.now(), shiftProperties))
-//            productionDetailsDTO.setShiftId(getShiftId(LocalDate.now().atTime(fromTime), shiftProperties).getShiftId());
             productionDetailsDTO.setShiftId(getShiftIdFromTime(LocalDate.now().atTime(fromTime)));
 
         if (productionDetailsDTO.isDownTime()) {
@@ -173,14 +170,14 @@ public class ProductionService {
         }
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
             ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
-                    () -> new InvalidArgumentException("Production line not found")
+                    () -> new InvalidArgumentException(massagesUtil.languageProcess("global.production.line.not.found", null))
             );
             Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
-                    () -> new InvalidArgumentException("Mill not found")
+                    () -> new InvalidArgumentException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null))
             );
 
             ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
-                    .orElseThrow(() -> new InvalidArgumentException("Product sku not found"));
+                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null)));
 
             if (productBagMapping.getProduct().isInternalBrand()) {
                 SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
@@ -252,22 +249,22 @@ public class ProductionService {
 
         // Fetch Shift Properties
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
-                .orElseThrow(() -> new AppException("Shift properties not found for shift " + productionDetailsDTO.getShift()));
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
 
         // Fetch TimeFormat using converted times
         TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
-                .orElseThrow(() -> new AppException("Time format not found for " + productionDetailsDTO.getTimeFormat()));
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
 
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
             ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
-                    () -> new InvalidArgumentException("Production line not found")
+                    () -> new InvalidArgumentException(massagesUtil.languageProcess("global.production.line.not.found", null))
             );
             Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
-                    () -> new InvalidArgumentException("Mill not found")
+                    () -> new InvalidArgumentException(massagesUtil.languageProcess("global.mill.not.found", null))
             );
 
             ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
-                    .orElseThrow(() -> new InvalidArgumentException("Product sku not found"));
+                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
 
 
             ShiftReport shiftReport = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
@@ -337,7 +334,7 @@ public class ProductionService {
         }
 
         if (shiftProperties == null) {
-            throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.shift.not.found", null));
         }
         ShiftIdLog shiftIdLog;
         if (isPastInformation(localDateTime))
@@ -722,7 +719,7 @@ public class ProductionService {
         }
 
         if (shiftProperties == null) {
-            throw new InvalidArgumentException("Shift properties not found for hour " + localDateTime.toLocalTime().getHour());
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.shift.not.found", null));
         }
         ShiftIdLog shiftIdLog;
         if (isPastInformation(localDateTime))
@@ -907,9 +904,9 @@ public class ProductionService {
 
         for (AdjustmentDTO adjustment : adjustmentDTOList) {
             ProductBagMapping productBagMapping = productBagMappingRepo.findById(adjustment.getProductId())
-                    .orElseThrow(() -> new AppException("Product Bag Mapping not found for id " + adjustment.getProductId()));
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
             ProductionLine productionLine = productionLineRepo.findById(adjustment.getMillId())
-                    .orElseThrow(() -> new AppException("Production Line not found for id " + adjustment.getMillId()));
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.production.line.not.found", null)));
 
             Adjustment adjustmentEntity = new Adjustment();
             adjustmentEntity.setProduct(productBagMapping);
@@ -1090,9 +1087,9 @@ public class ProductionService {
 //        }
         LocalDateTime startingShiftTime = calculateFinalShiftStartTime(requestTime);
         ShiftProperties startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
-                .orElseThrow(() -> new RuntimeException("No starting shift found"));
+                .orElseThrow(() -> new RuntimeException(massagesUtil.languageProcess("global.shift.not.found", null)));
         ShiftProperties endShift = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse()
-                .orElseThrow(() -> new RuntimeException("No next shift found"));
+                .orElseThrow(() -> new RuntimeException(massagesUtil.languageProcess("global.shift.not.found", null)));
         long startingShiftDuration = Math.abs(calculateShiftDuration(startingShift.getFromHour(), startingShift.getToHour()));
         long endShiftDuration = Math.abs(calculateShiftDuration(endShift.getFromHour(), endShift.getToHour()));
 
@@ -1102,7 +1099,7 @@ public class ProductionService {
     private LocalDateTime calculateFinalShiftStartTime(LocalDateTime requestTime) {
         // Find the starting shift (is_stating_shift = 1)
         ShiftProperties startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
-                .orElseThrow(() -> new RuntimeException("No starting shift found"));
+                .orElseThrow(() -> new RuntimeException(massagesUtil.languageProcess("global.shift.not.found", null)));
 
         LocalDateTime startingShiftStartTime = requestTime.toLocalDate().atTime(startingShift.getFromHour());
         if (requestTime.isBefore(startingShiftStartTime)) {
@@ -1199,7 +1196,7 @@ public class ProductionService {
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 
-    private boolean isEndReportInformationForShift(LocalDateTime requestTime, ShiftProperties shiftProperties) {
+    protected boolean isEndReportInformationForShift(LocalDateTime requestTime, ShiftProperties shiftProperties) {
 //        List<TimeFormat> timeFormats = this.findAllTimeFormatsInShift(shiftProperties).reversed();
 //        if (shiftProperties == null || timeFormats.isEmpty())
 //            return false;
