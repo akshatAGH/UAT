@@ -211,7 +211,8 @@ public class TransportSaudaService {
     // Direct Sauda
     @Transactional
     public TransportSaudaDTO directSauda(TransportSaudaDTO transportSaudaDTO) throws InvalidArgumentException {
-        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaDTO.getId()).orElseThrow();
+        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transportSaudaDTO.getTransportRequestId(), transportSaudaDTO.getTransporterId()).
+                orElse(TransporterSauda.builder().build());
 
         transporterSauda.setTransportRequestId(transportSaudaDTO.getTransportRequestId());
         transporterSauda.setTransporterId(transportSaudaDTO.getTransporterId());
@@ -239,7 +240,7 @@ public class TransportSaudaService {
     @Transactional
     public TransportSaudaDTO cancelSauda(Long transportRequestId) throws InvalidArgumentException {
         TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndDeletedFalse(transportRequestId).orElseThrow(
-                ()-> new InvalidArgumentException("Transporter Sauda not found")
+                () -> new InvalidArgumentException("Transporter Sauda not found")
         );
 
         transporterSauda.setOfficerStatus(ResponseStatus.REJECT);
