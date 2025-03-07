@@ -238,8 +238,8 @@ public class TransportSaudaService {
     }
 
     @Transactional
-    public TransportSaudaDTO cancelSauda(Long transportRequestId) throws InvalidArgumentException {
-        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndDeletedFalse(transportRequestId).orElseThrow(
+    public TransportSaudaDTO cancelSauda(Long transportSaudaId) throws InvalidArgumentException {
+        TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaId).orElseThrow(
                 () -> new InvalidArgumentException("Transporter Sauda not found")
         );
 
