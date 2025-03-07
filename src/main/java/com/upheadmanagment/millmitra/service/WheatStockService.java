@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.persistence.EntityNotFoundException;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -100,10 +102,26 @@ public class WheatStockService {
         }).toList();
     }
 
-    private List<ReprocessingDTO> getReprocessing() {
+    public List<ReprocessingDTO> getReprocessing() {
         List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
         return reprocessing.stream().map(this::mapFromEntity)
                 .toList();
+    }
+
+    public ReprocessingDTO getReprocessingById(Long id) {
+        Reprocessing reprocessing = reprocessingRepo.findById(id).orElseThrow(
+                () -> new EntityNotFoundException("Reprocessing not found")
+        );
+        return mapFromEntity(reprocessing);
+    }
+
+    public ReprocessingDTO updateReprocessing(ReprocessingDTO reprocessingDTO) {
+        Reprocessing reprocessing = reprocessingRepo.findById(reprocessingDTO.getId()).orElseThrow(
+                () -> new EntityNotFoundException("Reprocessing not found")
+        );
+        PartialUpdateUtil.updateIfNotNull(reprocessingDTO.getRemarks(), reprocessing::setRemarks);
+        reprocessing = reprocessingRepo.save(reprocessing);
+        return mapFromEntity(reprocessing);
     }
 
     private Long collectAllJuteBag(LocalDateTime requestTime) {
