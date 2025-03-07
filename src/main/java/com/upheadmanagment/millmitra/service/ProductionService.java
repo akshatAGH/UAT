@@ -558,11 +558,17 @@ public class ProductionService {
             bodyInformation.add(shiftReport);
         });
 
+        // Adjustment Information :
+        ShiftReportDTO adjustmentInformation = new ShiftReportDTO();
+        adjustmentInformation.setFirstColumnInfo(this.getHindiName("Adjustment"));
+        List<ProductDetailsDTO> adjustmentProductDetails = new ArrayList<>();
+
         // Footer Information :
         List<FooterInformation> footerInformation = new ArrayList<>();
         BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream()
                 .map(TotalShiftReport::getQuantity)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         FooterInformation footer = FooterInformation.builder()
                 .totalAmounts(List.of())
                 .build();
@@ -571,26 +577,53 @@ public class ProductionService {
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
+            List<String> adjustmentProductInfo = new ArrayList<>();
+
             productionLines.forEach(mill -> {
-                BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog, productBagMapping, mill).stream().map(TotalShiftReport::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
+                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineInAndDeletedFalse(shiftIdLog, productBagMapping, productionLines)
+                        .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
+
+                BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog, productBagMapping, mill)
+                        .stream()
+                        .map(TotalShiftReport::getQuantity)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .subtract(Objects.requireNonNullElse(adjustment.getQuantity(),BigDecimal.ZERO));
+
                 if (type.equalsIgnoreCase("kgs")) {
+                    adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
                     total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
                 } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                    BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftIdLog).stream()
+                            .map(Adjustment::getQuantity)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
                     if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                        adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
                         total.add(totalAmount);
                     } else {
+                        adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().divide(totalAdjustment, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
                         total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
                     }
                 } else {
+                    adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
                     total.add(totalQuantity);
                 }
             });
+
+            ProductDetailsDTO adjustmentProductDetail = ProductDetailsDTO.builder()
+                    .products(productName)
+                    .totalWeight(adjustmentProductInfo)
+                    .build();
+
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
                     .totalAmounts(total)
                     .build();
             footerInformation.add(productDetailsDTO);
+            adjustmentProductDetails.add(adjustmentProductDetail);
         });
+
+        adjustmentInformation.setProductDetails(adjustmentProductDetails);
+        bodyInformation.add(adjustmentInformation);
         tableDTO.setFooterInformation(footerInformation);
 
         tableDTO.setBodyInformation(bodyInformation);
