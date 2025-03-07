@@ -455,19 +455,11 @@ public class SmallPackingService {
         response.setFooterInformation(dayShift.getFooterInformation());
         response.setBodyInformation(allShiftInformation);
         response.setAdjustmentRequest(List.of());
-        response.setSmallPacking(dayShift.getSmallPacking());
+        response.setSmallPacking(smallPackingRepo.findAllByShiftIdAndDeletedFalse(dayShift.getShiftId()).stream()
+                .map(this::mapFromSmallPackingEntity)
+                .toList());
         response.setShootingReport(dayShift.getShootingReport());
         response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
         return response;
     }
-
-    private String getShiftIdFromTime(LocalDateTime localDateTime) {
-        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
-        if (shiftProperties == null) {
-            return null;
-        }
-        localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getToHour()).minusSeconds(1);
-        return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
-    }
-
 }

@@ -19,4 +19,6 @@ public interface SmallPackingRepo extends JpaRepository<SmallPacking, Long> {
     List<SmallPacking> findByProductOrderByCreatedAtDesc(ProductBagMapping product);
 
     Optional<SmallPacking> findByProductAndShiftIdAndDeletedFalse(ProductBagMapping product, String shiftId);
+
+    List<SmallPacking> findAllByShiftIdAndDeletedFalse(String shiftId);
 }
