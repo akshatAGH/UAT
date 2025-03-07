@@ -106,13 +106,7 @@ public class AdditionalExpensesService {
         AdditionalExpenses additionalExpenses;
         if (additionalExpensesDTO.getId() != null) {
             additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(additionalExpensesDTO.getId())
-                    .orElseThrow(() -> {
-                        try {
-                            return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.updateAdditionalExpenses.EntityNotFound.message", null));
-                        } catch (InvalidArgumentException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.updateAdditionalExpenses.EntityNotFound.message", null)));
         } else {
             additionalExpenses = new AdditionalExpenses();
         }
@@ -263,13 +257,7 @@ public class AdditionalExpensesService {
     @Transactional
     public AdditionalExpensesDTO deleteAdditionalExpenses(Long id) throws EntityNotFoundException {
         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.deleteAdditionalExpenses.EntityNotFound.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.deleteAdditionalExpenses.EntityNotFound.message", null)));
 
         additionalExpenses.setDeleted(true);
         AdditionalExpenses updatedAdditionalExpenses = additionalExpensesRepo.save(additionalExpenses);
@@ -278,13 +266,7 @@ public class AdditionalExpensesService {
 
     public AdditionalExpensesDTO getById(Long id) throws EntityNotFoundException {
         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.getById.EntityNotFound.message", null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.getById.EntityNotFound.message", null)));
 
         return mapFromEntity(additionalExpenses);
     }

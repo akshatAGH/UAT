@@ -17,11 +17,11 @@ import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -118,7 +118,7 @@ public class FormDataService {
                         .active(true)
                         .action(questionDTO.isAction())
                         .questionIDs(questionDTO.getQuestionIDs())
-                        .accessKey(Objects.requireNonNullElse(questionDTO.getAccessKey(),UUID.randomUUID().toString()))
+                        .accessKey(Objects.requireNonNullElse(questionDTO.getAccessKey(), UUID.randomUUID().toString()))
                         .edit(questionDTO.isEdit())
                         .dynamicContentKey(questionDTO.getDynamicContentKey())
                         .operation(ArithmeticOperation.valueOf(Objects.requireNonNullElse(questionDTO.getOperation(), ArithmeticOperation.NONE.name())))
@@ -155,13 +155,7 @@ public class FormDataService {
     public ElementTemplateDTO getDynamicFormById(Long elementTemplateId) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         // Step 1: Generate Element Template
-        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> {
-            try {
-                return new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null));
-            } catch (InvalidArgumentException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null)));
 
         // Step 2: Get All Questions Template
         List<QuestionsTemplateDTO> questionsTemplateDTOS = questionsTemplateRepo.findAllByElementTemplateId(elementTemplate.getId()).stream().map(questionTemplate -> {
@@ -471,9 +465,9 @@ public class FormDataService {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
             answer.setAnswerMappingId(answerMappingId);
             answer.setElementId(elementId);
-            if(StringUtils.hasLength(answer.getAnswer())){
+            if (StringUtils.hasLength(answer.getAnswer())) {
                 Questions questions = questionsRepo.findById(answer.getQuestionId()).orElse(null);
-                if(questions != null && questions.getOperation() != ArithmeticOperation.NONE){
+                if (questions != null && questions.getOperation() != ArithmeticOperation.NONE) {
                     answer.setAnswer(calculateAnswerSum(questions, userAnswer).toString());
                 }
             }
@@ -489,8 +483,8 @@ public class FormDataService {
             values.add(declareFieldValue.value());
         }
 
-        return values.stream().reduce(BigDecimal.ZERO, questions.getOperation()==ArithmeticOperation.MULTIPLICATION ? BigDecimal::multiply :
-                questions.getOperation()==ArithmeticOperation.SUBTRACTION ? BigDecimal::subtract : BigDecimal::add);
+        return values.stream().reduce(BigDecimal.ZERO, questions.getOperation() == ArithmeticOperation.MULTIPLICATION ? BigDecimal::multiply :
+                questions.getOperation() == ArithmeticOperation.SUBTRACTION ? BigDecimal::subtract : BigDecimal::add);
 
     }
 

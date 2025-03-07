@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.PermissionDTO;
 import com.upheadmanagment.millmitra.dto.PermissionHierarchyDTO;
 import com.upheadmanagment.millmitra.entity.Permission;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.PermissionRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.modelmapper.ModelMapper;
@@ -40,13 +39,7 @@ public class PermissionService {
 
         if (dto.getParentId() != null) {
             Permission parent = permissionRepo.findById(dto.getParentId())
-                    .orElseThrow(() -> {
-                        try {
-                            return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.parent.IllegalArgumentException.message",null));
-                        } catch (InvalidArgumentException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+                    .orElseThrow(() -> new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.parent.IllegalArgumentException.message", null)));
             permission.setParent(parent);
         }
         return mapper.map(permissionRepo.save(permission), PermissionDTO.class);
@@ -55,25 +48,13 @@ public class PermissionService {
     // Read Permission by ID
     public Permission getPermission(Long id) {
         return permissionRepo.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message",null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message", null)));
     }
 
     // Update Permission
     public Permission updatePermission(Long id, PermissionDTO dto) {
         Permission permission = permissionRepo.findById(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message",null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message", null)));
 
         permission.setName(dto.getName());
         permission.setIsLeaf(dto.isLeaf());
@@ -81,7 +62,7 @@ public class PermissionService {
 
         if (dto.getParentId() != null) {
             Permission parent = permissionRepo.findById(dto.getParentId())
-                    .orElseThrow(() -> new IllegalArgumentException("PermissionService.global.parent.IllegalArgumentException.message",null));
+                    .orElseThrow(() -> new IllegalArgumentException("PermissionService.global.parent.IllegalArgumentException.message", null));
             permission.setParent(parent);
         } else {
             permission.setParent(null);
@@ -93,13 +74,7 @@ public class PermissionService {
     // Delete Permission
     public void deletePermission(Long id) {
         Permission permission = permissionRepo.findById(id)
-                .orElseThrow(() -> {
-                    try {
-                        return new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message",null));
-                    } catch (InvalidArgumentException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                .orElseThrow(() -> new IllegalArgumentException(massagesUtil.languageProcess("PermissionService.global.permission.IllegalArgumentException.message", null)));
         permission.setDeleted(true);
         permissionRepo.save(permission);
     }
@@ -125,6 +100,6 @@ public class PermissionService {
             }
             permissionData.setLeafNode(children);
         }
-        return  permissionData;
+        return permissionData;
     }
 }
