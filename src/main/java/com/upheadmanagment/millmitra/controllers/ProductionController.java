@@ -108,7 +108,7 @@ public class ProductionController {
 
 
     @GetMapping("/get/adjustment-field-info")
-    public ResponseEntity<Object> getAdjustmentFieldInformation() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAdjustmentFieldInformation() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -119,7 +119,7 @@ public class ProductionController {
     @PostMapping("/save/adjustment")
     public ResponseEntity<Object> saveAdjustment(
             @RequestBody AdjustmentRequestDTO adjustmentDTO
-    ) throws InvalidArgumentException, AppException {
+    ) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -128,7 +128,7 @@ public class ProductionController {
     }
 
     @GetMapping("/get-details")
-    public ResponseEntity<Object> getProductionDetails() throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> getProductionDetails() throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -137,7 +137,7 @@ public class ProductionController {
     }
 
     @GetMapping("/get-wheat-stock-summary")
-    public ResponseEntity<Object> getWheatStockSummary() throws InvalidArgumentException {
+    public ResponseEntity<Object> getWheatStockSummary() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -159,7 +159,7 @@ public class ProductionController {
     @PostMapping("/create-reprocessing")
     public ResponseEntity<Object> createReprocessing(
             @RequestBody ReprocessingDTO reprocessingDTO
-    ) throws InvalidArgumentException {
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -170,7 +170,7 @@ public class ProductionController {
     @GetMapping("/get-reprocessing")
     public ResponseEntity<Object> updateReprocessing(
             @RequestParam Long id
-    ) throws InvalidArgumentException {
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -179,7 +179,7 @@ public class ProductionController {
     }
 
     @GetMapping("/get-reprocessing-list")
-    public ResponseEntity<Object> getReprocessingList() throws InvalidArgumentException {
+    public ResponseEntity<Object> getReprocessingList() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -190,7 +190,7 @@ public class ProductionController {
     @PutMapping("/update-reprocessing")
     public ResponseEntity<Object> updateReprocessing(
             @RequestBody ReprocessingDTO reprocessingDTO
-    ) throws InvalidArgumentException {
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
