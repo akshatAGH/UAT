@@ -420,7 +420,7 @@ public class ProductSaudaService {
                     .productIds(List.of())
                     .status(ResponseStatus.PENDING)
                     .type(TransportSaudaType.INITIAL)
-                    .productSaudaResponseId(purchaseOrderInformationDTO.getProductSaudaResponseId())
+                    .productSaudaResponseId(saveProductSaudaResponse.getId())
                     .build());
         }
 

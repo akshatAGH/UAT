@@ -120,7 +120,7 @@ public class TransportSaudaService {
         List<Long> requestIds = transportRequestRepo.findAllByProductSaudaResponseIdAndDeletedFalse(requestId).stream().map(TransportRequest::getId).toList();
         List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByTransportRequestIdInAndOfficerStatusAndDeletedFalse(requestIds, ResponseStatus.COMMIT);
         if (transporterSaudas.isEmpty()) {
-            return Map.of("transporter", "", "trackNumber", List.of());
+            return Map.of("transporter", List.of(), "trackNumber", List.of());
         } else {
             List<String> transporterNames = transporterRepo.findAllByIdAndDeletedFalse(transporterSaudas.get(0).getTransporterId()).stream().map(Transporter::getName).toList();
             return Map.of("transporter", transporterNames, "trackNumber", transporterSaudas.get(0).getTruckNumber());
