@@ -19,5 +19,7 @@ import java.util.List;
 @NoArgsConstructor
 public class ProductDetailsDTO {
     private String products;
+    private Long productId;
+    private List<Long> productionLineIds;
     private List<String> totalWeight;
 }

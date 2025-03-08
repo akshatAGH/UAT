@@ -120,7 +120,7 @@ public class UserAuthProvider {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.exception.unknownUser.message", null));
         } else {
             try {
-                log.info("authentication: {}", authentication.getPrincipal());
+//                log.info("authentication: {}", authentication.getPrincipal());
                 return (User) authentication.getPrincipal();
             } catch (Exception e) {
                 throw new AppException(massagesUtil.languageProcess("global.exception.invalidToken.message", null));

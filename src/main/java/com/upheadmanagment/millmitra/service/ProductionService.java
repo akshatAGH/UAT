@@ -382,7 +382,9 @@ public class ProductionService {
             productBagMappings.forEach(productBagMapping -> {
                 String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
+                List<Long> productionLineIds = new ArrayList<>();
                 productionLines.forEach(mill -> {
+                    productionLineIds.add(mill.getId());
                     ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
@@ -403,6 +405,8 @@ public class ProductionService {
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
+                        .productId(productBagMapping.getId())
+                        .productionLineIds(productionLineIds)
                         .totalWeight(reportInformation)
                         .build();
                 productDetails.add(productDetailsDTO);
