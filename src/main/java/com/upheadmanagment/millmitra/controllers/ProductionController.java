@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.ReprocessingDTO;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.service.AdjustmentService;
 import com.upheadmanagment.millmitra.service.ProductionService;
 import com.upheadmanagment.millmitra.service.SmallPackingService;
 import com.upheadmanagment.millmitra.service.WheatStockService;
@@ -34,6 +35,8 @@ public class ProductionController {
     private ProductionService productionService;
     @Autowired
     private SmallPackingService smallPackingService;
+    @Autowired
+    private AdjustmentService adjustmentService;
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
@@ -113,7 +116,7 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(productionService.getAdjustmentFieldInformation());
+        response.setData(adjustmentService.getAdjustmentFieldInformation());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -124,7 +127,18 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(productionService.createAdjustmentReport(adjustmentDTO));
+        response.setData(adjustmentService.createAdjustmentReport(adjustmentDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/update/adjustment")
+    public ResponseEntity<Object> updateAdjustment(
+            @RequestBody AdjustmentRequestDTO adjustmentDTO
+    ) throws AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(adjustmentService.updateAdjustmentReport(adjustmentDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
