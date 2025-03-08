@@ -160,13 +160,13 @@ public class SmallPackingService {
         return productionDetailsDTO;
     }
 
-    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest) throws InvalidArgumentException {
+    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines;
         if (isBackendRequest)
-            productionLines = productionLineRepo.findAllByDeletedFalse();
+            productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
         else {
             productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
         }
