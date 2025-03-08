@@ -205,7 +205,7 @@ public class ProductService {
     public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
-        productBagMappingDTO.setProductSKU(productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + " " + getHindiName());
+        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + " " + getHindiName());
         productBagMappingDTO.getProduct().setProductSku(productBagMappingDTO.getProductSKU());
         return productBagMappingDTO;
     }
