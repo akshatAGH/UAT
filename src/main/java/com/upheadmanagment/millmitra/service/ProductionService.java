@@ -856,68 +856,11 @@ public class ProductionService {
         return response;
     }
 
-    public List<HeaderInformation> getAdjustmentFieldInformation() {
-        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
-        String shiftId = getShiftIdFromTime(LocalDateTime.now());
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse();
-        List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
-        List<HeaderInformation> headerInformation = new ArrayList<>();
-        for (ProductBagMapping productBagMapping : productBagMappings) {
-
-            if (!productionPresent(productBagMapping, shiftId))
-                continue;
-
-            String productName = productBagMapping.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + bagWeight;
-            List<String> subHeaders = productionLines.stream()
-                    .map(ProductionLine::getProductionLineName)
-                    .toList();
-            List<ProductionLineDTO> subHeaderIds = productionLines.stream()
-                    .map(productionLineService::mapFromEntity)
-                    .toList();
-            headerInformation.add(HeaderInformation.builder()
-                    .headerName(productName)
-                    .headerId(productBagMapping.getId())
-                    .subHeaders(subHeaders)
-                    .productionLines(subHeaderIds)
-                    .build());
-        }
-        return headerInformation;
-    }
-
     protected boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
         if (StringUtils.hasLength(shiftId)) {
             return totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
         } else
             return true;
-    }
-
-    @Transactional
-    public List<AdjustmentReport> createAdjustmentReport(AdjustmentRequestDTO requestDTO) throws AppException {
-
-        // Shift I'd collect :
-        requestDTO.setShiftId(getShiftIdFromTimeForAdjustment(LocalDateTime.now()));
-
-        List<AdjustmentDTO> adjustmentDTOList = requestDTO.getProductionDetails();
-        List<Adjustment> adjustments = new ArrayList<>();
-
-        for (AdjustmentDTO adjustment : adjustmentDTOList) {
-            ProductBagMapping productBagMapping = productBagMappingRepo.findById(adjustment.getProductId())
-                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
-            ProductionLine productionLine = productionLineRepo.findById(adjustment.getMillId())
-                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.production.line.not.found", null)));
-
-            Adjustment adjustmentEntity = new Adjustment();
-            adjustmentEntity.setProduct(productBagMapping);
-            adjustmentEntity.setMill(millRepo.findById(productionLine.getMillId()).orElse(null));
-            adjustmentEntity.setProductionLine(productionLine);
-            adjustmentEntity.setQuantity(adjustment.getQuantity());
-            adjustmentEntity.setShiftId(requestDTO.getShiftId());
-            adjustments.add(adjustmentEntity);
-        }
-
-        adjustmentRepo.saveAll(adjustments);
-
-        return this.mapFromAdjustmentReport(adjustments);
     }
 
     @Transactional
