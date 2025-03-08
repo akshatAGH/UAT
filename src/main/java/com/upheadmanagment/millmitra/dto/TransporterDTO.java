@@ -11,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.annotation.RequireField;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -49,4 +50,8 @@ public class TransporterDTO extends BaseDTO {
     private boolean smsSent;
 
     private TransportSaudaDTO transportSauda;
+
+    private Long totalSauda = 1L; // TODO : make dynamic collect from TransportCommitSauda
+
+    private BigDecimal totalPrice = BigDecimal.valueOf(1782.24); // TODO : make dynamic collect from TransportCommitSauda
 }
