@@ -247,6 +247,7 @@ public class SmallPackingService {
             productBagMappings.forEach(productBagMapping -> {
                 String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
+                List<Long> productLineIds = new ArrayList<>();
                 productionLines.forEach(productionLine -> {
                     SmallPackingShiftReport report = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(SmallPackingShiftReport.builder().build());
                     if (report.getQuantity() != null) {
@@ -269,6 +270,8 @@ public class SmallPackingService {
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
                         .totalWeight(reportInformation)
+                        .productId(productBagMapping.getId())
+                        .productionLineIds(productLineIds)
                         .build();
                 productDetails.add(productDetailsDTO);
             });
