@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.persistence.EntityNotFoundException;
 import org.modelmapper.ModelMapper;
@@ -36,6 +37,8 @@ public class WheatStockService {
     private ReprocessingRepo reprocessingRepo;
     @Autowired
     private UnloadingReportRepo unloadingReportRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     public BigDecimal getOpeningStock() {
         List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
@@ -111,14 +114,14 @@ public class WheatStockService {
 
     public ReprocessingDTO getReprocessingById(Long id) {
         Reprocessing reprocessing = reprocessingRepo.findById(id).orElseThrow(
-                () -> new EntityNotFoundException("Reprocessing not found")
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("global.reprocessing.request.not.found",null))
         );
         return mapFromEntity(reprocessing);
     }
 
     public ReprocessingDTO updateReprocessing(ReprocessingDTO reprocessingDTO) {
         Reprocessing reprocessing = reprocessingRepo.findById(reprocessingDTO.getId()).orElseThrow(
-                () -> new EntityNotFoundException("Reprocessing not found")
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("global.reprocessing.request.not.found",null))
         );
         PartialUpdateUtil.updateIfNotNull(reprocessingDTO.getRemarks(), reprocessing::setRemarks);
         reprocessing = reprocessingRepo.save(reprocessing);

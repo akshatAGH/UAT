@@ -27,19 +27,13 @@ public class TransportSaudaListAction {
     @Autowired
     private TransporterRepo transporterRepo;
     @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
     private RegionRepo regionRepo;
-    @Autowired
-    private MassagesUtil massagesUtil;
     @Autowired
     private TransportSaudaRepo transportSaudaRepo;
     @Autowired
     private TransportSMSRecordRepo transportSMSRecordRepo;
     @Autowired
     private SegmentationRepo segmentationRepo;
-    @Autowired
-    private TransportRequestRepo transportRequestRepo;
     @Autowired
     private RegionService regionService;
     @Autowired
