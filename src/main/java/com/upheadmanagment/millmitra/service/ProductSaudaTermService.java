@@ -9,6 +9,7 @@ import com.upheadmanagment.millmitra.dto.ProductSaudaTermDTO;
 import com.upheadmanagment.millmitra.entity.ProductSaudaTerm;
 import com.upheadmanagment.millmitra.repository.ProductSaudaResponseRepo;
 import com.upheadmanagment.millmitra.repository.ProductSaudaTermRepo;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -22,10 +23,12 @@ public class ProductSaudaTermService {
     private ModelMapper modelMapper;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     @Transactional
     public void createProductSaudaTerm(ProductSaudaTermDTO productSaudaTermDTO) {
-        productSaudaResponseRepo.findById(productSaudaTermDTO.getProductSaudaResponseId()).orElseThrow(() -> new RuntimeException("Product Sauda Response not found"));
+        productSaudaResponseRepo.findById(productSaudaTermDTO.getProductSaudaResponseId()).orElseThrow(() -> new RuntimeException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.NotFound.message",null)));
         ProductSaudaTerm productSaudaTerm = modelMapper.map(productSaudaTermDTO, ProductSaudaTerm.class);
         productSaudaTerm.setAdvancePayment(productSaudaTermDTO.isAdvancePayment());
         productSaudaTermRepo.save(productSaudaTerm);

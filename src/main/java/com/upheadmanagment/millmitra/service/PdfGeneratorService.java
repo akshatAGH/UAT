@@ -72,7 +72,7 @@ public class PdfGeneratorService {
 
                                 // Extract "questionsAnswersDTOS"
                                 JsonNode answersNode = questionNode.get("questionsAnswersDTOS");
-                                if (answersNode != null && answersNode.isArray() && answersNode.size() > 0) {
+                                if (answersNode != null && answersNode.isArray() && !answersNode.isEmpty()) {
                                     answerText = answersNode.get(0).get("answer").asText("");
                                 }
 

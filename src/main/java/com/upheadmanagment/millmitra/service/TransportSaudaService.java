@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -62,6 +63,8 @@ public class TransportSaudaService {
     private UserMillRepo userMillRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     // Update Transport Request For Network
     @Transactional
@@ -90,7 +93,7 @@ public class TransportSaudaService {
         List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         return mapFromTransportRequestEntity(
                 transportRequestRepo.findByIdAndCreatedByInAndDeletedFalse(transportId,userIds).orElseThrow(
-                        () -> new RuntimeException("Transport request not found")
+                        () -> new RuntimeException(massagesUtil.languageProcess("global.transport.request.not.found",null))
                 )
         );
     }
@@ -137,8 +140,7 @@ public class TransportSaudaService {
     // CallBackUrl
     @Transactional
     public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) throws EntityNotFoundException {
-        Transporter transporter = transporterRepo.findByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException("Transporter not found"));
-        // Send notification to Transporter
+        Transporter transporter = transporterRepo.findByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.transporter.not.found",null)));
         TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transportSaudaDTO.getTransportRequestId(), transporter.getId()).orElse(TransporterSauda.builder()
                 .transporterId(transporter.getId())
                 .transportRequestId(transportSaudaDTO.getTransportRequestId())
@@ -154,8 +156,7 @@ public class TransportSaudaService {
     public List<TransportSaudaDTO> getAllTransportSauda(LocalDateTime requestDate) {
         LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndCreatedByInAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT, userIds)
+        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT)
                 .stream().map(this::mapFromEntity).toList();
     }
 
@@ -171,7 +172,7 @@ public class TransportSaudaService {
     }
 
     public Map<String, Object> sendSMSToUnReceivedUser(TransportRequestDTO transportRequestDTO) throws EntityNotFoundException {
-        TransportRequest transporterSauda = transportRequestRepo.findById(transportRequestDTO.getId()).orElseThrow(() -> new EntityNotFoundException("Transport Request not found"));
+        TransportRequest transporterSauda = transportRequestRepo.findById(transportRequestDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.transport.request.not.found",null)));
         notificationServiceTransport.sendNotification(transporterSauda, transportRequestDTO.getTransporters());
         return Map.of();
     }
@@ -202,7 +203,7 @@ public class TransportSaudaService {
 
             makeOtherReject(transporterSauda);
 
-            TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow(() -> new InvalidArgumentException("Transport Request not found"));
+            TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.transport.request.not.found",null)));
             transportRequest.setStatus(ResponseStatus.COMMIT);
             transportRequestRepo.save(transportRequest);
         }
@@ -252,7 +253,7 @@ public class TransportSaudaService {
     @Transactional
     public TransportSaudaDTO cancelSauda(Long transportSaudaId) throws InvalidArgumentException {
         TransporterSauda transporterSauda = transportSaudaRepo.findById(transportSaudaId).orElseThrow(
-                () -> new InvalidArgumentException("Transporter Sauda not found")
+                () -> new InvalidArgumentException(massagesUtil.languageProcess("global.transport.sauda.not.found",null))
         );
 
         transporterSauda.setOfficerStatus(ResponseStatus.REJECT);
@@ -260,7 +261,7 @@ public class TransportSaudaService {
         notificationServiceTransport.sendRejectNotification(transporterSauda.getTransporterId(), transporterSauda);
 
         TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId())
-                .orElseThrow(() -> new InvalidArgumentException("Transport Request not found"));
+                .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.transport.request.not.found",null)));
         transportRequest.setStatus(ResponseStatus.PENDING);
         transportRequest.setType(TransportSaudaType.INITIAL);
         transportRequestRepo.save(transportRequest);

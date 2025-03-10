@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.records.ShootingInfo;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
@@ -49,6 +50,8 @@ public class ShootingService {
     private WheatStockRepo wheatStockRepo;
     @Autowired
     private WheatStockService wheatStockService;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate) {
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
@@ -84,7 +87,7 @@ public class ShootingService {
         Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
 
         if (shootingRepo.existsByShiftIdAndDeletedFalse(shooting.getShiftId()))
-            throw new InvalidArgumentException("Shooting already exists");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.shooting.report.exists",null));
 
         WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
                 .orElse(WheatStockEntity.builder()
@@ -104,7 +107,7 @@ public class ShootingService {
     @Transactional
     public ShootingDTO updateShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
         Shooting shooting = shootingRepo.findById(shootingDTO.getId())
-                .orElseThrow(() -> new InvalidArgumentException("Shooting not found"));
+                .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.shooting.report.not.found", null)));
 
         PartialUpdateUtil.updateIfNotNull(shootingDTO.getWholeMeal(), shooting::setWholeMeal);
         PartialUpdateUtil.updateIfNotNull(shootingDTO.getCleaning(), shooting::setCleaning);
