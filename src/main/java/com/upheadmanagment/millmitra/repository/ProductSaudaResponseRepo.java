@@ -24,10 +24,12 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             "WHERE b.productBhaavBookId IN :productBhaavBookIds AND b.deleted = false")
     List<ProductSaudaResponse> findAllByProductBhaavBookIds(@Param("productBhaavBookIds") List<Long> productBhaavBookIds);
 
-    @Query("SELECT b FROM ProductSaudaResponse b " +
-            "WHERE b.productBhaavBookId IS NULL AND b.deleted = false AND b.createdAt BETWEEN :startDate AND :endDate")
+    @Query(value = "SELECT * FROM product_sauda_response b " +
+            "WHERE b.product_bhaav_book_id IS NULL AND b.deleted = false AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )", nativeQuery = true)
     List<ProductSaudaResponse> findAllDirectSauda(@Param("startDate") LocalDateTime startDate,
-                                                  @Param("endDate") LocalDateTime endDate);
+                                                  @Param("endDate") LocalDateTime endDate,
+                                                  @Param("millIds") List<Long> millIds);
 
     @Query("SELECT b FROM ProductSaudaResponse b " +
             "WHERE b.officerStatus IN :officerStatusList AND b.deleted = false AND b.createdAt BETWEEN :startDate AND :endDate")
@@ -49,5 +51,5 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             "WHERE b.productSaudaId IS NOT NULL")
     List<String> findAllSaudaIdsWhichAreNotNull();
 
-    
+
 }

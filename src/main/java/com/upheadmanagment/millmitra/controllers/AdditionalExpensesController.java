@@ -64,7 +64,7 @@ public class AdditionalExpensesController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(additionalExpensesService.getAdditionalExpensesBaseOnState(regionId));
+        response.setData(additionalExpensesService.getAdditionalExpensesBaseOnRegion(regionId));
         return ResponseEntity.ok(response);
     }
 

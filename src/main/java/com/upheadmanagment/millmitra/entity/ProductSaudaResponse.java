@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.entity;
 import com.upheadmanagment.millmitra.enums.DeliveryType;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -17,6 +18,7 @@ import org.springframework.data.annotation.LastModifiedBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -36,6 +38,10 @@ public class ProductSaudaResponse extends BaseEntity {
     private String productSaudaId;
     @Enumerated(EnumType.STRING)
     private DeliveryType deliveryType;
+
+    @Column(name = "mill_ids", columnDefinition = "json")
+    @Convert(converter = ListSerializerLong.class)
+    private List<Long> millIds;
 
     private Long productBhaavBookId;
     private Long brokerId;
