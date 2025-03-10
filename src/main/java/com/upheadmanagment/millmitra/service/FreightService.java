@@ -128,12 +128,12 @@ public class FreightService {
 
     public ResponseWithLastUpdate<FreightResponseFormat> getFreightWithFormat(boolean isAdmin) {
         List<Mill> mills;
-        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<FreightResponseFormat> freightResponseFormats = new ArrayList<>();
         List<Region> regions = regionRepo.findAllByDeletedFalse();
         if (isAdmin) {
             mills = millRepo.findAllByDeletedFalse();
         } else {
+            AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
             mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
         }
         mills.forEach(
@@ -163,17 +163,14 @@ public class FreightService {
     }
 
     public ResponseWithLastUpdate<FreightDTO> getFreight() {
-        List<FreightDTO> freightDTOS = freightRepo.findAllByDeletedFalse().stream()
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+        List<FreightDTO> freightDTOS = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
                 .map(freight -> {
                     FreightDTO dto = mapFromEntity(freight);
                     if (freight.getRegionId() != null) {
                         Region region = regionRepo.findById(freight.getRegionId()).orElse(null);
-                        dto.setRegion(region != null ? regionService.mapFromEntity(region) : null);
+                        dto.setRegion(regionService.mapFromEntity(region));
                     }
-//                    if (freight.getStateId() != null) {
-//                        State state = stateRepo.findById(freight.getStateId()).orElse(null);
-//                        dto.setState(state != null ? stateService.mapFromEntity(state) : null);
-//                    }
                     return dto;
                 })
                 .collect(Collectors.toList());
