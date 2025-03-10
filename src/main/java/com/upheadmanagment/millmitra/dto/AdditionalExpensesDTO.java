@@ -22,6 +22,9 @@ public class AdditionalExpensesDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @RequireField(message = "Please provide region id")
     private Long regionId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @RequireField(message = "Please provide mill id")
+    private Long millId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private RegionDTO region;
 
@@ -37,5 +40,7 @@ public class AdditionalExpensesDTO extends BaseDTO {
     private BigDecimal pricePerBag;
     @RequireField(message = "Please provide percentage")
     private BigDecimal percentage;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private MillDTO mill;
 
 }

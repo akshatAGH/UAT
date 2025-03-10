@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface MillRepo extends JpaRepository<Mill, Long> {
@@ -37,4 +38,5 @@ public interface MillRepo extends JpaRepository<Mill, Long> {
 
     boolean existsByIdAndDeletedFalse(Long id);
 
+    Optional<Mill> findByIdAndDeletedFalse(Long millId);
 }

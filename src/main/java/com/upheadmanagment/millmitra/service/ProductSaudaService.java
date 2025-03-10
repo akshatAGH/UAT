@@ -237,7 +237,7 @@ public class ProductSaudaService {
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
 
         if (productSaudaResponseDTO.getProductId() != null && productSaudaResponseDTO.getRegionId() != null) {
-            AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndDeletedFalse(productSaudaResponseDTO.getProductId(), productSaudaResponseDTO.getRegionId())
+            AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(productSaudaResponseDTO.getProductId(), productSaudaResponseDTO.getRegionId())
                     .orElse(AdditionalExpenses.builder().build());
             if (productSaudaResponse.getAdditionalExpensivenessPrice() == null)
                 productSaudaResponse.setAdditionalExpensivenessPrice(productBhaavBook.getAdditionalExpensesListPerQuintal().get(additionalExpenses.getId()));
@@ -857,7 +857,7 @@ public class ProductSaudaService {
                                    Map<Long, BigDecimal> additionalExpensesRecord,
                                    boolean isBag, List<Long> millIds) {
 //        FOR = EX_MILL + Freight Amount + Additional Expenses
-        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndDeletedFalse(productId, regionId).orElse(AdditionalExpenses.builder()
+        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(productId, regionId).orElse(AdditionalExpenses.builder()
                 .pricePerBag(BigDecimal.ZERO)
                 .pricePerQuintal(BigDecimal.ZERO)
                 .build());

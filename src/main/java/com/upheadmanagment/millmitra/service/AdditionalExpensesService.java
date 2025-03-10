@@ -40,15 +40,11 @@ public class AdditionalExpensesService {
     @Autowired
     private AdditionalExpensesRepo additionalExpensesRepo;
     @Autowired
-    private StateRepo stateRepo;
-    @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RegionRepo regionRepo;
     @Autowired
     private ModelMapper modelMapper;
-    @Autowired
-    private StateService stateService;
     @Autowired
     private RegionService regionService;
     @Autowired
@@ -61,12 +57,18 @@ public class AdditionalExpensesService {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private MillRepo millRepo;
+    @Autowired
+    private MillService millService;
 
 
     @Transactional
     public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO dto)
             throws EntityNotFoundException, InvalidArgumentException {
         Long productId = dto.getProductId();
+        Mill mill = millRepo.findByIdAndDeletedFalse(dto.getMillId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null)
+                ));
 
         if (productId != null && !productBagMappingRepo.existsByIdAndDeletedFalse(productId)) {
             throw new EntityNotFoundException(
@@ -95,6 +97,7 @@ public class AdditionalExpensesService {
             expense.setPercentage(dto.getPercentage());
             expense.setRegionId(dto.getRegionId());
             expense.setProductId(productId);
+            expense.setMillId(mill.getId());
         }
 
         expense = additionalExpensesRepo.save(expense);
@@ -115,6 +118,7 @@ public class AdditionalExpensesService {
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
+        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
 
         AdditionalExpenses updatedAdditionalExpenses = additionalExpensesRepo.save(additionalExpenses);
         return mapFromEntity(updatedAdditionalExpenses);
@@ -136,12 +140,14 @@ public class AdditionalExpensesService {
                 additionalExpenses = new AdditionalExpenses();
                 PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
                 PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
+                PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
             }
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerQuintal(), additionalExpenses::setPricePerQuintal);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
+            PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
             additionalExpenses = additionalExpensesRepo.save(additionalExpenses);
 
             updatedList.add(mapFromEntity(additionalExpenses));
@@ -222,13 +228,11 @@ public class AdditionalExpensesService {
                         .regionName(LanguageDetect.getFieldValue(region, "regionName"))
                         .products(productBagMappings.stream()
                                 .map(product -> {
-                                    // Find the first matching expense for the region and product
                                     AdditionalExpenses expenses = additionalExpenses.stream()
                                             .filter(e -> e.getRegionId().equals(region.getId()) && e.getProductId().equals(product.getId()))
                                             .findFirst()
                                             .orElse(null);
                                     List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(product.getId(), millIds);
-                                    // Map product to ProductListForAdditionalExpenses
                                     return new ProductListForAdditionalExpenses(
                                             expenses != null ? expenses.getId() : null,
                                             product.getId(),
@@ -279,6 +283,9 @@ public class AdditionalExpensesService {
         }
         if (additionalExpenses.getProductId() != null) {
             response.setProduct(productService.mapFromProductBagMapping(productBagMappingRepo.findById(additionalExpenses.getProductId()).orElse(ProductBagMapping.builder().build())));
+        }
+        if (additionalExpenses.getMillId() != null) {
+            response.setMill(millService.mapFromEntity(millRepo.findById(additionalExpenses.getMillId()).orElse(Mill.builder().build())));
         }
 
         return response;
