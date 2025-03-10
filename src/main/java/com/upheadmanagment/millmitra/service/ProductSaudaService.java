@@ -153,11 +153,11 @@ public class ProductSaudaService {
                                         Collectors.toList()
                                 ),
                                 list -> list.size() == 1
-                                        ? list.get(0) // If only one value, store it directly
+                                        ? list.get(0)
                                         : list.stream()
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add) // Sum all values
-                                        .divide(BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN) // Compute average
-                                        .stripTrailingZeros() // Remove unnecessary zeros
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                                        .divide(BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)
+                                        .stripTrailingZeros()
                         )
                 ));
 
@@ -232,7 +232,6 @@ public class ProductSaudaService {
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getProductId(), productSaudaResponse::setProductId);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getQuantityPerQuintal(), productSaudaResponse::setQuantityPerQuintal);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
-//        PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getRegionId(), productSaudaResponse::setRegionId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
 
