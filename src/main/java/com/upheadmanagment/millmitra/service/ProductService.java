@@ -205,8 +205,11 @@ public class ProductService {
     public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
-        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + productBagMapping.getBagWeight() + " " + getHindiName());
+        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + BigDecimal.valueOf(productBagMapping.getBagWeight()).stripTrailingZeros() + " " + massagesUtil.languageProcess("global.weight.name", null));
         productBagMappingDTO.getProduct().setProductSku(productBagMappingDTO.getProductSKU());
+        ExMillPrice exMillPrice = collectExMillPrice(productBagMapping.getId());
+        productBagMappingDTO.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
+        productBagMappingDTO.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
         return productBagMappingDTO;
     }
 
@@ -218,7 +221,7 @@ public class ProductService {
             ProductDTO response = modelMapper.map(products, ProductDTO.class);
             response.setId(productBagMapping.getId());
             response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-            response.setProductSku(response.getProductName() + " " + productBagMapping.getBagWeight() + " " + getHindiName());
+            response.setProductSku(response.getProductName() + " " + BigDecimal.valueOf(productBagMapping.getBagWeight()).stripTrailingZeros() + " " + massagesUtil.languageProcess("global.weight.name", null));
             List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);
             response.setUnitPricePerQuintal(exMillPrices.stream()
                     .map(ExMillPrice::getUnitPricePerQuintal)
@@ -248,9 +251,11 @@ public class ProductService {
         }
     }
 
-    public String getHindiName() {
-        if (LanguageDetect.getRequestLanguage().equalsIgnoreCase("hi"))
-            return "किलो";
-        return "kg";
+    private ExMillPrice collectExMillPrice(Long productId) {
+        List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productId, userAuthProvider.getUserDetails().getMills());
+        return ExMillPrice.builder()
+                .unitPricePerQuintal(exMillPrices.stream().map(ExMillPrice::getUnitPricePerQuintal).reduce(BigDecimal.ZERO, BigDecimal::add).divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), 3, RoundingMode.DOWN))
+                .unitPricePerBag(exMillPrices.stream().map(ExMillPrice::getUnitPricePerBag).reduce(BigDecimal.ZERO, BigDecimal::add).divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), 3, RoundingMode.DOWN))
+                .build();
     }
 }

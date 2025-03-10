@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
+import com.upheadmanagment.millmitra.enums.Language;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -30,6 +31,7 @@ import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -57,6 +59,8 @@ public class ExMillPriceBookService {
     private ProductService productService;
     @PersistenceContext
     private EntityManager entityManager;
+    @Autowired
+    private MessageSource messageSource;
 
     @Transactional
     public ExMillPriceBookDTO save(ExMillPriceBookDTO exMillPriceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
@@ -144,8 +148,8 @@ public class ExMillPriceBookService {
                         mill.getId(),
                         exMillPrice != null ? exMillPrice.getId() : null,
                         product.getId(),
-                        LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + productService.getHindiName(),
-                        product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + productService.getHindiName(),
+                        LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
+                        product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + messageSource.getMessage("global.weight.name", null, Language.HINDI.getLocale()),
                         exMillPrice != null ? exMillPrice.getUnitPricePerQuintal() : null,
                         exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null
                 );

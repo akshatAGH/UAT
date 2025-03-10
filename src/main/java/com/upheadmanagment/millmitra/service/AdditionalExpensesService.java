@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.records.AdditionalExpensesFormatRespons
 import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.Language;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -25,6 +26,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -62,6 +64,8 @@ public class AdditionalExpensesService {
     private MillRepo millRepo;
     @Autowired
     private MillService millService;
+    @Autowired
+    private MessageSource messageSource;
 
 
     @Transactional
@@ -227,7 +231,7 @@ public class AdditionalExpensesService {
                                             region.getId(),
                                             authUserDetails.getMills().isEmpty() ? null : authUserDetails.getMills().get(0),
                                             product.getId(),
-                                            LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + productService.getHindiName(),
+                                            LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
                                             expenses != null ? expenses.getPricePerQuintal() : null,
                                             expenses != null ? expenses.getPricePerBag() : null,
                                             expenses != null ? expenses.getPercentage() : null,
@@ -275,13 +279,13 @@ public class AdditionalExpensesService {
                                                     region.getId(),
                                                     mill.getId(),
                                                     product.getId(),
-                                                    LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + productService.getHindiName(),
+                                                    LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
                                                     Objects.requireNonNullElse(expenses.getPricePerQuintal(), BigDecimal.ZERO),
                                                     Objects.requireNonNullElse(expenses.getPricePerBag(), BigDecimal.ZERO),
                                                     Objects.requireNonNullElse(expenses.getPercentage(), BigDecimal.ZERO),
                                                     Objects.requireNonNullElse(exMillPrices.getUnitPricePerQuintal(), BigDecimal.ZERO),
                                                     Objects.requireNonNullElse(exMillPrices.getUnitPricePerBag(), BigDecimal.ZERO),
-                                                    product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " किलो" // TODO:collect from massage_hi.properties
+                                                    product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + messageSource.getMessage("global.weight.name", null, Language.HINDI.getLocale())
                                             );
                                         }).collect(Collectors.toList()))
                                         .build()).toList())).toList(),
@@ -323,6 +327,6 @@ public class AdditionalExpensesService {
     private BigDecimal calculatePercentage(BigDecimal amount, BigDecimal unitPrice) {
         return Objects.requireNonNullElse(amount, BigDecimal.ZERO)
                 .divide(Objects.requireNonNullElse(Objects.equals(unitPrice, BigDecimal.ZERO) ? BigDecimal.ONE : unitPrice, BigDecimal.ONE), 3, RoundingMode.DOWN)
-                .multiply(BigDecimal.valueOf(100));
+                .multiply(BigDecimal.valueOf(100)).stripTrailingZeros();
     }
 }
