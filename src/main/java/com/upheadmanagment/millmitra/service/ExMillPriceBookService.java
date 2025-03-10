@@ -33,7 +33,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -68,7 +67,7 @@ public class ExMillPriceBookService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null));
         }
         ExMillPrice exMillPrice = mapper.map(exMillPriceBookDTO, ExMillPrice.class);
-        exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100)));
         exMillPrice = exMillPriceRepo.save(exMillPrice);
         return mapFromEntity(exMillPrice);
     }
@@ -90,7 +89,7 @@ public class ExMillPriceBookService {
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getMillId(), existingExMillPrice::setMillId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getProductBagMappingId(), existingExMillPrice::setProductBagMappingId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerQuintal(), existingExMillPrice::setUnitPricePerQuintal);
-        existingExMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(existingExMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        existingExMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(existingExMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100)));
 
         existingExMillPrice = exMillPriceRepo.save(existingExMillPrice);
         return mapFromEntity(existingExMillPrice);

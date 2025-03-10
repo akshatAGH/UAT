@@ -24,7 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -72,7 +71,7 @@ public class FreightService {
                         .build());
 
         PartialUpdateUtil.updateIfNotNull(Objects.requireNonNullElse(freightDTO.getAmountPerQuintal(), BigDecimal.ZERO), freight::setAmountPerQuintal);
-        freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).divide(new BigDecimal(100), 3, RoundingMode.DOWN));
+        freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).multiply(new BigDecimal(100)));
 
         freight = freightRepo.save(freight);
         return mapFromEntity(freight);
@@ -90,7 +89,7 @@ public class FreightService {
             PartialUpdateUtil.updateIfNotNull(freightDTO.getRegionId(), freight::setRegionId);
             PartialUpdateUtil.updateIfNotNull(freightDTO.getMillId(), freight::setMillId);
 
-            freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).divide(new BigDecimal(100), 3, RoundingMode.HALF_UP));
+            freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).multiply(new BigDecimal(100)));
 
             Freight updatedFreight = freightRepo.save(freight);
             return mapFromEntity(updatedFreight);
@@ -118,7 +117,7 @@ public class FreightService {
                 PartialUpdateUtil.updateIfNotNull(freightDTO.getAmountPerQuintal(), freight::setAmountPerQuintal);
                 PartialUpdateUtil.updateIfNotNull(freightDTO.getRegionId(), freight::setRegionId);
                 PartialUpdateUtil.updateIfNotNull(freightDTO.getMillId(), freight::setMillId);
-                freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).divide(new BigDecimal(100), 3, RoundingMode.HALF_UP));
+                freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).multiply(new BigDecimal(100)));
                 Freight updatedFreight = freightRepo.save(freight);
                 updatedFreightList.add(mapFromEntity(updatedFreight));
             }
