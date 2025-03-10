@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -61,6 +62,8 @@ public class QualityCheckService {
     private QuestionsRepo questionsRepo;
     @Autowired
     private SaudaBookRepo saudaBookRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         if (startDateTime == null || endDateTime == null) {
@@ -198,7 +201,7 @@ public class QualityCheckService {
     }
 
     public QualityCheckMarginValuesDTO editQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) throws EntityNotFoundException {
-        QualityCheckMarginValues qualityCheckMarginValues = qualityCheckMarginValuesRepo.findById(qualityCheckMarginValuesDTO.getId()).orElseThrow(() -> new EntityNotFoundException("QualityCheckMarginValues not found"));
+        QualityCheckMarginValues qualityCheckMarginValues = qualityCheckMarginValuesRepo.findById(qualityCheckMarginValuesDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.values.notFound",null)));
         PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getLowerMarginValue(), qualityCheckMarginValues::setLowerMarginValue);
         PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getUpperMarginValue(), qualityCheckMarginValues::setUpperMarginValue);
         return modelMapper.map(qualityCheckMarginValuesRepo.save(qualityCheckMarginValues), QualityCheckMarginValuesDTO.class);

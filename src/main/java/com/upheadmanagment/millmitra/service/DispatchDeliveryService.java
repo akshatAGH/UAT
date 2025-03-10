@@ -18,6 +18,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -50,14 +51,16 @@ public class DispatchDeliveryService {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private ProductService productService;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
         if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
-            throw new InvalidArgumentException("Product Sauda Response Id is required");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message",null));
         }
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
-                .orElseThrow(() -> new AppException("Invalid Product Sauda Response Id: " + dispatchDeliveryDTO.getProductSaudaResponseId()));
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message",null)));
 
         ProductResponse status = ProductResponse.DISPATCHED;
 
@@ -82,7 +85,7 @@ public class DispatchDeliveryService {
 
         productSaudaResponse.setOfficerStatus(status);
         productSaudaResponseRepo.save(productSaudaResponse);
-        dispatchDelivery = dispatchDeliveryRepo.save(dispatchDelivery);
+        dispatchDeliveryRepo.save(dispatchDelivery);
 
         for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
             DeliveryLog deliveryLog = DeliveryLog.builder()
