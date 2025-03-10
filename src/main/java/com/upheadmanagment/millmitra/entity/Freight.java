@@ -27,6 +27,7 @@ public class Freight extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long regionId;
+    private Long millId;
     private BigDecimal amountPerQuintal;
     private BigDecimal amountPerBag;
 }

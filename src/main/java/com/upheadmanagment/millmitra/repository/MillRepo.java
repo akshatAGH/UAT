@@ -34,4 +34,7 @@ public interface MillRepo extends JpaRepository<Mill, Long> {
     boolean existsByMillNameAndMillCityAndDeletedFalse(String millName, String millCity);
 
     boolean existsByMillNameHindiAndMillCityHindiAndDeletedFalse(String millNameHindi, String millCityHindi);
+
+    boolean existsByIdAndDeletedFalse(Long id);
+
 }

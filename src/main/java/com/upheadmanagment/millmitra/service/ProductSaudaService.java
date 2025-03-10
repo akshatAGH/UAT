@@ -139,10 +139,26 @@ public class ProductSaudaService {
                         ExMillPrice::getUnitPricePerBag
                 ));
 
-        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByDeletedFalse().stream()
-                .collect(Collectors.toMap(
+//        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
+//                .collect(Collectors.toMap(
+//                        Freight::getRegionId,
+//                        Freight::getAmountPerQuintal
+//                ));
+        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
+                .collect(Collectors.groupingBy(
                         Freight::getRegionId,
-                        Freight::getAmountPerQuintal
+                        Collectors.collectingAndThen(
+                                Collectors.mapping(
+                                        Freight::getAmountPerQuintal,
+                                        Collectors.toList()
+                                ),
+                                list -> list.size() == 1
+                                        ? list.get(0) // If only one value, store it directly
+                                        : list.stream()
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add) // Sum all values
+                                        .divide(BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN) // Compute average
+                                        .stripTrailingZeros() // Remove unnecessary zeros
+                        )
                 ));
 
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
@@ -238,7 +254,8 @@ public class ProductSaudaService {
                 productSaudaResponse.getProductUnitPrice(),
                 productBhaavBook.getFreightPriceList(),
                 productBhaavBook.getAdditionalExpensesListPerQuintal(),
-                false);
+                false,
+                productBhaavBook.getMillIds());
 
         BigDecimal totalPriceForExMill = productSaudaResponse.getProductUnitPrice();
         //        FOR = EX_MILL + Freight Amount + Additional Expenses
@@ -637,10 +654,12 @@ public class ProductSaudaService {
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
         Map<Long, BigDecimal> freightPriceList;
         Map<Long, BigDecimal> additionalExpensesList;
+        List<Long> millIds = new ArrayList<>();
         if (productSaudaResponse.getProductBhaavBookId() != null) {
             ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
             freightPriceList = productBhaavBook.getFreightPriceList();
             additionalExpensesList = productBhaavBook.getFreightPriceList();
+            millIds.addAll(productBhaavBook.getMillIds());
         } else {
             freightPriceList = freightRepo.findAllByDeletedFalse().stream().map(
                     e -> Map.entry(e.getRegionId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
@@ -654,9 +673,6 @@ public class ProductSaudaService {
         if (productSaudaResponse.getCustomerId() != null) {
             response.setCustomer(customerRepo.findById(productSaudaResponse.getCustomerId()).map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).orElse(null));
         }
-//        if (productSaudaResponse.getStateId() != null) {
-//            response.setState(stateService.mapFromEntity(stateService.getStateFromCache(productSaudaResponse.getStateId())));
-//        }
         if (productSaudaResponse.getRegionId() != null) {
             response.setRegion(regionRepo.findById(productSaudaResponse.getRegionId()).map(regionService::mapFromEntity).orElse(null));
         }
@@ -677,7 +693,8 @@ public class ProductSaudaService {
                     productSaudaResponse.getSupplierRequestPrice(),
                     freightPriceList,
                     additionalExpensesList,
-                    false));
+                    false,
+                    millIds));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
                 response.setPriceForFOR(productSaudaResponse.getProductUnitPrice());
@@ -838,20 +855,22 @@ public class ProductSaudaService {
                                    BigDecimal exMillPrice,
                                    Map<Long, BigDecimal> freightPriceRecord,
                                    Map<Long, BigDecimal> additionalExpensesRecord,
-                                   boolean isBag) {
+                                   boolean isBag, List<Long> millIds) {
 //        FOR = EX_MILL + Freight Amount + Additional Expenses
         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndDeletedFalse(productId, regionId).orElse(AdditionalExpenses.builder()
                 .pricePerBag(BigDecimal.ZERO)
                 .pricePerQuintal(BigDecimal.ZERO)
                 .build());
-        Freight freight = freightRepo.findByRegionIdAndDeletedFalse(regionId).orElse(Freight.builder()
-                .amountPerBag(BigDecimal.ZERO)
-                .amountPerQuintal(BigDecimal.ZERO)
-                .build());
-
+        List<Freight> freightList = freightRepo.findByRegionIdAndMillIdInAndDeletedFalse(regionId, millIds); // In case if there are more than one then pass average value
+        Freight freight = Freight.builder()
+                .amountPerBag(freightList.stream().map(Freight::getAmountPerBag).reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .divide(freightList.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(freightList.size()), 3, RoundingMode.DOWN))
+                .amountPerQuintal(freightList.stream().map(Freight::getAmountPerQuintal).reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .divide(freightList.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(freightList.size()), 3, RoundingMode.DOWN))
+                .build();
         BigDecimal freightAmount = freightPriceRecord != null ? freightPriceRecord.getOrDefault(regionId, isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal()) : isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal();
         BigDecimal additionalExpensesAmount = additionalExpensesRecord != null ? additionalExpensesRecord.getOrDefault(additionalExpenses.getId(), isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal()) : isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal();
-        return exMillPrice.add(freightAmount).add(additionalExpensesAmount);
+        return exMillPrice.add(Objects.requireNonNullElse(freightAmount, BigDecimal.ZERO)).add(additionalExpensesAmount);
     }
 
     private String generateSaudaId(List<String> saudaIds) {
