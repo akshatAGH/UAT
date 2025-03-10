@@ -82,7 +82,7 @@ public class DispatchDeliveryService {
 
         productSaudaResponse.setOfficerStatus(status);
         productSaudaResponseRepo.save(productSaudaResponse);
-        dispatchDeliveryRepo.save(dispatchDelivery);
+        dispatchDelivery = dispatchDeliveryRepo.save(dispatchDelivery);
 
         for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
             DeliveryLog deliveryLog = DeliveryLog.builder()
@@ -112,22 +112,16 @@ public class DispatchDeliveryService {
                 dispatchProductsRecords.add(dispatchProductsRecord);
             }
         }
+        productSaudaResponse.setOfficerStatus(status);
+        productSaudaResponseRepo.save(productSaudaResponse);
 
         dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
 
         return mapFromEntity(dispatchDelivery);
     }
 
-    public List<DispatchDeliveryDTO> getAllDispatchDeliveries() {
-        return dispatchDeliveryRepo.findAll()
-                .stream()
-                .map(this::mapFromEntity)
-                .toList();
-    }
-
-    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() throws AppException, InvalidArgumentException {
-        List<Long> millIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(UserMill::getUserId).toList();
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() {
+        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
 
         return dispatchDeliveryRepo.findAllByCreatedByIn(userIds)
                 .stream()
@@ -145,7 +139,8 @@ public class DispatchDeliveryService {
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today) {
         LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(23).withMinute(59).withSecond(59);
-        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(from, to)
+        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(from, to, userIds)
                 .stream()
                 .map(this::mapFromEntity)
                 .toList();
@@ -155,7 +150,8 @@ public class DispatchDeliveryService {
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate)
+        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(fromDate, toDate, userIds)
                 .stream()
                 .map(this::mapFromEntity)
                 .toList();
