@@ -21,5 +21,7 @@ import java.util.List;
 @NoArgsConstructor
 public class FooterInformation {
     private String footerName;
+    private Long productId;
+    private List<Long> productionLines;
     private List<BigDecimal> totalAmounts;
 }

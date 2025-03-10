@@ -132,7 +132,7 @@ public class AdditionalExpensesService {
         if (additionalExpensesDTO.getPercentage() != null) {
             additionalExpenses.setPercentage(additionalExpensesDTO.getPercentage());
         } else {
-            ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getId()).orElse(ExMillPrice.builder().build());
+            ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getMillId()).orElse(ExMillPrice.builder().build());
             additionalExpenses.setPercentage(calculatePercentage(additionalExpenses.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
         }
 
@@ -169,7 +169,7 @@ public class AdditionalExpensesService {
             if (additionalExpensesDTO.getPercentage() != null) {
                 additionalExpenses.setPercentage(additionalExpensesDTO.getPercentage());
             } else {
-                ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getId()).orElse(ExMillPrice.builder().build());
+                ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getMillId()).orElse(ExMillPrice.builder().build());
                 additionalExpenses.setPercentage(calculatePercentage(additionalExpenses.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
             }
 
@@ -322,7 +322,7 @@ public class AdditionalExpensesService {
 
     private BigDecimal calculatePercentage(BigDecimal amount, BigDecimal unitPrice) {
         return Objects.requireNonNullElse(amount, BigDecimal.ZERO)
-                .divide(Objects.requireNonNullElse(unitPrice, BigDecimal.ONE), 3, RoundingMode.DOWN)
+                .divide(Objects.requireNonNullElse(Objects.equals(unitPrice, BigDecimal.ZERO) ? BigDecimal.ONE : unitPrice, BigDecimal.ONE), 3, RoundingMode.DOWN)
                 .multiply(BigDecimal.valueOf(100));
     }
 }
