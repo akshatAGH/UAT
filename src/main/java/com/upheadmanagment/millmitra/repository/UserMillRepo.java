@@ -16,7 +16,7 @@ import java.util.List;
 @Repository
 public interface UserMillRepo extends JpaRepository<UserMill, Long> {
     List<UserMill> findAllByUserIdAndDeletedFalse(Long userId);
-    List<UserMill> findByMillId(Long millId);
+
     boolean existsByUserIdAndMillId(Long userId, Long millId);
 
     List<UserMill> findAllByMillIdInAndDeletedFalse(Collection<Long> millIds);
