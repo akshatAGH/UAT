@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.records.AdditionalExpensesFormatRespons
 import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -249,8 +250,14 @@ public class AdditionalExpensesService {
     }
 
     public ResponseWithLastUpdate<AdditionalExpensesFormatResponse> getAllAdditionalExpensesHindi() {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
-        List<Mill> mills = millRepo.findAllByDeletedFalse();
+        List<Mill> mills;
+        if (authUserDetails.getRoles().contains(Roles.ADMIN.name())) {
+            mills = millRepo.findAllByDeletedFalse();
+        } else {
+            mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
+        }
         List<Region> regions = regionRepo.findAllByDeletedFalse();
         return new ResponseWithLastUpdate<>(
                 mills.stream().map(mill -> new AdditionalExpensesFormatResponse(

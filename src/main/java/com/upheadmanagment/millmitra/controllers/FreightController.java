@@ -42,7 +42,7 @@ public class FreightController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(freightService.getFreightWithFormat(true));
+        response.setData(freightService.getFreightWithFormat());
         return ResponseEntity.ok(response);
     }
 

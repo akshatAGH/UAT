@@ -8,6 +8,7 @@ import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.Freight;
 import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.Region;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.FreightRepo;
@@ -126,14 +127,14 @@ public class FreightService {
         return updatedFreightList;
     }
 
-    public ResponseWithLastUpdate<FreightResponseFormat> getFreightWithFormat(boolean isAdmin) {
-        List<Mill> mills;
+    public ResponseWithLastUpdate<FreightResponseFormat> getFreightWithFormat() {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<FreightResponseFormat> freightResponseFormats = new ArrayList<>();
         List<Region> regions = regionRepo.findAllByDeletedFalse();
-        if (isAdmin) {
+        List<Mill> mills;
+        if (authUserDetails.getRoles().contains(Roles.ADMIN.name())) {
             mills = millRepo.findAllByDeletedFalse();
         } else {
-            AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
             mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
         }
         mills.forEach(
