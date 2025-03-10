@@ -15,13 +15,10 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface MillRepo extends JpaRepository<Mill, Long> {
-
-    @Query("SELECT COUNT(r) > 0 FROM Mill r WHERE r.id = :id")
-    boolean millDataExist(Long id);
-
     @Query("SELECT r FROM Mill r WHERE r.id IN :ids AND r.deleted = false")
     List<Mill> findAllByIdAndDeletedFalse(@Param("ids") List<Long> ids);
 
@@ -34,4 +31,8 @@ public interface MillRepo extends JpaRepository<Mill, Long> {
     boolean existsByMillNameAndMillCityAndDeletedFalse(String millName, String millCity);
 
     boolean existsByMillNameHindiAndMillCityHindiAndDeletedFalse(String millNameHindi, String millCityHindi);
+
+    boolean existsByIdAndDeletedFalse(Long id);
+
+    Optional<Mill> findByIdAndDeletedFalse(Long millId);
 }

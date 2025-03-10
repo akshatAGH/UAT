@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
+import com.upheadmanagment.millmitra.enums.Language;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -30,10 +31,10 @@ import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -58,6 +59,8 @@ public class ExMillPriceBookService {
     private ProductService productService;
     @PersistenceContext
     private EntityManager entityManager;
+    @Autowired
+    private MessageSource messageSource;
 
     @Transactional
     public ExMillPriceBookDTO save(ExMillPriceBookDTO exMillPriceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
@@ -68,7 +71,7 @@ public class ExMillPriceBookService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null));
         }
         ExMillPrice exMillPrice = mapper.map(exMillPriceBookDTO, ExMillPrice.class);
-        exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100)));
         exMillPrice = exMillPriceRepo.save(exMillPrice);
         return mapFromEntity(exMillPrice);
     }
@@ -90,7 +93,7 @@ public class ExMillPriceBookService {
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getMillId(), existingExMillPrice::setMillId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getProductBagMappingId(), existingExMillPrice::setProductBagMappingId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerQuintal(), existingExMillPrice::setUnitPricePerQuintal);
-        existingExMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(existingExMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        existingExMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(existingExMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100)));
 
         existingExMillPrice = exMillPriceRepo.save(existingExMillPrice);
         return mapFromEntity(existingExMillPrice);
@@ -145,8 +148,8 @@ public class ExMillPriceBookService {
                         mill.getId(),
                         exMillPrice != null ? exMillPrice.getId() : null,
                         product.getId(),
-                        LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + productService.getHindiName(),
-                        product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + productService.getHindiName(),
+                        LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
+                        product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + messageSource.getMessage("global.weight.name", null, Language.HINDI.getLocale()),
                         exMillPrice != null ? exMillPrice.getUnitPricePerQuintal() : null,
                         exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null
                 );

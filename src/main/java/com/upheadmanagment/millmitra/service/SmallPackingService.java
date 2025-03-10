@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.modelmapper.ModelMapper;
@@ -252,17 +253,17 @@ public class SmallPackingService {
                     SmallPackingShiftReport report = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(SmallPackingShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
-                            reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                            reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
                         } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                             SmallPackingTotalShiftReport totalShiftReport = smallPackingTotalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
                                     .orElse(SmallPackingTotalShiftReport.builder().quantity(BigDecimal.ONE).build());
                             if (totalShiftReport.getQuantity().compareTo(BigDecimal.ZERO) == 0) {
-                                reportInformation.add(String.valueOf(report.getQuantity()));
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity())));
                             } else {
-                                reportInformation.add(String.valueOf(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
                             }
                         } else {
-                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
+                            reportInformation.add(String.valueOf((report.getQuantity().toBigInteger())));
                         }
                     } else
                         reportInformation.add("--");

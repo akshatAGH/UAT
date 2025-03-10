@@ -1,14 +1,21 @@
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.FreightDTO;
+import com.upheadmanagment.millmitra.dto.records.FreightResponse;
+import com.upheadmanagment.millmitra.dto.records.FreightResponseFormat;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.Freight;
+import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.Region;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.FreightRepo;
+import com.upheadmanagment.millmitra.repository.MillRepo;
 import com.upheadmanagment.millmitra.repository.RegionRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -18,10 +25,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -31,94 +38,139 @@ public class FreightService {
 
     @Autowired
     private FreightRepo freightRepo;
-
-    @Autowired
-    private StateRepo stateRepo;
-
     @Autowired
     private RegionRepo regionRepo;
-
     @Autowired
     private ModelMapper modelMapper;
-
-    @Autowired
-    private StateService stateService;
-
     @Autowired
     private RegionService regionService;
-
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private MillService millService;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     // Create Freight data
     @Transactional
     public FreightDTO createFreight(FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
-        if (freightDTO.getRegionId() != null) {
-            regionRepo.findById(freightDTO.getRegionId())
-                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FreightService.createFreight.EntityNotFoundException.message", null)));
-        }
-        if (freightRepo.existsByRegionIdAndDeletedFalse(freightDTO.getRegionId())) {
+        if (!regionRepo.existsByIdAndDeletedFalse(Objects.requireNonNull(freightDTO.getRegionId())))
+            throw new EntityNotFoundException(massagesUtil.languageProcess("FreightService.createFreight.EntityNotFoundException.message", null));
+
+        if (!millRepo.existsByIdAndDeletedFalse((Objects.requireNonNull(freightDTO.getMillId()))))
+            throw new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null));
+
+        if (freightRepo.existsByRegionIdAndMillIdAndDeletedFalse(freightDTO.getRegionId(), freightDTO.getMillId())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("FreightService.createFreight.InvalidArgumentException.message", null));
         }
-        Freight freight = Freight.builder()
-                .amountPerQuintal(freightDTO.getAmountPerQuintal())
-                .regionId(freightDTO.getRegionId())
-                .build();
+        Freight freight = freightRepo.findByRegionIdAndMillIdAndDeletedTrue(freightDTO.getRegionId(), freightDTO.getMillId())
+                .orElse(Freight.builder()
+                        .regionId(freightDTO.getRegionId())
+                        .millId(freightDTO.getMillId())
+                        .build());
 
-        freight.setAmountPerBag(freight.getAmountPerQuintal() != null ? freight.getAmountPerQuintal().divide(new BigDecimal(100), 3, RoundingMode.HALF_UP) : null);
+        PartialUpdateUtil.updateIfNotNull(Objects.requireNonNullElse(freightDTO.getAmountPerQuintal(), BigDecimal.ZERO), freight::setAmountPerQuintal);
+        freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).multiply(new BigDecimal(100)));
 
         freight = freightRepo.save(freight);
         return mapFromEntity(freight);
     }
 
     @Transactional
-    public FreightDTO updateFreight(FreightDTO freightDTO) throws EntityNotFoundException {
-        Freight freight = freightRepo.findByIdAndDeletedFalse(freightDTO.getId())
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FreightService.updateFreight.EntityNotFoundException.message", null)));
+    public FreightDTO updateFreight(FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
+        if (freightDTO.getId() == null || freightDTO.getId() <= 0) {
+            return createFreight(freightDTO);
+        } else {
+            Freight freight = freightRepo.findByIdAndDeletedFalse(freightDTO.getId())
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FreightService.updateFreight.EntityNotFoundException.message", null)));
 
-        PartialUpdateUtil.updateIfNotNull(freightDTO.getAmountPerQuintal(), freight::setAmountPerQuintal);
-        PartialUpdateUtil.updateIfNotNull(freightDTO.getRegionId(), freight::setRegionId);
-//        PartialUpdateUtil.updateIfNotNull(freightDTO.getStateId(), freight::setStateId);
+            PartialUpdateUtil.updateIfNotNull(freightDTO.getAmountPerQuintal(), freight::setAmountPerQuintal);
+            PartialUpdateUtil.updateIfNotNull(freightDTO.getRegionId(), freight::setRegionId);
+            PartialUpdateUtil.updateIfNotNull(freightDTO.getMillId(), freight::setMillId);
 
-        freight.setAmountPerBag(freight.getAmountPerQuintal() != null ? freight.getAmountPerQuintal().divide(new BigDecimal(100), 3, RoundingMode.HALF_UP) : null);
+            freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).multiply(new BigDecimal(100)));
 
-        Freight updatedFreight = freightRepo.save(freight);
-        return mapFromEntity(updatedFreight);
+            Freight updatedFreight = freightRepo.save(freight);
+            return mapFromEntity(updatedFreight);
+        }
     }
 
     @Transactional
     public List<FreightDTO> bulkUpdateFreight(List<FreightDTO> freightList) {
         List<FreightDTO> updatedFreightList = new ArrayList<>();
         for (FreightDTO freightDTO : freightList) {
-            Optional<Freight> freightOptional = freightRepo.findByIdAndDeletedFalse(freightDTO.getId());
-            Freight freight;
-            if (freightOptional.isPresent()) {
-                freight = freightOptional.get();
+            if (freightDTO.getId() == null || freightDTO.getId() <= 0) {
+                try {
+                    FreightDTO freightDTO1 = createFreight(freightDTO);
+                    updatedFreightList.add(freightDTO1);
+                } catch (EntityNotFoundException | InvalidArgumentException ignored) {
+                }
             } else {
-                continue;
+                Optional<Freight> freightOptional = freightRepo.findByIdAndDeletedFalse(freightDTO.getId());
+                Freight freight;
+                if (freightOptional.isPresent()) {
+                    freight = freightOptional.get();
+                } else {
+                    continue;
+                }
+                PartialUpdateUtil.updateIfNotNull(freightDTO.getAmountPerQuintal(), freight::setAmountPerQuintal);
+                PartialUpdateUtil.updateIfNotNull(freightDTO.getRegionId(), freight::setRegionId);
+                PartialUpdateUtil.updateIfNotNull(freightDTO.getMillId(), freight::setMillId);
+                freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).multiply(new BigDecimal(100)));
+                Freight updatedFreight = freightRepo.save(freight);
+                updatedFreightList.add(mapFromEntity(updatedFreight));
             }
-            PartialUpdateUtil.updateIfNotNull(freightDTO.getAmountPerQuintal(), freight::setAmountPerQuintal);
-            PartialUpdateUtil.updateIfNotNull(freightDTO.getRegionId(), freight::setRegionId);
-            // PartialUpdateUtil.updateIfNotNull(freightDTO.getStateId(), freight::setStateId);
-            freight.setAmountPerBag(freight.getAmountPerQuintal() != null ? freight.getAmountPerQuintal().divide(new BigDecimal(100), 3, RoundingMode.DOWN) : null);
-            Freight updatedFreight = freightRepo.save(freight);
-            updatedFreightList.add(mapFromEntity(updatedFreight));
         }
         return updatedFreightList;
     }
 
+    public ResponseWithLastUpdate<FreightResponseFormat> getFreightWithFormat() {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+        List<FreightResponseFormat> freightResponseFormats = new ArrayList<>();
+        List<Region> regions = regionRepo.findAllByDeletedFalse();
+        List<Mill> mills;
+        if (authUserDetails.getRoles().contains(Roles.ADMIN.name())) {
+            mills = millRepo.findAllByDeletedFalse();
+        } else {
+            mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
+        }
+        mills.forEach(
+                mill -> {
+                    List<FreightResponse> freightResponses = new ArrayList<>();
+                    regions.forEach(region -> {
+                        Freight freight = freightRepo.findByRegionIdAndMillIdAndDeletedFalse(region.getId(), mill.getId()).orElse(Freight.builder().build());
+                        freightResponses.add(new FreightResponse(
+                                freight.getId(),
+                                region.getId(),
+                                LanguageDetect.getFieldValue(region, "regionName"),
+                                mill.getId(),
+                                Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO),
+                                Objects.requireNonNullElse(freight.getAmountPerBag(), BigDecimal.ZERO)
+                        ));
+                    });
+                    freightResponseFormats.add(new FreightResponseFormat(
+                            mill.getId(),
+                            LanguageDetect.getFieldValue(mill, "millName"),
+                            freightResponses
+                    ));
+                });
+        return new ResponseWithLastUpdate<>(
+                freightResponseFormats,
+                freightRepo.findLastUpdateTime()
+        );
+    }
+
     public ResponseWithLastUpdate<FreightDTO> getFreight() {
-        List<FreightDTO> freightDTOS = freightRepo.findAllByDeletedFalse().stream()
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+        List<FreightDTO> freightDTOS = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
                 .map(freight -> {
                     FreightDTO dto = mapFromEntity(freight);
                     if (freight.getRegionId() != null) {
                         Region region = regionRepo.findById(freight.getRegionId()).orElse(null);
-                        dto.setRegion(region != null ? regionService.mapFromEntity(region) : null);
+                        dto.setRegion(regionService.mapFromEntity(region));
                     }
-//                    if (freight.getStateId() != null) {
-//                        State state = stateRepo.findById(freight.getStateId()).orElse(null);
-//                        dto.setState(state != null ? stateService.mapFromEntity(state) : null);
-//                    }
                     return dto;
                 })
                 .collect(Collectors.toList());
@@ -140,9 +192,15 @@ public class FreightService {
     }
 
     public FreightDTO mapFromEntity(Freight freight) {
+        if (freight == null) {
+            return null;
+        }
         FreightDTO response = modelMapper.map(freight, FreightDTO.class);
         if (freight.getRegionId() != null) {
-            response.setRegion(regionService.mapFromEntity(regionRepo.findById(freight.getRegionId()).orElse(Region.builder().build())));
+            response.setRegion(regionService.mapFromEntity(regionRepo.findById(freight.getRegionId()).orElse(null)));
+        }
+        if (freight.getMillId() != null) {
+            response.setMill(millService.mapFromEntity(millRepo.findById(freight.getMillId()).orElse(null)));
         }
         return response;
     }

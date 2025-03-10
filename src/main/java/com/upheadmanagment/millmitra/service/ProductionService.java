@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
@@ -388,14 +389,14 @@ public class ProductionService {
                     ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
-                            reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                            reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
                         } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                             TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
                                     .orElse(TotalShiftReport.builder().quantity(BigDecimal.ONE).build());
                             if (totalShiftReport.getQuantity().compareTo(BigDecimal.ZERO) == 0) {
-                                reportInformation.add(String.valueOf(report.getQuantity()));
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity())));
                             } else {
-                                reportInformation.add(String.valueOf(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
                             }
                         } else {
                             reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
@@ -468,7 +469,9 @@ public class ProductionService {
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
             List<BigDecimal> total = new ArrayList<>();
+            List<Long> productionLineList = new ArrayList<>();
             productionLines.forEach(productionLine -> {
+                productionLineList.add(productionLine.getId());
                 Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftIdLog.getShiftId(), productBagMapping, productionLine)
                         .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
                 if (type.equalsIgnoreCase("kgs")) {
@@ -484,6 +487,8 @@ public class ProductionService {
                 }
             });
             FooterInformation adjustInformation = FooterInformation.builder()
+                    .productId(productBagMapping.getId())
+                    .productionLines(productionLineList)
                     .footerName(productName)
                     .totalAmounts(total)
                     .build();

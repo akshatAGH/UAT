@@ -52,8 +52,6 @@ public class ProductSaudaService {
     @Autowired
     private FreightRepo freightRepo;
     @Autowired
-    private UserMillRepo userMillRepo;
-    @Autowired
     private UserAuthProvider userAuthProvider;
     @Autowired
     private MassagesUtil massagesUtil;
@@ -118,10 +116,8 @@ public class ProductSaudaService {
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalDate today = LocalDate.now();
-        List<List<Long>> existingProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59));
-        log.error("{}", ListUtils.collectUniqueValues(existingProductIds));
+        List<List<Long>> existingProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59), authUserDetails.getMills());
         productBhaavBookDTO.setProductIds(ListUtils.removeAllRequestIds(productBhaavBookDTO.getProductIds(), ListUtils.collectUniqueValues(existingProductIds)));
-        log.error("Product Ids: {}", productBhaavBookDTO.getProductIds());
         if (productBhaavBookDTO.getProductIds().isEmpty()) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.TodayProduct.Present.message", null));
         }
@@ -139,13 +135,29 @@ public class ProductSaudaService {
                         ExMillPrice::getUnitPricePerBag
                 ));
 
-        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByDeletedFalse().stream()
-                .collect(Collectors.toMap(
+//        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
+//                .collect(Collectors.toMap(
+//                        Freight::getRegionId,
+//                        Freight::getAmountPerQuintal
+//                ));
+        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
+                .collect(Collectors.groupingBy(
                         Freight::getRegionId,
-                        Freight::getAmountPerQuintal
+                        Collectors.collectingAndThen(
+                                Collectors.mapping(
+                                        Freight::getAmountPerQuintal,
+                                        Collectors.toList()
+                                ),
+                                list -> list.size() == 1
+                                        ? list.get(0)
+                                        : list.stream()
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                                        .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)
+                                        .stripTrailingZeros()
+                        )
                 ));
 
-        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
+        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
 
         Map<Long, BigDecimal> additionalExpensesListPerQuintal = additionalExpenses.stream()
                 .collect(Collectors.toMap(
@@ -176,15 +188,16 @@ public class ProductSaudaService {
     }
 
     public List<ProductBhaavBookDTO> getAllProductBhaavBook() {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalDate today = LocalDate.now();
         return productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(
                 today.atStartOfDay(),
                 today.atTime(23, 59, 59)
-        ).stream().map(this::mapFromProductBookEntity).toList();
+        ).stream().filter(book -> book.getMillIds().stream().anyMatch(authUserDetails.getMills()::contains)).map(this::mapFromProductBookEntity).toList();
     }
 
     @Transactional // CallBack URL
-    public Object requestFromSupplier(ProductSaudaResponseDTO productSaudaResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public Object requestFromSupplier(ProductSaudaResponseDTO productSaudaResponseDTO) throws EntityNotFoundException {
         LocalDate today = LocalDate.now();
         ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(productSaudaResponseDTO.getProductId(), today.atStartOfDay(), today.atTime(23, 59, 59))
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.requestFromSupplier.EntityNotFoundException.message", null)));
@@ -216,15 +229,22 @@ public class ProductSaudaService {
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getProductId(), productSaudaResponse::setProductId);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getQuantityPerQuintal(), productSaudaResponse::setQuantityPerQuintal);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getDeliveryType(), productSaudaResponse::setDeliveryType);
-//        PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getStateId(), productSaudaResponse::setStateId);
         PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.getRegionId(), productSaudaResponse::setRegionId);
         productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.getSupplierRequestPrice());
 
         if (productSaudaResponseDTO.getProductId() != null && productSaudaResponseDTO.getRegionId() != null) {
-            AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndDeletedFalse(productSaudaResponseDTO.getProductId(), productSaudaResponseDTO.getRegionId())
-                    .orElse(AdditionalExpenses.builder().build());
             if (productSaudaResponse.getAdditionalExpensivenessPrice() == null)
-                productSaudaResponse.setAdditionalExpensivenessPrice(productBhaavBook.getAdditionalExpensesListPerQuintal().get(additionalExpenses.getId()));
+                productSaudaResponse.setAdditionalExpensivenessPrice(additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(productSaudaResponseDTO.getProductId(), productSaudaResponseDTO.getRegionId(), userAuthProvider.getUserDetails().getMills())
+                        .stream().map(additionalExpenses ->
+                                productBhaavBook.getAdditionalExpensesListPerQuintal().get(additionalExpenses.getId())).collect(Collectors.collectingAndThen(
+                                Collectors.toList(),
+                                list -> list.size() == 1
+                                        ? list.get(0)
+                                        : list.stream()
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                                        .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)
+                                        .stripTrailingZeros()
+                        )));
         }
 
         if (productSaudaResponse.getProductUnitPrice() == null)
@@ -238,7 +258,8 @@ public class ProductSaudaService {
                 productSaudaResponse.getProductUnitPrice(),
                 productBhaavBook.getFreightPriceList(),
                 productBhaavBook.getAdditionalExpensesListPerQuintal(),
-                false);
+                false,
+                productBhaavBook.getMillIds());
 
         BigDecimal totalPriceForExMill = productSaudaResponse.getProductUnitPrice();
         //        FOR = EX_MILL + Freight Amount + Additional Expenses
@@ -271,7 +292,7 @@ public class ProductSaudaService {
             productSaudaResponse.setType("BAG");
             productSaudaResponse.setQuantityPerQuintal(getQuintalFromBag(productSaudaResponseDTO.getQuantityPerBag()));
         }
-
+        productSaudaResponse.setMillIds(productBhaavBook.getMillIds());
         productSaudaResponse.setDirectRequest(false);
         productSaudaResponseRepo.save(productSaudaResponse);
 
@@ -285,12 +306,13 @@ public class ProductSaudaService {
 
     public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) {
         LocalDate today = dateTime.toLocalDate();
-        List<Long> productBhaavBookIds = productBhaavBookRepo.findAllIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59));
+        List<Long> productBhaavBookIds = productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(today.atStartOfDay(), today.atTime(23, 59, 59))
+                .stream().filter(book -> book.getMillIds().stream().anyMatch(userAuthProvider.getUserDetails().getMills()::contains))
+                .map(ProductBhaavBook::getId).toList();
         List<ProductSaudaResponse> productSaudaResponses = productSaudaResponseRepo.findAllByProductBhaavBookIds(productBhaavBookIds);
-//        return productSaudaResponses.stream().map(this::mapFromProductSaudaResponseEntity).toList();
         return Stream.concat(
                 productSaudaResponses.stream(),
-                productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59)).stream()
+                productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59), userAuthProvider.getUserDetails().getMills()).stream()
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
@@ -343,13 +365,77 @@ public class ProductSaudaService {
 
     // Get data for direct dispatch
     public DirectSalesParams getDirectSalesParams() {
-        List<FreightRecord> freight = freightRepo.findAllByDeletedFalse().stream().map(
-                e -> new FreightRecord(e.getRegionId(), e.getAmountPerQuintal(), e.getAmountPerBag())
-        ).toList();
-        List<AdditionalExpensivenessRecord> expensivenessRecords = additionalExpensesRepo.findAll().stream().map(
-                e -> new AdditionalExpensivenessRecord(e.getRegionId(), e.getProductId(), e.getPricePerQuintal(), e.getPricePerBag())
-        ).toList();
-        return new DirectSalesParams(freight, expensivenessRecords);
+        Map<Long, List<Freight>> groupedFreights = freightRepo.findAllByMillIdInAndDeletedFalse(
+                        userAuthProvider.getUserDetails().getMills()
+                ).stream()
+                .collect(Collectors.groupingBy(Freight::getRegionId));
+
+        List<FreightRecord> freightRecords = groupedFreights.entrySet().stream()
+                .map(entry -> {
+                    Long regionId = entry.getKey();
+                    List<Freight> freights = entry.getValue();
+
+                    // Calculate average for amountPerQuintal if more than one record exists
+                    BigDecimal averageAmountPerQuintal = freights.size() == 1
+                            ? freights.get(0).getAmountPerQuintal()
+                            : freights.stream()
+                            .map(Freight::getAmountPerQuintal)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add)
+                            .divide(BigDecimal.valueOf(freights.size()), 3, RoundingMode.DOWN)
+                            .stripTrailingZeros();
+
+                    // Assuming amountPerBag from the first record; adjust if needed
+                    BigDecimal amountPerBag = freights.get(0).getAmountPerBag();
+
+                    return new FreightRecord(regionId, averageAmountPerQuintal, amountPerBag);
+                })
+                .toList();
+
+        // Define a composite key record for grouping
+        record RegionProductKey(Long regionId, Long productId) {
+        }
+
+        Map<RegionProductKey, List<AdditionalExpensivenessRecord>> groupedExpenses = additionalExpensesRepo
+                .findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills())
+                .stream()
+                .map(
+                        additionalExpense -> new AdditionalExpensivenessRecord(
+                                additionalExpense.getRegionId(),
+                                additionalExpense.getProductId(),
+                                additionalExpense.getPricePerQuintal(),
+                                additionalExpense.getPricePerBag()
+                        )
+                )
+                .collect(Collectors.groupingBy(e -> new RegionProductKey(e.regionId(), e.productId())));
+
+        List<AdditionalExpensivenessRecord> expensivenessRecords = groupedExpenses.entrySet().stream()
+                .map(entry -> {
+                    RegionProductKey key = entry.getKey();
+                    List<AdditionalExpensivenessRecord> expenses = entry.getValue();
+
+                    // Calculate average for pricePerQuintal if more than one record exists
+                    BigDecimal averagePricePerQuintal = expenses.size() == 1
+                            ? expenses.get(0).pricePerQuintal()
+                            : expenses.stream()
+                            .map(AdditionalExpensivenessRecord::pricePerQuintal)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add)
+                            .divide(expenses.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(expenses.size()), 3, RoundingMode.DOWN)
+                            .stripTrailingZeros();
+
+                    // For pricePerBag, we assume the value from the first record in the group
+                    BigDecimal averagePricePerBag = expenses.size() == 1
+                            ? expenses.get(0).pricePerBag()
+                            : expenses.stream()
+                            .map(AdditionalExpensivenessRecord::pricePerBag)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add)
+                            .divide(expenses.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(expenses.size()), 3, RoundingMode.DOWN)
+                            .stripTrailingZeros();
+
+                    return new AdditionalExpensivenessRecord(key.regionId(), key.productId(), averagePricePerQuintal, averagePricePerBag);
+                })
+                .toList();
+
+        return new DirectSalesParams(freightRecords, expensivenessRecords);
     }
 
     // Direct Dispatch Information
@@ -392,7 +478,7 @@ public class ProductSaudaService {
                                 return exMillPrices.stream()
                                         .map(ExMillPrice::getUnitPricePerQuintal)
                                         .reduce(BigDecimal.ZERO, BigDecimal::add)
-                                        .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP);
+                                        .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), 3, RoundingMode.DOWN);
                             }))
                             .type(type)
                             .purchaseOrderInformationId(savepurchaseOrderInformation)
@@ -637,14 +723,33 @@ public class ProductSaudaService {
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
         Map<Long, BigDecimal> freightPriceList;
         Map<Long, BigDecimal> additionalExpensesList;
+        List<Long> millIds = new ArrayList<>();
         if (productSaudaResponse.getProductBhaavBookId() != null) {
             ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
             freightPriceList = productBhaavBook.getFreightPriceList();
             additionalExpensesList = productBhaavBook.getFreightPriceList();
+            millIds.addAll(productBhaavBook.getMillIds());
         } else {
-            freightPriceList = freightRepo.findAllByDeletedFalse().stream().map(
-                    e -> Map.entry(e.getRegionId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-            additionalExpensesList = additionalExpensesRepo.findAllByDeletedFalse().stream().map(
+//            freightPriceList = freightRepo.findAllByDeletedFalse().stream().map(
+//                    e -> Map.entry(e.getRegionId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+//
+            freightPriceList = freightRepo.findAllByMillIdInAndDeletedFalse(millIds).stream()
+                    .collect(Collectors.groupingBy(
+                            Freight::getRegionId,
+                            Collectors.collectingAndThen(
+                                    Collectors.mapping(
+                                            Freight::getAmountPerQuintal,
+                                            Collectors.toList()
+                                    ),
+                                    list -> list.size() == 1
+                                            ? list.get(0)
+                                            : list.stream()
+                                            .reduce(BigDecimal.ZERO, BigDecimal::add)
+                                            .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)
+                                            .stripTrailingZeros()
+                            )
+                    ));
+            additionalExpensesList = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(
                     e -> Map.entry(e.getId(), e.getPricePerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         }
         ProductSaudaResponseDTO response = modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class);
@@ -654,9 +759,6 @@ public class ProductSaudaService {
         if (productSaudaResponse.getCustomerId() != null) {
             response.setCustomer(customerRepo.findById(productSaudaResponse.getCustomerId()).map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).orElse(null));
         }
-//        if (productSaudaResponse.getStateId() != null) {
-//            response.setState(stateService.mapFromEntity(stateService.getStateFromCache(productSaudaResponse.getStateId())));
-//        }
         if (productSaudaResponse.getRegionId() != null) {
             response.setRegion(regionRepo.findById(productSaudaResponse.getRegionId()).map(regionService::mapFromEntity).orElse(null));
         }
@@ -677,7 +779,8 @@ public class ProductSaudaService {
                     productSaudaResponse.getSupplierRequestPrice(),
                     freightPriceList,
                     additionalExpensesList,
-                    false));
+                    false,
+                    millIds));
         else {
             if (productSaudaResponse.getProductUnitPrice() != null) {
                 response.setPriceForFOR(productSaudaResponse.getProductUnitPrice());
@@ -838,20 +941,26 @@ public class ProductSaudaService {
                                    BigDecimal exMillPrice,
                                    Map<Long, BigDecimal> freightPriceRecord,
                                    Map<Long, BigDecimal> additionalExpensesRecord,
-                                   boolean isBag) {
+                                   boolean isBag, List<Long> millIds) {
 //        FOR = EX_MILL + Freight Amount + Additional Expenses
-        AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByProductIdAndRegionIdAndDeletedFalse(productId, regionId).orElse(AdditionalExpenses.builder()
-                .pricePerBag(BigDecimal.ZERO)
-                .pricePerQuintal(BigDecimal.ZERO)
-                .build());
-        Freight freight = freightRepo.findByRegionIdAndDeletedFalse(regionId).orElse(Freight.builder()
-                .amountPerBag(BigDecimal.ZERO)
-                .amountPerQuintal(BigDecimal.ZERO)
-                .build());
-
+        List<Freight> freightList = freightRepo.findByRegionIdAndMillIdInAndDeletedFalse(regionId, millIds); // In case if there are more than one then pass average value
+        Freight freight = Freight.builder()
+                .amountPerBag(freightList.stream().map(Freight::getAmountPerBag).reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .divide(freightList.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(freightList.size()), 3, RoundingMode.DOWN))
+                .amountPerQuintal(freightList.stream().map(Freight::getAmountPerQuintal).reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .divide(freightList.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(freightList.size()), 3, RoundingMode.DOWN))
+                .build();
         BigDecimal freightAmount = freightPriceRecord != null ? freightPriceRecord.getOrDefault(regionId, isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal()) : isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal();
-        BigDecimal additionalExpensesAmount = additionalExpensesRecord != null ? additionalExpensesRecord.getOrDefault(additionalExpenses.getId(), isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal()) : isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal();
-        return exMillPrice.add(freightAmount).add(additionalExpensesAmount);
+        BigDecimal additionalExpensesAmount = additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(productId, regionId, millIds).stream()
+                .map(additionalExpenses -> additionalExpensesRecord != null ? additionalExpensesRecord.getOrDefault(additionalExpenses.getId(), isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal()) : isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal())
+                .collect(Collectors.collectingAndThen(
+                        Collectors.toList(),
+                        list -> list.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+                                .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)));
+
+        return Objects.requireNonNullElse(exMillPrice, BigDecimal.ZERO)
+                .add(Objects.requireNonNullElse(freightAmount, BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(additionalExpensesAmount, BigDecimal.ZERO));
     }
 
     private String generateSaudaId(List<String> saudaIds) {

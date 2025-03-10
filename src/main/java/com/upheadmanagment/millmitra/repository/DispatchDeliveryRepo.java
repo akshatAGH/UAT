@@ -14,7 +14,7 @@ import java.util.List;
 
 public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Long> {
 
-    List<DispatchDelivery> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
+    List<DispatchDelivery> findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate, List<Long> userIds);
 
     List<DispatchDelivery> findAllByCreatedByIn(List<Long> userIds);
 

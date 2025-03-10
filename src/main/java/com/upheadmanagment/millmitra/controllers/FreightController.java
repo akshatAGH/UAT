@@ -1,12 +1,13 @@
 package com.upheadmanagment.millmitra.controllers;
 
-import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.FreightDTO;
+import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.FreightService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -35,9 +36,19 @@ public class FreightController {
         return ResponseEntity.ok(response);
     }
 
+    // Get Freight with Pagination
+    @GetMapping("/get-formatted")
+    public ResponseEntity<Object> getFreightFormat() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(freightService.getFreightWithFormat());
+        return ResponseEntity.ok(response);
+    }
+
     // Create Freight
     @PostMapping("/create")
-    public ResponseEntity<Object> createFreight(@RequestBody FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> createFreight(@RequestBody @Valid FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(freightService.createFreight(freightDTO));

@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.annotation.RequireField;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -19,11 +20,17 @@ import java.math.BigDecimal;
 public class FreightDTO extends BaseDTO {
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @RequireField(message = "Region is required")
     private Long regionId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @RequireField(message = "Mill is required")
+    private Long millId;
     private BigDecimal amountPerQuintal;
     private BigDecimal amountPerBag;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private RegionDTO region;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private MillDTO mill;
 }
 
 

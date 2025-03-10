@@ -58,7 +58,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-bhaav-direct/get-params")
-    public ResponseEntity<Object> getAllParamsForDirectDispatch() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllParamsForDirectDispatch() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getDirectSalesParams());
         response.setStatus(HttpStatus.OK.value());

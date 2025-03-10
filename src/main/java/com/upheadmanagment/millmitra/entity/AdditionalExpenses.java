@@ -28,7 +28,7 @@ public class AdditionalExpenses extends BaseEntity {
     private Long id;
 
     private Long regionId;
-
+    private Long millId;
     private Long productId;
 
     private BigDecimal pricePerQuintal;

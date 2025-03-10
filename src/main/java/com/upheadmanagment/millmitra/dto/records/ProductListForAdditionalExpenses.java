@@ -12,6 +12,8 @@ import java.math.BigDecimal;
 
 public record ProductListForAdditionalExpenses(
         Long additionalExpenseId,
+        Long regionId,
+        Long millId,
         Long productId,
         String productName,
         BigDecimal pricePerQuintal,

@@ -9,9 +9,12 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.AdditionalExpensesResponse;
 import com.upheadmanagment.millmitra.dto.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.records.AdditionalExpensesFormatResponse;
 import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.Language;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -23,6 +26,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -30,6 +34,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -40,15 +45,11 @@ public class AdditionalExpensesService {
     @Autowired
     private AdditionalExpensesRepo additionalExpensesRepo;
     @Autowired
-    private StateRepo stateRepo;
-    @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RegionRepo regionRepo;
     @Autowired
     private ModelMapper modelMapper;
-    @Autowired
-    private StateService stateService;
     @Autowired
     private RegionService regionService;
     @Autowired
@@ -61,20 +62,27 @@ public class AdditionalExpensesService {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private MillRepo millRepo;
+    @Autowired
+    private MillService millService;
+    @Autowired
+    private MessageSource messageSource;
 
 
     @Transactional
     public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO dto)
             throws EntityNotFoundException, InvalidArgumentException {
-        Long productId = dto.getProductId();
+        Mill mill = millRepo.findByIdAndDeletedFalse(dto.getMillId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null)
+                ));
 
-        if (productId != null && !productBagMappingRepo.existsByIdAndDeletedFalse(productId)) {
+        if (dto.getProductId() != null && !productBagMappingRepo.existsByIdAndDeletedFalse(dto.getProductId())) {
             throw new EntityNotFoundException(
                     massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.ProductNotFound.message", null)
             );
         }
 
-        Optional<AdditionalExpenses> optionalExpense = additionalExpensesRepo.findByProductIdAndRegionId(productId, dto.getRegionId());
+        Optional<AdditionalExpenses> optionalExpense = additionalExpensesRepo.findByProductIdAndRegionIdAndMillId(dto.getProductId(), dto.getRegionId(), mill.getId());
         AdditionalExpenses expense;
 
         if (optionalExpense.isPresent()) {
@@ -85,18 +93,22 @@ public class AdditionalExpensesService {
                 );
             }
             expense.setDeleted(false);
-            expense.setPricePerBag(BigDecimal.ZERO);
-            expense.setPercentage(BigDecimal.ZERO);
-            expense.setPricePerQuintal(BigDecimal.ZERO);
         } else {
             expense = new AdditionalExpenses();
-            expense.setPricePerQuintal(dto.getPricePerQuintal() != null ? dto.getPricePerQuintal() : BigDecimal.ZERO);
-            expense.setPricePerBag(dto.getPricePerBag() != null ? dto.getPricePerBag() : BigDecimal.ZERO);
-            expense.setPercentage(dto.getPercentage());
             expense.setRegionId(dto.getRegionId());
-            expense.setProductId(productId);
+            expense.setProductId(dto.getProductId());
+            expense.setMillId(mill.getId());
         }
-
+        expense.setPricePerQuintal(Objects.requireNonNullElse(dto.getPricePerQuintal(),
+                Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
+        expense.setPricePerBag(Objects.requireNonNullElse(dto.getPricePerBag(),
+                Objects.requireNonNullElse(dto.getPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+        if (dto.getPercentage() != null) {
+            expense.setPercentage(dto.getPercentage());
+        } else {
+            ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(dto.getProductId(), mill.getId()).orElse(ExMillPrice.builder().build());
+            expense.setPercentage(calculatePercentage(expense.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
+        }
         expense = additionalExpensesRepo.save(expense);
         return mapFromEntity(expense);
     }
@@ -115,6 +127,18 @@ public class AdditionalExpensesService {
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
+        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
+
+        additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
+                Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
+        additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
+                Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+        if (additionalExpensesDTO.getPercentage() != null) {
+            additionalExpenses.setPercentage(additionalExpensesDTO.getPercentage());
+        } else {
+            ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getMillId()).orElse(ExMillPrice.builder().build());
+            additionalExpenses.setPercentage(calculatePercentage(additionalExpenses.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
+        }
 
         AdditionalExpenses updatedAdditionalExpenses = additionalExpensesRepo.save(additionalExpenses);
         return mapFromEntity(updatedAdditionalExpenses);
@@ -134,14 +158,25 @@ public class AdditionalExpensesService {
                 }
             } else {
                 additionalExpenses = new AdditionalExpenses();
-                PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
-                PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
             }
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerQuintal(), additionalExpenses::setPricePerQuintal);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
+            PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
+
+            additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
+                    Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
+            additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
+                    Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+            if (additionalExpensesDTO.getPercentage() != null) {
+                additionalExpenses.setPercentage(additionalExpensesDTO.getPercentage());
+            } else {
+                ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getMillId()).orElse(ExMillPrice.builder().build());
+                additionalExpenses.setPercentage(calculatePercentage(additionalExpenses.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
+            }
+
             additionalExpenses = additionalExpensesRepo.save(additionalExpenses);
 
             updatedList.add(mapFromEntity(additionalExpenses));
@@ -150,7 +185,8 @@ public class AdditionalExpensesService {
     }
 
     public ResponseWithLastUpdate<AdditionalExpensesDTO> getAdditionalExpenses() {
-        List<AdditionalExpensesDTO> additionalExpensesDTOS = additionalExpensesRepo.findAllByDeletedFalse().stream()
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+        List<AdditionalExpensesDTO> additionalExpensesDTOS = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
                 .map(this::mapFromEntity)
                 .collect(Collectors.toList());
 
@@ -162,15 +198,18 @@ public class AdditionalExpensesService {
         );
     }
 
-    public List<AdditionalExpensesDTO> getAdditionalExpensesBaseOnState(Long stateId) {
-        return additionalExpensesRepo.findAllByRegionIdAndDeletedFalse(stateId).stream()
+    public List<AdditionalExpensesDTO> getAdditionalExpensesBaseOnRegion(Long regionId) {
+        return additionalExpensesRepo.findAllByRegionIdAndDeletedFalse(regionId).stream()
                 .map(this::mapFromEntity)
                 .collect(Collectors.toList());
     }
 
-    public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpenses() {
+    public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpenses() throws InvalidArgumentException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
-        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
+        if (authUserDetails.getMills().isEmpty()) {
+            throw new InvalidArgumentException("User not associated with any mill"); // TODO: Massage.properties
+        }
+        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
 
         return new ResponseWithLastUpdate<>(regionRepo.findAllByDeletedFalse().stream().map(region ->
@@ -179,7 +218,7 @@ public class AdditionalExpensesService {
                         .regionName(LanguageDetect.getFieldValue(region, "regionName"))
                         .products(productBagMappings.stream()
                                 .map(product -> {
-                                    // Find the first matching expense for the region and product
+                                    // Find the additional expenses for the current product and region
                                     AdditionalExpenses expenses = additionalExpenses.stream()
                                             .filter(e -> e.getRegionId().equals(region.getId()) && e.getProductId().equals(product.getId()))
                                             .findFirst()
@@ -189,20 +228,22 @@ public class AdditionalExpensesService {
                                     // Map product to ProductListForAdditionalExpenses
                                     return new ProductListForAdditionalExpenses(
                                             expenses != null ? expenses.getId() : null,
+                                            region.getId(),
+                                            authUserDetails.getMills().isEmpty() ? null : authUserDetails.getMills().get(0),
                                             product.getId(),
-                                            LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + productService.getHindiName(),
+                                            LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
                                             expenses != null ? expenses.getPricePerQuintal() : null,
                                             expenses != null ? expenses.getPricePerBag() : null,
                                             expenses != null ? expenses.getPercentage() : null,
                                             exMillPrices.stream()
                                                     .map(ExMillPrice::getUnitPricePerQuintal)
                                                     .reduce(BigDecimal.ZERO, BigDecimal::add)
-                                                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP),
+                                                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), 3, RoundingMode.DOWN),
                                             exMillPrices.stream()
                                                     .map(ExMillPrice::getUnitPricePerBag)
                                                     .reduce(BigDecimal.ZERO, BigDecimal::add)
-                                                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP),
-                                            null
+                                                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), 3, RoundingMode.DOWN),
+                                            product.getProduct().getProductNameHindi()
                                     );
                                 })
                                 .collect(Collectors.toList()) // Collect the products into a list
@@ -212,46 +253,43 @@ public class AdditionalExpensesService {
         ).toList(), additionalExpensesRepo.findLastUpdateTime());
     }
 
-    public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpensesHindi() {
-        List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByDeletedFalse();
+    public ResponseWithLastUpdate<AdditionalExpensesFormatResponse> getAllAdditionalExpensesHindi() {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
-        List<Long> millIds = millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList();
-        return new ResponseWithLastUpdate<>(regionRepo.findAllByDeletedFalse().stream().map(region ->
-                AdditionalExpensesResponse.builder()
-                        .regionId(region.getId())
-                        .regionName(LanguageDetect.getFieldValue(region, "regionName"))
-                        .products(productBagMappings.stream()
-                                .map(product -> {
-                                    // Find the first matching expense for the region and product
-                                    AdditionalExpenses expenses = additionalExpenses.stream()
-                                            .filter(e -> e.getRegionId().equals(region.getId()) && e.getProductId().equals(product.getId()))
-                                            .findFirst()
-                                            .orElse(null);
-                                    List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(product.getId(), millIds);
-                                    // Map product to ProductListForAdditionalExpenses
-                                    return new ProductListForAdditionalExpenses(
-                                            expenses != null ? expenses.getId() : null,
-                                            product.getId(),
-                                            LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + productService.getHindiName(),
-                                            expenses != null ? expenses.getPricePerQuintal() : null,
-                                            expenses != null ? expenses.getPricePerBag() : null,
-                                            expenses != null ? expenses.getPercentage() : null,
-                                            exMillPrices.stream()
-                                                    .map(ExMillPrice::getUnitPricePerQuintal)
-                                                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                                                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP),
-                                            exMillPrices.stream()
-                                                    .map(ExMillPrice::getUnitPricePerBag)
-                                                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                                                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP),
-                                            product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " किलो"
-                                    );
-                                })
-                                .collect(Collectors.toList())
-                        )
-                        .build()
-
-        ).toList(), additionalExpensesRepo.findLastUpdateTime());
+        List<Mill> mills;
+        if (authUserDetails.getRoles().contains(Roles.ADMIN.name())) {
+            mills = millRepo.findAllByDeletedFalse();
+        } else {
+            mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
+        }
+        List<Region> regions = regionRepo.findAllByDeletedFalse();
+        return new ResponseWithLastUpdate<>(
+                mills.stream().map(mill -> new AdditionalExpensesFormatResponse(
+                        mill.getId(),
+                        LanguageDetect.getFieldValue(mill, "millName"),
+                        regions.stream().map(region ->
+                                AdditionalExpensesResponse.builder()
+                                        .regionId(region.getId())
+                                        .regionName(LanguageDetect.getFieldValue(region, "regionName"))
+                                        .products(productBagMappings.stream().map(product -> {
+                                            AdditionalExpenses expenses = additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdAndDeletedFalse(product.getId(), region.getId(), mill.getId()).orElse(AdditionalExpenses.builder().build());
+                                            ExMillPrice exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(product.getId(), mill.getId()).orElse(ExMillPrice.builder().build());
+                                            return new ProductListForAdditionalExpenses(
+                                                    expenses.getId(),
+                                                    region.getId(),
+                                                    mill.getId(),
+                                                    product.getId(),
+                                                    LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
+                                                    Objects.requireNonNullElse(expenses.getPricePerQuintal(), BigDecimal.ZERO),
+                                                    Objects.requireNonNullElse(expenses.getPricePerBag(), BigDecimal.ZERO),
+                                                    Objects.requireNonNullElse(expenses.getPercentage(), BigDecimal.ZERO),
+                                                    Objects.requireNonNullElse(exMillPrices.getUnitPricePerQuintal(), BigDecimal.ZERO),
+                                                    Objects.requireNonNullElse(exMillPrices.getUnitPricePerBag(), BigDecimal.ZERO),
+                                                    product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + messageSource.getMessage("global.weight.name", null, Language.HINDI.getLocale())
+                                            );
+                                        }).collect(Collectors.toList()))
+                                        .build()).toList())).toList(),
+                additionalExpensesRepo.findLastUpdateTime());
     }
 
     @Transactional
@@ -280,7 +318,15 @@ public class AdditionalExpensesService {
         if (additionalExpenses.getProductId() != null) {
             response.setProduct(productService.mapFromProductBagMapping(productBagMappingRepo.findById(additionalExpenses.getProductId()).orElse(ProductBagMapping.builder().build())));
         }
-
+        if (additionalExpenses.getMillId() != null) {
+            response.setMill(millService.mapFromEntity(millRepo.findById(additionalExpenses.getMillId()).orElse(Mill.builder().build())));
+        }
         return response;
+    }
+
+    private BigDecimal calculatePercentage(BigDecimal amount, BigDecimal unitPrice) {
+        return Objects.requireNonNullElse(amount, BigDecimal.ZERO)
+                .divide(Objects.requireNonNullElse(Objects.equals(unitPrice, BigDecimal.ZERO) ? BigDecimal.ONE : unitPrice, BigDecimal.ONE), 3, RoundingMode.DOWN)
+                .multiply(BigDecimal.valueOf(100)).stripTrailingZeros();
     }
 }
