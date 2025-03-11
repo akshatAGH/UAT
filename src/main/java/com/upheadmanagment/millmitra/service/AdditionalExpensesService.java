@@ -107,9 +107,9 @@ public class AdditionalExpensesService {
         }
 
         expense.setPricePerQuintal(Objects.requireNonNullElse(dto.getPricePerQuintal(),
-                Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
+                Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
         expense.setPricePerBag(Objects.requireNonNullElse(dto.getPricePerBag(),
-                Objects.requireNonNullElse(dto.getPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+                Objects.requireNonNullElse(dto.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
         if (dto.getPercentage() != null) {
             expense.setPercentage(dto.getPercentage());
         } else {
@@ -137,9 +137,9 @@ public class AdditionalExpensesService {
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
 
         additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
-                Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
+                Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
         additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
-                Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+                Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
         if (additionalExpensesDTO.getPercentage() != null) {
             additionalExpenses.setPercentage(additionalExpensesDTO.getPercentage());
         } else {
@@ -174,9 +174,9 @@ public class AdditionalExpensesService {
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
 
             additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
-                    Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
+                    Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
             additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
-                    Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+                    Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
             if (additionalExpensesDTO.getPercentage() != null) {
                 additionalExpenses.setPercentage(additionalExpensesDTO.getPercentage());
             } else {
