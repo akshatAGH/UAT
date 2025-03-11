@@ -26,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/production")
@@ -223,11 +224,11 @@ public class ProductionController {
     }
 
     @PutMapping("/update")
-    public ResponseEntity<Object> updateProductionDetails(@RequestBody @Valid ProductionDetailsDTO productionDetailsDTO) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> updateProductionDetails(@RequestBody @Valid List<ProductionDetailsDTO> productionDetailsList) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(productionService.insertProductionDetailsForAdmin(productionDetailsDTO));
+        response.setData(productionService.insertProductionDetailsForAdmin(productionDetailsList));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

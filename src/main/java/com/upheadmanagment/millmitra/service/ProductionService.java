@@ -38,7 +38,6 @@ import java.util.*;
 @Service
 public class ProductionService {
 
-    protected final String bagWeight = "kg";
     private final String displayFormat = "hh:mm a";
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;
@@ -74,8 +73,6 @@ public class ProductionService {
     private ProductionLineRepo productionLineRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;
-    @Autowired
-    private ProductionLineService productionLineService;
     @Autowired
     private SmallPackingShiftReportRepo smallPackingShiftReportRepo;
     @Autowired
@@ -237,63 +234,67 @@ public class ProductionService {
     }
 
     @Transactional
-    public ProductionDetailsDTO insertProductionDetailsForAdmin(ProductionDetailsDTO productionDetailsDTO) throws AppException, InvalidArgumentException {
+    public List<ProductionDetailsDTO> insertProductionDetailsForAdmin(List<ProductionDetailsDTO> productionDetails) throws AppException, InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
-        String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
-        String fromHour = array[0].trim();
-        String toHour = array[1].trim();
+        List<ProductionDetailsDTO> response = new ArrayList<>();
+        for (ProductionDetailsDTO productionDetailsDTO : productionDetails) {
+            String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
+            String fromHour = array[0].trim();
+            String toHour = array[1].trim();
 
-        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withSecond(0);
-        LocalTime toTime = LocalTime.parse(toHour, formatter).withSecond(0);
+            LocalTime fromTime = LocalTime.parse(fromHour, formatter).withSecond(0);
+            LocalTime toTime = LocalTime.parse(toHour, formatter).withSecond(0);
 
-        // Fetch Shift Properties
-        ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
-                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
+            // Fetch Shift Properties
+            ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
 
-        // Fetch TimeFormat using converted times
-        TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
-                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
+            // Fetch TimeFormat using converted times
+            TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
 
-        for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
-                    () -> new InvalidArgumentException(massagesUtil.languageProcess("global.production.line.not.found", null))
-            );
-            Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
-                    () -> new InvalidArgumentException(massagesUtil.languageProcess("global.mill.not.found", null))
-            );
+            for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
+                ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
+                        () -> new InvalidArgumentException(massagesUtil.languageProcess("global.production.line.not.found", null))
+                );
+                Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
+                        () -> new InvalidArgumentException(massagesUtil.languageProcess("global.mill.not.found", null))
+                );
 
-            ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
-                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
+                ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
+                        .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
 
 
-            ShiftReport shiftReport = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
-                    productBagMapping,
-                    productionLine,
-                    timeFormat,
-                    productionDetailsDTO.getShiftId()
-            ).orElse(ShiftReport.builder().shiftId(productionDetailsDTO.getShiftId()).build());
-            shiftReport.setShiftProperties(shiftProperties);
-            shiftReport.setTimeFormat(timeFormat);
-            shiftReport.setRemarks(productionDetailsDTO.getRemarks());
+                ShiftReport shiftReport = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
+                        productBagMapping,
+                        productionLine,
+                        timeFormat,
+                        productionDetailsDTO.getShiftId()
+                ).orElse(ShiftReport.builder().shiftId(productionDetailsDTO.getShiftId()).build());
+                shiftReport.setShiftProperties(shiftProperties);
+                shiftReport.setTimeFormat(timeFormat);
+                shiftReport.setRemarks(productionDetailsDTO.getRemarks());
 
-            // Populate ShiftReport
-            shiftReport.setProduct(productBagMapping);
-            shiftReport.setMill(mill);
-            shiftReport.setProductionLine(productionLine);
-            shiftReport.setQuantity(collectProductionProduct.quantity());
-            shiftReport.setChakki(collectProductionProduct.chakki());
+                // Populate ShiftReport
+                shiftReport.setProduct(productBagMapping);
+                shiftReport.setMill(mill);
+                shiftReport.setProductionLine(productionLine);
+                shiftReport.setQuantity(collectProductionProduct.quantity());
+                shiftReport.setChakki(collectProductionProduct.chakki());
 
-            // Save ShiftReport
-            shiftReportRepo.save(shiftReport);
+                // Save ShiftReport
+                shiftReportRepo.save(shiftReport);
 
-            totalShiftInformationUpdate(productionDetailsDTO.getShiftId(),
-                    productBagMapping,
-                    mill, productionLine,
-                    collectProductionProduct.chakki(),
-                    collectProductionProduct.quantity(),
-                    shiftProperties.getShift());
+                totalShiftInformationUpdate(productionDetailsDTO.getShiftId(),
+                        productBagMapping,
+                        mill, productionLine,
+                        collectProductionProduct.chakki(),
+                        collectProductionProduct.quantity(),
+                        shiftProperties.getShift());
+            }
+            response.add(productionDetailsDTO);
         }
-        return productionDetailsDTO;
+        return response;
     }
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException {
@@ -365,7 +366,7 @@ public class ProductionService {
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<String> subHeaders = productionLines.stream()
                     .map(e -> LanguageDetect.getFieldValue(e, "productionLineName"))
                     .toList();
@@ -381,7 +382,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
                 List<String> reportInformation = new ArrayList<>();
                 List<Long> productionLineIds = new ArrayList<>();
                 productionLines.forEach(mill -> {
@@ -432,7 +433,7 @@ public class ProductionService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<BigDecimal> total = new ArrayList<>();
             productionLines.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
@@ -467,7 +468,7 @@ public class ProductionService {
                 .map(Adjustment::getQuantity)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<BigDecimal> total = new ArrayList<>();
             List<Long> productionLineList = new ArrayList<>();
             productionLines.forEach(productionLine -> {
@@ -548,7 +549,7 @@ public class ProductionService {
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<String> subHeaders = productionLines.stream()
                     .map(e -> LanguageDetect.getFieldValue(e, "productionLineName"))
                     .toList();
@@ -564,7 +565,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
                 List<String> reportInformation = new ArrayList<>();
                 productionLines.forEach(mill -> {
                     TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
@@ -614,7 +615,7 @@ public class ProductionService {
         footer.setFooterName(massagesUtil.languageProcess("global.total.name", null));
         footerInformation.add(footer);
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<BigDecimal> total = new ArrayList<>();
             List<String> adjustmentProductInfo = new ArrayList<>();
 
@@ -758,7 +759,7 @@ public class ProductionService {
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<String> subHeaders = productionLines.stream()
                     .map(e -> LanguageDetect.getFieldValue(e, "productionLineName"))
                     .toList();
@@ -774,7 +775,7 @@ public class ProductionService {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
                 List<String> reportInformation = new ArrayList<>();
                 productionLines.forEach(productionLine -> {
                     ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalseAndChakkiTrue(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
@@ -821,7 +822,7 @@ public class ProductionService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
+            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<BigDecimal> total = new ArrayList<>();
             productionLines.forEach(mill -> {
                 TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalseAndChakkiTrue(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)

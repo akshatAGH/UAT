@@ -11,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 
 public record ProductListForAdditionalExpenses(
+        int controllerId,
         Long additionalExpenseId,
         Long regionId,
         Long millId,
