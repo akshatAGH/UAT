@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -99,6 +100,12 @@ public class AdditionalExpensesService {
             expense.setProductId(dto.getProductId());
             expense.setMillId(mill.getId());
         }
+        if (Objects.isNull(dto.getPricePerQuintal()) && Objects.isNull(dto.getPricePerBag())) {
+            ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(dto.getProductId(), mill.getId()).orElse(ExMillPrice.builder().build());
+            dto.setPricePerQuintal(calculateFromPercentage(Objects.requireNonNullElse(dto.getPercentage(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
+        }
+
         expense.setPricePerQuintal(Objects.requireNonNullElse(dto.getPricePerQuintal(),
                 Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
         expense.setPricePerBag(Objects.requireNonNullElse(dto.getPricePerBag(),
@@ -211,7 +218,7 @@ public class AdditionalExpensesService {
         }
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
-
+        AtomicInteger index = new AtomicInteger(1);
         return new ResponseWithLastUpdate<>(regionRepo.findAllByDeletedFalse().stream().map(region ->
                 AdditionalExpensesResponse.builder()
                         .regionId(region.getId())
@@ -227,6 +234,7 @@ public class AdditionalExpensesService {
 
                                     // Map product to ProductListForAdditionalExpenses
                                     return new ProductListForAdditionalExpenses(
+                                            index.getAndIncrement(),
                                             expenses != null ? expenses.getId() : null,
                                             region.getId(),
                                             authUserDetails.getMills().isEmpty() ? null : authUserDetails.getMills().get(0),
@@ -263,6 +271,7 @@ public class AdditionalExpensesService {
             mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
         }
         List<Region> regions = regionRepo.findAllByDeletedFalse();
+        AtomicInteger index = new AtomicInteger(1);
         return new ResponseWithLastUpdate<>(
                 mills.stream().map(mill -> new AdditionalExpensesFormatResponse(
                         mill.getId(),
@@ -275,6 +284,7 @@ public class AdditionalExpensesService {
                                             AdditionalExpenses expenses = additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdAndDeletedFalse(product.getId(), region.getId(), mill.getId()).orElse(AdditionalExpenses.builder().build());
                                             ExMillPrice exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(product.getId(), mill.getId()).orElse(ExMillPrice.builder().build());
                                             return new ProductListForAdditionalExpenses(
+                                                    index.getAndIncrement(),
                                                     expenses.getId(),
                                                     region.getId(),
                                                     mill.getId(),
@@ -328,5 +338,9 @@ public class AdditionalExpensesService {
         return Objects.requireNonNullElse(amount, BigDecimal.ZERO)
                 .divide(Objects.requireNonNullElse(Objects.equals(unitPrice, BigDecimal.ZERO) ? BigDecimal.ONE : unitPrice, BigDecimal.ONE), 3, RoundingMode.DOWN)
                 .multiply(BigDecimal.valueOf(100)).stripTrailingZeros();
+    }
+
+    private BigDecimal calculateFromPercentage(BigDecimal percentage, BigDecimal unitPrice) {
+        return Objects.requireNonNullElse(unitPrice, BigDecimal.ZERO).multiply(Objects.requireNonNullElse(percentage, BigDecimal.ZERO)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN).stripTrailingZeros();
     }
 }

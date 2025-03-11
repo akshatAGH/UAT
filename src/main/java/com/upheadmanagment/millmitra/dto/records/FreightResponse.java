@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto.records;
 import java.math.BigDecimal;
 
 public record FreightResponse(
+        int controllerId,
         Long freightId,
         Long regionId,
         String regionName,

@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -136,12 +137,14 @@ public class FreightService {
         } else {
             mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
         }
+        AtomicInteger index = new AtomicInteger(1);
         mills.forEach(
                 mill -> {
                     List<FreightResponse> freightResponses = new ArrayList<>();
                     regions.forEach(region -> {
                         Freight freight = freightRepo.findByRegionIdAndMillIdAndDeletedFalse(region.getId(), mill.getId()).orElse(Freight.builder().build());
                         freightResponses.add(new FreightResponse(
+                                index.getAndIncrement(),
                                 freight.getId(),
                                 region.getId(),
                                 LanguageDetect.getFieldValue(region, "regionName"),
