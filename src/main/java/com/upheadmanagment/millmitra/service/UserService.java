@@ -116,6 +116,16 @@ public class UserService {
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
     }
 
+    public void fcmTokenCollect(String userName, String fcmToken) {
+        User user = userRepository.findByUsernameAndDeletedFalse(userName).orElse(null);
+        if (Objects.nonNull(user)) {
+            PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
+            userRepository.save(user);
+        } else {
+            log.error("User not found with username: {}", userName);
+        }
+    }
+
     public UserDTO register(SignUpDTO signUpDto) {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         User user = modelMapper.map(signUpDto, User.class);

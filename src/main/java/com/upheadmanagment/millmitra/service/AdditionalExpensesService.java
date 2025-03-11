@@ -68,6 +68,19 @@ public class AdditionalExpensesService {
     @Autowired
     private MessageSource messageSource;
 
+    private static BigDecimal calculatePricePerQuintal(BigDecimal dtoValue, BigDecimal existingValue, BigDecimal pricePerBag) {
+        if (dtoValue == null || Objects.equals(dtoValue, existingValue)) {
+            return Objects.requireNonNullElse(pricePerBag, BigDecimal.ZERO).multiply(BigDecimal.valueOf(100));
+        }
+        return dtoValue;
+    }
+
+    private static BigDecimal calculatePricePerBag(BigDecimal dtoValue, BigDecimal existingValue, BigDecimal pricePerQuintal) {
+        if (dtoValue == null || Objects.equals(dtoValue, existingValue)) {
+            return Objects.requireNonNullElse(pricePerQuintal, BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+        }
+        return dtoValue;
+    }
 
     @Transactional
     public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO dto)
@@ -110,7 +123,7 @@ public class AdditionalExpensesService {
                 Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
         expense.setPricePerBag(Objects.requireNonNullElse(dto.getPricePerBag(),
                 Objects.requireNonNullElse(dto.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
-        if (dto.getPercentage() != null) {
+        if (dto.getPercentage() != null && dto.getPercentage().compareTo(BigDecimal.ZERO) > 0) { // If percentage is provided and greater than 0
             expense.setPercentage(dto.getPercentage());
         } else {
             ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(dto.getProductId(), mill.getId()).orElse(ExMillPrice.builder().build());
@@ -166,15 +179,12 @@ public class AdditionalExpensesService {
             } else {
                 additionalExpenses = new AdditionalExpenses();
             }
-            PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerQuintal(), additionalExpenses::setPricePerQuintal);
-            PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
 
-            additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
-                    Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+//            additionalExpenses.setPricePerQuintal(calculatePricePerQuintal); // TODO : Need to check is this line is required
             additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
                     Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
             if (additionalExpensesDTO.getPercentage() != null) {
