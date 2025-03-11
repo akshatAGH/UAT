@@ -456,12 +456,12 @@ public class ProductSaudaService {
                     String type;
 
                     if (product.quantityPerBag() != null) {
-                        valuePerQuintal = getQuintalFromBag(product.quantityPerBag());
+                        valuePerQuintal = getQuintalValueFromBag(product.quantityPerBag());
                         valuePerBag = product.quantityPerBag();
                         type = "BAG";
                     } else if (product.quantityPerUnit() != null) {
                         valuePerQuintal = product.quantityPerUnit();
-                        valuePerBag = getBagFromQuintal(product.quantityPerUnit());
+                        valuePerBag = getBagValueFromQuintal(product.quantityPerUnit());
                         type = "QUINTAL";
                     } else {
                         valuePerQuintal = null;
@@ -1074,8 +1074,18 @@ public class ProductSaudaService {
         return quantity.multiply(BigDecimal.valueOf(100));
     }
 
+    private BigDecimal getBagValueFromQuintal(BigDecimal value) {
+        // 1 Quintal = 100 Kg = 1*100 bag
+        return value.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+    }
+
     private BigDecimal getQuintalFromBag(BigDecimal quantity) {
         // 1 Quintal = 100 Kg = 1*100 bag
         return quantity.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+    }
+
+    private BigDecimal getQuintalValueFromBag(BigDecimal value) {
+        // 1 Quintal = 100 Kg = 1*100 bag
+        return value.multiply(BigDecimal.valueOf(100));
     }
 }
