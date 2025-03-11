@@ -22,6 +22,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/v1/mill-mitra")
 @Tag(name = "Authentication APIs")
@@ -59,6 +61,16 @@ public class AuthenticationController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PostMapping("/user/splash-screen")
+    public ResponseEntity<Object> userLogin(@RequestBody SplashScreenRequest splashScreenRequest) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        userService.fcmTokenCollect(splashScreenRequest.username, splashScreenRequest.fcmToken);
+        response.setData(Map.of());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PostMapping("/user/register")
     public ResponseEntity<Object> userRegister(@RequestBody @Valid SignUpDTO signUpDto) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -67,7 +79,6 @@ public class AuthenticationController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
-
 
     @PutMapping("/user/change-password")
     public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException {
@@ -114,7 +125,6 @@ public class AuthenticationController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-
     @GetMapping("/user/get-all-block-user")
     public ResponseEntity<Object> getAllBlockUsers() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -122,5 +132,8 @@ public class AuthenticationController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    public record SplashScreenRequest(String username, String fcmToken) {
     }
 }
