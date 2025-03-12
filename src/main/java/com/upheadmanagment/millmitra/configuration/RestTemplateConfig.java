@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.configuration;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
+import com.upheadmanagment.millmitra.service.LoggingService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
@@ -24,8 +25,14 @@ import java.util.Collections;
 @Configuration
 public class RestTemplateConfig {
 
+    private final LoggingService loggingService;
+
+    public RestTemplateConfig(LoggingService loggingService) {
+        this.loggingService = loggingService;
+    }
+
     /**
-     * Load GoogleCredentials from the service account JSON located in the resources folder.
+     * Load GoogleCredentials from the service account JSON located in the resources' folder.
      */
     @Bean
     public GoogleCredentials googleCredentials() throws IOException {
@@ -71,7 +78,6 @@ public class RestTemplateConfig {
      */
     private ClientHttpRequestInterceptor authInterceptor(GoogleCredentials googleCredentials) {
         return (request, body, execution) -> {
-            // Refresh token if needed and retrieve the access token
             googleCredentials.refreshIfExpired();
             String token = googleCredentials.getAccessToken().getTokenValue();
             request.getHeaders().add("Authorization", "Bearer " + token);
@@ -85,6 +91,7 @@ public class RestTemplateConfig {
     private ClientHttpRequestInterceptor loggingInterceptor() {
         return (request, body, execution) -> {
             System.out.println("Request to: " + request.getURI());
+            loggingService.logRequest(request,body,execution);
             return execution.execute(request, body);
         };
     }
