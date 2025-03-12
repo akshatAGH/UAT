@@ -93,72 +93,94 @@ public class SmallPackingService {
         return smallPackingDTO;
     }
 
-    public ProductionDetailsDTO createSmallPackingDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException, InvalidArgumentException {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
-        String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
-        String fromHour = array[0].trim();
-        String toHour = array[1].trim();
+    public List<ProductionDetailsDTO> createSmallPackingDetails(List<ProductionDetailsDTO> productionDetailsDTOList)
+            throws AppException, InvalidArgumentException {
 
-        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withSecond(0);
-        LocalTime toTime = LocalTime.parse(toHour, formatter).withSecond(0);
+        List<ProductionDetailsDTO> updatedDetailsList = new ArrayList<>();
 
-        ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
-                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
+        for (ProductionDetailsDTO productionDetailsDTO : productionDetailsDTOList) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
+            String[] array = productionDetailsDTO.getTimeFormat().split("\\s*-\\s*");
+            String fromHour = array[0].trim();
+            String toHour = array[1].trim();
 
-        TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
-                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.time.format.not.found", null)));
+            LocalTime fromTime = LocalTime.parse(fromHour, formatter).withSecond(0);
+            LocalTime toTime = LocalTime.parse(toHour, formatter).withSecond(0);
 
-        if (productionService.isEndReportInformationForShift(LocalDateTime.now(), shiftProperties))
-            productionDetailsDTO.setShiftId(productionService.getShiftIdFromTime(LocalDate.now().atTime(fromTime)));
+            ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(productionDetailsDTO.getShift())
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.shift.not.found", null)));
 
-        if (productionDetailsDTO.isDownTime()) {
-            SmallPackingShiftReport smallPackingShiftReport = new SmallPackingShiftReport();
-            smallPackingShiftReport.setShiftId(productionDetailsDTO.getShiftId());
-            smallPackingShiftReport.setShiftProperties(shiftProperties);
-            smallPackingShiftReport.setTimeFormat(timeFormat);
-            smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
-            smallPackingShiftReportRepo.save(smallPackingShiftReport);
-            return productionDetailsDTO;
+            TimeFormat timeFormat = timeFormatRepo.findByFromHourAndToHour(fromTime, toTime)
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.time.format.not.found", null)));
+
+            if (productionService.isEndReportInformationForShift(LocalDateTime.now(), shiftProperties)) {
+                productionDetailsDTO.setShiftId(productionService.getShiftIdFromTime(LocalDate.now().atTime(fromTime)));
+            }
+
+            if (productionDetailsDTO.isDownTime()) {
+                SmallPackingShiftReport smallPackingShiftReport = new SmallPackingShiftReport();
+                smallPackingShiftReport.setShiftId(productionDetailsDTO.getShiftId());
+                smallPackingShiftReport.setShiftProperties(shiftProperties);
+                smallPackingShiftReport.setTimeFormat(timeFormat);
+                smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
+                smallPackingShiftReportRepo.save(smallPackingShiftReport);
+            } else {
+                for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
+                    ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId())
+                            .orElseThrow(() -> new InvalidArgumentException(
+                                    massagesUtil.languageProcess("global.production.line.not.found", null)
+                            ));
+
+                    Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
+                            () -> new InvalidArgumentException(
+                                    massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null)
+                            ));
+
+                    ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
+                            .orElseThrow(() -> new InvalidArgumentException(
+                                    massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)
+                            ));
+
+                    SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo
+                            .findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
+                                    productBagMapping,
+                                    productionLine,
+                                    timeFormat,
+                                    productionDetailsDTO.getShiftId()
+                            )
+                            .orElse(SmallPackingShiftReport.builder()
+                                    .shiftId(productionDetailsDTO.getShiftId())
+                                    .build());
+
+                    smallPackingShiftReport.setShiftProperties(shiftProperties);
+                    smallPackingShiftReport.setTimeFormat(timeFormat);
+                    smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
+
+                    // Populate ShiftReport
+                    smallPackingShiftReport.setProduct(productBagMapping);
+                    smallPackingShiftReport.setMill(mill);
+                    smallPackingShiftReport.setProductionLine(productionLine);
+                    smallPackingShiftReport.setQuantity(collectProductionProduct.quantity());
+                    smallPackingShiftReport.setChakki(collectProductionProduct.chakki());
+
+                    // Save ShiftReport
+                    smallPackingShiftReportRepo.save(smallPackingShiftReport);
+
+                    productionService.smallPackingTotalShiftInformationUpdate(
+                            productionDetailsDTO.getShiftId(),
+                            productBagMapping,
+                            mill,
+                            productionLine,
+                            collectProductionProduct.quantity(),
+                            shiftProperties.getShift()
+                    );
+                }
+            }
+
+            updatedDetailsList.add(productionDetailsDTO);
         }
-        for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
-            ProductionLine productionLine = productionLineRepo.findByIdAndDeletedFalse(collectProductionProduct.productionLineId()).orElseThrow(
-                    () -> new InvalidArgumentException(massagesUtil.languageProcess("global.production.line.not.found", null))
-            );
-            Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
-                    () -> new InvalidArgumentException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null))
-            );
 
-            ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
-                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
-
-
-            SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
-                    productBagMapping,
-                    productionLine,
-                    timeFormat,
-                    productionDetailsDTO.getShiftId()
-            ).orElse(SmallPackingShiftReport.builder().shiftId(productionDetailsDTO.getShiftId()).build());
-            smallPackingShiftReport.setShiftProperties(shiftProperties);
-            smallPackingShiftReport.setTimeFormat(timeFormat);
-            smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
-
-            // Populate ShiftReport
-            smallPackingShiftReport.setProduct(productBagMapping);
-            smallPackingShiftReport.setMill(mill);
-            smallPackingShiftReport.setProductionLine(productionLine);
-            smallPackingShiftReport.setQuantity(collectProductionProduct.quantity());
-            smallPackingShiftReport.setChakki(collectProductionProduct.chakki());
-
-            // Save ShiftReport
-            smallPackingShiftReportRepo.save(smallPackingShiftReport);
-
-            productionService.smallPackingTotalShiftInformationUpdate(productionDetailsDTO.getShiftId(),
-                    productBagMapping,
-                    mill, productionLine,
-                    collectProductionProduct.quantity(),
-                    shiftProperties.getShift());
-        }
-        return productionDetailsDTO;
+        return updatedDetailsList;
     }
 
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException {
