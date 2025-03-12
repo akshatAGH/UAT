@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.mychanges;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.google.firebase.messaging.FirebaseMessagingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.FirebaseService;
@@ -42,10 +43,11 @@ public class Testing {
     private FirebaseService firebaseService;
 
     @GetMapping
-    public ResponseEntity<Object> Test() {
+    public ResponseEntity<Object> Test() throws FirebaseMessagingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(firebaseService.sendNotification());
+//        response.setData(firebaseService.sendNotification());
+//        return new ResponseEntity<>(response, HttpStatus.OK);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
