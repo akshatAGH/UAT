@@ -112,7 +112,7 @@ public class ProductionController {
     }
 
     @PutMapping("/update-small-packing")
-    public ResponseEntity<Object> updateSmallPacking(@RequestBody @Valid ProductionDetailsDTO productionDetailsDTO) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> updateSmallPacking(@RequestBody @Valid List<ProductionDetailsDTO> productionDetailsDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
