@@ -236,7 +236,7 @@ public class SmallPackingService {
                     .toList();
             headerInformation.add(HeaderInformation.builder()
                     .headerName(productName)
-                    .subHeaders(subHeaders)
+                    .subHeaders(subHeaders.isEmpty()?List.of("--"):subHeaders)
                     .build());
         });
         tableDTO.setHeaderInformation(headerInformation);
@@ -270,7 +270,7 @@ public class SmallPackingService {
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
-                        .totalWeight(reportInformation)
+                        .totalWeight(reportInformation.isEmpty()?List.of("--"):reportInformation)
                         .productId(productBagMapping.getId())
                         .productionLineIds(productLineIds)
                         .build();
@@ -315,7 +315,7 @@ public class SmallPackingService {
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
-                    .totalAmounts(total)
+                    .totalAmounts(total.isEmpty()?List.of(BigDecimal.ZERO):total)
                     .build();
             footerInformation.add(productDetailsDTO);
         });
