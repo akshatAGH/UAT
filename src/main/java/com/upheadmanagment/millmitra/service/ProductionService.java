@@ -409,7 +409,7 @@ public class ProductionService {
                         .products(productName)
                         .productId(productBagMapping.getId())
                         .productionLineIds(productionLineIds)
-                        .totalWeight(reportInformation)
+                        .totalWeight(reportInformation.isEmpty() ? List.of("--") : reportInformation)
                         .build();
                 productDetails.add(productDetailsDTO);
             });
@@ -452,7 +452,7 @@ public class ProductionService {
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
-                    .totalAmounts(total)
+                    .totalAmounts(total.isEmpty() ? List.of(BigDecimal.ZERO) : total)
                     .build();
             footerInformation.add(productDetailsDTO);
         });
@@ -491,7 +491,7 @@ public class ProductionService {
                     .productId(productBagMapping.getId())
                     .productionLines(productionLineList)
                     .footerName(productName)
-                    .totalAmounts(total)
+                    .totalAmounts(total.isEmpty() ? List.of(BigDecimal.ZERO) : total)
                     .build();
             adjustmentInfo.add(adjustInformation);
         });
