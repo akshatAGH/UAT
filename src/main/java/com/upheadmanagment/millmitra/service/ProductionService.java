@@ -626,8 +626,7 @@ public class ProductionService {
                 BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
                         .stream()
                         .map(TotalShiftReport::getQuantity)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add)
-                        .subtract(Objects.requireNonNullElse(adjustment.getQuantity(), BigDecimal.ZERO));
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
 
                 if (type.equalsIgnoreCase("kgs")) {
                     adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));

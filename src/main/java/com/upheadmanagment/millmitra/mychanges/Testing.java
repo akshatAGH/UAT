@@ -7,8 +7,8 @@
 package com.upheadmanagment.millmitra.mychanges;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.google.firebase.messaging.FirebaseMessagingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.FirebaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -43,10 +43,12 @@ public class Testing {
     private FirebaseService firebaseService;
 
     @GetMapping
-    public ResponseEntity<Object> Test() throws FirebaseMessagingException {
+    public ResponseEntity<Object> Test(
+            @RequestBody testRecord request
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-//        response.setData(firebaseService.sendNotification());
+        response.setData(firebaseService.sendIndividualNotification(request.title(), request.description(), request.role, request.rootName(), request.fcmToken(), request.requestBody()));
 //        return new ResponseEntity<>(response, HttpStatus.OK);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -58,6 +60,12 @@ public class Testing {
         response.setStatus(HttpStatus.OK.value());
 //        response.setData(timeFormatRepo.test());
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    public record testRecord(
+            String title, String description, Roles role, String rootName, String fcmToken,
+            Map<String, String> requestBody
+    ) {
     }
 }
 

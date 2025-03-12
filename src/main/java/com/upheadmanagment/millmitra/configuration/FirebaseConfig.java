@@ -11,33 +11,20 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.service.LoggingService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.client.ClientHttpRequestInterceptor;
-import org.springframework.web.client.RestTemplate;
 
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.time.Duration;
 import java.util.Collections;
 
 @Slf4j
 @Configuration
-public class RestTemplateConfig {
+public class FirebaseConfig {
 
-    @Autowired
-    private LoggingService loggingService;
-
-    /**
-     * Load GoogleCredentials from the service account JSON located in the resources' folder.
-     */
     @Bean
     @Lazy
     public GoogleCredentials googleCredentials() throws IOException, AppException {
@@ -54,10 +41,6 @@ public class RestTemplateConfig {
         return credentials;
     }
 
-
-    /**
-     * Initialize FirebaseApp with the provided GoogleCredentials.
-     */
     @Bean
     public FirebaseApp firebaseApp(GoogleCredentials googleCredentials) {
         if (FirebaseApp.getApps().isEmpty()) {
@@ -72,43 +55,5 @@ public class RestTemplateConfig {
     @Bean
     FirebaseMessaging firebaseMessaging(FirebaseApp firebaseApp) {
         return FirebaseMessaging.getInstance(firebaseApp);
-    }
-
-    /**
-     * Configure a RestTemplate bean named 'fireBaseAuth' with authentication interceptor.
-     */
-    @Bean
-    @Qualifier("fireBaseAuth")
-    public RestTemplate fireBaseAuthRestTemplate(RestTemplateBuilder builder, GoogleCredentials googleCredentials) {
-        return builder
-                .setConnectTimeout(Duration.ofSeconds(5))   // Connection timeout
-                .setReadTimeout(Duration.ofSeconds(10))       // Read timeout
-                .additionalInterceptors(authInterceptor(googleCredentials), loggingInterceptor())
-                .build();
-    }
-
-    /**
-     * Interceptor to add Authorization header using the GoogleCredentials.
-     */
-    private ClientHttpRequestInterceptor authInterceptor(GoogleCredentials googleCredentials) {
-        return (request, body, execution) -> {
-            synchronized (googleCredentials) {
-                googleCredentials.refreshIfExpired();
-                String token = googleCredentials.getAccessToken().getTokenValue();
-                request.getHeaders().add("Authorization", "Bearer " + token);
-            }
-            return execution.execute(request, body);
-        };
-    }
-
-    /**
-     * A simple logging interceptor.
-     */
-    private ClientHttpRequestInterceptor loggingInterceptor() {
-        return (request, body, execution) -> {
-            System.out.println("Request to: " + request.getURI());
-//            loggingService.logRequest(request, body, execution); // TODO : GET error
-            return execution.execute(request, body);
-        };
     }
 }

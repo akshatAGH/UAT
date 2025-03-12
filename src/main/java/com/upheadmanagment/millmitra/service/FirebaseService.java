@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.Notification;
+import com.upheadmanagment.millmitra.dto.firebase.GenericMessage;
 import com.upheadmanagment.millmitra.dto.firebase.GenericMulticastMessage;
 import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.entity.UserRoles;
@@ -58,17 +59,26 @@ public class FirebaseService {
 //        return requestEntity.getBody();
 //    }
 
-    //    public Object sendNotification() throws FirebaseMessagingException {
-//        GenericMessage message = GenericMessage.of(
-//                "fYWKjnbjRAmcjpNDlLa7QJ:APA91bGtOxmhsY7csNY8Eqf3Zxb28tg5v0U8j4e_WinOHGdPfoRbUSui7u3bMptybPsK-4w1XMSuBCj0gbctpHMY3WotuNwdEJg5t2Pc8L6Ddnp22dm2N-M",
-//                Notification.builder()
-//                        .setTitle("Approve Request")
-//                        .setBody("Test Body")
-//                        .build(),
-//                Map.of("name", "suni", "age", "23")
-//        );
-//        return FirebaseMessaging.getInstance().send(message.toFirebaseMessage());
-//    }
+    public Object sendIndividualNotification(String title, String description, Roles role, String rootName, String fcmToken, Map<String, String> requestBody) {
+        try {
+            requestBody = new HashMap<>(requestBody);
+
+            requestBody.put("rootName", rootName);
+            requestBody.put("role", role.name());
+            GenericMessage message = GenericMessage.of(
+                    fcmToken,
+                    Notification.builder()
+                            .setTitle(title)
+                            .setBody(description)
+                            .build(),
+                    requestBody
+            );
+            return FirebaseMessaging.getInstance().send(message.toFirebaseMessage());
+        } catch (Exception e) {
+            log.error("Error while sending notification", e);
+            return null;
+        }
+    }
 
     @Async
     public void sendNotification(String title, String description, String rootName, Roles role, Map<String, String> requestBody) {

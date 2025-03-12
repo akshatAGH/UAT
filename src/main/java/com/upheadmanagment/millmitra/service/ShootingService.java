@@ -169,12 +169,18 @@ public class ShootingService {
                     ProductionLine productionLine = productionLines.stream().filter(m -> m.getId().equals(e.getKey())).findFirst().orElse(null);
                     millUnitConsumtionDTO.setProductionLine(productionLineService.mapFromEntity(productionLine));
                     millUnitConsumtionDTO.setMillBagsQuantity(e.getValue());
+                    millUnitConsumtionDTO.setMillId(e.getKey());
                     return millUnitConsumtionDTO;
                 })
                 .toList();
 
         List<BagDetailsDTO> bagDetails = shooting.getBagDetails().entrySet().stream()
-                .map(e -> new BagDetailsDTO(e.getKey(), e.getValue()))
+                .map(e -> {
+                    BagDetailsDTO bagDetailsDTO = new BagDetailsDTO();
+                    bagDetailsDTO.setBagSize(e.getKey());
+                    bagDetailsDTO.setBagCount(e.getValue());
+                    return bagDetailsDTO;
+                })
                 .toList();
 
         shootingResponse.setMillDetails(millDetailsDTO);
