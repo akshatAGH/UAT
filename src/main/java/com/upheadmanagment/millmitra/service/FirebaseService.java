@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -72,6 +73,8 @@ public class FirebaseService {
     public void sendNotification(String title, String description, String rootName, Roles role, Map<String, String> requestBody) {
         try {
             List<String> fcmToken = collectFcmTokens(role);
+            requestBody = new HashMap<>(requestBody);
+
             requestBody.put("rootName", rootName);
             requestBody.put("role", role.name());
             GenericMulticastMessage message = GenericMulticastMessage.of(
