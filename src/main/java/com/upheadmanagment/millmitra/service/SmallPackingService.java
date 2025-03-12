@@ -464,6 +464,9 @@ public class SmallPackingService {
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
                     .totalAmounts(total)
+                    .productionLines(productionLines.stream()
+                            .map(ProductionLine::getId)
+                            .toList())
                     .build();
             footerInformation.add(productDetailsDTO);
         });
