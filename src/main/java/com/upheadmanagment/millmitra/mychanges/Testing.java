@@ -46,6 +46,7 @@ public class Testing {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(firebaseService.sendNotification());
+//        return new ResponseEntity<>(response, HttpStatus.OK);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
