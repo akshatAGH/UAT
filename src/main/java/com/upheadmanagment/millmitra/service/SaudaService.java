@@ -91,6 +91,8 @@ public class SaudaService {
     private MillService millService;
     @Autowired
     private StateService stateService;
+    @Autowired
+    private FirebaseService firebaseService;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -106,6 +108,7 @@ public class SaudaService {
 
     @Transactional
     public BhaavBookDTO createDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
         DraftBhaav draftBhaav = modelMapper.map(bhaavBookDTO, DraftBhaav.class);
         draftBhaav.setPrice(bhaavBookDTO.getPrice());
         draftBhaav.setState(bhaavBookDTO.getState());
@@ -122,6 +125,17 @@ public class SaudaService {
         BhaavBookDTO responseDTO = modelMapper.map(savedDraft, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(millService::mapFromEntity).toList());
+
+        if (draftBhaav.isActive() && !draftBhaav.isDraft()) {
+            firebaseService.sendNotification(
+                    "New Base Price Set",
+                    user.getFirstName() + " " + user.getLastName() + " has set a base price of " + draftBhaav.getPrice() + " for " + responseDTO.getStateName().getStateName(),
+                    "dashboard",
+                    Roles.PURCHASE_HEAD,
+                    Map.of("index", "1")
+            );
+        }
+
         return responseDTO;
     }
 

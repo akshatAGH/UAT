@@ -8,6 +8,9 @@ package com.upheadmanagment.millmitra.dto.firebase;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.util.Map;
+import java.util.StringJoiner;
+
 public record GenericBodyWithToken(Message message) {
 
     public static GenericBodyWithToken of(
@@ -23,7 +26,6 @@ public record GenericBodyWithToken(Message message) {
     public record Message(
             String token,
             Notification notification,
-//            AndroidBody<?> data,
             AndroidBody data,
             Android android,
             Apns apns
@@ -37,8 +39,19 @@ public record GenericBodyWithToken(Message message) {
             String rootName,
             @JsonInclude(JsonInclude.Include.NON_NULL)
             Integer index,
-            Object body
+            Map<String, String> body
     ) {
+        @Override
+        public String toString() {
+            StringJoiner joiner = new StringJoiner(", ", "AndroidBody[", "]");
+            joiner.add("rootName=" + rootName);
+            joiner.add("index=" + index);
+
+            if (body != null) {
+                body.forEach((key, value) -> joiner.add(key + "=" + value));
+            }
+            return joiner.toString();
+        }
     }
 
     public record Android(AndroidNotification notification) {

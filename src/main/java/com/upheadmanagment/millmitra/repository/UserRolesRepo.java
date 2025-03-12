@@ -22,4 +22,6 @@ public interface UserRolesRepo extends JpaRepository<UserRoles, Long> {
     Optional<UserRoles> findByUserIdAndRoleId(Long userId, Long roleId);
 
     List<UserRoles> findAllByUserId(Long id);
+
+    List<UserRoles> findAllByRoleId(Long roleId);
 }

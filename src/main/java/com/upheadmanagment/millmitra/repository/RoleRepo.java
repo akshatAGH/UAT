@@ -25,4 +25,6 @@ public interface RoleRepo extends JpaRepository<Role, Long> {
     Optional<Role> findByRoleName(Roles roleName);
 
     Page<Role> findAllByDeletedFalse(Pageable pageable);
+
+    Optional<Role> findByRoleNameAndDeletedFalse(Roles role);
 }
