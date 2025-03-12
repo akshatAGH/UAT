@@ -47,7 +47,7 @@ public class RestTemplateConfig {
             throw new AppException("Service account key file not found");
         }
         GoogleCredentials credentials = GoogleCredentials.fromStream(new FileInputStream(resource.getFile()))
-                .createScoped(Collections.singletonList("https://www.googleapis.com/auth/cloud-platform"));
+                .createScoped(Collections.singletonList("https://www.googleapis.com/auth/firebase.messaging"));
         log.info("Google Credential is {}", credentials.getAccessToken());
         credentials.refreshIfExpired();
         log.info("Firebase Access Token : {}", credentials.getAccessToken());
