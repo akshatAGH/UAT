@@ -372,7 +372,7 @@ public class ProductionService {
                     .toList();
             headerInformation.add(HeaderInformation.builder()
                     .headerName(productName)
-                    .subHeaders(subHeaders)
+                    .subHeaders(subHeaders.isEmpty() ? List.of("--") : subHeaders)
                     .build());
         });
         tableDTO.setHeaderInformation(headerInformation);

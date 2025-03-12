@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.mychanges;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.service.FirebaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,12 +38,14 @@ public class Testing {
     private TestingService timeFormatRepo;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private FirebaseService firebaseService;
 
     @GetMapping
     public ResponseEntity<Object> Test() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-//        response.setData(massagesUtil.languageTestProcess("global.total.name", null));
+        response.setData(firebaseService.sendNotification());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

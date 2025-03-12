@@ -51,7 +51,7 @@ public class TransporterDTO extends BaseDTO {
 
     private TransportSaudaDTO transportSauda;
 
-    private Long totalSauda = 1L; // TODO : make dynamic collect from TransportCommitSauda
+    private Long totalSauda;
 
-    private BigDecimal totalPrice = BigDecimal.valueOf(1782.24); // TODO : make dynamic collect from TransportCommitSauda
+    private BigDecimal totalPrice = BigDecimal.valueOf(1782.24);
 }
