@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -96,7 +97,7 @@ public class FirebaseService {
                         .orElseThrow(() -> new AppException("role not found")).getId()).stream()
                 .map(UserRoles::getUserId).collect(Collectors.collectingAndThen(
                         Collectors.toSet(),
-                        list -> userRepo.findAllByIdInAndDeletedFalse(list.stream().toList()).stream().map(User::getFcmToken).collect(Collectors.toList()
+                        list -> userRepo.findAllByIdInAndDeletedFalse(list.stream().toList()).stream().map(User::getFcmToken).filter(Objects::nonNull).collect(Collectors.toList()
                         )));
     }
 }
