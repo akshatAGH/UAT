@@ -6,49 +6,98 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.upheadmanagment.millmitra.dto.firebase.GenericBodyWithToken;
+import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.messaging.Notification;
+import com.upheadmanagment.millmitra.dto.firebase.GenericMulticastMessage;
+import com.upheadmanagment.millmitra.entity.User;
+import com.upheadmanagment.millmitra.entity.UserRoles;
+import com.upheadmanagment.millmitra.enums.Roles;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.repository.RoleRepo;
+import com.upheadmanagment.millmitra.repository.UserRepo;
+import com.upheadmanagment.millmitra.repository.UserRolesRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 public class FirebaseService {
-
-    @Value("${firebase.send.url}")
-    private String sendUrl;
-
     @Autowired
-    @Qualifier("fireBaseAuth")
-    private RestTemplate restTemplate;
+    private UserRepo userRepo;
+    @Autowired
+    private UserRolesRepo userRolesRepo;
+    @Autowired
+    private RoleRepo roleRepo;
 
-    public Object sendNotification() {
-        GenericBodyWithToken requestBody = GenericBodyWithToken.of(
-                "dK7sXl5lToKcsh-e1K_p-f:APA91bFVN9eXVWMW04r417wITwZm44_p63OZHYjiKAXk58lWVbNn5bPUHcTpnYhlVSLSguixfKN7rDWnfXlukCK903BlBB_6C1bZULfKaEMgKQa9_01r0jo",
-                new GenericBodyWithToken.Notification("Approve Request", "Test Body"),
-                new GenericBodyWithToken.AndroidBody("dashboard", 1, Map.of())
-        );
+//    public Object sendNotification() throws FirebaseMessagingException {
+//        GenericBodyWithToken requestBody = GenericBodyWithToken.of(
+//                "dK7sXl5lToKcsh-e1K_p-f:APA91bFVN9eXVWMW04r417wITwZm44_p63OZHYjiKAXk58lWVbNn5bPUHcTpnYhlVSLSguixfKN7rDWnfXlukCK903BlBB_6C1bZULfKaEMgKQa9_01r0jo",
+//                new GenericBodyWithToken.Notification("Approve Request", "Test Body"),
+//                new GenericBodyWithToken.AndroidBody("dashboard", 1, Map.of("name", "suni", "age", "23"))
+//        );
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<GenericBodyWithToken> requestEntity = new HttpEntity<>(requestBody, headers);
-        log.info("Sending request to Firebase API");
-        log.info("Request Body: {}", requestBody);
-        ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(sendUrl, HttpMethod.POST, requestEntity,
-                JsonNode.class);
-        log.info(responseEntity.getBody().asText());
-
-
-        return responseEntity.getBody();
+//        HttpHeaders headers = new HttpHeaders();
+//        headers.setContentType(MediaType.APPLICATION_JSON);
+//        HttpEntity<GenericBodyWithToken> requestEntity = new HttpEntity<>(requestBody, headers);
+//        log.info("Sending request to Firebase API");
+//        log.info("Request Body: {}", requestBody);
+//        ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(sendUrl, HttpMethod.POST, requestEntity,
+//                JsonNode.class);
+//        log.info(responseEntity.getBody().asText());
+//
+//
+//        return responseEntity.getBody();
 //        return requestEntity.getBody();
+//    }
 
+    //    public Object sendNotification() throws FirebaseMessagingException {
+//        GenericMessage message = GenericMessage.of(
+//                "fYWKjnbjRAmcjpNDlLa7QJ:APA91bGtOxmhsY7csNY8Eqf3Zxb28tg5v0U8j4e_WinOHGdPfoRbUSui7u3bMptybPsK-4w1XMSuBCj0gbctpHMY3WotuNwdEJg5t2Pc8L6Ddnp22dm2N-M",
+//                Notification.builder()
+//                        .setTitle("Approve Request")
+//                        .setBody("Test Body")
+//                        .build(),
+//                Map.of("name", "suni", "age", "23")
+//        );
+//        return FirebaseMessaging.getInstance().send(message.toFirebaseMessage());
+//    }
+
+    @Async
+    public void sendNotification(String title, String description, String rootName, Roles role, Map<String, String> requestBody) {
+        try {
+            List<String> fcmToken = collectFcmTokens(role);
+            requestBody = new HashMap<>(requestBody);
+
+            requestBody.put("rootName", rootName);
+            requestBody.put("role", role.name());
+            GenericMulticastMessage message = GenericMulticastMessage.of(
+                    fcmToken,
+                    Notification.builder()
+                            .setTitle(title)
+                            .setBody(description)
+                            .build(),
+                    requestBody
+            );
+            FirebaseMessaging.getInstance().sendEachForMulticast(message.toFirebaseMessage());
+        } catch (Exception e) {
+            log.error("Error while sending notification", e);
+        }
     }
 
+    public List<String> collectFcmTokens(Roles role) throws AppException {
+        return userRolesRepo.findAllByRoleId(roleRepo.findByRoleNameAndDeletedFalse(role)
+                        .orElseThrow(() -> new AppException("role not found")).getId()).stream()
+                .map(UserRoles::getUserId).collect(Collectors.collectingAndThen(
+                        Collectors.toSet(),
+                        list -> userRepo.findAllByIdInAndDeletedFalse(list.stream().toList()).stream().map(User::getFcmToken).filter(Objects::nonNull).collect(Collectors.toList()
+                        )));
+    }
 }
