@@ -7,39 +7,48 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.upheadmanagment.millmitra.dto.records.FireBaseRequestBody;
+import com.upheadmanagment.millmitra.dto.firebase.GenericBodyWithToken;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+
+import java.util.Map;
 
 @Slf4j
 @Service
 public class FirebaseService {
 
+    @Value("${firebase.send.url}")
+    private String sendUrl;
+
     @Autowired
     @Qualifier("fireBaseAuth")
     private RestTemplate restTemplate;
 
-    public JsonNode sendNotification() {
-        FireBaseRequestBody requestBody = new FireBaseRequestBody(
-                new FireBaseRequestBody.Message(
-                        "millmitra",
-                        new FireBaseRequestBody.Message.Notification("Broadcast Notification", "This notification for test")
-                )
+    public Object sendNotification() {
+        GenericBodyWithToken requestBody = GenericBodyWithToken.of(
+                "dK7sXl5lToKcsh-e1K_p-f:APA91bFVN9eXVWMW04r417wITwZm44_p63OZHYjiKAXk58lWVbNn5bPUHcTpnYhlVSLSguixfKN7rDWnfXlukCK903BlBB_6C1bZULfKaEMgKQa9_01r0jo",
+                new GenericBodyWithToken.Notification("Approve Request", "Test Body"),
+                new GenericBodyWithToken.AndroidBody("dashboard", 1, Map.of())
         );
-        String url = "https://fcm.googleapis.com/v1/projects/mill-mitra/messages:send";
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<FireBaseRequestBody> requestEntity = new HttpEntity<>(requestBody, headers);
+        HttpEntity<GenericBodyWithToken> requestEntity = new HttpEntity<>(requestBody, headers);
         log.info("Sending request to Firebase API");
-        ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(url, HttpMethod.POST, requestEntity,
+        log.info("Request Body: {}", requestBody);
+        ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(sendUrl, HttpMethod.POST, requestEntity,
                 JsonNode.class);
-        log.info(responseEntity.getBody().toString());
+        log.info(responseEntity.getBody().asText());
+
+
         return responseEntity.getBody();
+//        return requestEntity.getBody();
+
     }
 
 }
