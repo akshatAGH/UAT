@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.annotation.LogApiRequest;
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
@@ -130,6 +131,7 @@ public class SaudaController {
 
     /* CallBack URL ( WEBHOOK) */
     @PostMapping("/make-a-request")
+    @LogApiRequest(type = "PURCHASE_REQUEST_FROM_WHATSAPP")
     public ResponseEntity<Object> makeARequest(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
