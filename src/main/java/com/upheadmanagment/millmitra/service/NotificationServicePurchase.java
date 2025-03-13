@@ -21,10 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 // TODO: Spring Events
 @Slf4j
@@ -50,14 +47,14 @@ public class NotificationServicePurchase {
     public void sendNotification(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook, boolean isNotificationRequired) {
 //        NotificationRequestType requestType = NotificationRequestType.valueOf(bhaavBookDTO.getRequestType());
         NotificationRequestType requestType = NotificationRequestType.INDIVIDUAL;
-        ArrayList<Long> brokerIds = new ArrayList<>(bhaavBookDTO.getBrokerIds());
-        ArrayList<Long> partyIds = new ArrayList<>(bhaavBookDTO.getPartyIds());
+        List<Long> brokerIds = Objects.requireNonNullElse(bhaavBookDTO.getBrokerIds(), List.of());
+        List<Long> partyIds = Objects.requireNonNullElse(bhaavBookDTO.getPartyIds(), List.of());
         if (bhaavBookDTO.getSegmentIds() != null && !bhaavBookDTO.getSegmentIds().isEmpty()) {
             convertSegmentToEntity(brokerIds, partyIds, bhaavBookDTO);
         }
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBook.getId()).orElse(SMSRecord.builder().bhaavId(bhaavBook.getId())
-                .brokerIds(new ArrayList<>())
-                .partiesIds(new ArrayList<>()).build());
+                .brokerIds(List.of())
+                .partiesIds(List.of()).build());
         if (requestType == NotificationRequestType.BROADCAST) {
             brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().forEach(broker -> {
                         smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
@@ -152,7 +149,7 @@ public class NotificationServicePurchase {
         });
     }
 
-    private void convertSegmentToEntity(ArrayList<Long> brokerIds, ArrayList<Long> partyIds, BhaavBookDTO bhaavBookDTO) {
+    private void convertSegmentToEntity(List<Long> brokerIds, List<Long> partyIds, BhaavBookDTO bhaavBookDTO) {
         segmentationRepo.findAllById(bhaavBookDTO.getSegmentIds()).forEach(segmentation -> {
             if (segmentation.isBrokerId()) {
                 updateList(brokerIds, segmentation.getIds());
