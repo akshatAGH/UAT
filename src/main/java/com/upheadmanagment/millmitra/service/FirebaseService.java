@@ -91,7 +91,7 @@ public class FirebaseService {
             requestBody.put("role", role.name());
             log.info("FCM Tokens: {}", fcmToken);
             GenericMulticastMessage message = GenericMulticastMessage.of(
-                    fcmToken,
+                    List.of("eo70BCQIQHixaUz5WRFphL:APA91bEJsQjjJa-IBVesGd2n5V3Ucd1x47GPg7RoAEWBgG9i3rab9PhshR_J-edb_veWRnK-EI3tungaV4F7RCoX4zm7BXm9-AYGGebAgYTTB_qmPyx7y2M"),
                     Notification.builder()
                             .setTitle(title)
                             .setBody(description)

@@ -6,6 +6,8 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AllSaudaReport;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
@@ -94,6 +96,8 @@ public class SaudaService {
     private StateService stateService;
     @Autowired
     private FirebaseService firebaseService;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -157,6 +161,26 @@ public class SaudaService {
         BhaavBookDTO responseDTO = modelMapper.map(savedDraft, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(millService::mapFromEntity).toList());
+
+
+        String stateName = stateRepo.findById(savedDraft.getState()).orElse(State.builder().build()).getStateName();
+        String status = !savedDraft.isActive() ? "rejected" :
+                (savedDraft.isApproved() ?
+                        (savedDraft.getPrice() != null && savedDraft.getPrice().compareTo(BigDecimal.ZERO) > 0 ? "custom" : "approved")
+                        : "custom");
+
+        if (savedDraft.isActive() && !savedDraft.isDraft()) {
+            firebaseService.sendNotification(
+                    "Sauda " + status,
+                    "Base price of " + savedDraft.getPrice() + " for " + stateName + " has been " + status,
+                    "dashboard",
+                    Roles.PURCHASE_EXECUTIVE,
+                    Map.of(
+                            "index", "1"
+                    )
+            );
+        }
+
         return responseDTO;
     }
 
@@ -249,7 +273,7 @@ public class SaudaService {
                 userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of base price " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
                 "dashboard",
                 Roles.PURCHASE_HEAD,
-                Map.of("index", "1")
+                Map.of()
         );
         return responseDTO;
     }
@@ -408,7 +432,7 @@ public class SaudaService {
 
     // Purchase executive actions
     @Transactional
-    public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
+    public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException, EntityNotFoundException, JsonProcessingException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
         Long millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
@@ -456,7 +480,7 @@ public class SaudaService {
                 throw new AppException(massagesUtil.languageProcess("SaudaService.processForwardRequest.AppException.message", null));
             }
         } else {
-           bhaavResponse = bhaavResponseRepo.save(bhaavResponse);
+            bhaavResponse = bhaavResponseRepo.save(bhaavResponse);
         }
 
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
@@ -482,40 +506,68 @@ public class SaudaService {
             notificationServicePurchase.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
         }
 
+        Map<String, Object> requestBody;
         if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name())) {
+            requestBody = Map.of(
+                    "title", bhaavResponse.getCreatedAt().toString(),
+                    "data", this.getAllSaudaListByStatus(ResponseStatus.REJECT, LocalDateTime.now()).toString(),
+                    "from", ResponseStatus.REJECT.toString()
+            );
             firebaseService.sendNotification(
                     "Sauda Rejected",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has rejected a sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
-                            "title", bhaavResponse.getCreatedAt().toString(),
-                            "data", this.getAllSaudaListByStatus(ResponseStatus.REJECT, LocalDateTime.now()).toString(),
-                            "from", ResponseStatus.REJECT.toString()
+                            "arguments", objectMapper.writeValueAsString(requestBody)
                     )
             );
         } else if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name())) {
+            requestBody = Map.of(
+                    "title", bhaavResponse.getCreatedAt().toString(),
+                    "data", this.getAllSaudaListByStatus(ResponseStatus.COMMIT, LocalDateTime.now()).toString(),
+                    "from", ResponseStatus.COMMIT.toString()
+            );
             firebaseService.sendNotification(
                     "New Sauda Committed",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
-                            "title", bhaavResponse.getCreatedAt().toString(),
-                            "data", this.getAllSaudaListByStatus(ResponseStatus.COMMIT, LocalDateTime.now()).toString(),
-                            "from", ResponseStatus.COMMIT.toString()
+                            "arguments", objectMapper.writeValueAsString(requestBody)
                     )
             );
         } else if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name())) {
+            requestBody = Map.of(
+                    "title", bhaavResponse.getCreatedAt().toString(),
+                    "data", this.getAllSaudaListByStatus(ResponseStatus.COMMIT, LocalDateTime.now()).toString(),
+                    "from", ResponseStatus.COMMIT.toString()
+            );
             firebaseService.sendNotification(
                     "Sauda Approval Required",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
-                            "title", bhaavResponse.getCreatedAt().toString(),
-                            "data", this.getAllSaudaListByStatus(ResponseStatus.NEGOTIATE, LocalDateTime.now()).toString(),
-                            "from", ResponseStatus.NEGOTIATE.toString()
+                            "arguments", objectMapper.writeValueAsString(requestBody)
+                    )
+            );
+        } else if (
+                bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REQUEST.name()) ||
+                        bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.PENDING.name())
+        ) {
+            requestBody = Map.of(
+                    "title", bhaavResponse.getCreatedAt().toString(),
+                    "data", this.getAllSaudaListByStatus(ResponseStatus.REQUEST, LocalDateTime.now()).toString(),
+                    "from", ResponseStatus.REQUEST.toString()
+            );
+            firebaseService.sendNotification(
+                    "Sauda Request",
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested a sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
+                    "committedSaudaList",
+                    Roles.PURCHASE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(requestBody)
                     )
             );
         }
@@ -556,7 +608,7 @@ public class SaudaService {
 
     // Purchase Head Actions
     @Transactional
-    public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException {
+    public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, JsonProcessingException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
 
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponse.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
@@ -569,7 +621,6 @@ public class SaudaService {
                                 bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name()) ? ResponseStatus.NEGOTIATE : ResponseStatus.REQUEST);
 
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
-//        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
         bhaavResponse.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
 
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT) || bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
@@ -611,6 +662,8 @@ public class SaudaService {
             bhaavResponseRepo.save(bhaavResponse);
         }
 
+        BhaavBookDTO bhaavBookDTO = this.mapToBhaavEntity(bhaavBook);
+
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
@@ -622,12 +675,51 @@ public class SaudaService {
         dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
+        String stateName = bhaavResponse.getState() != null ? stateRepo.findById(bhaavResponse.getState()).orElse(State.builder().build()).getStateName() : "";
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             notificationServicePurchase.sendApproveNotification(bhaavResponse, dto); // Send success massage
-        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
+            firebaseService.sendNotification(
+                    "Sauda Approved",
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName + " has been committed.",
+                    "saudaRespond",
+                    Roles.PURCHASE_EXECUTIVE,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "date", bhaavBook.getCreatedAt().toString(),
+                                    "data", bhaavBookDTO
+                            ))
+                    )
+            );
+        }
+        else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
             notificationServicePurchase.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse); // Send negotiation massage
-        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
+            firebaseService.sendNotification(
+                    "Sauda Negotiation Sent",
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName + " has been committed.",
+                    "saudaRespond",
+                    Roles.PURCHASE_EXECUTIVE,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "date", bhaavBook.getCreatedAt().toString(),
+                                    "data", bhaavBookDTO
+                            ))
+                    )
+            );
+        }
+        else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
             notificationServicePurchase.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
+            firebaseService.sendNotification(
+                    "Sauda Rejected",
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName + " has been committed.",
+                    "saudaRespond",
+                    Roles.PURCHASE_EXECUTIVE,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "date", bhaavBook.getCreatedAt().toString(),
+                                    "data", bhaavBookDTO
+                            ))
+                    )
+            );
         }
         return dto;
     }
@@ -911,7 +1003,7 @@ public class SaudaService {
 
     // Standalone Sauda
     @Transactional
-    public BhaavResponseDTO createStandaloneSauda(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
+    public BhaavResponseDTO createStandaloneSauda(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, AppException, JsonProcessingException {
         // Create Bhaav
         Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAll().stream()
                 .collect(Collectors.toMap(
@@ -1015,6 +1107,24 @@ public class SaudaService {
             notificationServicePurchase.sendApproveNotification(finalBhaavResponse, dto); // Send success massage
         }
         log.info("Sauda Term : {}", dto.getSaudaTerm());
+
+        String nameOfExecutive = userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName();
+        String stateName = stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build()).getStateName();
+        Map<String, Object> requestBody = Map.of(
+                "title", bhaavResponse.getCreatedAt().toString(),
+                "data", bhaavResponse.toString(),
+                "from", ResponseStatus.COMMIT.toString()
+        );
+        firebaseService.sendNotification(
+                "New Sauda Committed", //TODO: Title check
+                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
+                "committedSaudaList",
+                Roles.PURCHASE_HEAD,
+                Map.of(
+                        "arguments", objectMapper.writeValueAsString(requestBody)
+                )
+        );
+
         return dto;
     }
 
