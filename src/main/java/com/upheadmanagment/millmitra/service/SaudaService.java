@@ -246,7 +246,7 @@ public class SaudaService {
                 "Base Price Approval Required",
                 userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of base price " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
                 "dashboard",
-                Roles.PURCHASE_EXECUTIVE,
+                Roles.PURCHASE_HEAD,
                 Map.of("index", "1")
         );
         return responseDTO;
