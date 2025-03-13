@@ -329,7 +329,9 @@ public class SaudaService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
 
-        bhaavResponse.setState(bhaavResponseDTO.getState());
+        State state = stateRepo.findByStateNameIgnoreCase(bhaavResponseDTO.getSelectedState()).orElse(State.builder().build());
+        bhaavResponse.setState(Objects.requireNonNullElse(state.getId(), bhaavBook.getState()));
+//        bhaavResponse.setState(bhaavResponseDTO.getState());
         bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.getTrucks());
         bhaavResponse.setQuantity(bhaavResponseDTO.getQuantity());
         bhaavResponse.setBrokerStatus(bhaavResponseDTO.getBrokerStatus().equalsIgnoreCase(ResponseStatus.REJECT.name())

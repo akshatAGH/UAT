@@ -312,7 +312,7 @@ public class ProductSaudaService {
         List<ProductSaudaResponse> productSaudaResponses = productSaudaResponseRepo.findAllByProductBhaavBookIds(productBhaavBookIds);
         return Stream.concat(
                 productSaudaResponses.stream(),
-                productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59), userAuthProvider.getUserDetails().getMills()).stream()
+                productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59), Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of())).stream()
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
