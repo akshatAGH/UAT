@@ -29,7 +29,7 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )", nativeQuery = true)
     List<ProductSaudaResponse> findAllDirectSauda(@Param("startDate") LocalDateTime startDate,
                                                   @Param("endDate") LocalDateTime endDate,
-                                                  @Param("millIds") List<Long> millIds);
+                                                  @Param("millIds") String millIds);
 
     @Query("SELECT b FROM ProductSaudaResponse b " +
             "WHERE b.officerStatus IN :officerStatusList AND b.deleted = false AND b.createdAt BETWEEN :startDate AND :endDate")
