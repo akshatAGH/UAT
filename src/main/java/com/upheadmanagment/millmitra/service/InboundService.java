@@ -183,6 +183,25 @@ public class InboundService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
+    public List<InboundResponseDTO> getInwardSummery(LocalDateTime requestDate) {
+        LocalDate dateOnly = requestDate.toLocalDate();
+        List<String> saudaStatuses = List.of(
+                SaudaStatus.PAYMENT_COMPLETED.name(),
+                SaudaStatus.UNLOADING_COMPLETE.name());
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(this::mapFromInboundDetailsEntity)
+                .toList()
+                .stream()
+                .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+
+        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
+        return groupedBySaudaId.entrySet().stream()
+                .map(entry -> InboundResponseDTO.builder()
+                        .inboundingDetails(entry.getValue())
+                        .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+    }
+
     public List<InboundingDTO> getInboundDetailsByDateInList(LocalDateTime dateTime) {
         // Convert to LocalDate to compare without time
         LocalDate dateOnly = dateTime.toLocalDate();
