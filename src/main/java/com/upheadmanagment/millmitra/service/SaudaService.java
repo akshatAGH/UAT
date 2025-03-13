@@ -1194,6 +1194,7 @@ public class SaudaService {
             BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
             dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
+            dto.setDeliveryDate(Objects.requireNonNullElse(s.getExpectedDeliveryDate(), LocalDateTime.now()));
             if (s.getBrokerId() != null) {
                 dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
             } else if (s.getPartyId() != null) {
