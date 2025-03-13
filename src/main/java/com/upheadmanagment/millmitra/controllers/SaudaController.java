@@ -54,7 +54,7 @@ public class SaudaController {
     }
 
     @PostMapping("/draft-process")
-    public ResponseEntity<Object> processDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException, AppException {
+    public ResponseEntity<Object> processDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -81,7 +81,7 @@ public class SaudaController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createSauda(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> createSauda(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -91,7 +91,7 @@ public class SaudaController {
 
     @GetMapping("/get")
     public ResponseEntity<Object> getAllSauda(@RequestParam(defaultValue = "0", required = false) int page,
-                                              @RequestParam(defaultValue = "10", required = false) int size) throws InvalidArgumentException, AppException {
+                                              @RequestParam(defaultValue = "10", required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -138,7 +138,7 @@ public class SaudaController {
     }
 
     @GetMapping("/get-all-requests")
-    public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId){
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -174,7 +174,7 @@ public class SaudaController {
     }
 
     @PostMapping("/purchase-head-action")
-    public ResponseEntity<Object> purchaseHeadAction(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> purchaseHeadAction(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -193,7 +193,7 @@ public class SaudaController {
     }
 
     @GetMapping("/saudaReport/byStatus")
-    public ResponseEntity<Object> saudaReport(@RequestParam(name = "request-date", required = false) LocalDateTime fromDate) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> saudaReport(@RequestParam(name = "request-date", required = false) LocalDateTime fromDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
