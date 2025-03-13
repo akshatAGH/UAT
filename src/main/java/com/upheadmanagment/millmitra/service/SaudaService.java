@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.AllSaudaReport;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.*;
@@ -206,7 +207,9 @@ public class SaudaService {
         bhaavBookDTO.setRequestType(draftBhaav.getRequestType());
         notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
 
-        draftBhaavRepo.delete(draftBhaav); // TODO: change it to display false , remove all delete from code
+//        draftBhaav.setDeleted(true);
+//        draftBhaavRepo.save(draftBhaav);
+        draftBhaavRepo.delete(draftBhaav);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
@@ -241,12 +244,18 @@ public class SaudaService {
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
+        firebaseService.sendNotification(
+                "Base Price Approval Required",
+                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of base price " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
+                "dashboard",
+                Roles.PURCHASE_HEAD,
+                Map.of("index", "1")
+        );
         return responseDTO;
     }
 
     public List<BhaavBookDTO> getAllBhaavBaseOnDate(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
         LocalDate dateOnly = dateTime.toLocalDate();
-//        Long millId = userMillRepo.findAllByUserId(userAuthProvider.getUser().getId()).orElse(UserMill.builder().build()).getMillId();
         List<Long> millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList();
         List<BhaavBook> bhaavBook = bhaavBookRepo.findAllByMillIdAndCreatedAtBetween(millId, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay());
 
@@ -385,6 +394,18 @@ public class SaudaService {
         }).toList();
     }
 
+    // Get all sauda list by status
+    public AllSaudaReport getAllSaudaReport(LocalDateTime dateTime) {
+        dateTime = Objects.requireNonNullElse(dateTime, LocalDateTime.now());
+        return new AllSaudaReport(
+                getAllSaudaListByStatus(ResponseStatus.COMMIT, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.ACCEPT, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.REJECT, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.PENDING, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.NEGOTIATE, dateTime)
+        );
+    }
+
     // Purchase executive actions
     @Transactional
     public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
@@ -456,6 +477,32 @@ public class SaudaService {
         } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
             notificationServicePurchase.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
         }
+
+//        if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name())) {
+//            firebaseService.sendNotification(
+//                    "Sauda Rejected",
+//                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has rejected a sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
+//                    "dashboard",
+//                    Roles.PURCHASE_HEAD,
+//                    Map.of("index", "1")
+//            );
+//        } else if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name())) {
+//            firebaseService.sendNotification(
+//                    "New Sauda Committed",
+//                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
+//                    "dashboard",
+//                    Roles.PURCHASE_HEAD,
+//                    Map.of("index", "1")
+//            );
+//        } else if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name())) {
+//            firebaseService.sendNotification(
+//                    "Sauda Approval Required",
+//                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
+//                    "dashboard",
+//                    Roles.PURCHASE_HEAD,
+//                    Map.of("index", "1")
+//            );
+//        }
         return dto;
     }
 
@@ -1140,5 +1187,21 @@ public class SaudaService {
         long warningDays = deliveryDate.getMaximumDeliveryDate() - deliveryDate.getDeliveryDate();
         return daysDifference <= 0 ? TrafficColor.GREEN :
                 daysDifference <= warningDays ? TrafficColor.YELLOW : TrafficColor.RED;
+    }
+
+    public List<BhaavResponseDTO> getAllSaudaListByStatus(ResponseStatus status, LocalDateTime dateTime) {
+        return bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetween(status, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay()).stream().map(s -> {
+            BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
+            dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
+            dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
+            if (s.getBrokerId() != null) {
+                dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
+            } else if (s.getPartyId() != null) {
+                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
+            }
+            dto.setStateName(stateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+            return dto;
+        }).toList();
     }
 }

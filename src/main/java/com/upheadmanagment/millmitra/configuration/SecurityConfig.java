@@ -81,6 +81,7 @@ public class SecurityConfig {
         config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://74.225.148.84");
         config.addAllowedOrigin("http://74.225.148.84:3000");
+        config.addAllowedOrigin("https://console.botpe.in");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
                 HttpMethod.GET.name(),
