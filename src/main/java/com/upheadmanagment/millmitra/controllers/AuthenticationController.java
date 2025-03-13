@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.ChangePasswordDTO;
 import com.upheadmanagment.millmitra.dto.CredentialsDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.SignUpDTO;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -64,7 +65,7 @@ public class AuthenticationController {
     @PostMapping("/user/splash-screen")
     public ResponseEntity<Object> userLogin(@RequestBody SplashScreenRequest splashScreenRequest) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        userService.fcmTokenCollect(splashScreenRequest.username, splashScreenRequest.fcmToken);
+        userService.fcmTokenCollect(splashScreenRequest.username, splashScreenRequest.fcmToken, splashScreenRequest.activeRole);
         response.setData(Map.of());
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -134,6 +135,6 @@ public class AuthenticationController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    public record SplashScreenRequest(String username, String fcmToken) {
+    public record SplashScreenRequest(String username, String fcmToken, Roles activeRole) {
     }
 }

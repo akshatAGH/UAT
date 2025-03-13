@@ -41,7 +41,7 @@ public class ProductBhaavBookController {
 
     @PostMapping("/product-bhaav/create")
     public ResponseEntity<Object> createProductBhaav(@RequestBody ProductBhaavBookDTO productBhaavBookDTO)
-            throws InvalidArgumentException, AppException {
+            throws InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.createProductBhaavBook(productBhaavBookDTO));
         response.setStatus(HttpStatus.CREATED.value());

@@ -347,10 +347,10 @@ public class AdditionalExpensesService {
     private BigDecimal calculatePercentage(BigDecimal amount, BigDecimal unitPrice) {
         return Objects.requireNonNullElse(amount, BigDecimal.ZERO)
                 .divide(Objects.requireNonNullElse(Objects.equals(unitPrice, BigDecimal.ZERO) ? BigDecimal.ONE : unitPrice, BigDecimal.ONE), 3, RoundingMode.DOWN)
-                .multiply(BigDecimal.valueOf(100)).stripTrailingZeros();
+                .multiply(BigDecimal.valueOf(100));
     }
 
     private BigDecimal calculateFromPercentage(BigDecimal percentage, BigDecimal unitPrice) {
-        return Objects.requireNonNullElse(unitPrice, BigDecimal.ZERO).multiply(Objects.requireNonNullElse(percentage, BigDecimal.ZERO)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN).stripTrailingZeros();
+        return Objects.requireNonNullElse(unitPrice, BigDecimal.ZERO).multiply(Objects.requireNonNullElse(percentage, BigDecimal.ZERO)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
     }
 }

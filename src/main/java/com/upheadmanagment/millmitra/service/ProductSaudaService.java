@@ -117,10 +117,11 @@ public class ProductSaudaService {
     }
 
     @Transactional
-    public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException {
+    public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, JsonProcessingException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalDate today = LocalDate.now();
-        List<List<Long>> existingProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59), authUserDetails.getMills());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(authUserDetails.getMills(), List.of()));
+        List<List<Long>> existingProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson);
         productBhaavBookDTO.setProductIds(ListUtils.removeAllRequestIds(productBhaavBookDTO.getProductIds(), ListUtils.collectUniqueValues(existingProductIds)));
         if (productBhaavBookDTO.getProductIds().isEmpty()) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.TodayProduct.Present.message", null));
@@ -157,7 +158,6 @@ public class ProductSaudaService {
                                         : list.stream()
                                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                                         .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)
-                                        .stripTrailingZeros()
                         )
                 ));
 
@@ -247,7 +247,6 @@ public class ProductSaudaService {
                                         : list.stream()
                                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                                         .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)
-                                        .stripTrailingZeros()
                         )));
         }
 
@@ -308,7 +307,6 @@ public class ProductSaudaService {
                     this.mapFromProductBookEntity(productBhaavBook));
     }
 
-    // TODO: user this concept
     public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) throws JsonProcessingException {
         List<Long> mills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         String millsJson = objectMapper.writeValueAsString(mills);
@@ -388,8 +386,7 @@ public class ProductSaudaService {
                             : freights.stream()
                             .map(Freight::getAmountPerQuintal)
                             .reduce(BigDecimal.ZERO, BigDecimal::add)
-                            .divide(BigDecimal.valueOf(freights.size()), 3, RoundingMode.DOWN)
-                            .stripTrailingZeros();
+                            .divide(BigDecimal.valueOf(freights.size()), 3, RoundingMode.DOWN);
 
                     // Assuming amountPerBag from the first record; adjust if needed
                     BigDecimal amountPerBag = freights.get(0).getAmountPerBag();
@@ -426,8 +423,7 @@ public class ProductSaudaService {
                             : expenses.stream()
                             .map(AdditionalExpensivenessRecord::pricePerQuintal)
                             .reduce(BigDecimal.ZERO, BigDecimal::add)
-                            .divide(expenses.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(expenses.size()), 3, RoundingMode.DOWN)
-                            .stripTrailingZeros();
+                            .divide(expenses.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(expenses.size()), 3, RoundingMode.DOWN);
 
                     // For pricePerBag, we assume the value from the first record in the group
                     BigDecimal averagePricePerBag = expenses.size() == 1
@@ -435,8 +431,7 @@ public class ProductSaudaService {
                             : expenses.stream()
                             .map(AdditionalExpensivenessRecord::pricePerBag)
                             .reduce(BigDecimal.ZERO, BigDecimal::add)
-                            .divide(expenses.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(expenses.size()), 3, RoundingMode.DOWN)
-                            .stripTrailingZeros();
+                            .divide(expenses.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(expenses.size()), 3, RoundingMode.DOWN);
 
                     return new AdditionalExpensivenessRecord(key.regionId(), key.productId(), averagePricePerQuintal, averagePricePerBag);
                 })
@@ -753,7 +748,6 @@ public class ProductSaudaService {
                                             : list.stream()
                                             .reduce(BigDecimal.ZERO, BigDecimal::add)
                                             .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)
-                                            .stripTrailingZeros()
                             )
                     ));
             additionalExpensesList = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(

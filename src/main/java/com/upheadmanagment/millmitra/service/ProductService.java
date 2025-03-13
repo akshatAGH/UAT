@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.ProductQuantityLogRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -205,7 +206,7 @@ public class ProductService {
     public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
-        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + BigDecimal.valueOf(productBagMapping.getBagWeight()).stripTrailingZeros() + " " + massagesUtil.languageProcess("global.weight.name", null));
+        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
         productBagMappingDTO.getProduct().setProductSku(productBagMappingDTO.getProductSKU());
         ExMillPrice exMillPrice = collectExMillPrice(productBagMapping.getId());
         productBagMappingDTO.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
@@ -223,7 +224,7 @@ public class ProductService {
             response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
             response.setProductSku(
                     response.getProductName() + " " +
-                            BigDecimal.valueOf(productBagMapping.getBagWeight()).stripTrailingZeros().toPlainString() + " " +
+                            BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " +
                             massagesUtil.languageProcess("global.weight.name", null)
             );
             List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);

@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.Roles;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -32,4 +33,6 @@ public class User extends BaseEntity {
     private String lastName;
     private String password;
     private String fcmToken;
+    @Enumerated(EnumType.STRING)
+    private Roles activeRole;
 }

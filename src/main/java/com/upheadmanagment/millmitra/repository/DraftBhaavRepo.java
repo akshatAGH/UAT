@@ -27,8 +27,9 @@ public interface DraftBhaavRepo extends JpaRepository<DraftBhaav, Long> {
             "WHERE JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON)) " +
             "AND b.created_at BETWEEN :startDate AND :endDate",
             nativeQuery = true)
-    List<DraftBhaav> findAllByMillIdAndCreatedAtBetween(@Param("millIds") List<Long> millIds,
-                                                         @Param("startDate") LocalDateTime startDate,
-                                                         @Param("endDate") LocalDateTime endDate);
+//    List<DraftBhaav> findAllByMillIdAndCreatedAtBetween(@Param("millIds") List<Long> millIds,
+    List<DraftBhaav> findAllByMillIdAndCreatedAtBetween(@Param("millIds") String millIds,
+                                                        @Param("startDate") LocalDateTime startDate,
+                                                        @Param("endDate") LocalDateTime endDate);
 
 }

@@ -116,10 +116,11 @@ public class UserService {
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
     }
 
-    public void fcmTokenCollect(String userName, String fcmToken) {
+    public void fcmTokenCollect(String userName, String fcmToken, Roles activeRole) {
         User user = userRepository.findByUsernameAndDeletedFalse(userName).orElse(null);
         if (Objects.nonNull(user)) {
             PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
+            PartialUpdateUtil.updateIfNotNull(activeRole, user::setActiveRole);
             userRepository.save(user);
         } else {
             log.error("User not found with username: {}", userName);
