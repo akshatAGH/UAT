@@ -206,8 +206,9 @@ public class SaudaService {
         bhaavBookDTO.setRequestType(draftBhaav.getRequestType());
         notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
 
-        draftBhaav.setDeleted(true);
-        draftBhaavRepo.save(draftBhaav);
+//        draftBhaav.setDeleted(true);
+//        draftBhaavRepo.save(draftBhaav);
+        draftBhaavRepo.delete(draftBhaav);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
