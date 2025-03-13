@@ -64,7 +64,7 @@ public class SaudaController {
     }
 
     @GetMapping("/draft/by-date")
-    public ResponseEntity<Object> getAllDraftBhaavByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getAllDraftBhaavByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -102,7 +102,7 @@ public class SaudaController {
 
 
     @GetMapping("/get-by-date")
-    public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -139,7 +139,7 @@ public class SaudaController {
     }
 
     @GetMapping("/get-all-requests")
-    public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId){
+    public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -148,7 +148,7 @@ public class SaudaController {
     }
 
     @GetMapping("/get-all-requests-by-date")
-    public ResponseEntity<Object> getAllRequestsByDate(@RequestParam(name = "request-date",required = false) LocalDateTime requestDate)  {
+    public ResponseEntity<Object> getAllRequestsByDate(@RequestParam(name = "request-date", required = false) LocalDateTime requestDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -198,7 +198,7 @@ public class SaudaController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSaudaListByStatus(ResponseStatus.COMMIT,fromDate));
+        response.setData(saudaService.getAllSaudaListByStatus(ResponseStatus.COMMIT, fromDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

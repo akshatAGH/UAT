@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.exception;
 
 import com.auth0.jwt.exceptions.TokenExpiredException;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -195,6 +196,17 @@ public class RestExceptionHandler {
         errorResponse.setData(Map.of());
         errorResponse.setMessage("Required request parameter " + ex.getParameterName() + " is not present.");
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(JsonProcessingException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public GlobalResponse<Object> handleJsonProcessingException(JsonProcessingException ex) {
+        log.error("An unexpected error occurred: ", ex);
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        globalResponse.setMessage("An unexpected error occurred.");
+        globalResponse.setData(Map.of("details", ex.getMessage()));
+        return globalResponse;
     }
 
     @ExceptionHandler(Exception.class)

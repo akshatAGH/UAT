@@ -23,7 +23,8 @@ public interface DeliveryDateRepo extends JpaRepository<DeliveryDate, Long> {
     Optional<DeliveryDate> findByMillId(@Param("millId") Long millId);
 
     @Query(value = "SELECT * FROM delivery_date b WHERE JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON)) LIMIT 1", nativeQuery = true)
-    Optional<DeliveryDate> findAnyByMillIds(@Param("millIds") List<Long> millIds);
+    Optional<DeliveryDate> findAnyByMillIds(@Param("millIds") String millIds);
+//    Optional<DeliveryDate> findAnyByMillIds(@Param("millIds") List<Long> millIds);
 
     List<DeliveryDate> findAllByDeletedFalse();
 }
