@@ -7,6 +7,8 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.*;
 import com.upheadmanagment.millmitra.entity.*;
@@ -99,6 +101,8 @@ public class ProductSaudaService {
     private TransportRequestRepo transportRequestRepo;
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -304,7 +308,10 @@ public class ProductSaudaService {
                     this.mapFromProductBookEntity(productBhaavBook));
     }
 
-    public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) {
+    public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) throws JsonProcessingException {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+        List<Long> mills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+        String millsJson = objectMapper.writeValueAsString(mills);
         LocalDate today = dateTime.toLocalDate();
         List<Long> productBhaavBookIds = productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(today.atStartOfDay(), today.atTime(23, 59, 59))
                 .stream().filter(book -> book.getMillIds().stream().anyMatch(userAuthProvider.getUserDetails().getMills()::contains))
@@ -312,7 +319,7 @@ public class ProductSaudaService {
         List<ProductSaudaResponse> productSaudaResponses = productSaudaResponseRepo.findAllByProductBhaavBookIds(productBhaavBookIds);
         return Stream.concat(
                 productSaudaResponses.stream(),
-                productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59), Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of())).stream()
+                productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson).stream()
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
