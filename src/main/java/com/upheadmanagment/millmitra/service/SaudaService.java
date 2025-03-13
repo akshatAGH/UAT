@@ -525,14 +525,13 @@ public class SaudaService {
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
-        String nameOfExecutive = "";
-        String stateName = bhaavResponse.getState() != null ? stateRepo.findById(bhaavResponse.getState()).orElse(State.builder().build()).getStateName() : "";
+        String supplierName = "";
         if (bhaavResponse.getBrokerId() != null) {
             dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
-            nameOfExecutive = brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()).getName();
+            supplierName = brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()).getName();
         } else if (bhaavResponse.getPartyId() != null) {
             dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
-            nameOfExecutive = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build()).getName();
+            supplierName = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build()).getName();
         }
         dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
@@ -554,7 +553,7 @@ public class SaudaService {
             );
             firebaseService.sendNotification(
                     "Sauda Rejected",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has rejected a sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has rejected a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
@@ -569,7 +568,7 @@ public class SaudaService {
             );
             firebaseService.sendNotification(
                     "New Sauda Committed",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
@@ -584,7 +583,7 @@ public class SaudaService {
             );
             firebaseService.sendNotification(
                     "Sauda Approval Required",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
@@ -602,7 +601,7 @@ public class SaudaService {
             );
             firebaseService.sendNotification(
                     "Sauda Request",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested a sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + " from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
@@ -714,13 +713,12 @@ public class SaudaService {
         dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
-        String stateName = bhaavResponse.getState() != null ? stateRepo.findById(bhaavResponse.getState()).orElse(State.builder().build()).getStateName() : "";
         String supplierName = Objects.nonNull(dto.getBroker()) ? Objects.requireNonNullElse(dto.getBroker().getName(), "") : Objects.requireNonNullElse(dto.getParty().getName(), "");
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             notificationServicePurchase.sendApproveNotification(bhaavResponse, dto); // Send success massage
             firebaseService.sendNotification(
                     "Sauda Approved",
-                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName + " has been committed.",
+                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
                     "saudaRespond",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
@@ -734,7 +732,7 @@ public class SaudaService {
             notificationServicePurchase.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse); // Send negotiation massage
             firebaseService.sendNotification(
                     "Sauda Negotiation Sent",
-                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName + " has been committed.",
+                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
                     "saudaRespond",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
@@ -748,7 +746,7 @@ public class SaudaService {
             notificationServicePurchase.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
             firebaseService.sendNotification(
                     "Sauda Rejected",
-                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName + " has been committed.",
+                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
                     "saudaRespond",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
@@ -1145,6 +1143,7 @@ public class SaudaService {
         BhaavResponseDTO dto = modelMapper.map(finalBhaavResponse, BhaavResponseDTO.class);
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(finalBhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(finalBhaavResponse.getBhaavBookId()));
+        String supplierName = "";
         if (finalBhaavResponse.getBrokerId() != null) {
             Broker broker = brokerRepo.findById(finalBhaavResponse.getBrokerId()).orElse(Broker.builder().build());
             BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
@@ -1153,7 +1152,7 @@ public class SaudaService {
             StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
             brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
             brokerDTO.setStateName(brokerState);
-
+            supplierName = brokerDTO.getName();
             dto.setBroker(brokerDTO);
         } else if (finalBhaavResponse.getPartyId() != null) {
             Party party = partyRepo.findById(finalBhaavResponse.getPartyId()).orElse(Party.builder().build());
@@ -1163,7 +1162,7 @@ public class SaudaService {
             StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
             partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
             partyDto.setStateName(partyState);
-
+            supplierName = partyDto.getName();
             dto.setParty(partyDto);
         }
         StateDTO stateDTO = modelMapper.map(stateRepo.findById(finalBhaavResponse.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
@@ -1174,8 +1173,6 @@ public class SaudaService {
         }
         log.info("Sauda Term : {}", dto.getSaudaTerm());
 
-        String nameOfExecutive = userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName();
-        String stateName = stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build()).getStateName();
         Map<String, Object> requestBody = Map.of(
                 "title", bhaavResponse.getCreatedAt().toString(),
                 "data", bhaavResponse.toString(),
@@ -1183,7 +1180,7 @@ public class SaudaService {
         );
         firebaseService.sendNotification(
                 "New Sauda Committed", //TODO: Title check
-                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + nameOfExecutive + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + stateName,
+                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                 "committedSaudaList",
                 Roles.PURCHASE_HEAD,
                 Map.of(
