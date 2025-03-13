@@ -236,7 +236,7 @@ public class SaudaService {
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
         responseDTO.setCreatedUser(userService.mapFromEntity(userRepo.findById(bhaavBook.getCreatedBy()).orElseGet(() -> User.builder().build())));
-        notificationServicePurchase.sendNotification(responseDTO, bhaavBook);
+        notificationServicePurchase.sendNotification(responseDTO, bhaavBook, true);
         return responseDTO;
     }
 
@@ -268,7 +268,7 @@ public class SaudaService {
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
         responseDTO.setCreatedUser(userService.mapFromEntity(userRepo.findById(bhaavBook.getCreatedBy()).orElseGet(() -> User.builder().build())));
-        notificationServicePurchase.sendNotification(responseDTO, bhaavBook);
+        notificationServicePurchase.sendNotification(responseDTO, bhaavBook, true);
         return responseDTO;
     }
 
@@ -914,12 +914,12 @@ public class SaudaService {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         if (bhaavBookDTO.getRequestType().equalsIgnoreCase(NotificationRequestType.INDIVIDUAL.name()))
-            notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
+            notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook, false);
         else {
             bhaavBookDTO.setBrokerIds(brokerIds);
             bhaavBookDTO.setPartyIds(partyIds);
             bhaavBookDTO.setRequestType(NotificationRequestType.INDIVIDUAL.name());
-            notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
+            notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook, false);
         }
         return Map.of();
     }
