@@ -47,8 +47,9 @@ public class NotificationServicePurchase {
 
     // Segment Process Done
     @Async
-    public void sendNotification(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook) {
-        NotificationRequestType requestType = NotificationRequestType.valueOf(bhaavBookDTO.getRequestType());
+    public void sendNotification(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook, boolean isNotificationRequired) {
+//        NotificationRequestType requestType = NotificationRequestType.valueOf(bhaavBookDTO.getRequestType());
+        NotificationRequestType requestType = NotificationRequestType.INDIVIDUAL;
         ArrayList<Long> brokerIds = new ArrayList<>(bhaavBookDTO.getBrokerIds());
         ArrayList<Long> partyIds = new ArrayList<>(bhaavBookDTO.getPartyIds());
         if (bhaavBookDTO.getSegmentIds() != null && !bhaavBookDTO.getSegmentIds().isEmpty()) {
@@ -80,13 +81,14 @@ public class NotificationServicePurchase {
             log.error("Invalid request type");
         }
 
-        firebaseService.sendNotification(
-                "Base Price Sent To Network",
-                bhaavBookDTO.getCreatedUser().getFirstName() + " has broadcast bhaav of " + bhaavBookDTO.getPrice() + " for " + bhaavBookDTO.getStateName().getStateName(),
-                "dashboard",
-                Roles.PURCHASE_HEAD,
-                Map.of()
-        );
+        if (isNotificationRequired)
+            firebaseService.sendNotification(
+                    "Base Price Sent To Network",
+                    bhaavBookDTO.getCreatedUser().getFirstName() + " has broadcast bhaav of " + bhaavBookDTO.getPrice() + " for " + bhaavBookDTO.getStateName().getStateName(),
+                    "dashboard",
+                    Roles.PURCHASE_HEAD,
+                    Map.of()
+            );
         smsRecordRepo.save(smsRecord);
     }
 
