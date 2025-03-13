@@ -9,10 +9,7 @@ package com.upheadmanagment.millmitra.mychanges;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.FirebaseService;
-import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,14 +28,6 @@ import java.util.Map;
 @Tag(name = "Testing APIs")
 public class Testing {
 
-    @Autowired
-    private UserInformationFromCache userService;
-    @Autowired
-    private UserAuthProvider userAuthProvider;
-    @Autowired
-    private TestingService timeFormatRepo;
-    @Autowired
-    private MassagesUtil massagesUtil;
     @Autowired
     private FirebaseService firebaseService;
 

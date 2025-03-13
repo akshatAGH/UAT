@@ -43,6 +43,9 @@ public class BhaavResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long state;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String selectedState;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StateDTO stateName;
 
