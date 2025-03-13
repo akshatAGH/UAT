@@ -19,10 +19,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
-import com.upheadmanagment.millmitra.utils.LanguageDetect;
-import com.upheadmanagment.millmitra.utils.ListUtils;
-import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.*;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -98,6 +95,8 @@ public class SaudaService {
     private FirebaseService firebaseService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private UserInformationFromCache userInformationFromCache;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -229,7 +228,6 @@ public class SaudaService {
 
         bhaavBook = bhaavBookRepo.save(bhaavBook);
         bhaavBookDTO.setRequestType(draftBhaav.getRequestType());
-        notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
 
 //        draftBhaav.setDeleted(true);
 //        draftBhaavRepo.save(draftBhaav);
@@ -237,6 +235,8 @@ public class SaudaService {
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
+        responseDTO.setCreatedUser(userService.mapFromEntity(userRepo.findById(bhaavBook.getCreatedBy()).orElseGet(() -> User.builder().build())));
+        notificationServicePurchase.sendNotification(responseDTO, bhaavBook);
         return responseDTO;
     }
 
@@ -264,10 +264,11 @@ public class SaudaService {
 
         bhaavBook = bhaavBookRepo.save(bhaavBook);
 
-        notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
+        responseDTO.setCreatedUser(userService.mapFromEntity(userRepo.findById(bhaavBook.getCreatedBy()).orElseGet(() -> User.builder().build())));
+        notificationServicePurchase.sendNotification(responseDTO, bhaavBook);
         return responseDTO;
     }
 
