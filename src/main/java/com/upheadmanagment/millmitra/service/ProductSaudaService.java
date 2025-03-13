@@ -308,8 +308,8 @@ public class ProductSaudaService {
                     this.mapFromProductBookEntity(productBhaavBook));
     }
 
+    // TODO: user this concept
     public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) throws JsonProcessingException {
-        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<Long> mills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         String millsJson = objectMapper.writeValueAsString(mills);
         LocalDate today = dateTime.toLocalDate();
