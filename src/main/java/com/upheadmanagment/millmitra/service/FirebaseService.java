@@ -83,11 +83,13 @@ public class FirebaseService {
     @Async
     public void sendNotification(String title, String description, String rootName, Roles role, Map<String, String> requestBody) {
         try {
+            log.info("Sending notification to role: {}", role);
             List<String> fcmToken = collectFcmTokens(role);
             requestBody = new HashMap<>(requestBody);
 
             requestBody.put("rootName", rootName);
             requestBody.put("role", role.name());
+            log.info("FCM Tokens: {}", fcmToken);
             GenericMulticastMessage message = GenericMulticastMessage.of(
                     fcmToken,
                     Notification.builder()

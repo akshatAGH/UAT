@@ -221,7 +221,11 @@ public class ProductService {
             ProductDTO response = modelMapper.map(products, ProductDTO.class);
             response.setId(productBagMapping.getId());
             response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-            response.setProductSku(response.getProductName() + " " + BigDecimal.valueOf(productBagMapping.getBagWeight()).stripTrailingZeros() + " " + massagesUtil.languageProcess("global.weight.name", null));
+            response.setProductSku(
+                    response.getProductName() + " " +
+                            BigDecimal.valueOf(productBagMapping.getBagWeight()).stripTrailingZeros().toPlainString() + " " +
+                            massagesUtil.languageProcess("global.weight.name", null)
+            );
             List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);
             response.setUnitPricePerQuintal(exMillPrices.stream()
                     .map(ExMillPrice::getUnitPricePerQuintal)
