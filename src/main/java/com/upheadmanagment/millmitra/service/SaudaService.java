@@ -395,7 +395,7 @@ public class SaudaService {
     }
 
     // Get all sauda list by status
-    public AllSaudaReport getAllSaudaReport(LocalDateTime dateTime)  {
+    public AllSaudaReport getAllSaudaReport(LocalDateTime dateTime) {
         dateTime = Objects.requireNonNullElse(dateTime, LocalDateTime.now());
         return new AllSaudaReport(
                 getAllSaudaListByStatus(ResponseStatus.COMMIT, dateTime),
@@ -478,31 +478,31 @@ public class SaudaService {
             notificationServicePurchase.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
         }
 
-        if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name())) {
-            firebaseService.sendNotification(
-                    "Sauda Rejected",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has rejected a sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
-                    "dashboard",
-                    Roles.PURCHASE_HEAD,
-                    Map.of("index", "1")
-            );
-        } else if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name())) {
-            firebaseService.sendNotification(
-                    "New Sauda Committed",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
-                    "dashboard",
-                    Roles.PURCHASE_HEAD,
-                    Map.of("index", "1")
-            );
-        } else if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name())) {
-            firebaseService.sendNotification(
-                    "Sauda Approval Required",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
-                    "dashboard",
-                    Roles.PURCHASE_HEAD,
-                    Map.of("index", "1")
-            );
-        }
+//        if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name())) {
+//            firebaseService.sendNotification(
+//                    "Sauda Rejected",
+//                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has rejected a sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
+//                    "dashboard",
+//                    Roles.PURCHASE_HEAD,
+//                    Map.of("index", "1")
+//            );
+//        } else if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name())) {
+//            firebaseService.sendNotification(
+//                    "New Sauda Committed",
+//                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
+//                    "dashboard",
+//                    Roles.PURCHASE_HEAD,
+//                    Map.of("index", "1")
+//            );
+//        } else if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.NEGOTIATE.name())) {
+//            firebaseService.sendNotification(
+//                    "Sauda Approval Required",
+//                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of sauda with " + dto.getParty().getName() + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + bhaavResponse.getLatestResponsePrice() + " from " + dto.getStateName().getStateName(),
+//                    "dashboard",
+//                    Roles.PURCHASE_HEAD,
+//                    Map.of("index", "1")
+//            );
+//        }
         return dto;
     }
 
