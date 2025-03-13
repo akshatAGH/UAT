@@ -206,7 +206,8 @@ public class SaudaService {
         bhaavBookDTO.setRequestType(draftBhaav.getRequestType());
         notificationServicePurchase.sendNotification(bhaavBookDTO, bhaavBook);
 
-        draftBhaavRepo.delete(draftBhaav); // TODO: change it to display false , remove all delete from code
+        draftBhaav.setDeleted(true);
+        draftBhaavRepo.save(draftBhaav);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
@@ -241,6 +242,13 @@ public class SaudaService {
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
+        firebaseService.sendNotification(
+                "Base Price Approval Required",
+                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of base price " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
+                "dashboard",
+                Roles.PURCHASE_EXECUTIVE,
+                Map.of("index", "1")
+        );
         return responseDTO;
     }
 
