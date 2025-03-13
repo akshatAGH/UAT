@@ -399,7 +399,7 @@ public class SaudaService {
         dateTime = Objects.requireNonNullElse(dateTime, LocalDateTime.now());
         return new AllSaudaReport(
                 getAllSaudaListByStatus(ResponseStatus.COMMIT, dateTime),
-                getAllSaudaListByStatus(ResponseStatus.ACCEPT, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.REQUEST, dateTime),
                 getAllSaudaListByStatus(ResponseStatus.REJECT, dateTime),
                 getAllSaudaListByStatus(ResponseStatus.PENDING, dateTime),
                 getAllSaudaListByStatus(ResponseStatus.NEGOTIATE, dateTime)
