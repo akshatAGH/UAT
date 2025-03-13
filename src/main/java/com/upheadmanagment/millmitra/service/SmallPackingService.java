@@ -258,7 +258,7 @@ public class SmallPackingService {
                     .toList();
             headerInformation.add(HeaderInformation.builder()
                     .headerName(productName)
-                    .subHeaders(subHeaders.isEmpty()?List.of("--"):subHeaders)
+                    .subHeaders(subHeaders.isEmpty() ? List.of("--") : subHeaders)
                     .build());
         });
         tableDTO.setHeaderInformation(headerInformation);
@@ -272,6 +272,7 @@ public class SmallPackingService {
                 List<String> reportInformation = new ArrayList<>();
                 List<Long> productLineIds = new ArrayList<>();
                 productionLines.forEach(productionLine -> {
+                    productLineIds.add(productionLine.getId());
                     SmallPackingShiftReport report = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(SmallPackingShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
@@ -292,7 +293,7 @@ public class SmallPackingService {
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
-                        .totalWeight(reportInformation.isEmpty()?List.of("--"):reportInformation)
+                        .totalWeight(reportInformation.isEmpty() ? List.of("--") : reportInformation)
                         .productId(productBagMapping.getId())
                         .productionLineIds(productLineIds)
                         .build();
@@ -337,7 +338,7 @@ public class SmallPackingService {
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
-                    .totalAmounts(total.isEmpty()?List.of(BigDecimal.ZERO):total)
+                    .totalAmounts(total.isEmpty() ? List.of(BigDecimal.ZERO) : total)
                     .build();
             footerInformation.add(productDetailsDTO);
         });
