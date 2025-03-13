@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.records.AllSaudaReport;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.*;
@@ -391,6 +392,18 @@ public class SaudaService {
             dto.setDeliveryDate(s.getExpectedDeliveryDate());
             return dto;
         }).toList();
+    }
+
+    // Get all sauda list by status
+    public AllSaudaReport getAllSaudaReport(LocalDateTime dateTime)  {
+        dateTime = Objects.requireNonNullElse(dateTime, LocalDateTime.now());
+        return new AllSaudaReport(
+                getAllSaudaListByStatus(ResponseStatus.COMMIT, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.ACCEPT, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.REJECT, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.PENDING, dateTime),
+                getAllSaudaListByStatus(ResponseStatus.NEGOTIATE, dateTime)
+        );
     }
 
     // Purchase executive actions
@@ -1174,5 +1187,21 @@ public class SaudaService {
         long warningDays = deliveryDate.getMaximumDeliveryDate() - deliveryDate.getDeliveryDate();
         return daysDifference <= 0 ? TrafficColor.GREEN :
                 daysDifference <= warningDays ? TrafficColor.YELLOW : TrafficColor.RED;
+    }
+
+    public List<BhaavResponseDTO> getAllSaudaListByStatus(ResponseStatus status, LocalDateTime dateTime) {
+        return bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetween(status, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay()).stream().map(s -> {
+            BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
+            dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
+            dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
+            if (s.getBrokerId() != null) {
+                dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
+            } else if (s.getPartyId() != null) {
+                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
+            }
+            dto.setStateName(stateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+            return dto;
+        }).toList();
     }
 }

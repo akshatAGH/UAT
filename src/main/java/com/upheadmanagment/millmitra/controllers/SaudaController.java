@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers;
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -145,6 +146,15 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/get-all-requests-by-date")
+    public ResponseEntity<Object> getAllRequestsByDate(@RequestParam(name = "request-date",required = false) LocalDateTime requestDate)  {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getAllSaudaReport(requestDate));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PostMapping("/executive-response")
     public ResponseEntity<Object> executiveResponse(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -179,6 +189,15 @@ public class SaudaController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllSauda(fromDate, toDate));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/saudaReport/byStatus")
+    public ResponseEntity<Object> saudaReport(@RequestParam(name = "request-date", required = false) LocalDateTime fromDate) throws AppException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.getAllSaudaListByStatus(ResponseStatus.COMMIT,fromDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
