@@ -13,7 +13,9 @@ import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import com.upheadmanagment.millmitra.entity.SMSRecord;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 // TODO: Spring Events
 @Slf4j
@@ -37,6 +40,10 @@ public class NotificationServicePurchase {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private PartyRepo partyRepo;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     // Segment Process Done
     @Async
@@ -72,6 +79,14 @@ public class NotificationServicePurchase {
         } else {
             log.error("Invalid request type");
         }
+
+        firebaseService.sendNotification(
+                "Base Price Sent To Network",
+                bhaavBookDTO.getCreatedUser().getFirstName() + " has broadcast bhaav of " + bhaavBookDTO.getPrice() + " for " + bhaavBookDTO.getStateName().getStateName(),
+                "dashboard",
+                Roles.PURCHASE_HEAD,
+                Map.of()
+        );
         smsRecordRepo.save(smsRecord);
     }
 

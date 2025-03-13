@@ -268,13 +268,6 @@ public class SaudaService {
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
-        firebaseService.sendNotification(
-                "Base Price Approval Required",
-                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of base price " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
-                "dashboard",
-                Roles.PURCHASE_HEAD,
-                Map.of()
-        );
         return responseDTO;
     }
 
@@ -690,8 +683,7 @@ public class SaudaService {
                             ))
                     )
             );
-        }
-        else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
+        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
             notificationServicePurchase.negotiationMassageSend(bhaavResponse.getBrokerId(), bhaavResponse.getBhaavBookId(), bhaavResponse); // Send negotiation massage
             firebaseService.sendNotification(
                     "Sauda Negotiation Sent",
@@ -705,8 +697,7 @@ public class SaudaService {
                             ))
                     )
             );
-        }
-        else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
+        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
             notificationServicePurchase.sendRejectNotification(bhaavResponse.getBrokerId(), bhaavResponse); // Send reject massage
             firebaseService.sendNotification(
                     "Sauda Rejected",
