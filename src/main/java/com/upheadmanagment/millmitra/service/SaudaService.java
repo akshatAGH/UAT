@@ -979,7 +979,7 @@ public class SaudaService {
 
         AtomicLong archivedTruck = new AtomicLong();
 
-        saudaBookRepo.findAllByBhaavId(bhaavBookId).forEach(saudaBook -> archivedTruck.addAndGet(saudaBook.getTruck()));
+        saudaBookRepo.findAllByBhaavIdAndDeletedFalse(bhaavBookId).forEach(saudaBook -> archivedTruck.addAndGet(saudaBook.getTruck()));
 
         return Map.of(
                 "targetTruck", bhaavBook.getTrucks(),
