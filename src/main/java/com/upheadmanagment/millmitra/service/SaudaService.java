@@ -431,7 +431,7 @@ public class SaudaService {
                         Roles.PURCHASE_EXECUTIVE,
                         Map.of(
                                 "arguments", objectMapper.writeValueAsString(Map.of(
-                                        "data", bhaavResponse.getUpdatedAt().toString(),
+                                        "data", bhaavResponse.getCreatedAt().toString(),
                                         "saudaBookDetails", mapToBhaavResponse(bhaavResponse)
                                 ))
                         )
