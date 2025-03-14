@@ -1,5 +1,7 @@
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
@@ -9,17 +11,22 @@ import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -65,6 +72,18 @@ public class InboundService {
     private QualityCheckService qualityCheckService;
     @Autowired
     private QCClaimRepo qcClaimRepo;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private UserRepo userRepo;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     @Transactional
     public InboundingDTO saveProductDetails(InboundingDTO requestDTO) throws EntityNotFoundException {
@@ -320,6 +339,13 @@ public class InboundService {
                             break;
                     }
                     qcClaimRepo.save(qcClaim);
+                    if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
+                        try {
+                            sendQCClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                        } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
+                            log.error("Error occurred while sending notification", e);
+                        }
+                    }
                 }
             });
         }
@@ -381,6 +407,41 @@ public class InboundService {
                 }
             });
         }
+    }
+
+    // FireBase method // TODO: Notification send log print but didn't receive in mobile
+    @Async
+    protected void sendQCClaimInformation(String executiveName, Long inboundId) throws JsonProcessingException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+        if (Objects.nonNull(inbounding))
+            firebaseService.sendNotification(
+                    "QC Claim approval required",
+                    String.format("%s has raised QC claims for %s from %s in %s mill",
+                            executiveName, inbounding.getShipment().getTruckNumber(),
+                            StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                    inbounding.getShipment().getSupplier() :
+                                    Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "") : "",
+                            Objects.requireNonNullElse(
+                                    userRepo.findById(inbounding.getShipment().getCreatedBy())
+                                            .map(userService::mapFromEntity)
+                                            .map(e -> e.getMill().isEmpty() ? "" : e.getMill().get(0).getMillName())
+                                            .orElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName()),
+                                    ""
+                            )
+                    ),
+                    "claimApproval",
+                    Roles.PURCHASE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "data", inbounding,
+                                    "saudaBookDetails", inbounding.getSauda()
+                            ))
+                    )
+            );
     }
 
     // Helper methods
@@ -549,6 +610,8 @@ public class InboundService {
     }
 
     public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
+        if (Objects.isNull(inboundDetails))
+            return null;
         AtomicBoolean display = new AtomicBoolean(true);
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
