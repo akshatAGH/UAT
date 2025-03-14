@@ -132,7 +132,7 @@ public class SaudaController {
     /* CallBack URL ( WEBHOOK) */
     @PostMapping("/make-a-request")
     @LogApiRequest(type = "PURCHASE_REQUEST_FROM_WHATSAPP")
-    public ResponseEntity<Object> makeARequest(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> makeARequest(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

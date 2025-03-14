@@ -130,7 +130,7 @@ public class InboundController {
     @PutMapping("/update-claim-information")
     public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation,
                                                          @RequestParam(name = "inboundId") Long inboundId,
-                                                         @RequestParam(name = "requestType") ResponseStatus requestStatus) throws InvalidArgumentException {
+                                                         @RequestParam(name = "requestType") ResponseStatus requestStatus) {
         inboundService.updateClaimInformation(claimInformation, inboundId, requestStatus);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

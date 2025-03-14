@@ -337,7 +337,7 @@ public class SaudaService {
 
     // Callback URL (WEBHOOK)
     @Transactional
-    public BhaavBookDTO makeRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public BhaavBookDTO makeRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(bhaavBook.getMillIds().get(0)).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
 
@@ -427,12 +427,25 @@ public class SaudaService {
                 firebaseService.sendNotification(
                         supplierName + " has responded.",
                         supplierName + " has rejected sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "\\quintal from " + responseDTO.getStateName().getStateName(),
-                        "dashboard",
+                        "saudaRespond",
                         Roles.PURCHASE_EXECUTIVE,
                         Map.of(
-                                "index", "1")
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "data", bhaavResponse.getUpdatedAt().toString(),
+                                        "saudaBookDetails", mapToBhaavResponse(bhaavResponse)
+                                ))
+                        )
                 );
             }
+
+//            ", arguments: {
+//            'date': AppHelper.getFormattedDate(
+//                    Locale(context
+//                            .read<SplashProvider>()
+//                            .lang),
+//                    selectedDate),
+//                    'data': item
+//        })"
         } else {
             firebaseService.sendNotification(
                     supplierName + " has responded.",
@@ -1405,6 +1418,25 @@ public class SaudaService {
         bhaavBookDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         bhaavBookDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
         return bhaavBookDTO;
+    }
+
+    public BhaavResponseDTO mapToBhaavResponse(BhaavResponse bhaavResponse) {
+        BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
+
+        dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
+        dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
+        if (bhaavResponse.getBrokerId() != null) {
+            dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
+        } else if (bhaavResponse.getPartyId() != null) {
+            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
+        }
+        dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
+        dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+        if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            dto.setSaudaId(saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build()).getSaudaId());
+        }
+        dto.setDeliveryDate(bhaavResponse.getExpectedDeliveryDate());
+        return dto;
     }
 
     public TrafficColor getTrafficColor(SaudaBook saudaBook, DeliveryDate deliveryDate) throws JsonProcessingException {
