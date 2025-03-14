@@ -116,13 +116,14 @@ public class SaudaService {
         DraftBhaav draftBhaav = modelMapper.map(bhaavBookDTO, DraftBhaav.class);
         draftBhaav.setPrice(bhaavBookDTO.getPrice());
         draftBhaav.setState(bhaavBookDTO.getState());
+        draftBhaav.setTrucks(bhaavBookDTO.getTrucks());
         Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAll().stream()
                 .collect(Collectors.toMap(
                         PriceBook::getStateId,
                         PriceBook::getPrice
                 ));
         draftBhaav.setPriceBook(todayPriceBook);
-        draftBhaav.setMillIds(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList());
+        draftBhaav.setMillIds(userAuthProvider.getUserDetails().getMills());
         draftBhaav.setActive(true);
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
 
@@ -215,7 +216,7 @@ public class SaudaService {
 
     // TODO: ADD deleted false and save instant of delete query
     @Transactional
-    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
+    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         BhaavBook bhaavBook = BhaavBook.builder()
@@ -227,6 +228,10 @@ public class SaudaService {
                 .millIds(draftBhaav.getMillIds())
                 .priceBook(draftBhaav.getPriceBook())
                 .build();
+
+        if (bhaavBook.getTrucks() <= 0 || bhaavBook.getPrice().compareTo(BigDecimal.ZERO) <= 0) { // return error if quantity or price is zero
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.withZeroQuantityAndPrice.message", null));
+        }
 
         bhaavBook = bhaavBookRepo.save(bhaavBook);
         bhaavBookDTO.setRequestType(draftBhaav.getRequestType());
@@ -248,7 +253,10 @@ public class SaudaService {
 
     // Create a new Bhaav
     @Transactional
-    public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
+    public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws InvalidArgumentException {
+        if (bhaavBookDTO.getTrucks() <= 0 || bhaavBookDTO.getPrice().compareTo(BigDecimal.ZERO) <= 0) { // return error if quantity or price is zero
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.withZeroQuantityAndPrice.message", null));
+        }
         if (!NotificationRequestType.isTypeExist(bhaavBookDTO.getRequestType())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.InvalidArgumentException.message", null));
         }
