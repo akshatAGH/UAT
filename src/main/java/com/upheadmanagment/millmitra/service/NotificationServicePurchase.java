@@ -7,23 +7,28 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
+import com.upheadmanagment.millmitra.dto.records.PurchaseSupplier;
+import com.upheadmanagment.millmitra.dto.records.PurchaseSuppliersId;
 import com.upheadmanagment.millmitra.entity.BhaavBook;
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
-import com.upheadmanagment.millmitra.entity.SMSRecord;
-import com.upheadmanagment.millmitra.enums.MassageStatus;
-import com.upheadmanagment.millmitra.enums.NotificationRequestType;
+import com.upheadmanagment.millmitra.entity.SaudaBook;
 import com.upheadmanagment.millmitra.enums.Roles;
+import com.upheadmanagment.millmitra.event.WhatsAppApproveMessageEvent;
+import com.upheadmanagment.millmitra.event.WhatsAppNegotiationMessageEvent;
+import com.upheadmanagment.millmitra.event.WhatsAppNetworkMessageEvent;
+import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
 import com.upheadmanagment.millmitra.repository.*;
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
-// TODO: Spring Events
 @Slf4j
 @Service
 public class NotificationServicePurchase {
@@ -40,44 +45,20 @@ public class NotificationServicePurchase {
     @Autowired
     private FirebaseService firebaseService;
     @Autowired
-    private UserAuthProvider userAuthProvider;
+    private ApplicationEventPublisher applicationEventPublisher;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
 
-    // Segment Process Done
     @Async
-    public void sendNotification(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook, boolean isNotificationRequired) {
-//        NotificationRequestType requestType = NotificationRequestType.valueOf(bhaavBookDTO.getRequestType());
-        NotificationRequestType requestType = NotificationRequestType.INDIVIDUAL;
-        List<Long> brokerIds = Objects.requireNonNullElse(bhaavBookDTO.getBrokerIds(), List.of());
-        List<Long> partyIds = Objects.requireNonNullElse(bhaavBookDTO.getPartyIds(), List.of());
-        if (bhaavBookDTO.getSegmentIds() != null && !bhaavBookDTO.getSegmentIds().isEmpty()) {
+    public void sendNetworkMessage(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook, boolean isNotificationRequired, PurchaseSupplier purchaseSupplier) {
+        List<Long> brokerIds = Objects.requireNonNullElse(purchaseSupplier.brokerIds(), List.of());
+        List<Long> partyIds = Objects.requireNonNullElse(purchaseSupplier.PartyIds(), List.of());
+        if (purchaseSupplier.segmentIds() != null && !purchaseSupplier.segmentIds().isEmpty()) {
             convertSegmentToEntity(brokerIds, partyIds, bhaavBookDTO);
         }
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBook.getId()).orElse(SMSRecord.builder().bhaavId(bhaavBook.getId())
-                .brokerIds(List.of())
-                .partiesIds(List.of()).build());
-        if (requestType == NotificationRequestType.BROADCAST) {
-            brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().forEach(broker -> {
-                        smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-                        log.info("Sending notification to broker: {}, Name : {} from sendNotification", broker.getId(), broker.getName());
-                    }
-            );
-            partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().forEach(party -> {
-                smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
-                log.info("Sending notification to party: {}, Name : {} from sendNotification", party.getId(), party.getName());
-            });
-        } else if (requestType == NotificationRequestType.INDIVIDUAL) {
-            brokerRepo.findAllById(brokerIds).forEach(broker -> {
-                smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-                log.info("Sending Individual notification to broker: {}, Name : {}", broker.getId(), broker.getName());
-            });
-            partyRepo.findAllById(partyIds).forEach(party -> {
-                smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
-                log.info("Sending Individual notification to party: {}, Name : {}", party.getId(), party.getName());
-            });
-        } else {
-            log.error("Invalid request type");
-        }
-
+        WhatsAppNetworkMessageEvent event = new WhatsAppNetworkMessageEvent(
+                this, bhaavBookDTO, bhaavBook, brokerIds, partyIds);
+        applicationEventPublisher.publishEvent(event);
         if (isNotificationRequired)
             firebaseService.sendNotification(
                     "Base Price Sent To Network",
@@ -86,57 +67,25 @@ public class NotificationServicePurchase {
                     Roles.PURCHASE_HEAD,
                     Map.of()
             );
-        smsRecordRepo.save(smsRecord);
-    }
-
-    @Async // TODO: PENDING
-    public void negotiationMassageSend(Long brokerId, Long saudaBook, BhaavResponse bhaavResponse) {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).brokerIds(new ArrayList<>()).build());
-        log.info("Sending negotiation message to broker: {}", brokerId);
-        brokerRepo.findById(brokerId).ifPresent(broker -> {
-            smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-            log.info("Sending notification to broker: {}, Name : {}", broker.getId(), broker.getName());
-            bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
-
-            bhaavResponseRepo.save(bhaavResponse);
-            smsRecordRepo.save(smsRecord);
-        });
     }
 
     @Async
-    public void sendApproveNotification(BhaavResponse bhaavResponse, BhaavResponseDTO bhaavResponseDTO) {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId())
-                .orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId())
-                        .partiesIds(new ArrayList<>())
-                        .brokerIds(new ArrayList<>()).build());
-        if (bhaavResponse.getBrokerId() != null)
-            brokerRepo.findById(bhaavResponse.getBrokerId()).ifPresent(broker -> {
-                smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-                log.info("Sending notification to broker: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", broker.getId(), broker.getName(), bhaavResponseDTO.getDeliveryDate());
-                bhaavResponseRepo.updateSendSMSStatus(bhaavResponse.getId(), MassageStatus.SUCCESS);
-                smsRecordRepo.save(smsRecord);
-            });
-        else if (bhaavResponse.getPartyId() != null)
-            partyRepo.findById(bhaavResponse.getPartyId()).ifPresent(party -> {
-                smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
-                log.info("Sending notification to party: {}, Name : {}, Your Request will commited please try to deliver product with in this date. DeliveryDate: {}", party.getId(), party.getName(), bhaavResponseDTO.getDeliveryDate());
-                bhaavResponseRepo.updateSendSMSStatus(bhaavResponse.getId(), MassageStatus.SUCCESS);
-                smsRecordRepo.save(smsRecord);
-            });
+    public void negotiationMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse) {
+        WhatsAppNegotiationMessageEvent event = new WhatsAppNegotiationMessageEvent(this, sendTo, bhaavResponse);
+        applicationEventPublisher.publishEvent(event);
     }
 
-    @Async // TODO: PENDING
-    public void sendRejectNotification(Long brokerId, BhaavResponse bhaavResponse) {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavResponse.getBhaavBookId()).orElse(SMSRecord.builder().bhaavId(bhaavResponse.getBhaavBookId()).brokerIds(new ArrayList<>()).build());
-        log.info("Sending reject message to broker: {}", brokerId);
-        brokerRepo.findById(brokerId).ifPresent(broker -> {
-            smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-            log.info("Sending notification to broker: {}, Name : {}, Your Request has been rejected", broker.getId(), broker.getName());
-            bhaavResponse.setSendMassageStatus(MassageStatus.SUCCESS);
-            bhaavResponseRepo.save(bhaavResponse);
-            smsRecordRepo.save(smsRecord);
-        });
+    @Async
+    public void sendRejectMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse) {
+        WhatsAppRejectMessageEvent event = new WhatsAppRejectMessageEvent(this, sendTo, bhaavResponse);
+        applicationEventPublisher.publishEvent(event);
+    }
 
+    @Async
+    public void sendApproveMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse) {
+        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build());
+        WhatsAppApproveMessageEvent event = new WhatsAppApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook);
+        applicationEventPublisher.publishEvent(event);
     }
 
     @Async // TODO: PENDING
@@ -157,13 +106,6 @@ public class NotificationServicePurchase {
                 updateList(partyIds, segmentation.getIds());
             }
         });
-    }
-
-    private List<Long> updateList(List<Long> brokerIds, Long brokerId) {
-        HashSet<Long> brokerIdSet = new HashSet<>(brokerIds); // Ensure uniqueness
-        System.out.println(brokerIdSet);
-        brokerIdSet.add(brokerId); // Add the new brokerId
-        return new ArrayList<>(brokerIdSet); // Return a mutable list
     }
 
     private void updateList(List<Long> originalIds, List<Long> newIds) {
