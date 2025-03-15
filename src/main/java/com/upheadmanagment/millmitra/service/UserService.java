@@ -320,6 +320,14 @@ public class UserService {
         return responseDTO;
     }
 
+    public UserDTO logoutFcmToken() throws AppException, InvalidArgumentException, EntityNotFoundException {
+        User user = userAuthProvider.getUser();
+        User existingUser = userRepository.findById(user.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
+            existingUser.setFcmToken(null);
+           existingUser =  userRepository.save(existingUser);
+        return mapFromEntity(existingUser);
+    }
+
     //    helper methods
     private String usernameGenerator(SignUpDTO signUpDto) {
         int randomNum = (int) (Math.random() * 99999);

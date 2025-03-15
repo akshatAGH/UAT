@@ -81,6 +81,15 @@ public class AuthenticationController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @GetMapping("/logout/fcm-token")
+    public ResponseEntity<Object> logoutFcmToken() throws InvalidArgumentException, EntityNotFoundException, AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(userService.logoutFcmToken());
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PutMapping("/user/change-password")
     public ResponseEntity<Object> changePassword(@RequestBody ChangePasswordDTO passwordDto) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
