@@ -6,6 +6,8 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.firebase.messaging.BatchResponse;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.Notification;
 import com.upheadmanagment.millmitra.dto.firebase.GenericMessage;
@@ -37,6 +39,8 @@ public class FirebaseService {
     private UserRolesRepo userRolesRepo;
     @Autowired
     private RoleRepo roleRepo;
+    @Autowired
+    private ObjectMapper objectMapper;
 
 //    public Object sendNotification() throws FirebaseMessagingException {
 //        GenericBodyWithToken requestBody = GenericBodyWithToken.of(
@@ -89,7 +93,6 @@ public class FirebaseService {
 
             requestBody.put("rootName", rootName);
             requestBody.put("role", role.name());
-            log.info("FCM Tokens: {}", fcmToken);
             GenericMulticastMessage message = GenericMulticastMessage.of(
                     fcmToken,
                     Notification.builder()
@@ -98,7 +101,8 @@ public class FirebaseService {
                             .build(),
                     requestBody
             );
-            FirebaseMessaging.getInstance().sendEachForMulticast(message.toFirebaseMessage());
+            BatchResponse response = FirebaseMessaging.getInstance().sendEachForMulticast(message.toFirebaseMessage());
+            log.info("Batch response: Success : {}, Failure : {}", response.getSuccessCount(), response.getFailureCount());
         } catch (Exception e) {
             log.error("Error while sending notification", e);
         }

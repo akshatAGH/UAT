@@ -393,6 +393,12 @@ public class InboundService {
                     inwardWeight.setDriverClaimAmount(Objects.requireNonNullElse(record.otherValue(), BigDecimal.ZERO));
                     if (requestStatus.equals(ResponseStatus.ACCEPT)) {
                         inboundDetailsRepo.claimUpdate(inboundId);
+                    } else {
+                        try {
+                            sendShortageClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                        } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
+                            log.error("Error occurred while sending notification", e);
+                        }
                     }
                 }
             });
@@ -436,10 +442,44 @@ public class InboundService {
                     "claimApproval",
                     Roles.PURCHASE_HEAD,
                     Map.of(
-                            "arguments", objectMapper.writeValueAsString(Map.of(
-                                    "data", inbounding,
-                                    "saudaBookDetails", inbounding.getSauda()
-                            ))
+//                            "arguments", objectMapper.writeValueAsString(Map.of(
+//                                    "data", inbounding,
+//                                    "saudaBookDetails", inbounding.getSauda()
+//                            ))
+                    )
+            );
+    }
+
+    @Async
+    protected void sendShortageClaimInformation(String executiveName, Long inboundId) throws JsonProcessingException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+        if (Objects.nonNull(inbounding))
+            firebaseService.sendNotification(
+                    "Shortage Claim approval required",
+                    String.format("%s has raised shortage claims for %s from %s in %s mill",
+                            executiveName, inbounding.getShipment().getTruckNumber(),
+                            StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                    inbounding.getShipment().getSupplier() :
+                                    Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "") : "",
+                            Objects.requireNonNullElse(
+                                    userRepo.findById(inbounding.getShipment().getCreatedBy())
+                                            .map(userService::mapFromEntity)
+                                            .map(e -> e.getMill().isEmpty() ? "" : e.getMill().get(0).getMillName())
+                                            .orElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName()),
+                                    ""
+                            )
+                    ),
+                    "claimApproval",
+                    Roles.PURCHASE_HEAD,
+                    Map.of(
+//                            "arguments", objectMapper.writeValueAsString(Map.of(
+//                                    "data", inbounding,
+//                                    "saudaBookDetails", inbounding.getSauda()
+//                            ))
                     )
             );
     }
