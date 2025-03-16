@@ -453,7 +453,8 @@ public class InboundService {
                                     "inboundId", inboundId,
                                     "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
                                     "saudaId", inbounding.getSaudaId(),
-                                    "netWeight", inbounding.getInwardWeight().getNetWeight(),
+                                    "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                    "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
                                     "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
                                             Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
                                             Objects.nonNull(inbounding.getParty()) ?
@@ -497,7 +498,8 @@ public class InboundService {
                                     "inboundId", inboundId,
                                     "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
                                     "saudaId", inbounding.getSaudaId(),
-                                    "netWeight", inbounding.getInwardWeight().getNetWeight(),
+                                    "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                    "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
                                     "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
                                             Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
                                             Objects.nonNull(inbounding.getParty()) ?
@@ -541,7 +543,8 @@ public class InboundService {
                                     "inboundId", inboundId,
                                     "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
                                     "saudaId", inbounding.getSaudaId(),
-                                    "netWeight", inbounding.getInwardWeight().getNetWeight(),
+                                    "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                    "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
                                     "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
                                             Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
                                             Objects.nonNull(inbounding.getParty()) ?

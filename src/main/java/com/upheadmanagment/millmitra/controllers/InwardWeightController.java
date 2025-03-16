@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -31,7 +32,7 @@ public class InwardWeightController {
     @PostMapping("/create")
     public ResponseEntity<Object> createInwardWeight(
             @RequestBody @Valid InwardWeightDTO inwardWeightDTO
-            ) throws AppException, InvalidArgumentException {
+    ) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(inwardWeightService.createShipmentWeight(
@@ -57,12 +58,10 @@ public class InwardWeightController {
     @PutMapping("/update")
     public ResponseEntity<Object> updateInwardWeight(
             @RequestBody @Valid InwardWeightDTO inwardWeightDTO
-    ) throws InvalidArgumentException, AppException, EntityNotFoundException {
+    ) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inwardWeightService.updateShipmentWeight(
-                inwardWeightDTO
-        ));
+        response.setData(inwardWeightService.updateShipmentWeight(inwardWeightDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -70,7 +69,7 @@ public class InwardWeightController {
 
     // Delete InwardWeight ---------------------------------------
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteInwardWeight( @Valid @RequestParam(name = "id",required = true) Long id
+    public ResponseEntity<Object> deleteInwardWeight(@Valid @RequestParam(name = "id", required = true) Long id
     ) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
