@@ -6,25 +6,31 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
-import com.upheadmanagment.millmitra.entity.InwardWeight;
-import com.upheadmanagment.millmitra.entity.Shipment;
-import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
-import com.upheadmanagment.millmitra.entity.WheatStockEntity;
+import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,6 +53,20 @@ public class InwardWeightService {
     private WheatStockRepo wheatStockRepo;
     @Autowired
     private WheatStockService wheatStockService;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private PartyRepo partyRepo;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
@@ -73,7 +93,7 @@ public class InwardWeightService {
     }
 
     // Update ShipmentWeight ---------------------------------------
-    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException {
+    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException, JsonProcessingException {
         InwardWeight existingInwardWeight = inwardWeightRepo.findById(inwardWeightDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{inwardWeightDTO.getId()})));
 
@@ -107,9 +127,10 @@ public class InwardWeightService {
         if (existingInwardWeight.isClaimTrigger())
             inboundDetailsRepo.findByShipmentIdAndSaudaId(existingInwardWeight.getShipmentId(), existingInwardWeight.getSaudaId())
                     .ifPresent(e -> inboundDetailsRepo.updateClaimCount(e.getId(), 1));
-
         existingInwardWeight = inwardWeightRepo.save(existingInwardWeight);
-        return modelMapper.map(existingInwardWeight, InwardWeightDTO.class);
+        InwardWeightDTO response = modelMapper.map(existingInwardWeight, InwardWeightDTO.class);
+        sendInwardWeightComplete(response, userAuthProvider.getUserDetails().getMills());
+        return response;
     }
 
     public InwardWeightDTO deleteShipmentWeightData(Long id) throws EntityNotFoundException {
@@ -143,4 +164,38 @@ public class InwardWeightService {
         return response;
     }
 
+    @Async
+    protected void sendInwardWeightComplete(InwardWeightDTO inwardWeightDTO, List<Long> mills) throws JsonProcessingException {
+        Shipment shipment = shipmentRepo.findById(inwardWeightDTO.getShipmentId()).orElse(null);
+        SaudaBook saudaBook = saudaBookRepo.findById(inwardWeightDTO.getSaudaId()).orElse(SaudaBook.builder().build());
+        AtomicLong inboundingId = new AtomicLong();
+        if (Objects.nonNull(shipment) && Objects.nonNull(saudaBook.getId()))
+            inboundDetailsRepo.findIdByShipmentIdAndSaudaId(shipment.getId(), saudaBook.getId()).ifPresent(inboundingId::set);
+
+        if (Objects.nonNull(shipment))
+            firebaseService.sendNotification(
+                    "Goods Inward details updated",
+                    String.format("Goods Inward report has been updated for %s from %s in %s mill",
+                            Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
+                            StringUtils.hasLength(shipment.getSupplier().strip()) ?
+                                    shipment.getSupplier() :
+                                    Objects.nonNull(shipment.getBrokerId()) ?
+                                            Objects.requireNonNullElse(brokerRepo.findById(shipment.getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                            Objects.nonNull(shipment.getPartyId()) ?
+                                                    Objects.requireNonNullElse(partyRepo.findById(shipment.getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
+                            Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                    ),
+                    "inwardReport",
+                    Roles.PURCHASE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundingId.get(),
+                                    "truckImage", Objects.requireNonNullElse(shipment.getTruckImage(), ""),
+                                    "truckNo", Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
+                                    "saudaId", StringUtils.hasLength(saudaBook.getSaudaId()) ? saudaBook.getSaudaId() : "--",
+                                    "saudaPrice", String.valueOf(Objects.requireNonNullElse(saudaBook.getPrice(), "--"))
+                            ))
+                    )
+            );
+    }
 }
