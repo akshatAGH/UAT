@@ -162,11 +162,11 @@ public class ProductionController {
     }
 
     @GetMapping("/get-wheat-stock-summary")
-    public ResponseEntity<Object> getWheatStockSummary() {
+    public ResponseEntity<Object> getWheatStockSummary(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(wheatStockService.getWheatStockSummery());
+        response.setData(wheatStockService.getWheatStockSummery(requestDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -208,7 +208,7 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(wheatStockService.getReprocessing());
+        response.setData(wheatStockService.getReprocessing(LocalDateTime.now()));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

@@ -50,13 +50,14 @@ public class WheatStockService {
         }
     }
 
-    public WheatStockSummeryDTO getWheatStockSummery() {
+    public WheatStockSummeryDTO getWheatStockSummery(LocalDateTime requestDate) {
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         Long juteBag = collectAllJuteBag(LocalDate.now().atStartOfDay());
         Long plasticBag = collectAllPlasticBag(LocalDate.now().atStartOfDay());
         return WheatStockSummeryDTO.builder()
-                .wheatStock(getWheatStock())
-                .productStocks(getStockStatement())
-                .reprocessing(getReprocessing())
+                .wheatStock(getWheatStock(requestDate))
+                .productStocks(getStockStatement(requestDate))
+                .reprocessing(getReprocessing(requestDate))
                 .hessianBag(juteBag)
                 .hdpeBag(plasticBag)
                 .build();
@@ -69,8 +70,8 @@ public class WheatStockService {
         return mapFromEntity(reprocessing);
     }
 
-    private WheatStockEntityDTO getWheatStock() {
-        List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
+    private WheatStockEntityDTO getWheatStock(LocalDateTime requestDate) {
+        List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.toLocalDate().atStartOfDay(), requestDate.withHour(23).withMinute(59).withSecond(59));
         WheatStockEntityDTO wheatStockEntityDTO = new WheatStockEntityDTO();
         if (wheatStockEntity.isEmpty()) {
             return wheatStockEntityDTO;
@@ -87,8 +88,8 @@ public class WheatStockService {
         return wheatStockEntityDTO;
     }
 
-    private List<StockStatementDTO> getStockStatement() {
-        List<StockStatement> stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
+    private List<StockStatementDTO> getStockStatement(LocalDateTime requestDate) {
+        List<StockStatement> stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
 
         return stockStatement.stream().map(stock -> {
             StockStatementDTO stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
@@ -106,22 +107,22 @@ public class WheatStockService {
         }).toList();
     }
 
-    public List<ReprocessingDTO> getReprocessing() {
-        List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now());
+    public List<ReprocessingDTO> getReprocessing(LocalDateTime requestDate) {
+        List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
         return reprocessing.stream().map(this::mapFromEntity)
                 .toList();
     }
 
     public ReprocessingDTO getReprocessingById(Long id) {
         Reprocessing reprocessing = reprocessingRepo.findById(id).orElseThrow(
-                () -> new EntityNotFoundException(massagesUtil.languageProcess("global.reprocessing.request.not.found",null))
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("global.reprocessing.request.not.found", null))
         );
         return mapFromEntity(reprocessing);
     }
 
     public ReprocessingDTO updateReprocessing(ReprocessingDTO reprocessingDTO) {
         Reprocessing reprocessing = reprocessingRepo.findById(reprocessingDTO.getId()).orElseThrow(
-                () -> new EntityNotFoundException(massagesUtil.languageProcess("global.reprocessing.request.not.found",null))
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("global.reprocessing.request.not.found", null))
         );
         PartialUpdateUtil.updateIfNotNull(reprocessingDTO.getRemarks(), reprocessing::setRemarks);
         reprocessing = reprocessingRepo.save(reprocessing);
