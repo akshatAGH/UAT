@@ -136,7 +136,7 @@ public class ShipmentService {
                 ),
                 "dashboard",
                 Roles.PURCHASE_HEAD,
-                Map.of("index", "0", "subindex", "1")
+                Map.of("index", "1", "subindex", "1")
         );
     }
 

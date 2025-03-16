@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.entity.*;
@@ -93,7 +92,7 @@ public class InwardWeightService {
     }
 
     // Update ShipmentWeight ---------------------------------------
-    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException, JsonProcessingException {
+    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException {
         InwardWeight existingInwardWeight = inwardWeightRepo.findById(inwardWeightDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{inwardWeightDTO.getId()})));
 
@@ -165,37 +164,41 @@ public class InwardWeightService {
     }
 
     @Async
-    protected void sendInwardWeightComplete(InwardWeightDTO inwardWeightDTO, List<Long> mills) throws JsonProcessingException {
-        Shipment shipment = shipmentRepo.findById(inwardWeightDTO.getShipmentId()).orElse(null);
-        SaudaBook saudaBook = saudaBookRepo.findById(inwardWeightDTO.getSaudaId()).orElse(SaudaBook.builder().build());
-        AtomicLong inboundingId = new AtomicLong();
-        if (Objects.nonNull(shipment) && Objects.nonNull(saudaBook.getId()))
-            inboundDetailsRepo.findIdByShipmentIdAndSaudaId(shipment.getId(), saudaBook.getId()).ifPresent(inboundingId::set);
+    protected void sendInwardWeightComplete(InwardWeightDTO inwardWeightDTO, List<Long> mills) {
+        try {
+            Shipment shipment = shipmentRepo.findById(inwardWeightDTO.getShipmentId()).orElse(null);
+            SaudaBook saudaBook = saudaBookRepo.findById(inwardWeightDTO.getSaudaId()).orElse(SaudaBook.builder().build());
+            AtomicLong inboundingId = new AtomicLong();
+            if (Objects.nonNull(shipment) && Objects.nonNull(saudaBook.getId()))
+                inboundDetailsRepo.findIdByShipmentIdAndSaudaId(shipment.getId(), saudaBook.getId()).ifPresent(inboundingId::set);
 
-        if (Objects.nonNull(shipment))
-            firebaseService.sendNotification(
-                    "Goods Inward details updated",
-                    String.format("Goods Inward report has been updated for %s from %s in %s",
-                            Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
-                            StringUtils.hasLength(shipment.getSupplier().strip()) ?
-                                    shipment.getSupplier() :
-                                    Objects.nonNull(shipment.getBrokerId()) ?
-                                            Objects.requireNonNullElse(brokerRepo.findById(shipment.getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
-                                            Objects.nonNull(shipment.getPartyId()) ?
-                                                    Objects.requireNonNullElse(partyRepo.findById(shipment.getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
-                            Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
-                    ),
-                    "inwardReport",
-                    Roles.PURCHASE_HEAD,
-                    Map.of(
-                            "arguments", objectMapper.writeValueAsString(Map.of(
-                                    "inboundId", inboundingId.get(),
-                                    "truckImage", Objects.requireNonNullElse(shipment.getTruckImage(), ""),
-                                    "truckNo", Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
-                                    "saudaId", StringUtils.hasLength(saudaBook.getSaudaId()) ? saudaBook.getSaudaId() : "--",
-                                    "saudaPrice", String.valueOf(Objects.requireNonNullElse(saudaBook.getPrice(), "--"))
-                            ))
-                    )
-            );
+            if (Objects.nonNull(shipment))
+                firebaseService.sendNotification(
+                        "Goods Inward details updated",
+                        String.format("Goods Inward report has been updated for %s from %s in %s",
+                                Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
+                                StringUtils.hasLength(shipment.getSupplier().strip()) ?
+                                        shipment.getSupplier() :
+                                        Objects.nonNull(shipment.getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(shipment.getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                                Objects.nonNull(shipment.getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(shipment.getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
+                                Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                        ),
+                        "inwardReport",
+                        Roles.PURCHASE_HEAD,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundingId.get(),
+                                        "truckImage", Objects.requireNonNullElse(shipment.getTruckImage(), ""),
+                                        "truckNo", Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(saudaBook.getSaudaId()) ? saudaBook.getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(saudaBook.getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending InwardWeightComplete notification: {}", e.getMessage());
+        }
     }
 }

@@ -1,6 +1,5 @@
 package com.upheadmanagment.millmitra.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.ShipmentDTO;
@@ -152,7 +151,7 @@ public class UnloadingReportService {
         );
     }
 
-    public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException, JsonProcessingException {
+    public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {
         UnloadingReport oldReportData = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null)));
 
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality1(), oldReportData::setJuteQuality1);
@@ -213,39 +212,43 @@ public class UnloadingReportService {
     }
 
     @Async
-    protected void sendUnloadingComplete(Long unloadReportId, List<Long> mills) throws JsonProcessingException {
-        InboundDetails inboundDetails = inboundDetailsRepo.findByUnloadingReportId(unloadReportId).orElse(InboundDetails.builder().build());
-        InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
-        if (inboundDetails.getShipmentId() != null) {
-            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+    protected void sendUnloadingComplete(Long unloadReportId, List<Long> mills) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findByUnloadingReportId(unloadReportId).orElse(InboundDetails.builder().build());
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "Bag Unloading report updated",
+                        String.format("Bag unloading report has been updated for %s from %s in %s",
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
+                                Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                        ),
+                        "inwardReport",
+                        Roles.PURCHASE_HEAD,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckImage", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckImage(), ""),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending notification: {}", e.getMessage());
         }
-        if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
-        }
-        if (Objects.nonNull(inboundingDTO.getShipment()))
-            firebaseService.sendNotification(
-                    "Bag Unloading report updated",
-                    String.format("Bag unloading report has been updated for %s from %s in %s",
-                            Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
-                            StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
-                                    inboundingDTO.getShipment().getSupplier() :
-                                    Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
-                                            Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
-                                            Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
-                                                    Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
-                            Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
-                    ),
-                    "inwardReport",
-                    Roles.PURCHASE_HEAD,
-                    Map.of(
-                            "arguments", objectMapper.writeValueAsString(Map.of(
-                                    "inboundId", inboundDetails.getId(),
-                                    "truckImage", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckImage(), ""),
-                                    "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
-                                    "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
-                                    "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
-                            ))
-                    )
-            );
     }
 }
