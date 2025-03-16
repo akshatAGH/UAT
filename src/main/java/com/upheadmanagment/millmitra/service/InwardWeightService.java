@@ -129,6 +129,7 @@ public class InwardWeightService {
         existingInwardWeight = inwardWeightRepo.save(existingInwardWeight);
         InwardWeightDTO response = modelMapper.map(existingInwardWeight, InwardWeightDTO.class);
         sendInwardWeightComplete(response, userAuthProvider.getUserDetails().getMills());
+        sendInwardWeightCompletePURCHASEEXECUTIVE(response, userAuthProvider.getUserDetails().getMills());
         return response;
     }
 
@@ -199,6 +200,45 @@ public class InwardWeightService {
                 );
         } catch (Exception e) {
             log.error("Error while sending InwardWeightComplete notification: {}", e.getMessage());
+        }
+    }
+
+    @Async
+    protected void sendInwardWeightCompletePURCHASEEXECUTIVE(InwardWeightDTO inwardWeightDTO, List<Long> mills) {
+        try {
+            Shipment shipment = shipmentRepo.findById(inwardWeightDTO.getShipmentId()).orElse(null);
+            SaudaBook saudaBook = saudaBookRepo.findById(inwardWeightDTO.getSaudaId()).orElse(SaudaBook.builder().build());
+            AtomicLong inboundingId = new AtomicLong();
+            if (Objects.nonNull(shipment) && Objects.nonNull(saudaBook.getId()))
+                inboundDetailsRepo.findByShipmentIdAndSaudaId(shipment.getId(), saudaBook.getId()).ifPresent(inboundDetails -> inboundingId.set(inboundDetails.getId()));
+
+            if (Objects.nonNull(shipment))
+                firebaseService.sendNotification(
+                        "Goods Inward details updated",
+                        String.format("Goods Inward report has been updated for %s from %s in %s",
+                                Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
+                                StringUtils.hasLength(shipment.getSupplier().strip()) ?
+                                        shipment.getSupplier() :
+                                        Objects.nonNull(shipment.getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(shipment.getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                                Objects.nonNull(shipment.getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(shipment.getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
+                                Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                        ),
+                        "inwardReport",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundingId.get(),
+                                        "truckImage", Objects.requireNonNullElse(shipment.getTruckImage(), ""),
+                                        "truckNo", Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(saudaBook.getSaudaId()) ? saudaBook.getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(saudaBook.getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending InwardWeightComplete notification PURCHASE_EXECUTIVE: {}", e.getMessage());
         }
     }
 }
