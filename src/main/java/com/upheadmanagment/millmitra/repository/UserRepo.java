@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.User;
+import com.upheadmanagment.millmitra.enums.Roles;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -22,4 +23,6 @@ public interface UserRepo extends JpaRepository<User, Long> {
     List<User> findAllByDeletedTrue();
 
     List<User> findAllByIdInAndDeletedFalse(List<Long> ids);
+
+    List<User> findAllByActiveRoleAndDeletedFalse(Roles activeRole);
 }
