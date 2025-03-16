@@ -422,7 +422,7 @@ public class InboundService {
         }
     }
 
-    // FireBase method // TODO: Notification send log print but didn't receive in mobile
+    // FireBase method
     @Async
     protected void sendQCClaimInformation(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);

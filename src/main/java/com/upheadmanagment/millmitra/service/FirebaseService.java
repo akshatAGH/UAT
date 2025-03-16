@@ -13,7 +13,6 @@ import com.google.firebase.messaging.Notification;
 import com.upheadmanagment.millmitra.dto.firebase.GenericMessage;
 import com.upheadmanagment.millmitra.dto.firebase.GenericMulticastMessage;
 import com.upheadmanagment.millmitra.entity.User;
-import com.upheadmanagment.millmitra.entity.UserRoles;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.RoleRepo;
@@ -27,8 +26,6 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -109,11 +106,14 @@ public class FirebaseService {
     }
 
     public List<String> collectFcmTokens(Roles role) throws AppException {
-        return userRolesRepo.findAllByRoleId(roleRepo.findByRoleNameAndDeletedFalse(role)
-                        .orElseThrow(() -> new AppException("role not found")).getId()).stream()
-                .map(UserRoles::getUserId).collect(Collectors.collectingAndThen(
-                        Collectors.toSet(),
-                        list -> userRepo.findAllByIdInAndDeletedFalse(list.stream().toList()).stream().map(User::getFcmToken).filter(Objects::nonNull).collect(Collectors.toList()
-                        )));
+        return userRepo.findAllByActiveRoleAndDeletedFalse(
+                role
+        ).stream().map(User::getFcmToken).toList();
+//        return userRolesRepo.findAllByRoleId(roleRepo.findByRoleNameAndDeletedFalse(role)
+//                        .orElseThrow(() -> new AppException("role not found")).getId()).stream()
+//                .map(UserRoles::getUserId).collect(Collectors.collectingAndThen(
+//                        Collectors.toSet(),
+//                        list -> userRepo.findAllByIdInAndDeletedFalse(list.stream().toList()).stream().map(User::getFcmToken).filter(Objects::nonNull).collect(Collectors.toList()
+//                        )));
     }
 }
