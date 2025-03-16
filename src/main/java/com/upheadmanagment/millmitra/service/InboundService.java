@@ -430,7 +430,7 @@ public class InboundService {
         if (Objects.nonNull(inbounding))
             firebaseService.sendNotification(
                     "QC Claim approval required",
-                    String.format("%s has raised QC claims for %s from %s in %s mill",
+                    String.format("%s has raised QC claims for %s from %s in %s",
                             executiveName, inbounding.getShipment().getTruckNumber(),
                             StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
                                     inbounding.getShipment().getSupplier() :
@@ -449,10 +449,20 @@ public class InboundService {
                     "claimApproval",
                     Roles.PURCHASE_HEAD,
                     Map.of(
-//                            "arguments", objectMapper.writeValueAsString(Map.of(
-//                                    "data", inbounding,
-//                                    "saudaBookDetails", inbounding.getSauda()
-//                            ))
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundId,
+                                    "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                    "saudaId", inbounding.getSaudaId(),
+                                    "netWeight", inbounding.getInwardWeight().getNetWeight(),
+                                    "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
+                                    "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                            ))
                     )
             );
     }
@@ -483,10 +493,20 @@ public class InboundService {
                     "claimApproval",
                     Roles.PURCHASE_HEAD,
                     Map.of(
-//                            "arguments", objectMapper.writeValueAsString(Map.of( // TODO: pending
-//                                    "data", inbounding,
-//                                    "saudaBookDetails", inbounding.getSauda()
-//                            ))
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundId,
+                                    "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                    "saudaId", inbounding.getSaudaId(),
+                                    "netWeight", inbounding.getInwardWeight().getNetWeight(),
+                                    "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
+                                    "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                            ))
                     )
             );
     }
@@ -517,10 +537,20 @@ public class InboundService {
                     "claimApproval",
                     Roles.PURCHASE_HEAD,
                     Map.of(
-//                            "arguments", objectMapper.writeValueAsString(Map.of( // TODO: pending
-//                                    "data", inbounding,
-//                                    "saudaBookDetails", inbounding.getSauda()
-//                            ))
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundId,
+                                    "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                    "saudaId", inbounding.getSaudaId(),
+                                    "netWeight", inbounding.getInwardWeight().getNetWeight(),
+                                    "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
+                                    "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                            ))
                     )
             );
     }
