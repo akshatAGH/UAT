@@ -6,11 +6,14 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.DeclareFieldValue;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ElementType;
 import com.upheadmanagment.millmitra.enums.FormSuffix;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -22,6 +25,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -64,6 +68,18 @@ public class QualityCheckService {
     private SaudaBookRepo saudaBookRepo;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private SaudaService saudaService;
+    @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private PartyRepo partyRepo;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         if (startDateTime == null || endDateTime == null) {
@@ -350,5 +366,41 @@ public class QualityCheckService {
                     return withinUpperLimit && withinLowerLimit;
                 })
                 .orElse(true);
+    }
+
+    @Async
+    protected void sendInitialQCComplete(InboundDetails inboundDetails, List<Long> mills, String labTechName) throws JsonProcessingException {
+        InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+        if (inboundDetails.getShipmentId() != null) {
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+        }
+        if (inboundDetails.getSaudaId() != null) {
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+        }
+        if (Objects.nonNull(inboundingDTO.getShipment()))
+            firebaseService.sendNotification(
+                    "Bag Unloading report updated",
+                    String.format("Bag unloading report has been updated for %s from %s in %s",
+                            Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                            StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                    inboundingDTO.getShipment().getSupplier() :
+                                    Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                            Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                            Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                    Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
+                            Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                    ),
+                    "inwardReport",
+                    Roles.PURCHASE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundDetails.getId(),
+                                    "truckImage", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckImage(), ""),
+                                    "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                    "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                    "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                            ))
+                    )
+            );
     }
 }

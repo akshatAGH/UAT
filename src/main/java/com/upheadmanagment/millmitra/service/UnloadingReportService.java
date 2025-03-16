@@ -1,19 +1,20 @@
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.UnloadingReportDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.dto.records.QCAmount;
-import com.upheadmanagment.millmitra.entity.Shipment;
-import com.upheadmanagment.millmitra.entity.UnloadingReport;
-import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
+import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
-import com.upheadmanagment.millmitra.repository.ShipmentRepo;
-import com.upheadmanagment.millmitra.repository.UnloadingReportRepo;
-import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
+import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -22,11 +23,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -47,6 +51,22 @@ public class UnloadingReportService {
     private WeightAndBagMarginPriceRepo weightAndBagMarginPriceRepo;
     @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    private SaudaService saudaService;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private PartyRepo partyRepo;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
 
     private static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
         List<QCAmount> suggestedAmount = new ArrayList<>();
@@ -132,7 +152,7 @@ public class UnloadingReportService {
         );
     }
 
-    public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {
+    public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException, JsonProcessingException {
         UnloadingReport oldReportData = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null)));
 
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getJuteQuality1(), oldReportData::setJuteQuality1);
@@ -155,6 +175,7 @@ public class UnloadingReportService {
         );
 
         UnloadingReport updatedReport = unloadingReportRepo.save(oldReportData);
+        sendUnloadingComplete(updatedReport.getId(), userAuthProvider.getUserDetails().getMills());
         return modelMapper.map(updatedReport, UnloadingReportDTO.class);
     }
 
@@ -189,5 +210,42 @@ public class UnloadingReportService {
             response.setIsClaimed(true);
         }
         return response;
+    }
+
+    @Async
+    protected void sendUnloadingComplete(Long unloadReportId, List<Long> mills) throws JsonProcessingException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findByUnloadingReportId(unloadReportId).orElse(InboundDetails.builder().build());
+        InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+        if (inboundDetails.getShipmentId() != null) {
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+        }
+        if (inboundDetails.getSaudaId() != null) {
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+        }
+        if (Objects.nonNull(inboundingDTO.getShipment()))
+            firebaseService.sendNotification(
+                    "Bag Unloading report updated",
+                    String.format("Bag unloading report has been updated for %s from %s in %s",
+                            Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                            StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                    inboundingDTO.getShipment().getSupplier() :
+                                    Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                            Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                            Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                    Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
+                            Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                    ),
+                    "inwardReport",
+                    Roles.PURCHASE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundDetails.getId(),
+                                    "truckImage", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckImage(), ""),
+                                    "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                    "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                    "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                            ))
+                    )
+            );
     }
 }

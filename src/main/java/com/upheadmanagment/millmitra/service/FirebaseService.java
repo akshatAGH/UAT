@@ -86,6 +86,8 @@ public class FirebaseService {
         try {
             log.info("Sending notification to role: {}", role);
             List<String> fcmToken = collectFcmTokens(role);
+            if (fcmToken.isEmpty())
+                return;
             requestBody = new HashMap<>(requestBody);
 
             requestBody.put("rootName", rootName);
