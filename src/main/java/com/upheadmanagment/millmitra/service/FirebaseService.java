@@ -101,6 +101,7 @@ public class FirebaseService {
                     requestBody
             );
             BatchResponse response = FirebaseMessaging.getInstance().sendEachForMulticast(message.toFirebaseMessage());
+            log.info("FCM Tokens: {}", fcmToken);
             log.info("Batch response: Success : {}, Failure : {}", response.getSuccessCount(), response.getFailureCount());
         } catch (Exception e) {
             log.error("Error while sending notification", e);

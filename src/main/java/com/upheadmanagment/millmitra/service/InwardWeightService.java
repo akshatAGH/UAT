@@ -170,7 +170,7 @@ public class InwardWeightService {
             SaudaBook saudaBook = saudaBookRepo.findById(inwardWeightDTO.getSaudaId()).orElse(SaudaBook.builder().build());
             AtomicLong inboundingId = new AtomicLong();
             if (Objects.nonNull(shipment) && Objects.nonNull(saudaBook.getId()))
-                inboundDetailsRepo.findIdByShipmentIdAndSaudaId(shipment.getId(), saudaBook.getId()).ifPresent(inboundingId::set);
+                inboundDetailsRepo.findByShipmentIdAndSaudaId(shipment.getId(), saudaBook.getId()).ifPresent(inboundDetails -> inboundingId.set(inboundDetails.getId()));
 
             if (Objects.nonNull(shipment))
                 firebaseService.sendNotification(

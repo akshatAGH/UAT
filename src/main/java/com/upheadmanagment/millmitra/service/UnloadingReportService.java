@@ -221,6 +221,7 @@ public class UnloadingReportService {
             }
             if (inboundDetails.getSaudaId() != null) {
                 saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))
                 firebaseService.sendNotification(
