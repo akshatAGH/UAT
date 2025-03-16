@@ -122,7 +122,7 @@ public class ShipmentService {
     public void notificationSendToPurchaseHead(Shipment shipment, List<Long> millIds) {
         firebaseService.sendNotification(
                 "New truck has entered the mill",
-                String.format("%s from %s has entered %s mill",
+                String.format("%s from %s has entered %s",
                         shipment.getTruckNumber(),
                         StringUtils.hasLength(shipment.getSupplier().strip()) ?
                                 shipment.getSupplier() :

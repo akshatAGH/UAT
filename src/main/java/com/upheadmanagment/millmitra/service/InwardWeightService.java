@@ -175,7 +175,7 @@ public class InwardWeightService {
         if (Objects.nonNull(shipment))
             firebaseService.sendNotification(
                     "Goods Inward details updated",
-                    String.format("Goods Inward report has been updated for %s from %s in %s mill",
+                    String.format("Goods Inward report has been updated for %s from %s in %s",
                             Objects.requireNonNullElse(shipment.getTruckNumber(), ""),
                             StringUtils.hasLength(shipment.getSupplier().strip()) ?
                                     shipment.getSupplier() :

@@ -415,7 +415,7 @@ public class SaudaService {
             if (Objects.requireNonNullElse(bhaavResponseDTO.getBrokerStatus(), ResponseStatus.REJECT).equals(ResponseStatus.ACCEPT)) {
                 firebaseService.sendNotification(
                         supplierName + " has responded.",
-                        supplierName + " has committed sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "\\quintal from " + responseDTO.getStateName().getStateName(),
+                        supplierName + " has committed sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
                         "dashboard",
                         Roles.PURCHASE_EXECUTIVE,
                         Map.of(
@@ -426,7 +426,7 @@ public class SaudaService {
             } else {
                 firebaseService.sendNotification(
                         supplierName + " has responded.",
-                        supplierName + " has rejected sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "\\quintal from " + responseDTO.getStateName().getStateName(),
+                        supplierName + " has rejected sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
                         "saudaRespond",
                         Roles.PURCHASE_EXECUTIVE,
                         Map.of(
@@ -449,7 +449,7 @@ public class SaudaService {
         } else {
             firebaseService.sendNotification(
                     supplierName + " has responded.",
-                    "For " + BigDecimalFormat.format(responseDTO.getPrice()) + "\\quintal from " + responseDTO.getStateName().getStateName(),
+                    "For " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
                     "dashboard",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
@@ -589,7 +589,7 @@ public class SaudaService {
             );
             firebaseService.sendNotification(
                     "Sauda Rejected",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has rejected a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has rejected a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
@@ -604,7 +604,7 @@ public class SaudaService {
             );
             firebaseService.sendNotification(
                     "New Sauda Committed",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
@@ -619,7 +619,7 @@ public class SaudaService {
             );
             firebaseService.sendNotification(
                     "Sauda Approval Required",
-                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has requested approval of sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                     "committedSaudaList",
                     Roles.PURCHASE_HEAD,
                     Map.of(
@@ -757,7 +757,7 @@ public class SaudaService {
             ), bhaavResponse); // Send success massage
             firebaseService.sendNotification(
                     "Sauda Approved",
-                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
+                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
                     "saudaRespond",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
@@ -774,7 +774,7 @@ public class SaudaService {
             ), bhaavResponse); // Send negotiation massage
             firebaseService.sendNotification(
                     "Sauda Negotiation Sent",
-                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
+                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
                     "saudaRespond",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
@@ -791,7 +791,7 @@ public class SaudaService {
             ), bhaavResponse); // Send reject massage
             firebaseService.sendNotification(
                     "Sauda Rejected",
-                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
+                    supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
                     "saudaRespond",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
@@ -1239,7 +1239,7 @@ public class SaudaService {
         );
         firebaseService.sendNotification(
                 "New Sauda Committed", //TODO: Title check
-                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "\\quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
+                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                 "committedSaudaList",
                 Roles.PURCHASE_HEAD,
                 Map.of(
