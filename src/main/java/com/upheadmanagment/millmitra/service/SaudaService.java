@@ -453,8 +453,10 @@ public class SaudaService {
                     "dashboard",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
-                            "index", "1"
-//                            "arguments", objectMapper.writeValueAsString(requestBody) // TODO : Pending
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "date", bhaavResponse.getCreatedAt().toString(),
+                                    "data", this.mapToBhaavEntity(bhaavBook)
+                            ))
                     )
             );
         }

@@ -1,6 +1,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.UnloadingReportDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -59,7 +60,7 @@ public class UnloadingReportController {
 
     // 4. Edit Unloading Report
     @PutMapping("/editUnloadingReport")
-    public ResponseEntity<GlobalResponse<Object>> editUnloadingReportById(@RequestBody UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> editUnloadingReportById(@RequestBody UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(unloadingReportService.updateUnloadingReport(unloadingReportDTO));
         response.setStatus(HttpStatus.OK.value());
