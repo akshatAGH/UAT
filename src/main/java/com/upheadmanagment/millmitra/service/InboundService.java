@@ -452,7 +452,7 @@ public class InboundService {
                             "arguments", objectMapper.writeValueAsString(Map.of(
                                     "inboundId", inboundId,
                                     "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
-                                    "saudaId", inbounding.getSaudaId(),
+                                    "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                     "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
                                     "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
                                     "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
@@ -475,7 +475,7 @@ public class InboundService {
         if (Objects.nonNull(inbounding))
             firebaseService.sendNotification(
                     "Shortage Claim approval required",
-                    String.format("%s has raised shortage claims for %s from %s in %s mill",
+                    String.format("%s has raised shortage claims for %s from %s in %s",
                             executiveName, inbounding.getShipment().getTruckNumber(),
                             StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
                                     inbounding.getShipment().getSupplier() :
@@ -497,7 +497,7 @@ public class InboundService {
                             "arguments", objectMapper.writeValueAsString(Map.of(
                                     "inboundId", inboundId,
                                     "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
-                                    "saudaId", inbounding.getSaudaId(),
+                                    "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                     "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
                                     "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
                                     "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
@@ -520,7 +520,7 @@ public class InboundService {
         if (Objects.nonNull(inbounding))
             firebaseService.sendNotification(
                     "Damage Claim approval required",
-                    String.format("%s has raised damage claims for %s from %s in %s mill",
+                    String.format("%s has raised damage claims for %s from %s in %s",
                             executiveName, inbounding.getShipment().getTruckNumber(),
                             StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
                                     inbounding.getShipment().getSupplier() :
@@ -542,7 +542,7 @@ public class InboundService {
                             "arguments", objectMapper.writeValueAsString(Map.of(
                                     "inboundId", inboundId,
                                     "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
-                                    "saudaId", inbounding.getSaudaId(),
+                                    "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                     "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
                                     "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
                                     "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
