@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 public class WhatsAppApiLog {
     String type;
+    @Column(columnDefinition = "LONGTEXT")
     String requestUrl;
     String requestMethod;
     @Column(columnDefinition = "LONGTEXT")
