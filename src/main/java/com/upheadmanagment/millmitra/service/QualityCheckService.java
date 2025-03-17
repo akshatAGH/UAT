@@ -385,14 +385,14 @@ public class QualityCheckService {
                         "QC 1 test completed",
                         String.format("%s has completed QC 1 test of %s from %s in %s",
                                 labTechName,
-                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
                                 StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
                                         inboundingDTO.getShipment().getSupplier() :
                                         Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
-                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
                                                 Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
-                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
-                                Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
+                                Objects.requireNonNullElse(mills.isEmpty() ? "--" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "--")
                         ),
                         "claimApproval",
                         Roles.PURCHASE_EXECUTIVE,
@@ -425,14 +425,14 @@ public class QualityCheckService {
                         "QC 2 test completed",
                         String.format("%s has completed QC 2 test of %s from %s in %s",
                                 labTechName,
-                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
                                 StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
                                         inboundingDTO.getShipment().getSupplier() :
                                         Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
-                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
                                                 Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
-                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
-                                Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
+                                Objects.requireNonNullElse(mills.isEmpty() ? "--" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "--")
                         ),
                         "claimApproval",
                         Roles.PURCHASE_EXECUTIVE,
