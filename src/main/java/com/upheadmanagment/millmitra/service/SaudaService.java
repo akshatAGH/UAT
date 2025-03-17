@@ -150,7 +150,8 @@ public class SaudaService {
 
         PartialUpdateUtil.updateIfNotNull(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList(), draftBhaav::setMillIds);
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), draftBhaav::setActive);
-        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
+        if (bhaavBookDTO.getTrucks() >= 0)
+            PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getPrice(), draftBhaav::setPrice);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getExpectedDeliveryDate(), draftBhaav::setExpectedDeliveryDate);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getState(), draftBhaav::setState);
@@ -176,7 +177,7 @@ public class SaudaService {
                     "dashboard",
                     Roles.PURCHASE_EXECUTIVE,
                     Map.of(
-                            "index", "1"
+                            "index", "1", "subindex", "0"
                     )
             );
         }
