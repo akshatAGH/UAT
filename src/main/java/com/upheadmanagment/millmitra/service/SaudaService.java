@@ -137,7 +137,7 @@ public class SaudaService {
                     user.getFirstName() + " " + user.getLastName() + " has set a base price of " + draftBhaav.getPrice() + " for " + responseDTO.getStateName().getStateName(),
                     "dashboard",
                     Roles.PURCHASE_HEAD,
-                    Map.of("index", "1")
+                    Map.of("index", "1", "subindex", "0")
             );
         }
 

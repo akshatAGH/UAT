@@ -142,7 +142,7 @@ public class WhatsAppEventListener {
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", endPoint + params);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+                log.error("Response from WhatsApp API for Approve: {}", responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
