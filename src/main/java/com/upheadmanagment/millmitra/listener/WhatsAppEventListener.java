@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
 import com.upheadmanagment.millmitra.repository.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.PartyRepo;
 import com.upheadmanagment.millmitra.repository.SMSRecordRepo;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -55,9 +56,9 @@ public class WhatsAppEventListener {
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
 //            log.info("Preparing individual massage for broker: {}, Name: {}", broker.getWhatsappNumber(), broker.getName());
             String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
-            String params = String.format("&name=%s&number=%s&bhavId=%d&bhaav=%f&location=%s&date=%s",
+            String params = String.format("?name=%s&number=%s&bhavId=%d&bhaav=%s&location=%s&date=%s",
                     broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                    event.getBhaavBook().getId(), event.getBhaavBook().getPrice(), event.getBhaavBookDTO().getStateName().getStateName(), LocalDate.now()
+                    event.getBhaavBook().getId(), BigDecimalFormat.format(event.getBhaavBook().getPrice()), event.getBhaavBookDTO().getStateName().getStateName(), LocalDate.now()
             );
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
