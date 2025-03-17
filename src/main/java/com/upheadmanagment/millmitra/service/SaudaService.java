@@ -137,7 +137,7 @@ public class SaudaService {
                     user.getFirstName() + " " + user.getLastName() + " has requested approval of base price " + draftBhaav.getPrice() + " for " + responseDTO.getStateName().getStateName(),
                     "dashboard",
                     Roles.PURCHASE_HEAD,
-                    Map.of("index", "1","subindex","0")
+                    Map.of("index", "1", "subindex", "0")
             );
         }
 
@@ -252,7 +252,7 @@ public class SaudaService {
 
         firebaseService.sendNotification(
                 "Base Price Sent To Network",
-                 userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has set a base price of " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
+                userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has set a base price of " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
                 "dashboard",
                 Roles.PURCHASE_EXECUTIVE,
                 Map.of(
@@ -359,7 +359,9 @@ public class SaudaService {
 
     // Callback URL (WEBHOOK)
     @Transactional
-    public BhaavBookDTO makeRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
+    public BhaavBookDTO makeRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
+        if (Objects.isNull(bhaavResponseDTO.getBhaavBookId()) || !StringUtils.hasLength(bhaavResponseDTO.getWhatsappNumber()))
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(bhaavBook.getMillIds().get(0)).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
 
@@ -433,54 +435,50 @@ public class SaudaService {
                 , "") : Objects.requireNonNullElse(
                 partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build()).getName()
                 , "");
-        if (bhaavResponse.isInNegotiationProcess()) {
-            if (Objects.requireNonNullElse(bhaavResponseDTO.getBrokerStatus(), ResponseStatus.REJECT).equals(ResponseStatus.ACCEPT)) {
-                firebaseService.sendNotification(
-                        supplierName + " has responded.",
-                        supplierName + " has committed sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
-                        "dashboard",
-                        Roles.PURCHASE_EXECUTIVE,
-                        Map.of(
-                                "index", "1"
+
+        try {
+            if (bhaavResponse.isInNegotiationProcess()) {
+                if (Objects.requireNonNullElse(bhaavResponseDTO.getBrokerStatus(), ResponseStatus.REJECT).equals(ResponseStatus.ACCEPT)) {
+                    firebaseService.sendNotification(
+                            supplierName + " has responded.",
+                            supplierName + " has committed sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
+                            "dashboard",
+                            Roles.PURCHASE_EXECUTIVE,
+                            Map.of(
+                                    "index", "1"
 //                            "arguments", objectMapper.writeValueAsString(requestBody) // TODO : Pending
-                        )
-                );
+                            )
+                    );
+                } else {
+                    firebaseService.sendNotification(
+                            supplierName + " has responded.",
+                            supplierName + " has rejected sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
+                            "saudaRespond",
+                            Roles.PURCHASE_EXECUTIVE,
+                            Map.of(
+                                    "arguments", objectMapper.writeValueAsString(Map.of(
+                                            "data", bhaavResponse.getCreatedAt().toString(),
+                                            "saudaBookDetails", mapToBhaavResponse(bhaavResponse)
+                                    ))
+                            )
+                    );
+                }
             } else {
                 firebaseService.sendNotification(
                         supplierName + " has responded.",
-                        supplierName + " has rejected sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
-                        "saudaRespond",
+                        "For " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
+                        "dashboard",
                         Roles.PURCHASE_EXECUTIVE,
                         Map.of(
                                 "arguments", objectMapper.writeValueAsString(Map.of(
-                                        "data", bhaavResponse.getCreatedAt().toString(),
-                                        "saudaBookDetails", mapToBhaavResponse(bhaavResponse)
+                                        "date", bhaavResponse.getCreatedAt().toString(),
+                                        "data", this.mapToBhaavEntity(bhaavBook)
                                 ))
                         )
                 );
             }
-
-//            ", arguments: {
-//            'date': AppHelper.getFormattedDate(
-//                    Locale(context
-//                            .read<SplashProvider>()
-//                            .lang),
-//                    selectedDate),
-//                    'data': item
-//        })"
-        } else {
-            firebaseService.sendNotification(
-                    supplierName + " has responded.",
-                    "For " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
-                    "dashboard",
-                    Roles.PURCHASE_EXECUTIVE,
-                    Map.of(
-                            "arguments", objectMapper.writeValueAsString(Map.of(
-                                    "date", bhaavResponse.getCreatedAt().toString(),
-                                    "data", this.mapToBhaavEntity(bhaavBook)
-                            ))
-                    )
-            );
+        } catch (Exception e) {
+            log.error("Error while sending notification: ", e);
         }
 
         return responseDTO;
