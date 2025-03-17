@@ -52,7 +52,7 @@ public class RestTemplateInterceptor implements ClientHttpRequestInterceptor {
     }
 
     private Long logRequestDetails(HttpRequest request, byte[] body) {
-        String requestUrl = getRequestUrl();
+        String requestUrl = request.getURI().toString();
 
         return whatsAppApiLogRepo.save(
                 WhatsAppApiLog.builder()
