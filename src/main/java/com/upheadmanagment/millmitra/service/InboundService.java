@@ -405,9 +405,11 @@ public class InboundService {
                     if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
                         try {
                             sendQCClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                        } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
+                        } catch (Exception e) {
                             log.error("Error occurred while sending notification", e);
                         }
+                    } else {
+                        sendQCClaimInformationApprove(inboundId);
                     }
                 }
             });
@@ -619,6 +621,132 @@ public class InboundService {
                             ))
                     )
             );
+    }
+
+    @Async
+    protected void sendQCClaimInformationApprove(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "QC Claims approved",
+                        String.format("QC Claims for %s from %s has been approved",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                        "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
+                                        "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
+                                        "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
+    }
+
+    @Async
+    protected void sendShortageClaimInformationApprove(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "Shortage Claims approved",
+                        String.format("Shortage Claims for %s from %s has been approved",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                        "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
+                                        "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
+                                        "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
+    }
+
+    @Async
+    protected void sendDamageClaimInformationApprove(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "Damage Claims approved",
+                        String.format("Damage Claims for %s from %s has been approved",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                        "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
+                                        "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
+                                        "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
     }
 
     // Helper methods
