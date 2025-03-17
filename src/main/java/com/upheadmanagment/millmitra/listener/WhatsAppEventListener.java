@@ -62,6 +62,7 @@ public class WhatsAppEventListener {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+            log.info("{}", endPoint + params);
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
             log.error("Response from WhatsApp API: {}", responseEntity.getBody());
         });
