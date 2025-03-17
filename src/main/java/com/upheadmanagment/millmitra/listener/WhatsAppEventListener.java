@@ -119,8 +119,11 @@ public class WhatsAppEventListener {
     @EventListener
     public void handleWhatsAppApproveMessageEvent(WhatsAppApproveMessageEvent event) {
         BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().build());
-        List<Long> userMill = userMillRepo.findAllByUserIdAndDeletedFalse(event.getSaudaBook().getCreatedBy()).stream().filter(Objects::nonNull).map(UserMill::getMillId).toList();
-        List<Long> commonMills = userMill.stream().filter(millId -> bhaavBook.getMillIds().stream().anyMatch(mill -> mill.equals(millId))).toList();
+        List<Long> millIds = new ArrayList<>();
+        if (Objects.nonNull(event.getBhaavResponse().getResponseBy())) {
+            millIds = userMillRepo.findAllByUserIdAndDeletedFalse(event.getBhaavResponse().getResponseBy()).stream().filter(Objects::nonNull).map(UserMill::getMillId).toList();
+        }
+        List<Long> commonMills = millIds.stream().filter(millId -> bhaavBook.getMillIds().stream().anyMatch(mill -> mill.equals(millId))).toList();
         if (commonMills.isEmpty()) {
             log.error("No common mills found for user: {}", event.getSaudaBook().getCreatedBy());
             return;

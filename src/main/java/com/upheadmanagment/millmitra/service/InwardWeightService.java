@@ -7,14 +7,18 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
+import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Roles;
+import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +33,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
@@ -66,6 +72,22 @@ public class InwardWeightService {
     private SaudaBookRepo saudaBookRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;
+    @Autowired
+    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
+    @Autowired
+    private SaudaService saudaService;
+    @Autowired
+    private QualityCheckService qualityCheckService;
+    @Autowired
+    private QualityCheckReportRepo qualityCheckReportRepo;
+    @Autowired
+    private UnloadingReportRepo unloadingReportRepo;
+    @Autowired
+    private UnloadingReportService unloadingReportService;
+    @Autowired
+    private UserRepo userRepo;
+    @Autowired
+    private UserService userService;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
@@ -123,9 +145,11 @@ public class InwardWeightService {
             }
         }
 
-        if (existingInwardWeight.isClaimTrigger())
+        if (existingInwardWeight.isClaimTrigger()) {
             inboundDetailsRepo.findByShipmentIdAndSaudaId(existingInwardWeight.getShipmentId(), existingInwardWeight.getSaudaId())
                     .ifPresent(e -> inboundDetailsRepo.updateClaimCount(e.getId(), 1));
+            sendShortageClaimRequire(existingInwardWeight.getId());
+        }
         existingInwardWeight = inwardWeightRepo.save(existingInwardWeight);
         InwardWeightDTO response = modelMapper.map(existingInwardWeight, InwardWeightDTO.class);
         sendInwardWeightComplete(response, userAuthProvider.getUserDetails().getMills());
@@ -240,5 +264,134 @@ public class InwardWeightService {
         } catch (Exception e) {
             log.error("Error while sending InwardWeightComplete notification PURCHASE_EXECUTIVE: {}", e.getMessage());
         }
+    }
+
+    @Async
+    protected void sendShortageClaimRequire(Long inwardWeight) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findByInwardWeightIdAndDeletedFalse(inwardWeight).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding) && Objects.nonNull(inboundDetails))
+                firebaseService.sendNotification(
+                        "Shortage claim required",
+                        String.format("Shortage of %s has been detected for %s from %s. Enter claims.",
+                                BigDecimalFormat.format(inbounding.getInwardWeight().getWeightDifference()), inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                        "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
+                                        "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
+                                        "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending InwardWeightComplete notification shortage requirement", e);
+        }
+    }
+
+    public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
+        if (Objects.isNull(inboundDetails))
+            return null;
+        AtomicBoolean display = new AtomicBoolean(true);
+        InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
+        if (inboundDetails.getBrokerId() != null) {
+            brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
+        }
+        if (inboundDetails.getPartyId() != null) {
+            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
+        }
+        if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
+            display.set(false);
+        }
+        if (inboundDetails.getShipmentId() != null) {
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
+        } else {
+            display.set(false);
+        }
+        if (inboundDetails.getSaudaId() != null) {
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(dto::setSauda);
+        } else {
+            display.set(false);
+        }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_NOT_STARTED) && inboundDetails.getQcStartedAt() != null) {
+            dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
+            display.set(false);
+        } else {
+            if (inboundDetails.getInitialQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                display.set(false);
+            }
+        }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_INITIAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
+            display.set(false);
+        } else {
+            if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                display.set(false);
+            }
+        }
+        if (inboundDetails.getInwardWeightId() != null) {
+            Optional<InwardWeight> weightOptional = inwardWeightRepo.findById(inboundDetails.getInwardWeightId());
+            if (weightOptional.isEmpty()) {
+                display.set(false);
+            } else {
+                weightOptional.ifPresent(inwardWeight -> {
+                    if (inwardWeight.getNetWeight() == null) {
+                        display.set(false);
+                    }
+                });
+            }
+            weightOptional.map(this::mapToInwardEntity).ifPresent(dto::setInwardWeight);
+        } else {
+            display.set(false);
+        }
+        if (inboundDetails.getUnloadingReportId() != null) {
+            Optional<UnloadingReport> unloadingReportOptional = unloadingReportRepo.findById(inboundDetails.getUnloadingReportId());
+            if (unloadingReportOptional.isEmpty()) {
+                display.set(false);
+            } else {
+                unloadingReportOptional.ifPresent(unloadingReport -> {
+                    if (unloadingReport.getTotalBags() == null) {
+                        display.set(false);
+                    }
+                });
+            }
+            unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).map(unloadingReportService::mapToInwardEntity).ifPresent(dto::setUnloadingReport);
+        } else {
+            display.set(false);
+        }
+        dto.setPaymentDisplay(display.get());
+        if (inboundDetails.getTotalClaimCount() > 0) {
+            dto.setClaimTriggered(true);
+        }
+        return dto;
     }
 }
