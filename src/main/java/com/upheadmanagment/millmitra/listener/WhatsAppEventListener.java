@@ -27,7 +27,9 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -93,6 +95,22 @@ public class WhatsAppEventListener {
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing negotiate massage for broker: {}, Name: {}, with price : {} ", broker.getWhatsappNumber(), broker.getName(), event.getBhaavResponse().getOfficerNegotiatedPrice());
+                String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
+                String params = String.format("?reason=nego&name=%s&number=%s&bhavId=%d&millQuoteTruck=%d&millQuotePrice=%s",
+                        broker.getName(),
+                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+                        event.getBhaavResponse().getBhaavBookId(), event.getBhaavResponse().getOfficerNegotiatedTruck() == 0 ? event.getBhaavResponse().getBrokerRequestTruck() : event.getBhaavResponse().getOfficerNegotiatedTruck(),
+                        BigDecimalFormat.format(
+                                Objects.requireNonNullElse(event.getBhaavResponse().getOfficerNegotiatedPrice(),
+                                        Objects.requireNonNullElse(event.getBhaavResponse().getBrokerRequestPrice(),
+                                                Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO))))
+                );
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+                log.info("{}", endPoint + params);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+                log.error("Response from WhatsApp API for Negotiate: {}", responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
@@ -137,7 +155,7 @@ public class WhatsAppEventListener {
                 String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
                 String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
                         broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        "accepted", Objects.requireNonNullElse(event.getSaudaBook().getExpectedDeliveryDate().toLocalDate(), LocalDate.now().plusDays(7)),
+                        "accepted", Objects.requireNonNullElse(event.getSaudaBook().getExpectedDeliveryDate(), LocalDateTime.now().plusDays(7)).toLocalDate(),
                         mill.getMillAddress(), mill.getMillName(), event.getSaudaBook().getSaudaId(), event.getSaudaBook().getTruck(), BigDecimalFormat.format(event.getSaudaBook().getPrice())
                 );
                 HttpHeaders headers = new HttpHeaders();
