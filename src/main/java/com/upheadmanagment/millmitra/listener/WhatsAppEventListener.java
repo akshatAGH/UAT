@@ -7,15 +7,17 @@
 package com.upheadmanagment.millmitra.listener;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.entity.BhaavBook;
+import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.SMSRecord;
+import com.upheadmanagment.millmitra.entity.UserMill;
 import com.upheadmanagment.millmitra.event.WhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppNegotiationMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppNetworkMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
-import com.upheadmanagment.millmitra.repository.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.PartyRepo;
-import com.upheadmanagment.millmitra.repository.SMSRecordRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
+import com.upheadmanagment.millmitra.service.MillService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -30,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -43,6 +46,14 @@ public class WhatsAppEventListener {
     @Qualifier("whatsAppTemplate")
     @Autowired
     private RestTemplate whatsAppTemplate;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private UserMillRepo userMillRepo;
+    @Autowired
+    private MillService millService;
+    @Autowired
+    private BhaavBookRepo bhaavBookRepo;
 
     @Async
     @EventListener
@@ -107,9 +118,31 @@ public class WhatsAppEventListener {
     @Async
     @EventListener
     public void handleWhatsAppApproveMessageEvent(WhatsAppApproveMessageEvent event) {
-        if (Objects.nonNull(event.getSendTo().brokerId()))
+        BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().build());
+        List<Long> userMill = userMillRepo.findAllByUserIdAndDeletedFalse(event.getSaudaBook().getCreatedBy()).stream().filter(Objects::nonNull).map(UserMill::getMillId).toList();
+        List<Long> commonMills = userMill.stream().filter(millId -> bhaavBook.getMillIds().stream().anyMatch(mill -> mill.equals(millId))).toList();
+        if (commonMills.isEmpty()) {
+            log.error("No common mills found for user: {}", event.getSaudaBook().getCreatedBy());
+            return;
+        }
+        Mill mill = millRepo.findAllById(commonMills).stream().filter(Objects::nonNull).collect(Collectors.collectingAndThen(
+                Collectors.toList(), list -> list.isEmpty() ? null : list.get(0)
+        ));
+        if (Objects.nonNull(mill) && Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing Commit massage for broker: {}, Name: {}, with sauda id : {}", broker.getWhatsappNumber(), broker.getName(), event.getSaudaBook().getSaudaId());
+                String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
+                String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
+                        broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+                        "accepted", Objects.requireNonNullElse(event.getSaudaBook().getExpectedDeliveryDate().toLocalDate(), LocalDate.now().plusDays(7)),
+                        mill.getMillAddress(), mill.getMillName(), event.getSaudaBook().getSaudaId(), event.getSaudaBook().getTruck(), BigDecimalFormat.format(event.getSaudaBook().getPrice())
+                );
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+                log.info("{}", endPoint + params);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
