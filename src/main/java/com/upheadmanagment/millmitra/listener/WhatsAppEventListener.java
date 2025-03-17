@@ -136,7 +136,7 @@ public class WhatsAppEventListener {
     @Async
     @EventListener
     public void handleWhatsAppApproveMessageEvent(WhatsAppApproveMessageEvent event) {
-        BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().build());
+        BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().millIds(List.of()).build());
         List<Long> millIds = new ArrayList<>();
         if (Objects.nonNull(event.getBhaavResponse().getResponseBy())) {
             millIds = userMillRepo.findAllByUserIdAndDeletedFalse(event.getBhaavResponse().getResponseBy()).stream().filter(Objects::nonNull).map(UserMill::getMillId).toList();

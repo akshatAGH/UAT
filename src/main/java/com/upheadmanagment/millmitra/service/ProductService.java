@@ -7,11 +7,9 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.AuthUserDetails;
-import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.records.LogsWithDate;
-import com.upheadmanagment.millmitra.entity.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.Products;
@@ -21,8 +19,6 @@ import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.ProductQuantityLogRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
-import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
-import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.persistence.EntityManager;
@@ -32,13 +28,11 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
-public class ProductService {
+public class ProductService extends BaseService {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
@@ -193,54 +187,6 @@ public class ProductService {
         return result;
     }
 
-    public ProductDTO mapFromProductEntity(Products products) {
-        if (products == null) {
-            return null;
-        }
-        ProductDTO response = modelMapper.map(products, ProductDTO.class);
-        response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-        response.setBagWeightList(productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().map(ProductBagMapping::getBagWeight).toList());
-        return response;
-    }
-
-    public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
-        ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
-        productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
-        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
-        productBagMappingDTO.getProduct().setProductSku(productBagMappingDTO.getProductSKU());
-        ExMillPrice exMillPrice = collectExMillPrice(productBagMapping.getId());
-        productBagMappingDTO.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
-        productBagMappingDTO.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
-        return productBagMappingDTO;
-    }
-
-    public List<ProductDTO> mapProductEntityExplicitly(Products products, List<Long> mills) {
-        if (products == null) {
-            return List.of();
-        }
-        return productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().map(productBagMapping -> {
-            ProductDTO response = modelMapper.map(products, ProductDTO.class);
-            response.setId(productBagMapping.getId());
-            response.setProductName(LanguageDetect.getFieldValue(response, "productName"));
-            response.setProductSku(
-                    response.getProductName() + " " +
-                            BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " +
-                            massagesUtil.languageProcess("global.weight.name", null)
-            );
-            List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);
-            response.setUnitPricePerQuintal(exMillPrices.stream()
-                    .map(ExMillPrice::getUnitPricePerQuintal)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
-            response.setUnitPricePerBag(exMillPrices.stream()
-                    .map(ExMillPrice::getUnitPricePerBag)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                    .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
-
-            return response;
-        }).toList();
-    }
-
     @Transactional
     protected void findExistingOrCreateSku(Products product, double bagSize) {
         ProductBagMapping productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, bagSize).orElseGet(() -> {
@@ -256,11 +202,4 @@ public class ProductService {
         }
     }
 
-    private ExMillPrice collectExMillPrice(Long productId) {
-        List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productId, userAuthProvider.getUserDetails().getMills());
-        return ExMillPrice.builder()
-                .unitPricePerQuintal(exMillPrices.stream().map(ExMillPrice::getUnitPricePerQuintal).reduce(BigDecimal.ZERO, BigDecimal::add).divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), 3, RoundingMode.DOWN))
-                .unitPricePerBag(exMillPrices.stream().map(ExMillPrice::getUnitPricePerBag).reduce(BigDecimal.ZERO, BigDecimal::add).divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), 3, RoundingMode.DOWN))
-                .build();
-    }
 }

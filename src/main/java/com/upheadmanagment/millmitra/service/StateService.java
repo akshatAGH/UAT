@@ -13,7 +13,6 @@ import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.StateRepo;
-import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +20,6 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -33,7 +31,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class StateService {
+public class StateService extends BaseService {
     @Autowired
     private StateRepo stateRepo;
     @Autowired
@@ -49,7 +47,7 @@ public class StateService {
 
         // Convert each State entity to StateDTO
         List<StateDTO> stateDTOs = statePage.getContent().stream()
-                .map(this::mapFromEntity)
+                .map(this::mapFromStateEntity)
                 .collect(Collectors.toList());
 
         // Return response as a ContainWithPageInformation object
@@ -67,7 +65,7 @@ public class StateService {
 //        State state = modelMapper.map(stateDTO, State.class);
 //        State savedState = stateRepo.save(state);
         State savedState = saveAndStoreCatch(stateDTO);
-        return mapFromEntity(savedState);
+        return mapFromStateEntity(savedState);
     }
 
     @CachePut(value = "state", key = "#result.id")
@@ -91,7 +89,7 @@ public class StateService {
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
         state.setDeleted(true);
         stateRepo.save(state);
-        return mapFromEntity(state);
+        return mapFromStateEntity(state);
     }
 
     @CachePut(value = "state", key = "#stateDTO.id")
@@ -107,20 +105,9 @@ public class StateService {
 
     public StateDTO editState(StateDTO stateDTO) throws EntityNotFoundException {
         State updatedState = editAndStoreCatch(stateDTO);
-        return mapFromEntity(updatedState);
+        return mapFromStateEntity(updatedState);
     }
-
-    @Cacheable(value = "state", key = "#id")
-    public State getStateFromCache(Long id) {
-        return stateRepo.findById(id)
-                .orElse(State.builder().build());
-    }
-
-    public StateDTO mapFromEntity(State state) {
-        StateDTO response = modelMapper.map(state, StateDTO.class);
-        response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
-        return response;
-    }
+    
 //    @Cacheable(value = "state", key = "#id") for getting
 //    @CachePut(value = "state", key = "#state.id") for updating
 }

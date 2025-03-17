@@ -6,7 +6,10 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.DirectTransportSaudaDTO;
+import com.upheadmanagment.millmitra.dto.TransportRequestDTO;
+import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
+import com.upheadmanagment.millmitra.dto.TransporterRegisterDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.TransportSaudaType;
@@ -32,7 +35,7 @@ import java.util.Objects;
 
 @Slf4j
 @Service
-public class TransportSaudaService {
+public class TransportSaudaService extends BaseService {
     @Autowired
     private TransportSaudaRepo transportSaudaRepo;
     @Autowired
@@ -123,7 +126,7 @@ public class TransportSaudaService {
         transporterSauda.setTruckCount(transportSaudaDTO.getTransportSauda().getTruckNumber().size());
         transporterSauda = transportSaudaRepo.save(transporterSauda);
         notificationServiceTransport.sendDirectDispatchNotification(transporterSauda.getTransporterId(), transporterSauda);
-        return mapFromEntity(transporterSauda);
+        return mapFromTransporterSaudaEntity(transporterSauda);
     }
 
     public Map<String, Object> getAllTrucks(Long requestId) {
@@ -150,7 +153,7 @@ public class TransportSaudaService {
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
         transporterSauda.setOfficerStatus(ResponseStatus.PENDING);
         transporterSauda = transportSaudaRepo.save(transporterSauda);
-        return mapFromEntity(transporterSauda);
+        return mapFromTransporterSaudaEntity(transporterSauda);
     }
 
     public List<TransportSaudaDTO> getAllTransportSauda(LocalDateTime requestDate) {
@@ -158,18 +161,18 @@ public class TransportSaudaService {
         LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
         List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndCreatedByInAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT, userIds)
-                .stream().map(this::mapFromEntity).toList();
+                .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
 
     public List<TransportSaudaDTO> getAllTransportSaudaById(Long transportRequestId) {
         List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         return transportSaudaRepo.findAllByTransportRequestIdAndCreatedByInAndDeletedFalse(transportRequestId, userIds)
-                .stream().map(this::mapFromEntity).toList();
+                .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
 
     public TransportSaudaDTO getTransportSaudaById(Long transportRequestId) {
         List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        return this.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatusAndCreatedByInAndDeletedFalse(transportRequestId, ResponseStatus.COMMIT, userIds).orElse(null));
+        return this.mapFromTransporterSaudaEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatusAndCreatedByInAndDeletedFalse(transportRequestId, ResponseStatus.COMMIT, userIds).orElse(null));
     }
 
     public Map<String, Object> sendSMSToUnReceivedUser(TransportRequestDTO transportRequestDTO) throws EntityNotFoundException {
@@ -218,7 +221,7 @@ public class TransportSaudaService {
 
         transporterSauda = transportSaudaRepo.save(transporterSauda);
 
-        return mapFromEntity(transporterSauda);
+        return mapFromTransporterSaudaEntity(transporterSauda);
     }
 
     // Direct Sauda
@@ -248,7 +251,7 @@ public class TransportSaudaService {
 
         transporterSauda = transportSaudaRepo.save(transporterSauda);
 
-        return mapFromEntity(transporterSauda);
+        return mapFromTransporterSaudaEntity(transporterSauda);
     }
 
     @Transactional
@@ -268,7 +271,7 @@ public class TransportSaudaService {
         transportRequestRepo.save(transportRequest);
 
         transporterSauda = transportSaudaRepo.save(transporterSauda);
-        return mapFromEntity(transporterSauda);
+        return mapFromTransporterSaudaEntity(transporterSauda);
     }
 
     public boolean allowActions(Long transportRequestId) {
@@ -321,57 +324,7 @@ public class TransportSaudaService {
             PartialUpdateUtil.updateIfNotNull(LocalDateTime.now(), transporterSauda::setLastPaymentDate);
         }
         PartialUpdateUtil.updateBooleanIfNotNull(transportSaudaDTO.isTDS(), transporterSauda::setTDS);
-        return mapFromEntity(transportSaudaRepo.save(transporterSauda));
-    }
-
-    public TransportRequestDTO mapFromTransportRequestEntity(TransportRequest transportRequest) {
-        if (transportRequest == null) {
-            return null;
-        }
-        Mill mill;
-        if (transportRequest.getMillId() != null) {
-            mill = millRepo.findById(transportRequest.getMillId()).orElse(
-                    null
-            );
-        } else {
-            mill = null;
-        }
-
-        Region region;
-        if (transportRequest.getRegionId() != null) {
-            region = regionRepo.findById(transportRequest.getRegionId()).orElse(
-                    null
-            );
-        } else {
-            region = null;
-        }
-
-        List<ProductBagMapping> products;
-        if (transportRequest.getProductIds() == null) {
-            products = List.of();
-        } else {
-            products = productBagMappingRepo.findAllById(transportRequest.getProductIds());
-        }
-
-        TransportRequestDTO transportRequestDTO = modelMapper.map(transportRequest, TransportRequestDTO.class);
-        transportRequestDTO.setMill(millService.mapFromEntity(mill));
-        transportRequestDTO.setRegion(regionService.mapFromEntity(region));
-        transportRequestDTO.setProducts(products.stream().map(productService::mapFromProductBagMapping).toList());
-        return transportRequestDTO;
-    }
-
-    public TransportSaudaDTO mapFromEntity(TransporterSauda transporterSauda) {
-        if (transporterSauda == null) {
-            return null;
-        }
-        TransporterDTO transporterDTO = transportService.mapFromEntity(transporterRepo.findById(transporterSauda.getTransporterId()).orElse(null));
-        TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElse(null);
-        TransportSaudaDTO transportSaudaDTO = modelMapper.map(transporterSauda, TransportSaudaDTO.class);
-        transportSaudaDTO.setTransportRequest(mapFromTransportRequestEntity(transportRequest));
-        transportSaudaDTO.setTransporter(transporterDTO);
-        assert transportRequest != null;
-        transportSaudaDTO.setTotalAmount(Objects.requireNonNullElse(transporterSauda.getTransporterRequestFreightRate(), BigDecimal.ZERO).multiply(Objects.requireNonNullElse(transportRequest.getTotalQuantity(), BigDecimal.ONE)));
-        return transportSaudaDTO;
+        return mapFromTransporterSaudaEntity(transportSaudaRepo.save(transporterSauda));
     }
 
     protected void makeOtherReject(TransporterSauda transporterSauda) {

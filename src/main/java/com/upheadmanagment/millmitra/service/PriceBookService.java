@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.StateInformationFromCache;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
@@ -48,6 +49,8 @@ public class PriceBookService {
     private StateService stateService;
     @PersistenceContext
     private EntityManager entityManager;
+    @Autowired
+    private StateInformationFromCache stateInformationFromCache;
 
     @Transactional
     public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
@@ -56,7 +59,7 @@ public class PriceBookService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("priceBookService.save.InvalidArgumentException.message", null));
         try {
             PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(mapper.map(priceBookDTO, PriceBook.class)), PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromEntity(state));
+            responseDTO.setStateName(stateService.mapFromStateEntity(state));
             return responseDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("PriceBookService.save.AppException.message", null));
@@ -73,7 +76,7 @@ public class PriceBookService {
         try {
             existingPriceBook = priceBookRepo.save(existingPriceBook);
             PriceBookDTO responseDTO = mapper.map(existingPriceBook, PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
             return responseDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess(
@@ -92,7 +95,7 @@ public class PriceBookService {
 
             existingPriceBook = priceBookRepo.save(existingPriceBook);
             PriceBookDTO responseDTO = mapper.map(existingPriceBook, PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
         }
         return Map.of();
     }
@@ -111,7 +114,7 @@ public class PriceBookService {
         }
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAllByDeletedFalse().stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
-            priceBookDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(priceBook.getStateId())));
+            priceBookDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(priceBook.getStateId())));
             return priceBookDTO;
         }).toList());
     }
@@ -123,7 +126,7 @@ public class PriceBookService {
         priceBook.setDeleted(true);
         priceBook = priceBookRepo.save(priceBook);
         PriceBookDTO responseDTO = mapper.map(priceBook, PriceBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
+        responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
         return responseDTO;
     }
 
@@ -140,7 +143,7 @@ public class PriceBookService {
         if (previousVersion != null) {
             previousVersion = priceBookRepo.save(previousVersion);
             PriceBookDTO responseDTO = mapper.map(previousVersion, PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromEntity(stateService.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
             return responseDTO;
         } else {
             throw new AppException("Could not find the previous version.");

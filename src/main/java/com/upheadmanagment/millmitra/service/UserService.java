@@ -39,7 +39,7 @@ import java.util.Optional;
 
 @Slf4j
 @Service
-public class UserService {
+public class UserService extends BaseService {
     @Autowired
     private UserRepo userRepository;
     @Autowired
@@ -69,7 +69,7 @@ public class UserService {
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Map and process mill details
             userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                    millService::mapFromEntity
+                    millService::mapFromMillEntity
             ).toList());
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
@@ -84,7 +84,7 @@ public class UserService {
                         user -> {
                             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
                             userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                                    millService::mapFromEntity
+                                    millService::mapFromMillEntity
                             ).toList());
                             ArrayList<String> roles = new ArrayList<>();
                             userDTO.setRole(collectRoleBase(user));
@@ -110,7 +110,7 @@ public class UserService {
                             userMillRepo.findAllByUserIdAndDeletedFalse(
                                             user.getId())
                                     .stream().map(UserMill::getMillId).toList())
-                    .stream().map(millService::mapFromEntity).toList());
+                    .stream().map(millService::mapFromMillEntity).toList());
             return userDTO;
         }
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
@@ -165,7 +165,7 @@ public class UserService {
 
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
         userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                millService::mapFromEntity
+                millService::mapFromMillEntity
         ).toList());
         userDTO.setRole(collectRoleBase(savedUser));
         return userDTO;
@@ -189,7 +189,7 @@ public class UserService {
             UserDTO userDTO = modelMapper.map(savedUser, UserDTO.class);
             userDTO.setRole(collectRoleBase(savedUser));
             userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                    millService::mapFromEntity
+                    millService::mapFromMillEntity
             ).toList());
             return userDTO;
         } catch (Exception e) {
@@ -210,7 +210,7 @@ public class UserService {
             User updatedUser = userRepository.save(checkUser);
             UserDTO userDTO = modelMapper.map(updatedUser, UserDTO.class);
             userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(updatedUser.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                    millService::mapFromEntity
+                    millService::mapFromMillEntity
             ).toList());
             userDTO.setRole(collectRoleBase(updatedUser));
             return userDTO;
@@ -267,7 +267,7 @@ public class UserService {
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
 
         responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                millService::mapFromEntity
+                millService::mapFromMillEntity
         ).toList());
 
         responseDTO.setRole(collectRoleBase(updatedUser));
@@ -284,7 +284,7 @@ public class UserService {
         Objects.requireNonNull(cacheManager.getCache("userCache")).evict(updatedUser.getUsername());
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
         responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                millService::mapFromEntity
+                millService::mapFromMillEntity
         ).toList());
         responseDTO.setRole(collectRoleBase(updatedUser));
         return responseDTO;
@@ -296,7 +296,7 @@ public class UserService {
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Map and process mill details
             userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                    millService::mapFromEntity
+                    millService::mapFromMillEntity
             ).toList());
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
@@ -314,7 +314,7 @@ public class UserService {
         Objects.requireNonNull(cacheManager.getCache("userCache")).evict(updatedUser.getUsername());
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
         responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                millService::mapFromEntity
+                millService::mapFromMillEntity
         ).toList());
         responseDTO.setRole(collectRoleBase(updatedUser));
         return responseDTO;
@@ -323,9 +323,9 @@ public class UserService {
     public UserDTO logoutFcmToken() throws AppException, InvalidArgumentException, EntityNotFoundException {
         User user = userAuthProvider.getUser();
         User existingUser = userRepository.findById(user.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
-            existingUser.setFcmToken(null);
-           existingUser =  userRepository.save(existingUser);
-        return mapFromEntity(existingUser);
+        existingUser.setFcmToken(null);
+        existingUser = userRepository.save(existingUser);
+        return mapFromUserEntity(existingUser);
     }
 
     //    helper methods
@@ -337,21 +337,5 @@ public class UserService {
         }
         return username;
     }
-
-    public List<String> collectRoleBase(User user) {
-        return userRolesRepo.findAllByUserId(user.getId()).stream().map(
-                userRoles -> roleRepo.findById(userRoles.getRoleId()).map(
-                        role -> role.getRoleName().name()
-                ).orElse(null)
-        ).toList();
-    }
-
-    public UserDTO mapFromEntity(User user) {
-        UserDTO userDTO = modelMapper.map(user, UserDTO.class);
-        userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                millService::mapFromEntity
-        ).toList());
-        userDTO.setRole(collectRoleBase(user));
-        return userDTO;
-    }
+    
 }

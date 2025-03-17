@@ -77,7 +77,7 @@ public class FreightService {
         freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
 
         freight = freightRepo.save(freight);
-        return mapFromEntity(freight);
+        return mapFromFreightEntity(freight);
     }
 
     @Transactional
@@ -95,7 +95,7 @@ public class FreightService {
             freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
 
             Freight updatedFreight = freightRepo.save(freight);
-            return mapFromEntity(updatedFreight);
+            return mapFromFreightEntity(updatedFreight);
         }
     }
 
@@ -122,7 +122,7 @@ public class FreightService {
                 PartialUpdateUtil.updateIfNotNull(freightDTO.getMillId(), freight::setMillId);
                 freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
                 Freight updatedFreight = freightRepo.save(freight);
-                updatedFreightList.add(mapFromEntity(updatedFreight));
+                updatedFreightList.add(mapFromFreightEntity(updatedFreight));
             }
         }
         return updatedFreightList;
@@ -170,10 +170,10 @@ public class FreightService {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<FreightDTO> freightDTOS = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
                 .map(freight -> {
-                    FreightDTO dto = mapFromEntity(freight);
+                    FreightDTO dto = mapFromFreightEntity(freight);
                     if (freight.getRegionId() != null) {
                         Region region = regionRepo.findById(freight.getRegionId()).orElse(null);
-                        dto.setRegion(regionService.mapFromEntity(region));
+                        dto.setRegion(regionService.mapFromRegionEntity(region));
                     }
                     return dto;
                 })
@@ -192,19 +192,19 @@ public class FreightService {
 
         freight.setDeleted(true);
         Freight updatedFreight = freightRepo.save(freight);
-        return mapFromEntity(updatedFreight);
+        return mapFromFreightEntity(updatedFreight);
     }
 
-    public FreightDTO mapFromEntity(Freight freight) {
+    public FreightDTO mapFromFreightEntity(Freight freight) {
         if (freight == null) {
             return null;
         }
         FreightDTO response = modelMapper.map(freight, FreightDTO.class);
         if (freight.getRegionId() != null) {
-            response.setRegion(regionService.mapFromEntity(regionRepo.findById(freight.getRegionId()).orElse(null)));
+            response.setRegion(regionService.mapFromRegionEntity(regionRepo.findById(freight.getRegionId()).orElse(null)));
         }
         if (freight.getMillId() != null) {
-            response.setMill(millService.mapFromEntity(millRepo.findById(freight.getMillId()).orElse(null)));
+            response.setMill(millService.mapFromMillEntity(millRepo.findById(freight.getMillId()).orElse(null)));
         }
         return response;
     }

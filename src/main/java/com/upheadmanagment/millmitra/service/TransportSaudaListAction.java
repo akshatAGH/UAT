@@ -13,8 +13,6 @@ import com.upheadmanagment.millmitra.entity.Transporter;
 import com.upheadmanagment.millmitra.entity.TransporterSauda;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.repository.*;
-import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -67,11 +65,11 @@ public class TransportSaudaListAction {
 
     private List<TransporterDTO> transporterListSMSUpdate(List<Transporter> transporters, boolean smsStatus) {
         return transporters.stream().map(m -> {
-            TransporterDTO dto = transportService.mapFromEntity(m);
-            RegionDTO regionDTO = regionService.mapFromEntity(regionRepo.findById(m.getRegionId()).orElse(null));
+            TransporterDTO dto = transportService.mapFromTransportEntity(m);
+            RegionDTO regionDTO = regionService.mapFromRegionEntity(regionRepo.findById(m.getRegionId()).orElse(null));
             dto.setRegion(regionDTO);
             if (m.getSegmentIds() != null)
-                dto.setSegments(segmentationRepo.findAllById(m.getSegmentIds()).stream().map(transportService::mapFromSegmentEntity).toList());
+                dto.setSegments(segmentationRepo.findAllById(m.getSegmentIds()).stream().map(transportService::mapFromSegmentEntityForTransport).toList());
             dto.setSmsSent(smsStatus);
             return dto;
         }).toList();
@@ -79,13 +77,13 @@ public class TransportSaudaListAction {
 
     private List<TransporterDTO> getAllTransporters(List<Long> transporterIds, Long transporterRequestId) {
         return transporterRepo.findAllById(transporterIds).stream().map(m -> {
-            TransporterDTO dto = transportService.mapFromEntity(m);
-            RegionDTO regionDTO = regionService.mapFromEntity(regionRepo.findById(m.getRegionId()).orElse(null));
+            TransporterDTO dto = transportService.mapFromTransportEntity(m);
+            RegionDTO regionDTO = regionService.mapFromRegionEntity(regionRepo.findById(m.getRegionId()).orElse(null));
             dto.setRegion(regionDTO);
             if (m.getSegmentIds() != null)
-                dto.setSegments(segmentationRepo.findAllById(m.getSegmentIds()).stream().map(transportService::mapFromSegmentEntity).toList());
+                dto.setSegments(segmentationRepo.findAllById(m.getSegmentIds()).stream().map(transportService::mapFromSegmentEntityForTransport).toList());
             dto.setAllowActions(collectAllowActions(transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transporterRequestId, m.getId()).orElse(null)));
-            dto.setTransportSauda(transportSaudaService.mapFromEntity(transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transporterRequestId, m.getId()).orElse(null)));
+            dto.setTransportSauda(transportSaudaService.mapFromTransporterSaudaEntity(transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transporterRequestId, m.getId()).orElse(null)));
             return dto;
         }).toList();
     }
