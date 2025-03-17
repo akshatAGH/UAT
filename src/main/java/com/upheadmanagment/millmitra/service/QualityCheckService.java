@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.DeclareFieldValue;
@@ -15,6 +14,7 @@ import com.upheadmanagment.millmitra.enums.ElementType;
 import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -142,7 +142,7 @@ public class QualityCheckService {
     //    If isUpperLimit is true, the parameter should not exceed the mergingValue.
 //    If isUpperLimit is false, the parameter should not fall below the mergingValue.
     @Transactional
-    public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
+    public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
 
@@ -176,9 +176,11 @@ public class QualityCheckService {
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
+            sendInitialQCComplete(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
         } else {
             inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
+            sendIntermediateQCComplete(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
         }
         LocalDateTime qcStartedAt = inboundDetails.getQcStartedAt();
         inboundDetails.setQcStartedAt(null);
@@ -369,38 +371,82 @@ public class QualityCheckService {
     }
 
     @Async
-    protected void sendInitialQCComplete(InboundDetails inboundDetails, List<Long> mills, String labTechName) throws JsonProcessingException {
-        InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
-        if (inboundDetails.getShipmentId() != null) {
-            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+    protected void sendInitialQCComplete(InboundDetails inboundDetails, List<Long> mills, String labTechName) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC 1 test completed",
+                        String.format("%s has completed QC 1 test of %s from %s in %s",
+                                labTechName,
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
+                                Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending notification for initial QC completion", e);
         }
-        if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+    }
+
+    @Async
+    protected void sendIntermediateQCComplete(InboundDetails inboundDetails, List<Long> mills, String labTechName) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC 2 test completed",
+                        String.format("%s has completed QC 2 test of %s from %s in %s",
+                                labTechName,
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
+                                Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending intermediate QC completion", e);
         }
-        if (Objects.nonNull(inboundingDTO.getShipment()))
-            firebaseService.sendNotification(
-                    "Bag Unloading report updated",
-                    String.format("Bag unloading report has been updated for %s from %s in %s",
-                            Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
-                            StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
-                                    inboundingDTO.getShipment().getSupplier() :
-                                    Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
-                                            Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
-                                            Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
-                                                    Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "") : "",
-                            Objects.requireNonNullElse(mills.isEmpty() ? "" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "")
-                    ),
-                    "inwardReport",
-                    Roles.PURCHASE_HEAD,
-                    Map.of(
-                            "arguments", objectMapper.writeValueAsString(Map.of(
-                                    "inboundId", inboundDetails.getId(),
-                                    "truckImage", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckImage(), ""),
-                                    "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
-                                    "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
-                                    "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
-                            ))
-                    )
-            );
     }
 }
