@@ -10,13 +10,13 @@ import com.upheadmanagment.millmitra.entity.ProductSaudaTerm;
 import com.upheadmanagment.millmitra.repository.ProductSaudaResponseRepo;
 import com.upheadmanagment.millmitra.repository.ProductSaudaTermRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 
 @Service
-public class ProductSaudaTermService {
+public class ProductSaudaTermService extends BaseService {
     @Autowired
     private ProductSaudaTermRepo productSaudaTermRepo;
     @Autowired
@@ -28,21 +28,10 @@ public class ProductSaudaTermService {
 
     @Transactional
     public void createProductSaudaTerm(ProductSaudaTermDTO productSaudaTermDTO) {
-        productSaudaResponseRepo.findById(productSaudaTermDTO.getProductSaudaResponseId()).orElseThrow(() -> new RuntimeException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.NotFound.message",null)));
+        productSaudaResponseRepo.findById(productSaudaTermDTO.getProductSaudaResponseId()).orElseThrow(() -> new RuntimeException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.NotFound.message", null)));
         ProductSaudaTerm productSaudaTerm = modelMapper.map(productSaudaTermDTO, ProductSaudaTerm.class);
         productSaudaTerm.setAdvancePayment(productSaudaTermDTO.isAdvancePayment());
         productSaudaTermRepo.save(productSaudaTerm);
-    }
-
-    public ProductSaudaTermDTO getProductSaudaTerm(Long productSaudaResponseId) {
-        return mapFromDto(productSaudaTermRepo.findByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseId).orElse(null));
-    }
-
-    public ProductSaudaTermDTO mapFromDto(ProductSaudaTerm productSaudaTerm) {
-        if (productSaudaTerm == null) {
-            return null;
-        }
-        return modelMapper.map(productSaudaTerm, ProductSaudaTermDTO.class);
     }
 
 }

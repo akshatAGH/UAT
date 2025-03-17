@@ -113,11 +113,6 @@ public class ShipmentService {
         }
     }
 
-    public ShipmentDTO mapFromShipmentEntity(Shipment shipment) {
-
-        return modelMapper.map(shipment, ShipmentDTO.class);
-    }
-
     @Async
     public void notificationSendToPurchaseHead(Shipment shipment, List<Long> millIds) {
         firebaseService.sendNotification(
@@ -171,4 +166,5 @@ public class ShipmentService {
                 Map.of("index", "0")
         );
     }
+    
 }

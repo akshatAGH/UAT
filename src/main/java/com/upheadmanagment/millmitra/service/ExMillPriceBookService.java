@@ -43,7 +43,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class ExMillPriceBookService {
+public class ExMillPriceBookService extends BaseService {
     @Autowired
     private ModelMapper mapper;
     @Autowired
@@ -74,7 +74,7 @@ public class ExMillPriceBookService {
         ExMillPrice exMillPrice = mapper.map(exMillPriceBookDTO, ExMillPrice.class);
         exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
         exMillPrice = exMillPriceRepo.save(exMillPrice);
-        return mapFromEntity(exMillPrice);
+        return mapFromExMillPriceEntity(exMillPrice);
     }
 
     @Transactional
@@ -97,7 +97,7 @@ public class ExMillPriceBookService {
         existingExMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(existingExMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
 
         existingExMillPrice = exMillPriceRepo.save(existingExMillPrice);
-        return mapFromEntity(existingExMillPrice);
+        return mapFromExMillPriceEntity(existingExMillPrice);
     }
 
     @Transactional
@@ -121,7 +121,7 @@ public class ExMillPriceBookService {
 
     public List<ExMillPriceBookDTO> getAll() {
         List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByDeletedFalse();
-        return exMillPrices.stream().map(this::mapFromEntity).toList();
+        return exMillPrices.stream().map(this::mapFromExMillPriceEntity).toList();
     }
 
     @Transactional
@@ -129,7 +129,7 @@ public class ExMillPriceBookService {
         ExMillPrice exMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null)));
         exMillPrice.setDeleted(true);
         exMillPrice = exMillPriceRepo.save(exMillPrice);
-        return mapFromEntity(exMillPrice);
+        return mapFromExMillPriceEntity(exMillPrice);
     }
 
     public ResponseWithLastUpdate<ExMillPriceFormat> getExMillPriceFormat() {
@@ -183,15 +183,6 @@ public class ExMillPriceBookService {
         } else {
             throw new AppException("Could not find the previous version.");
         }
-    }
-
-    public ExMillPriceBookDTO mapFromEntity(ExMillPrice exMillPrice) {
-        Mill mill = millRepo.findById(exMillPrice.getMillId()).orElse(null);
-        ProductBagMapping productBagMapping = productBagMappingRepo.findById(exMillPrice.getProductBagMappingId()).orElse(null);
-        ExMillPriceBookDTO exMillPriceBookDTO = mapper.map(exMillPrice, ExMillPriceBookDTO.class);
-        exMillPriceBookDTO.setMill(millService.mapFromEntity(mill));
-        exMillPriceBookDTO.setProductBagMapping(productService.mapFromProductBagMapping(productBagMapping));
-        return exMillPriceBookDTO;
     }
 
 }

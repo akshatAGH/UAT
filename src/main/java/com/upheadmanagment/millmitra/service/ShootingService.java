@@ -11,7 +11,10 @@ import com.upheadmanagment.millmitra.dto.MillUnitConsumtionDTO;
 import com.upheadmanagment.millmitra.dto.ProductionLineDTO;
 import com.upheadmanagment.millmitra.dto.ShootingDTO;
 import com.upheadmanagment.millmitra.dto.records.ShootingInfo;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.ShiftIdLog;
+import com.upheadmanagment.millmitra.entity.ShiftProperties;
+import com.upheadmanagment.millmitra.entity.Shooting;
+import com.upheadmanagment.millmitra.entity.WheatStockEntity;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -28,7 +31,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-public class ShootingService {
+public class ShootingService extends BaseService {
     @Autowired
     private ShootingRepo shootingRepo;
     @Autowired
@@ -153,40 +156,10 @@ public class ShootingService {
     }
 
     public ShootingInfo getShootingInformation() {
-        List<ProductionLineDTO> productionLineDTOS = productionLineRepo.findAllByDeletedFalse().stream().map(productionLineService::mapFromEntity).toList();
+        List<ProductionLineDTO> productionLineDTOS = productionLineRepo.findAllByDeletedFalse().stream().map(productionLineService::mapFromProductionLineEntity).toList();
         List<Shooting> shootings = shootingRepo.findAllByDeletedFalse();
         Set<BigDecimal> bags = shootings.stream().map(Shooting::getBagDetails).flatMap(map -> map.values().stream()).collect(Collectors.toSet());
         return new ShootingInfo(productionLineDTOS, List.copyOf(bags));
-    }
-
-    public ShootingDTO mapFromShootingReport(Shooting shooting) {
-        List<ProductionLine> productionLines = productionLineRepo.findAll();
-        ShootingDTO shootingResponse = modelMapper.map(shooting, ShootingDTO.class);
-
-        List<MillUnitConsumtionDTO> millDetailsDTO = shooting.getMillBagsQuantity().entrySet().stream()
-                .map(e -> {
-                    MillUnitConsumtionDTO millUnitConsumtionDTO = new MillUnitConsumtionDTO();
-                    ProductionLine productionLine = productionLines.stream().filter(m -> m.getId().equals(e.getKey())).findFirst().orElse(null);
-                    millUnitConsumtionDTO.setProductionLine(productionLineService.mapFromEntity(productionLine));
-                    millUnitConsumtionDTO.setMillBagsQuantity(e.getValue());
-                    millUnitConsumtionDTO.setMillId(e.getKey());
-                    return millUnitConsumtionDTO;
-                })
-                .toList();
-
-        List<BagDetailsDTO> bagDetails = shooting.getBagDetails().entrySet().stream()
-                .map(e -> {
-                    BagDetailsDTO bagDetailsDTO = new BagDetailsDTO();
-                    bagDetailsDTO.setBagSize(e.getKey());
-                    bagDetailsDTO.setBagCount(e.getValue());
-                    return bagDetailsDTO;
-                })
-                .toList();
-
-        shootingResponse.setMillDetails(millDetailsDTO);
-        shootingResponse.setBagDetails(bagDetails);
-
-        return shootingResponse;
     }
 
     private String getShiftIdFromTime(LocalDateTime localDateTime) {

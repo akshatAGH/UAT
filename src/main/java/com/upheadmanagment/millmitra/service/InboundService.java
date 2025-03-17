@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.records.DynamicRecord;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.*;
@@ -38,7 +37,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class InboundService {
+public class InboundService extends BaseService {
 
     @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
@@ -539,7 +538,7 @@ public class InboundService {
                                                     Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--",
                             Objects.requireNonNullElse(
                                     userRepo.findById(inbounding.getShipment().getCreatedBy())
-                                            .map(userService::mapFromEntity)
+                                            .map(userService::mapFromUserEntity)
                                             .map(e -> e.getMill().isEmpty() ? "" : e.getMill().get(0).getMillName())
                                             .orElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName()),
                                     ""
@@ -584,7 +583,7 @@ public class InboundService {
                                                     Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--",
                             Objects.requireNonNullElse(
                                     userRepo.findById(inbounding.getShipment().getCreatedBy())
-                                            .map(userService::mapFromEntity)
+                                            .map(userService::mapFromUserEntity)
                                             .map(e -> e.getMill().isEmpty() ? "" : e.getMill().get(0).getMillName())
                                             .orElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName()),
                                     ""
@@ -629,7 +628,7 @@ public class InboundService {
                                                     Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--",
                             Objects.requireNonNullElse(
                                     userRepo.findById(inbounding.getShipment().getCreatedBy())
-                                            .map(userService::mapFromEntity)
+                                            .map(userService::mapFromUserEntity)
                                             .map(e -> e.getMill().isEmpty() ? "" : e.getMill().get(0).getMillName())
                                             .orElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName()),
                                     ""
@@ -1074,90 +1073,4 @@ public class InboundService {
         return records;
     }
 
-    public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
-        if (Objects.isNull(inboundDetails))
-            return null;
-        AtomicBoolean display = new AtomicBoolean(true);
-        InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
-        if (inboundDetails.getBrokerId() != null) {
-            brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
-        }
-        if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
-        }
-        if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
-            display.set(false);
-        }
-        if (inboundDetails.getShipmentId() != null) {
-            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
-        } else {
-            display.set(false);
-        }
-        if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(dto::setSauda);
-        } else {
-            display.set(false);
-        }
-        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_NOT_STARTED) && inboundDetails.getQcStartedAt() != null) {
-            dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
-            display.set(false);
-        } else {
-            if (inboundDetails.getInitialQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getInitialQualityCheckReportId()).ifPresentOrElse(report -> dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-                });
-            } else {
-                dto.setInitialQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-                display.set(false);
-            }
-        }
-        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_INITIAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
-            dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
-            display.set(false);
-        } else {
-            if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getIntermediateQualityCheckReportId()).ifPresentOrElse(report -> dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-                });
-            } else {
-                dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-                display.set(false);
-            }
-        }
-        if (inboundDetails.getInwardWeightId() != null) {
-            Optional<InwardWeight> weightOptional = inwardWeightRepo.findById(inboundDetails.getInwardWeightId());
-            if (weightOptional.isEmpty()) {
-                display.set(false);
-            } else {
-                weightOptional.ifPresent(inwardWeight -> {
-                    if (inwardWeight.getNetWeight() == null) {
-                        display.set(false);
-                    }
-                });
-            }
-            weightOptional.map(inwardWeightService::mapToInwardEntity).ifPresent(dto::setInwardWeight);
-        } else {
-            display.set(false);
-        }
-        if (inboundDetails.getUnloadingReportId() != null) {
-            Optional<UnloadingReport> unloadingReportOptional = unloadingReportRepo.findById(inboundDetails.getUnloadingReportId());
-            if (unloadingReportOptional.isEmpty()) {
-                display.set(false);
-            } else {
-                unloadingReportOptional.ifPresent(unloadingReport -> {
-                    if (unloadingReport.getTotalBags() == null) {
-                        display.set(false);
-                    }
-                });
-            }
-            unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).map(unloadingReportService::mapToInwardEntity).ifPresent(dto::setUnloadingReport);
-        } else {
-            display.set(false);
-        }
-        dto.setPaymentDisplay(display.get());
-        if (inboundDetails.getTotalClaimCount() > 0) {
-            dto.setClaimTriggered(true);
-        }
-        return dto;
-    }
 }

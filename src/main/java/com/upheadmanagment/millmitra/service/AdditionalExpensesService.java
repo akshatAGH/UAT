@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class AdditionalExpensesService {
+public class AdditionalExpensesService extends BaseService {
 
     @Autowired
     private AdditionalExpensesRepo additionalExpensesRepo;
@@ -130,7 +130,7 @@ public class AdditionalExpensesService {
             expense.setPercentage(calculatePercentage(expense.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
         }
         expense = additionalExpensesRepo.save(expense);
-        return mapFromEntity(expense);
+        return mapFromAdditionalExpensesEntity(expense);
     }
 
     @Transactional
@@ -161,7 +161,7 @@ public class AdditionalExpensesService {
         }
 
         AdditionalExpenses updatedAdditionalExpenses = additionalExpensesRepo.save(additionalExpenses);
-        return mapFromEntity(updatedAdditionalExpenses);
+        return mapFromAdditionalExpensesEntity(updatedAdditionalExpenses);
     }
 
     @Transactional
@@ -196,7 +196,7 @@ public class AdditionalExpensesService {
 
             additionalExpenses = additionalExpensesRepo.save(additionalExpenses);
 
-            updatedList.add(mapFromEntity(additionalExpenses));
+            updatedList.add(mapFromAdditionalExpensesEntity(additionalExpenses));
         }
         return updatedList;
     }
@@ -204,7 +204,7 @@ public class AdditionalExpensesService {
     public ResponseWithLastUpdate<AdditionalExpensesDTO> getAdditionalExpenses() {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<AdditionalExpensesDTO> additionalExpensesDTOS = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
-                .map(this::mapFromEntity)
+                .map(this::mapFromAdditionalExpensesEntity)
                 .collect(Collectors.toList());
 
         LocalDateTime lastUpdate = additionalExpensesRepo.findLastUpdateTime();
@@ -217,7 +217,7 @@ public class AdditionalExpensesService {
 
     public List<AdditionalExpensesDTO> getAdditionalExpensesBaseOnRegion(Long regionId) {
         return additionalExpensesRepo.findAllByRegionIdAndDeletedFalse(regionId).stream()
-                .map(this::mapFromEntity)
+                .map(this::mapFromAdditionalExpensesEntity)
                 .collect(Collectors.toList());
     }
 
@@ -319,29 +319,14 @@ public class AdditionalExpensesService {
 
         additionalExpenses.setDeleted(true);
         AdditionalExpenses updatedAdditionalExpenses = additionalExpensesRepo.save(additionalExpenses);
-        return mapFromEntity(updatedAdditionalExpenses);
+        return mapFromAdditionalExpensesEntity(updatedAdditionalExpenses);
     }
 
     public AdditionalExpensesDTO getById(Long id) throws EntityNotFoundException {
         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.getById.EntityNotFound.message", null)));
 
-        return mapFromEntity(additionalExpenses);
-    }
-
-    private AdditionalExpensesDTO mapFromEntity(AdditionalExpenses additionalExpenses) {
-        AdditionalExpensesDTO response = modelMapper.map(additionalExpenses, AdditionalExpensesDTO.class);
-
-        if (additionalExpenses.getRegionId() != null) {
-            response.setRegion(regionService.mapFromEntity(regionRepo.findById(additionalExpenses.getRegionId()).orElse(Region.builder().build())));
-        }
-        if (additionalExpenses.getProductId() != null) {
-            response.setProduct(productService.mapFromProductBagMapping(productBagMappingRepo.findById(additionalExpenses.getProductId()).orElse(ProductBagMapping.builder().build())));
-        }
-        if (additionalExpenses.getMillId() != null) {
-            response.setMill(millService.mapFromEntity(millRepo.findById(additionalExpenses.getMillId()).orElse(Mill.builder().build())));
-        }
-        return response;
+        return mapFromAdditionalExpensesEntity(additionalExpenses);
     }
 
     private BigDecimal calculatePercentage(BigDecimal amount, BigDecimal unitPrice) {

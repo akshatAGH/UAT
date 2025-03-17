@@ -26,12 +26,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class DispatchDeliveryService {
+public class DispatchDeliveryService extends BaseService {
 
     @Autowired
     private ModelMapper modelMapper;
@@ -57,10 +60,10 @@ public class DispatchDeliveryService {
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
         if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message",null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message", null));
         }
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
-                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message",null)));
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)));
 
         ProductResponse status = ProductResponse.DISPATCHED;
 
@@ -120,7 +123,7 @@ public class DispatchDeliveryService {
 
         dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
 
-        return mapFromEntity(dispatchDelivery);
+        return mapFromDispatchDeliveryEntity(dispatchDelivery);
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() {
@@ -128,14 +131,14 @@ public class DispatchDeliveryService {
 
         return dispatchDeliveryRepo.findAllByCreatedByIn(userIds)
                 .stream()
-                .map(this::mapFromEntity)
+                .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
 
     }
 
     public DispatchDeliveryDTO getDispatchDeliveryById(Long id) {
         return dispatchDeliveryRepo.findById(id)
-                .map(this::mapFromEntity)
+                .map(this::mapFromDispatchDeliveryEntity)
                 .orElse(null);
     }
 
@@ -145,54 +148,18 @@ public class DispatchDeliveryService {
         List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(from, to, userIds)
                 .stream()
-                .map(this::mapFromEntity)
+                .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
     }
-
-
+    
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(fromDate, toDate, userIds)
                 .stream()
-                .map(this::mapFromEntity)
+                .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
-    }
-
-    public DispatchDeliveryDTO mapFromEntity(DispatchDelivery dispatchDelivery) {
-        List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId());
-        List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(
-                deliveryLog.stream().map(DeliveryLog::getId).toList()
-        );
-
-        DispatchDeliveryDTO dto = modelMapper.map(dispatchDelivery, DispatchDeliveryDTO.class);
-        dto.setDeliveryLog(
-                deliveryLog.stream()
-                        .map(log -> {
-                            DeliveryLogDTO logDTO = modelMapper.map(log, DeliveryLogDTO.class);
-                            logDTO.setDispatchProducts(
-                                    dispatchProductsRecords.stream()
-                                            .filter(record -> record.getDeliveryLogId().equals(log.getId()))
-                                            .map(
-                                                    record -> {
-                                                        Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findById(record.getProductId());
-                                                        return DispatchProductsRecordDTO.builder()
-                                                                .productId(record.getProductId())
-                                                                .productName(productBagMapping.isPresent() ?
-                                                                        productService.mapFromProductBagMapping(productBagMapping.get()).getProductSKU()
-                                                                        : "--")
-                                                                .quantity(record.getQuantity())
-                                                                .build();
-                                                    }
-                                            )
-                                            .toList()
-                            );
-                            return logDTO;
-                        })
-                        .toList()
-        );
-        return dto;
     }
 
 }
