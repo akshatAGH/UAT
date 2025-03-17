@@ -217,7 +217,7 @@ public class SaudaService {
 
     // TODO: ADD deleted false and save instant of delete query
     @Transactional
-    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
+    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         BhaavBook bhaavBook = BhaavBook.builder()
@@ -344,6 +344,16 @@ public class SaudaService {
         BhaavBookDTO response = modelMapper.map(bhaavBookRepo.save(bhaavBook), BhaavBookDTO.class);
         response.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
         response.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
+
+        firebaseService.sendNotification(
+                bhaavBook.isActive() ? "Bhaav Book Activated" : "Bhaav Book Deactivated",
+                bhaavBook.isActive() ? "Bhaav Book with ID: " + bhaavBook.getId() + " has been activated." : "Bhaav Book with ID: " + bhaavBook.getId() + " has been deactivated.",
+                "dashboard",
+                Roles.PURCHASE_EXECUTIVE,
+                Map.of(
+                        "index", "1", "subindex", "0"
+                )
+        );
         return response;
     }
 
