@@ -39,6 +39,8 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     Optional<InboundDetails> findByUnloadingReportId(Long unloadingReportId);
 
+    Optional<InboundDetails> findByInwardWeightIdAndDeletedFalse(Long inwardWeightId);
+
     List<InboundDetails> findByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
 
     Optional<InboundDetails> findByIdAndDeletedFalse(Long id);
