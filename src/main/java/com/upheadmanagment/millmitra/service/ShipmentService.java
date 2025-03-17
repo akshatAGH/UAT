@@ -167,7 +167,7 @@ public class ShipmentService {
                         shipment.getTruckNumber()
                 ),
                 "dashboard",
-                Roles.PURCHASE_EXECUTIVE,
+                Roles.LAB_TECHNICIAN,
                 Map.of("index", "0")
         );
     }
