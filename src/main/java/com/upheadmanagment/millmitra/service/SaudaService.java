@@ -133,11 +133,11 @@ public class SaudaService {
 
         if (draftBhaav.isActive() && !draftBhaav.isDraft()) {
             firebaseService.sendNotification(
-                    "New Base Price Set",
-                    user.getFirstName() + " " + user.getLastName() + " has set a base price of " + draftBhaav.getPrice() + " for " + responseDTO.getStateName().getStateName(),
+                    "Base Price Approval Required",
+                    user.getFirstName() + " " + user.getLastName() + " has requested approval of base price " + draftBhaav.getPrice() + " for " + responseDTO.getStateName().getStateName(),
                     "dashboard",
                     Roles.PURCHASE_HEAD,
-                    Map.of("index", "1", "subindex", "0")
+                    Map.of("index", "1","subindex","0")
             );
         }
 
@@ -150,11 +150,11 @@ public class SaudaService {
 
         PartialUpdateUtil.updateIfNotNull(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList(), draftBhaav::setMillIds);
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), draftBhaav::setActive);
-//        if (bhaavBookDTO.getTrucks() >= 0)
-//            PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
+        if (bhaavBookDTO.getTrucks() >= 0)
+            PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getPrice(), draftBhaav::setPrice);
-//        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getExpectedDeliveryDate(), draftBhaav::setExpectedDeliveryDate);
-//        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getState(), draftBhaav::setState);
+        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getExpectedDeliveryDate(), draftBhaav::setExpectedDeliveryDate);
+        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getState(), draftBhaav::setState);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getRequestType(), draftBhaav::setRequestType);
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getApproved(), draftBhaav::setApproved);
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
@@ -217,7 +217,7 @@ public class SaudaService {
 
     // TODO: ADD deleted false and save instant of delete query
     @Transactional
-    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         BhaavBook bhaavBook = BhaavBook.builder()
@@ -249,6 +249,17 @@ public class SaudaService {
                 bhaavBookDTO.getPartyIds(),
                 bhaavBookDTO.getSegmentIds()
         ));
+
+        firebaseService.sendNotification(
+                "Base Price Sent To Network",
+                 userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has set a base price of " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
+                "dashboard",
+                Roles.PURCHASE_EXECUTIVE,
+                Map.of(
+                        "index", "1",
+                        "subindex", "0"
+                )
+        );
         return responseDTO;
     }
 

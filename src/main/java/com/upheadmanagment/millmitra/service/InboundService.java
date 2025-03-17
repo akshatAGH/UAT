@@ -265,7 +265,70 @@ public class InboundService {
             saudaBookRepo.save(saudaBook);
         }
 
-        return mapFromInboundDetailsEntity(inboundDetails);
+        InboundingDTO response = mapFromInboundDetailsEntity(inboundDetails);
+
+        try {
+           sendAppNotification(
+                    inboundDetails,
+                    response
+            );
+        }catch (Exception e) {
+            log.error("INBOUND_PAYMENT_COMPLETE_NOTIFICATION_ERROR", e);
+        }
+        return response;
+    }
+
+    @Async
+    protected void sendAppNotification (
+            InboundDetails inboundDetails,
+            InboundingDTO response
+    ) throws JsonProcessingException {
+        firebaseService.sendNotification(
+                "Truck has left the mill",
+                String.format("Unloading of %s from %s in %s has been completed.",StringUtils.hasLength(response.getShipment().getTruckNumber())?response.getShipment().getTruckNumber():"--",
+                        StringUtils.hasLength(response.getShipment().getSupplier().strip()) ?
+                                response.getShipment().getSupplier() :
+                                Objects.nonNull(response.getShipment().getBrokerId()) ?
+                                        Objects.requireNonNullElse(brokerRepo.findById(response.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                        Objects.nonNull(response.getShipment().getPartyId()) ?
+                                                Objects.requireNonNullElse(partyRepo.findById(response.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
+                        Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "--" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), "--")
+                ),
+                "inwardReport",
+                Roles.PURCHASE_HEAD,
+                Map.of(
+                        "arguments", objectMapper.writeValueAsString(Map.of(
+                                "inboundId", inboundDetails.getId(),
+                                "truckImage", response.getShipment().getTruckImage(),
+                                "truckNo", Objects.requireNonNullElse(response.getShipment().getTruckNumber(), ""),
+                                "saudaId", StringUtils.hasLength(response.getSauda().getSaudaId()) ? response.getSauda().getSaudaId() : "--",
+                                "saudaPrice", Objects.requireNonNullElse(response.getSauda().getPrice(), BigDecimal.ZERO)
+                        ))
+                )
+        );
+        firebaseService.sendNotification(
+                "Truck has left the mill",
+                String.format("Unloading of %s from %s in %s has been completed.",StringUtils.hasLength(response.getShipment().getTruckNumber())?response.getShipment().getTruckNumber():"--",
+                        StringUtils.hasLength(response.getShipment().getSupplier().strip()) ?
+                                response.getShipment().getSupplier() :
+                                Objects.nonNull(response.getShipment().getBrokerId()) ?
+                                        Objects.requireNonNullElse(brokerRepo.findById(response.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                        Objects.nonNull(response.getShipment().getPartyId()) ?
+                                                Objects.requireNonNullElse(partyRepo.findById(response.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
+                        Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "--" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), "--")
+                ),
+                "inwardReport",
+                Roles.PURCHASE_EXECUTIVE,
+                Map.of(
+                        "arguments", objectMapper.writeValueAsString(Map.of(
+                                "inboundId", inboundDetails.getId(),
+                                "truckImage", response.getShipment().getTruckImage(),
+                                "truckNo", Objects.requireNonNullElse(response.getShipment().getTruckNumber(), ""),
+                                "saudaId", StringUtils.hasLength(response.getSauda().getSaudaId()) ? response.getSauda().getSaudaId() : "--",
+                                "saudaPrice", Objects.requireNonNullElse(response.getSauda().getPrice(), BigDecimal.ZERO)
+                        ))
+                )
+        );
     }
 
     public ClaimInformation getClaimInformation(Long inboundId) throws EntityNotFoundException {
