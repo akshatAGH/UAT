@@ -133,11 +133,11 @@ public class SaudaService {
 
         if (draftBhaav.isActive() && !draftBhaav.isDraft()) {
             firebaseService.sendNotification(
-                    "New Base Price Set",
-                    user.getFirstName() + " " + user.getLastName() + " has set a base price of " + draftBhaav.getPrice() + " for " + responseDTO.getStateName().getStateName(),
+                    "Base Price Approval Required",
+                    user.getFirstName() + " " + user.getLastName() + " has requested approval of base price " + draftBhaav.getPrice() + " for " + responseDTO.getStateName().getStateName(),
                     "dashboard",
                     Roles.PURCHASE_HEAD,
-                    Map.of("index", "1")
+                    Map.of("index", "1","subindex","0")
             );
         }
 
@@ -217,7 +217,7 @@ public class SaudaService {
 
     // TODO: ADD deleted false and save instant of delete query
     @Transactional
-    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public BhaavBookDTO processBhaav(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
 
         BhaavBook bhaavBook = BhaavBook.builder()
@@ -249,6 +249,17 @@ public class SaudaService {
                 bhaavBookDTO.getPartyIds(),
                 bhaavBookDTO.getSegmentIds()
         ));
+
+        firebaseService.sendNotification(
+                "Base Price Sent To Network",
+                 userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has set a base price of " + bhaavBook.getPrice() + " for " + responseDTO.getStateName().getStateName(),
+                "dashboard",
+                Roles.PURCHASE_EXECUTIVE,
+                Map.of(
+                        "index", "1",
+                        "subindex", "0"
+                )
+        );
         return responseDTO;
     }
 
