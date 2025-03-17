@@ -14,7 +14,6 @@ import com.upheadmanagment.millmitra.dto.firebase.GenericMessage;
 import com.upheadmanagment.millmitra.dto.firebase.GenericMulticastMessage;
 import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.RoleRepo;
 import com.upheadmanagment.millmitra.repository.UserRepo;
 import com.upheadmanagment.millmitra.repository.UserRolesRepo;
@@ -23,9 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -88,7 +85,7 @@ public class FirebaseService {
             List<String> fcmToken = collectFcmTokens(role);
             if (fcmToken.isEmpty())
                 return;
-            requestBody = new HashMap<>(requestBody);
+            requestBody = Objects.nonNull(requestBody) ? new HashMap<>(requestBody) : new HashMap<>();
 
             requestBody.put("rootName", rootName);
             requestBody.put("role", role.name());
@@ -108,15 +105,25 @@ public class FirebaseService {
         }
     }
 
-    public List<String> collectFcmTokens(Roles role) throws AppException {
-        return userRepo.findAllByActiveRoleAndDeletedFalse(
-                role
-        ).stream().map(User::getFcmToken).toList();
-//        return userRolesRepo.findAllByRoleId(roleRepo.findByRoleNameAndDeletedFalse(role)
-//                        .orElseThrow(() -> new AppException("role not found")).getId()).stream()
-//                .map(UserRoles::getUserId).collect(Collectors.collectingAndThen(
-//                        Collectors.toSet(),
-//                        list -> userRepo.findAllByIdInAndDeletedFalse(list.stream().toList()).stream().map(User::getFcmToken).filter(Objects::nonNull).collect(Collectors.toList()
-//                        )));
+    public List<String> collectFcmTokens(Roles role) {
+        List<String> tokens = userRepo.findAllByActiveRoleAndDeletedFalse(role)
+                .stream()
+                .map(User::getFcmToken)
+                .filter(Objects::nonNull)
+                .toList();
+        return tokens.isEmpty() ? Collections.emptyList() : tokens;
     }
+
+
+//    public List<String> collectFcmTokens(Roles role) {
+//        return userRepo.findAllByActiveRoleAndDeletedFalse(
+//                role
+//        ).stream().map(User::getFcmToken).toList();
+////        return userRolesRepo.findAllByRoleId(roleRepo.findByRoleNameAndDeletedFalse(role)
+////                        .orElseThrow(() -> new AppException("role not found")).getId()).stream()
+////                .map(UserRoles::getUserId).collect(Collectors.collectingAndThen(
+////                        Collectors.toSet(),
+////                        list -> userRepo.findAllByIdInAndDeletedFalse(list.stream().toList()).stream().map(User::getFcmToken).filter(Objects::nonNull).collect(Collectors.toList()
+////                        )));
+//    }
 }

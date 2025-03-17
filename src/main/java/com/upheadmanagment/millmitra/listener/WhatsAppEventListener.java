@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.listener;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.entity.SMSRecord;
 import com.upheadmanagment.millmitra.event.WhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppNegotiationMessageEvent;
@@ -16,10 +17,14 @@ import com.upheadmanagment.millmitra.repository.PartyRepo;
 import com.upheadmanagment.millmitra.repository.SMSRecordRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
+import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,6 +39,9 @@ public class WhatsAppEventListener {
     private PartyRepo partyRepo;
     @Autowired
     private SMSRecordRepo smsRecordRepo;
+    @Qualifier("whatsAppTemplate")
+    @Autowired
+    private RestTemplate whatsAppTemplate;
 
     @Async
     @EventListener
@@ -45,7 +53,17 @@ public class WhatsAppEventListener {
 
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-            log.info("Preparing individual massage for broker: {}, Name: {}", broker.getWhatsappNumber(), broker.getName());
+//            log.info("Preparing individual massage for broker: {}, Name: {}", broker.getWhatsappNumber(), broker.getName());
+            String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
+            String params = String.format("&name=%s&number=%s&bhavId=%d&bhaav=%f&location=%s&date=%s",
+                    broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+                    event.getBhaavBook().getId(), event.getBhaavBook().getPrice(), event.getBhaavBookDTO().getStateName().getStateName(), LocalDate.now()
+            );
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
         });
         partyRepo.findAllById(event.getPartyIds()).forEach(party -> {
             smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
@@ -97,7 +115,7 @@ public class WhatsAppEventListener {
             });
         log.info("Handled WhatsAppApproveMessageEvent");
     }
-    
+
     private List<Long> updateList(List<Long> brokerIds, Long brokerId) {
         HashSet<Long> brokerIdSet = new HashSet<>(brokerIds); // Ensure uniqueness
         System.out.println(brokerIdSet);

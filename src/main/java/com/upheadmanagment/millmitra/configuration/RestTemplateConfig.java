@@ -4,7 +4,7 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.config;
+package com.upheadmanagment.millmitra.configuration;
 
 import com.upheadmanagment.millmitra.interceptor.RestTemplateInterceptor;
 import org.springframework.beans.factory.annotation.Qualifier;
