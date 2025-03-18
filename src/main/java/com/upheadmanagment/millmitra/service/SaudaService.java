@@ -1068,6 +1068,13 @@ public class SaudaService extends BaseService {
                     List.of()
             ));
         }
+
+        notificationServicePurchase.sendNetworkMessage(bhaavBookDTO, bhaavBook, false, new PurchaseSupplier(
+                bhaavBookDTO.getBrokerIds(),
+                bhaavBookDTO.getPartyIds(),
+                bhaavBookDTO.getSegmentIds()
+        ));
+
         return Map.of();
     }
 
