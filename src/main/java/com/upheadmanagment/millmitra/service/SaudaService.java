@@ -175,7 +175,7 @@ public class SaudaService extends BaseService {
                     "Sauda " + status,
                     "Base price of " + savedDraft.getPrice() + " for " + stateName + " has been " + status.toLowerCase(),
                     "dashboard",
-                    Roles.PURCHASE_EXECUTIVE,
+                    Roles.PURCHASE_HEAD,
                     Map.of(
                             "index", "1", "subindex", "0"
                     )
@@ -442,11 +442,13 @@ public class SaudaService extends BaseService {
                     firebaseService.sendNotification(
                             supplierName + " has responded.",
                             supplierName + " has committed sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
-                            "dashboard",
+                            "saudaRespond",
                             Roles.PURCHASE_EXECUTIVE,
                             Map.of(
-                                    "index", "1"
-//                            "arguments", objectMapper.writeValueAsString(requestBody) // TODO : Pending
+                                    "arguments", objectMapper.writeValueAsString(Map.of(
+                                            "data", bhaavResponse.getCreatedAt().toString(),
+                                            "saudaBookDetails", mapToBhaavResponse(bhaavResponse)
+                                    ))
                             )
                     );
                 } else {

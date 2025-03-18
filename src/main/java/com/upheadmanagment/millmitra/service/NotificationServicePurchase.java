@@ -17,7 +17,9 @@ import com.upheadmanagment.millmitra.event.WhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppNegotiationMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppNetworkMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
-import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
+import com.upheadmanagment.millmitra.repository.SegmentationRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -35,13 +37,7 @@ public class NotificationServicePurchase {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
-    private BhaavResponseRepo bhaavResponseRepo;
-    @Autowired
-    private SMSRecordRepo smsRecordRepo;
-    @Autowired
     private SegmentationRepo segmentationRepo;
-    @Autowired
-    private PartyRepo partyRepo;
     @Autowired
     private FirebaseService firebaseService;
     @Autowired

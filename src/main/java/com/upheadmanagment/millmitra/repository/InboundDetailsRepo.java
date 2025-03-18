@@ -32,8 +32,6 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     Optional<InboundDetails> findByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
 
-    Optional<Long> findIdByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
-
     @Query(value = "select id from UnloadingReport where id = :unloadingReportId")
     Optional<Long> findIdByUnloadingReportId(Long unloadingReportId);
 
@@ -54,4 +52,15 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     @Transactional
     @Query(value = "update InboundDetails set totalClaimCount = totalClaimCount - 1 where id = :id")
     void claimUpdate(Long id);
+
+    List<InboundDetails> findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+
+    List<InboundDetails> findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+
+    List<InboundDetails> findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(List<Long> inwardWeightIds, LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+
+    List<InboundDetails> findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(List<Long> unloadingReportId, LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+
+    List<InboundDetails> findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(int totalClaimCountIsGreaterThan, LocalDateTime fromDate, LocalDateTime toDate);
+
 }
