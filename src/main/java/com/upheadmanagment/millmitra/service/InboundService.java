@@ -436,7 +436,7 @@ public class InboundService extends BaseService {
                         case "moisture":
                             qcClaim.setMoistureClaimAmount(record.acceptedValue());
                             qcClaim.setMoistureClaimStatus(requestStatus);
-                            if (!qcClaim.getMoistureClaimAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             qcClaim.setMoistureClaimPercentage(record.otherValue());
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
@@ -445,14 +445,14 @@ public class InboundService extends BaseService {
                         case "hectorLiter":
                             qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
                             qcClaim.setHectorLiterClaimStatus(requestStatus);
-                            if (!qcClaim.getHectorLiterClaimAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             qcClaim.setHectorLiterClaimPercentage(record.otherValue());
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "refraction":
-                            if (!qcClaim.getRefractionClaimAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             qcClaim.setRefractionClaimAmount(record.acceptedValue());
                             qcClaim.setRefractionClaimStatus(requestStatus);
@@ -461,7 +461,7 @@ public class InboundService extends BaseService {
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "gluten":
-                            if (!qcClaim.getGlutenClaimAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             qcClaim.setGlutenClaimAmount(record.acceptedValue());
                             qcClaim.setGlutenClaimStatus(requestStatus);
@@ -470,7 +470,7 @@ public class InboundService extends BaseService {
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "sedimentationValue":
-                            if (!qcClaim.getSedimentationValueClaimAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
                             qcClaim.setSedimentationValueClaimStatus(requestStatus);
@@ -502,7 +502,7 @@ public class InboundService extends BaseService {
                 if (unloadingReport != null) {
                     switch (record.fieldName()) {
                         case "dankiDamage":
-                            if (!unloadingReport.getDankiDamageAcceptedAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(unloadingReport.getDankiDamageAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
                             unloadingReport.setDankiDamageStatus(requestStatus);
@@ -510,7 +510,7 @@ public class InboundService extends BaseService {
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "reza":
-                            if (!unloadingReport.getRezaAcceptedAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(unloadingReport.getRezaAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
                             unloadingReport.setRezaStatus(requestStatus);
@@ -518,7 +518,7 @@ public class InboundService extends BaseService {
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "mixedBags":
-                            if (!unloadingReport.getMixedBagsAcceptedAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(unloadingReport.getMixedBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
                             unloadingReport.setMixedBagsStatus(requestStatus);
@@ -526,7 +526,7 @@ public class InboundService extends BaseService {
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "plasticBags":
-                            if (!unloadingReport.getPlasticBagsAcceptedAmount().equals(record.acceptedValue()))
+                            if (!Objects.requireNonNullElse(unloadingReport.getPlasticBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
                             unloadingReport.setPlasticBagsStatus(requestStatus);
@@ -555,7 +555,7 @@ public class InboundService extends BaseService {
             claimInformation.getWeightShortageClaim().forEach(record -> {
                 InwardWeight inwardWeight = inwardWeightRepo.findById(record.parentId()).orElse(null);
                 if (inwardWeight != null) {
-                    if (!inwardWeight.getAcceptedAmount().equals(record.acceptedValue()))
+                    if (!Objects.requireNonNullElse(inwardWeight.getAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                         updated.set(true);
                     inwardWeight.setAcceptedAmount(Objects.requireNonNullElse(record.acceptedValue(), BigDecimal.ZERO));
                     inwardWeight.setClaimStatus(requestStatus);
