@@ -303,13 +303,13 @@ public class BaseService {
         List<SaudaBook> saudaBooks;
         if (isBroker) {
             saudaBooks = Stream.concat(
-                    saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.CLOSED).stream(),
-                    saudaBookRepo.findAllByBrokerIdAndStatusNot(merchantId, SaudaStatus.OPEN).stream()
+                    saudaBookRepo.findAllByBrokerIdAndStatusNotAndDeletedFalse(merchantId, SaudaStatus.CLOSED).stream(),
+                    saudaBookRepo.findAllByBrokerIdAndStatusNotAndDeletedFalse(merchantId, SaudaStatus.OPEN).stream()
             ).distinct().toList();
         } else {
             saudaBooks = Stream.concat(
-                    saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.CLOSED).stream(),
-                    saudaBookRepo.findAllByPartyIdAndStatusNot(merchantId, SaudaStatus.OPEN).stream()
+                    saudaBookRepo.findAllByPartyIdAndStatusNotAndDeletedFalse(merchantId, SaudaStatus.CLOSED).stream(),
+                    saudaBookRepo.findAllByPartyIdAndStatusNotAndDeletedFalse(merchantId, SaudaStatus.OPEN).stream()
             ).distinct().toList();
         }
         BigDecimal totalAmount = saudaBooks.stream()
@@ -492,6 +492,9 @@ public class BaseService {
         if (inboundDetails.getTotalClaimCount() > 0) {
             dto.setClaimTriggered(true);
         }
+
+        dto.setBroker(dto.getSauda().getBroker());
+        dto.setParty(dto.getSauda().getParty());
         return dto;
     }
 
