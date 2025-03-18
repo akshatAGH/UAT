@@ -1036,7 +1036,13 @@ public class SaudaService extends BaseService {
 
     // Collect sending SMS to unreceived user
     public Map<String, Object> sendSMSToUnReceivedUser(BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBookDTO.getId()).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).partiesIds(new ArrayList<>()).build());
+        log.info("Broker ids : {}, Party ids : {}", bhaavBookDTO.getBrokerIds(), bhaavBookDTO.getPartyIds());
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
+        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavBook.getId()).orElse(SMSRecord.builder().brokerIds(new ArrayList<>()).partiesIds(new ArrayList<>()).build());
+        if (smsRecord.getId() == null) {
+            smsRecord.setBhaavId(bhaavBook.getId());
+            smsRecordRepo.save(smsRecord);
+        }
         List<Long> brokerIds;
         if (smsRecord.getBrokerIds() == null || smsRecord.getBrokerIds().isEmpty())
             brokerIds = brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(Broker::getId).toList();
@@ -1050,25 +1056,9 @@ public class SaudaService extends BaseService {
             partyIds = partyRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()).stream().map(Party::getId).toList();
 
 
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
-
-        if (bhaavBookDTO.getRequestType().equalsIgnoreCase(NotificationRequestType.INDIVIDUAL.name()))
-            notificationServicePurchase.sendNetworkMessage(bhaavBookDTO, bhaavBook, false, new PurchaseSupplier(
-                    bhaavBookDTO.getBrokerIds(),
-                    bhaavBookDTO.getPartyIds(),
-                    List.of()
-            ));
-        else {
-            bhaavBookDTO.setBrokerIds(brokerIds);
-            bhaavBookDTO.setPartyIds(partyIds);
-            bhaavBookDTO.setRequestType(NotificationRequestType.INDIVIDUAL.name());
-            notificationServicePurchase.sendNetworkMessage(bhaavBookDTO, bhaavBook, false, new PurchaseSupplier(
-                    bhaavBookDTO.getBrokerIds(),
-                    bhaavBookDTO.getPartyIds(),
-                    List.of()
-            ));
-        }
-
+        bhaavBookDTO.setBrokerIds(brokerIds);
+        bhaavBookDTO.setPartyIds(partyIds);
+        bhaavBookDTO.setRequestType(NotificationRequestType.INDIVIDUAL.name());
         notificationServicePurchase.sendNetworkMessage(bhaavBookDTO, bhaavBook, false, new PurchaseSupplier(
                 bhaavBookDTO.getBrokerIds(),
                 bhaavBookDTO.getPartyIds(),
