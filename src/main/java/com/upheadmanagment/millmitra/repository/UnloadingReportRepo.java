@@ -19,4 +19,7 @@ public interface UnloadingReportRepo extends JpaRepository<UnloadingReport, Long
     Page<UnloadingReport> findByDeletedFalse(Pageable pageable);
 
     List<UnloadingReport> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
+
+    List<UnloadingReport> findAllByTotalBagsIsNotNullAndTotalBagsGreaterThanAndCreatedAtBetweenAndDeletedFalse(Long totalBagsIsGreaterThan, LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+
 }
