@@ -46,7 +46,7 @@ import java.util.stream.Stream;
 
 @Slf4j
 @Service
-public class SaudaService {
+public class SaudaService extends BaseService {
     @Autowired
     private BhaavBookRepo bhaavBookRepo;
     @Autowired
@@ -128,8 +128,8 @@ public class SaudaService {
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
 
         BhaavBookDTO responseDTO = modelMapper.map(savedDraft, BhaavBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build())));
-        responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(millService::mapFromEntity).toList());
+        responseDTO.setStateName(stateService.mapFromStateEntity(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
 
         if (draftBhaav.isActive() && !draftBhaav.isDraft()) {
             firebaseService.sendNotification(
@@ -150,18 +150,18 @@ public class SaudaService {
 
         PartialUpdateUtil.updateIfNotNull(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList(), draftBhaav::setMillIds);
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), draftBhaav::setActive);
-        if (bhaavBookDTO.getTrucks() >= 0)
-            PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
+//        if (bhaavBookDTO.getTrucks() >= 0)
+//            PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getPrice(), draftBhaav::setPrice);
-        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getExpectedDeliveryDate(), draftBhaav::setExpectedDeliveryDate);
-        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getState(), draftBhaav::setState);
+//        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getExpectedDeliveryDate(), draftBhaav::setExpectedDeliveryDate);
+//        PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getState(), draftBhaav::setState);
         PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getRequestType(), draftBhaav::setRequestType);
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getApproved(), draftBhaav::setApproved);
         DraftBhaav savedDraft = draftBhaavRepo.save(draftBhaav);
 
         BhaavBookDTO responseDTO = modelMapper.map(savedDraft, BhaavBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build())));
-        responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(millService::mapFromEntity).toList());
+        responseDTO.setStateName(stateService.mapFromStateEntity(stateRepo.findById(savedDraft.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setMills(millRepo.findAllById(savedDraft.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
 
 
         String stateName = stateRepo.findById(savedDraft.getState()).orElse(State.builder().build()).getStateName();
@@ -191,8 +191,8 @@ public class SaudaService {
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         return draftBhaavRepo.findAllByMillIdAndCreatedAtBetween(millsJson, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(draftBhaav -> {
             BhaavBookDTO responseDTO = modelMapper.map(draftBhaav, BhaavBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build())));
-            responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(millService::mapFromEntity).toList());
+            responseDTO.setStateName(stateService.mapFromStateEntity(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build())));
+            responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
             return responseDTO;
         }).toList();
     }
@@ -206,11 +206,11 @@ public class SaudaService {
                 .filter(draftBhaav -> ListUtils.isContain(millIds, draftBhaav.getMillIds()))
                 .map(draftBhaav -> {
                     BhaavBookDTO responseDTO = modelMapper.map(draftBhaav, BhaavBookDTO.class);
-                    responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build())));
+                    responseDTO.setStateName(stateService.mapFromStateEntity(stateRepo.findById(draftBhaav.getState()).orElseGet(() -> State.builder().build())));
                     BigDecimal priceBookBasePrice = draftBhaav.getPriceBook().getOrDefault(draftBhaav.getState(), draftBhaav.getPrice());
                     responseDTO.setPriceBookBasePrice(priceBookBasePrice);
-                    responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(millService::mapFromEntity).toList());
-                    responseDTO.setCreatedUser(userService.mapFromEntity(userRepo.findById(draftBhaav.getCreatedBy()).orElse(User.builder().build())));
+                    responseDTO.setMills(millRepo.findAllById(draftBhaav.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
+                    responseDTO.setCreatedUser(userService.mapFromUserEntity(userRepo.findById(draftBhaav.getCreatedBy()).orElse(User.builder().build())));
                     return responseDTO;
                 }).toList();
     }
@@ -241,9 +241,9 @@ public class SaudaService {
 //        draftBhaavRepo.save(draftBhaav);
         draftBhaavRepo.delete(draftBhaav);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
-        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
-        responseDTO.setCreatedUser(userService.mapFromEntity(userRepo.findById(bhaavBook.getCreatedBy()).orElseGet(() -> User.builder().build())));
+        responseDTO.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
+        responseDTO.setCreatedUser(userService.mapFromUserEntity(userRepo.findById(bhaavBook.getCreatedBy()).orElseGet(() -> User.builder().build())));
         notificationServicePurchase.sendNetworkMessage(responseDTO, bhaavBook, true, new PurchaseSupplier(
                 bhaavBookDTO.getBrokerIds(),
                 bhaavBookDTO.getPartyIds(),
@@ -291,9 +291,9 @@ public class SaudaService {
         bhaavBook = bhaavBookRepo.save(bhaavBook);
 
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
-        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
-        responseDTO.setCreatedUser(userService.mapFromEntity(userRepo.findById(bhaavBook.getCreatedBy()).orElseGet(() -> User.builder().build())));
+        responseDTO.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
+        responseDTO.setCreatedUser(userService.mapFromUserEntity(userRepo.findById(bhaavBook.getCreatedBy()).orElseGet(() -> User.builder().build())));
         notificationServicePurchase.sendNetworkMessage(responseDTO, bhaavBook, true, new PurchaseSupplier(
                 bhaavBookDTO.getBrokerIds(),
                 bhaavBookDTO.getPartyIds(),
@@ -309,8 +309,8 @@ public class SaudaService {
 
         return bhaavBook.stream().map(s -> {
             BhaavBookDTO dto = modelMapper.map(s, BhaavBookDTO.class);
-            dto.setStateName(stateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
-            dto.setMills(millRepo.findAllById(s.getMillIds()).stream().map(millService::mapFromEntity).toList());
+            dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+            dto.setMills(millRepo.findAllById(s.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
             return dto;
         }).toList();
     }
@@ -324,8 +324,8 @@ public class SaudaService {
         // Convert each BhaavBook entity to BhaavBookDTO
         List<BhaavBookDTO> bhaavBookDTOs = bhaavBookPage.getContent().stream().map(bhaavBook -> {
             BhaavBookDTO dto = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-            dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
-            dto.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
+            dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+            dto.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
             return dto;
         }).toList();
 
@@ -342,8 +342,8 @@ public class SaudaService {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavBookDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), bhaavBook::setActive);
         BhaavBookDTO response = modelMapper.map(bhaavBookRepo.save(bhaavBook), BhaavBookDTO.class);
-        response.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
-        response.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
+        response.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        response.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
 
         firebaseService.sendNotification(
                 bhaavBook.isActive() ? "Bhaav Book Activated" : "Bhaav Book Deactivated",
@@ -428,7 +428,7 @@ public class SaudaService {
 
         bhaavResponseRepo.save(bhaavResponse);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        responseDTO.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
 
         String supplierName = Objects.nonNull(bhaavResponse.getBrokerId()) ? Objects.requireNonNullElse(
                 brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()).getName()
@@ -492,11 +492,11 @@ public class SaudaService {
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
             dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
             if (s.getBrokerId() != null) {
-                dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
+                dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
             } else if (s.getPartyId() != null) {
-                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
+                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
             }
-            dto.setStateName(stateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+            dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
             dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
             if (s.getApproveStatus().equals(ResponseStatus.COMMIT)) {
                 dto.setSaudaId(saudaBookRepo.findByBhaavResponseId(s.getId()).orElse(SaudaBook.builder().build()).getSaudaId());
@@ -576,13 +576,13 @@ public class SaudaService {
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
         String supplierName = "";
         if (bhaavResponse.getBrokerId() != null) {
-            dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
+            dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
             supplierName = brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()).getName();
         } else if (bhaavResponse.getPartyId() != null) {
-            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
+            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
             supplierName = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build()).getName();
         }
-        dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
+        dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
         dto.setDeliveryDate(bhaavResponse.getExpectedDeliveryDate());
         if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
@@ -689,12 +689,12 @@ public class SaudaService {
                     dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
                     dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
                     if (s.getBrokerId() != null) {
-                        dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
+                        dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
                     } else if (s.getPartyId() != null) {
-                        dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
+                        dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
                     }
-                    dto.setStateName(stateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
-                    dto.setMill(millRepo.findAllById(bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()).stream().map(millService::mapFromEntity).toList());
+                    dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+                    dto.setMill(millRepo.findAllById(bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()).stream().map(millService::mapFromMillEntity).toList());
                     dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
                     dto.setDeliveryDate(s.getExpectedDeliveryDate());
                     return dto;
@@ -764,11 +764,11 @@ public class SaudaService {
         dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
         if (bhaavResponse.getBrokerId() != null) {
-            dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
+            dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
         } else if (bhaavResponse.getPartyId() != null) {
-            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
+            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
         }
-        dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
+        dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
 
         String supplierName = Objects.nonNull(dto.getBroker()) ? Objects.requireNonNullElse(dto.getBroker().getName(), "") : Objects.requireNonNullElse(dto.getParty().getName(), "");
@@ -1417,50 +1417,6 @@ public class SaudaService {
         return saudaTermRepo.save(saudaTerm);
     }
 
-    public SaudaBookDTO mapToSaudaEntity(SaudaBook saudaBook) {
-        SaudaBookDTO dto = modelMapper.map(saudaBook, SaudaBookDTO.class);
-        if (saudaBook.getValidateBy() != null)
-            dto.setValidateUser(userService.mapFromEntity(userRepo.findById(saudaBook.getValidateBy()).orElse(User.builder().build())));
-        if (saudaBook.getBrokerId() != null) {
-            dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(saudaBook.getBrokerId()).orElse(Broker.builder().build())));
-        } else if (saudaBook.getPartyId() != null) {
-            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(saudaBook.getPartyId()).orElse(Party.builder().build())));
-        }
-        if (saudaBook.getBhaavId() != null)
-            dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().build())));
-        if (saudaBook.getState() != null)
-            dto.setState(stateService.mapFromEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
-        return dto;
-    }
-
-    public BhaavBookDTO mapToBhaavEntity(BhaavBook bhaavBook) {
-        if (bhaavBook == null)
-            return null;
-        BhaavBookDTO bhaavBookDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-        bhaavBookDTO.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
-        bhaavBookDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
-        return bhaavBookDTO;
-    }
-
-    public BhaavResponseDTO mapToBhaavResponse(BhaavResponse bhaavResponse) {
-        BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
-
-        dto.setBasePrice(bhaavBookRepo.collectBasePrice(bhaavResponse.getBhaavBookId()));
-        dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
-        if (bhaavResponse.getBrokerId() != null) {
-            dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
-        } else if (bhaavResponse.getPartyId() != null) {
-            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
-        }
-        dto.setStateName(stateService.mapFromEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
-        dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
-        if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            dto.setSaudaId(saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build()).getSaudaId());
-        }
-        dto.setDeliveryDate(bhaavResponse.getExpectedDeliveryDate());
-        return dto;
-    }
-
     public TrafficColor getTrafficColor(SaudaBook saudaBook, DeliveryDate deliveryDate) throws JsonProcessingException {
         List<Long> mills = bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().millIds(new ArrayList<>()).build()).getMillIds();
         if (!ListUtils.isContain(deliveryDate.getMillIds(), mills)) {
@@ -1486,11 +1442,11 @@ public class SaudaService {
             dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
             dto.setDeliveryDate(Objects.requireNonNullElse(s.getExpectedDeliveryDate(), LocalDateTime.now()));
             if (s.getBrokerId() != null) {
-                dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntity(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
+                dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
             } else if (s.getPartyId() != null) {
-                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
+                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
             }
-            dto.setStateName(stateService.mapFromEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
+            dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
             dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
             return dto;
         }).toList();

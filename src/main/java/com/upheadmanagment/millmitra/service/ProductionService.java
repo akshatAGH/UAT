@@ -1097,7 +1097,7 @@ public class ProductionService {
             AdjustmentDTO adjustmentDTO = modelMapper.map(adjustment, AdjustmentDTO.class);
             adjustmentDTO.setQuantity(adjustment.getQuantity());
             adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
-            adjustmentDTO.setMill(millService.mapFromEntity(adjustment.getMill()));
+            adjustmentDTO.setMill(millService.mapFromMillEntity(adjustment.getMill()));
 
             if (adjustmentReport != null) {
                 // Convert to a mutable list before adding

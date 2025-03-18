@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class ReportingService {
+public class ReportingService extends BaseService {
 
     @Autowired
     private SaudaBookRepo saudaBookRepo;
@@ -55,7 +55,7 @@ public class ReportingService {
                 .toList();
 
         List<ShipmentDTO> shipmentDTOs = shipments.stream()
-                .map(shipmentService::mapFromShipmentEntity)
+                .map(super::mapFromShipmentEntity)
                 .toList();
 
         return saudaBookDTOs.stream()

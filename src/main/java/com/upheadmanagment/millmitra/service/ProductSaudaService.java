@@ -9,7 +9,10 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
+import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.records.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
@@ -44,7 +47,7 @@ import java.util.stream.Stream;
 
 @Slf4j
 @Service
-public class ProductSaudaService {
+public class ProductSaudaService extends BaseService {
     @Autowired
     private ProductBhaavBookRepo productBhaavBookRepo;
     @Autowired
@@ -715,139 +718,6 @@ public class ProductSaudaService {
     }
 
     //    Mapper methods
-    public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
-        ProductBhaavBookDTO productBhaavBookDTO = modelMapper.map(productBhaavBook, ProductBhaavBookDTO.class);
-        productBhaavBookDTO.setProducts(productBagMappingRepo.findAllById(productBhaavBook.getProductIds()).stream().map(productService::mapFromProductBagMapping).toList());
-        productBhaavBookDTO.setMill(millRepo.findAllById(productBhaavBook.getMillIds()).stream().map(millService::mapFromEntity).toList());
-        return productBhaavBookDTO;
-    }
-
-    public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
-        Map<Long, BigDecimal> freightPriceList;
-        Map<Long, BigDecimal> additionalExpensesList;
-        List<Long> millIds = new ArrayList<>();
-        if (productSaudaResponse.getProductBhaavBookId() != null) {
-            ProductBhaavBook productBhaavBook = productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
-            freightPriceList = productBhaavBook.getFreightPriceList();
-            additionalExpensesList = productBhaavBook.getFreightPriceList();
-            millIds.addAll(productBhaavBook.getMillIds());
-        } else {
-//            freightPriceList = freightRepo.findAllByDeletedFalse().stream().map(
-//                    e -> Map.entry(e.getRegionId(), e.getAmountPerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-//
-            freightPriceList = freightRepo.findAllByMillIdInAndDeletedFalse(millIds).stream()
-                    .collect(Collectors.groupingBy(
-                            Freight::getRegionId,
-                            Collectors.collectingAndThen(
-                                    Collectors.mapping(
-                                            Freight::getAmountPerQuintal,
-                                            Collectors.toList()
-                                    ),
-                                    list -> list.size() == 1
-                                            ? list.get(0)
-                                            : list.stream()
-                                            .reduce(BigDecimal.ZERO, BigDecimal::add)
-                                            .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)
-                            )
-                    ));
-            additionalExpensesList = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(
-                    e -> Map.entry(e.getId(), e.getPricePerQuintal())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-        }
-        ProductSaudaResponseDTO response = modelMapper.map(productSaudaResponse, ProductSaudaResponseDTO.class);
-        if (productSaudaResponse.getBrokerId() != null) {
-            response.setBroker(brokerRepo.findById(productSaudaResponse.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
-        }
-        if (productSaudaResponse.getCustomerId() != null) {
-            response.setCustomer(customerRepo.findById(productSaudaResponse.getCustomerId()).map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).orElse(null));
-        }
-        if (productSaudaResponse.getRegionId() != null) {
-            response.setRegion(regionRepo.findById(productSaudaResponse.getRegionId()).map(regionService::mapFromEntity).orElse(null));
-        }
-        if (productSaudaResponse.getResponseByUserId() != null) {
-            response.setResponseBy(userRepo.findById(productSaudaResponse.getResponseByUserId()).map(userService::mapFromEntity).orElse(null));
-        }
-        if (productSaudaResponse.getProductBhaavBookId() != null) {
-            response.setProductBhaavBook(productBhaavBookRepo.findById(productSaudaResponse.getProductBhaavBookId()).map(this::mapFromProductBookEntity).orElse(null));
-        }
-        if (productSaudaResponse.getProductId() != null) {
-            response.setProduct(productBagMappingRepo.findById(productSaudaResponse.getProductId()).map(productService::mapFromProductBagMapping).orElse(null));
-        }
-        response.setLatestResponsePrice(productSaudaResponse.getLatestResponsePrice());
-        if (productSaudaResponse.getProductUnitPrice() != null && productSaudaResponse.getFreightUnitPrice() != null)
-            response.setPriceForFOR(getFORPrice(
-                    productSaudaResponse.getRegionId(),
-                    productSaudaResponse.getProductId(),
-                    productSaudaResponse.getSupplierRequestPrice(),
-                    freightPriceList,
-                    additionalExpensesList,
-                    false,
-                    millIds));
-        else {
-            if (productSaudaResponse.getProductUnitPrice() != null) {
-                response.setPriceForFOR(productSaudaResponse.getProductUnitPrice());
-            } else {
-                if (productSaudaResponse.getFreightUnitPrice() != null) {
-                    response.setPriceForFOR(productSaudaResponse.getFreightUnitPrice());
-                } else {
-                    response.setPriceForFOR(null);
-                }
-            }
-        }
-
-        if (productSaudaResponse.getOfficerStatus() == null) {
-            response.setOfficerStatus(ProductResponse.PENDING);
-        }
-
-        response.setPurchaseOrderInformation(purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
-        return response;
-    }
-
-    public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
-        List<ProductBagMappingDTO> products = new ArrayList<>();
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
-        PurchaseOrderInformationDTO response = modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class);
-        // If the total amount isn't present then calculate total amount
-        if (purchaseOrderInformation.getTotalAmount() == null)
-            if (purchaseOrderInformation.getBillingAmount() == null) {
-                response.setTotalAmount(BigDecimal.ZERO);
-            } else {
-                BigDecimal price = getTotalPrice(purchaseOrderInformation, response);
-                response.setTotalAmount(price);
-            }
-        if (purchaseOrderInformation.getBrokerId() != null) {
-            response.setBroker(brokerRepo.findById(purchaseOrderInformation.getBrokerId()).map(salesBrokerCustomerAndSegmentationService::mapFromBrokerEntity).orElse(null));
-        }
-        if (purchaseOrderInformation.getCustomerId() != null) {
-            response.setCustomer(customerRepo.findById(purchaseOrderInformation.getCustomerId()).map(salesBrokerCustomerAndSegmentationService::mapFromCustomerEntity).orElse(null));
-        }
-        if (purchaseOrderInformation.getStateId() != null) {
-            response.setState(stateService.mapFromEntity(stateService.getStateFromCache(purchaseOrderInformation.getStateId())));
-        }
-        if (purchaseOrderInformation.getRegionId() != null) {
-            response.setRegion(regionRepo.findById(purchaseOrderInformation.getRegionId()).map(regionService::mapFromEntity).orElse(null));
-        }
-        directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(
-                directSaudaProduct -> {
-                    ProductBagMappingDTO product = productBagMappingRepo.findById(directSaudaProduct.getProductId()).map(productService::mapFromProductBagMapping).orElse(ProductBagMappingDTO.builder().build());
-                    if (directSaudaProduct.getProductQuantityPerQuintal() != null) {
-                        product.getProduct().setQuantityPerUnit(directSaudaProduct.getProductQuantityPerQuintal());
-                    }
-                    if (directSaudaProduct.getProductQuantityPerBag() != null) {
-                        product.getProduct().setQuantityPerBag(directSaudaProduct.getProductQuantityPerBag());
-                    }
-                    product.getProduct().setFreightAmount(directSaudaProduct.getFreightAmount());
-                    product.getProduct().setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
-                    product.getProduct().setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
-                    product.getProduct().setType(directSaudaProduct.getType());
-                    products.add(product);
-                }
-        );
-        response.setSwapSauda(purchaseOrderInformation.isSwapSauda());
-        response.setSaudaId(productSaudaResponse.getProductSaudaId());
-        response.setProduct(products);
-        response.setSaudaTerm(productSaudaTermService.getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
-        return response;
-    }
 
     @Transactional
     protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
@@ -910,60 +780,7 @@ public class ProductSaudaService {
                     .build());
         }
     }
-
-    private BigDecimal getTotalPrice(PurchaseOrderInformation purchaseOrderInformation, PurchaseOrderInformationDTO response) {
-        BigDecimal billingPrice = getSafeValue(response.getBillingAmount());
-        BigDecimal discount = getSafeValue(response.getDiscount());
-        BigDecimal GST = getSafeValue(response.getGST());
-        BigDecimal freightPrice = getSafeValue(response.getFreightAmount());
-
-        BigDecimal totalPrice;
-
-        if (purchaseOrderInformation.getDeliveryType() == DeliveryType.EX_MILL) {
-            totalPrice = billingPrice.add(freightPrice);
-        } else {
-            totalPrice = billingPrice;
-        }
-        return applyDiscountAndGST(totalPrice, discount, GST);
-    }
-
-    private BigDecimal applyDiscountAndGST(BigDecimal totalPrice, BigDecimal discount, BigDecimal GST) {
-        BigDecimal discountAmount = totalPrice.multiply(discount.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
-        BigDecimal GSTAmount = totalPrice.multiply(GST.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
-        return totalPrice.subtract(discountAmount).add(GSTAmount);
-    }
-
-    private BigDecimal getSafeValue(BigDecimal value) {
-        return value != null ? value : BigDecimal.ZERO;
-    }
-
-    private BigDecimal getFORPrice(Long regionId,
-                                   Long productId,
-                                   BigDecimal exMillPrice,
-                                   Map<Long, BigDecimal> freightPriceRecord,
-                                   Map<Long, BigDecimal> additionalExpensesRecord,
-                                   boolean isBag, List<Long> millIds) {
-//        FOR = EX_MILL + Freight Amount + Additional Expenses
-        List<Freight> freightList = freightRepo.findByRegionIdAndMillIdInAndDeletedFalse(regionId, millIds); // In case if there are more than one then pass average value
-        Freight freight = Freight.builder()
-                .amountPerBag(freightList.stream().map(Freight::getAmountPerBag).reduce(BigDecimal.ZERO, BigDecimal::add)
-                        .divide(freightList.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(freightList.size()), 3, RoundingMode.DOWN))
-                .amountPerQuintal(freightList.stream().map(Freight::getAmountPerQuintal).reduce(BigDecimal.ZERO, BigDecimal::add)
-                        .divide(freightList.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(freightList.size()), 3, RoundingMode.DOWN))
-                .build();
-        BigDecimal freightAmount = freightPriceRecord != null ? freightPriceRecord.getOrDefault(regionId, isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal()) : isBag ? freight.getAmountPerBag() : freight.getAmountPerQuintal();
-        BigDecimal additionalExpensesAmount = additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(productId, regionId, millIds).stream()
-                .map(additionalExpenses -> additionalExpensesRecord != null ? additionalExpensesRecord.getOrDefault(additionalExpenses.getId(), isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal()) : isBag ? additionalExpenses.getPricePerBag() : additionalExpenses.getPricePerQuintal())
-                .collect(Collectors.collectingAndThen(
-                        Collectors.toList(),
-                        list -> list.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
-                                .divide(list.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(list.size()), 3, RoundingMode.DOWN)));
-
-        return Objects.requireNonNullElse(exMillPrice, BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(freightAmount, BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(additionalExpensesAmount, BigDecimal.ZERO));
-    }
-
+    
     private String generateSaudaId(List<String> saudaIds) {
         List<ProductSaudaIdParams> productSaudaIdParamsRepoAll = productSaudaIdParamsRepo.findAll();
         ProductSaudaIdParams productSaudaIdParams;

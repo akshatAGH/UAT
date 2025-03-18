@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
-public class InventoryService {
+public class InventoryService extends BaseService {
 
     @Autowired
     private InventoryRepo inventoryRepo;
@@ -196,13 +196,4 @@ public class InventoryService {
         return inventory.getName() + inventory.getProductSpecs() + inventory.getId();
     }
 
-    /**
-     * Maps an Inventory entity to an InventoryDTO.
-     *
-     * @param inventory The inventory entity.
-     * @return The mapped InventoryDTO.
-     */
-    public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
-        return modelMapper.map(inventory, InventoryDTO.class);
-    }
 }

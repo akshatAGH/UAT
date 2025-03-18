@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
-import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -30,12 +29,11 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
-public class SmallPackingService {
+public class SmallPackingService extends BaseService {
 
     private final String displayFormat = "hh:mm a";
     private final String bagWeight = "kg";
@@ -506,18 +504,4 @@ public class SmallPackingService {
         return response;
     }
 
-    public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
-        ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(smallPacking.getProduct());
-        return new SmallPackingRecord(
-                productBagMappingDTO.getId(),
-                productBagMappingDTO,
-                smallPacking.getProduct().getBagWeight(),
-                smallPacking.getOpening(),
-                Objects.requireNonNullElse(smallPacking.getOpening(), BigDecimal.ZERO)
-                        .add(Objects.requireNonNullElse(smallPacking.getProduction(), BigDecimal.ZERO))
-                        .subtract(Objects.requireNonNullElse(smallPacking.getDelivery(), BigDecimal.ZERO)),
-                smallPacking.getProduction(),
-                smallPacking.getDelivery()
-        );
-    }
 }

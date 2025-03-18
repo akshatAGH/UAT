@@ -6,7 +6,6 @@ import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.UnloadingReportDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.dto.records.QCAmount;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -27,7 +26,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -36,7 +34,7 @@ import java.util.stream.Stream;
 
 @Slf4j
 @Service
-public class UnloadingReportService {
+public class UnloadingReportService extends BaseService {
 
     @Autowired
     private UnloadingReportRepo unloadingReportRepo;
@@ -66,60 +64,15 @@ public class UnloadingReportService {
     private ObjectMapper objectMapper;
     @Autowired
     private UserAuthProvider userAuthProvider;
-
-    private static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
-        List<QCAmount> suggestedAmount = new ArrayList<>();
-        if (unloadingReport.getDankiDamage() != null)
-            suggestedAmount.add(new QCAmount(
-                    "dankiDamage",
-                    true,
-                    weightAndBagMarginPrice.getDankiDamageMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getDankiDamage())),
-                    unloadingReport.getDankiDamageAcceptedAmount()));
-        else
-            suggestedAmount.add(new QCAmount(
-                    "dankiDamage",
-                    false,
-                    weightAndBagMarginPrice.getDankiDamageMarginPrice(),
-                    unloadingReport.getDankiDamageAcceptedAmount()));
-        if (unloadingReport.getReza() != null)
-            suggestedAmount.add(new QCAmount(
-                    "reza",
-                    true,
-                    weightAndBagMarginPrice.getRezaMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getReza())),
-                    unloadingReport.getRezaAcceptedAmount()));
-        else
-            suggestedAmount.add(new QCAmount(
-                    "reza",
-                    false,
-                    weightAndBagMarginPrice.getRezaMarginPrice(),
-                    unloadingReport.getRezaAcceptedAmount()));
-        if (unloadingReport.getMixedBags() != null)
-            suggestedAmount.add(new QCAmount(
-                    "mixedBags",
-                    true,
-                    weightAndBagMarginPrice.getMixedBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getMixedBags())),
-                    unloadingReport.getMixedBagsAcceptedAmount()));
-        else
-            suggestedAmount.add(new QCAmount(
-                    "mixedBags",
-                    false,
-                    weightAndBagMarginPrice.getMixedBagsMarginPrice(),
-                    unloadingReport.getMixedBagsAcceptedAmount()));
-        if (unloadingReport.getPlasticBags() != null)
-            suggestedAmount.add(new QCAmount(
-                    "plasticBags",
-                    true,
-                    weightAndBagMarginPrice.getPlasticBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getPlasticBags())),
-                    unloadingReport.getPlasticBagsAcceptedAmount()));
-        else
-            suggestedAmount.add(new QCAmount(
-                    "plasticBags",
-                    false,
-                    weightAndBagMarginPrice.getPlasticBagsMarginPrice(),
-                    unloadingReport.getPlasticBagsAcceptedAmount()));
-        return suggestedAmount;
-    }
-
+    @Autowired
+    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
+    @Autowired
+    private QualityCheckService qualityCheckService;
+    @Autowired
+    private QualityCheckReportRepo qualityCheckReportRepo;
+    @Autowired
+    private InwardWeightRepo inwardWeightRepo;
+    
     // Create UnloadingReport data ---------------------------------------
     public UnloadingReportDTO createUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {
         UnloadingReport unloadingReport = modelMapper.map(unloadingReportDTO, UnloadingReport.class);
@@ -185,31 +138,6 @@ public class UnloadingReportService {
         unloadingReport.setDeleted(true);
         unloadingReportRepo.save(unloadingReport);
         return modelMapper.map(unloadingReport, UnloadingReportDTO.class);
-    }
-
-    public UnloadingReportDTO mapToInwardEntity(UnloadingReport unloadingReport) {
-        Shipment shipment = unloadingReport.getShipmentId() != null
-                ? shipmentRepo.findById(unloadingReport.getShipmentId()).orElse(Shipment.builder().bags(0).build())
-                : Shipment.builder().bags(0).build();
-        WeightAndBagMarginPrice weightAndBagMarginPrice = weightAndBagMarginPriceRepo.findAll().stream().findFirst()
-                .orElse(WeightAndBagMarginPrice.builder()
-                        .dankiDamageMarginPrice(BigDecimal.ZERO)
-                        .rezaMarginPrice(BigDecimal.ZERO)
-                        .mixedBagsMarginPrice(BigDecimal.ZERO)
-                        .plasticBagsMarginPrice(BigDecimal.ZERO)
-                        .build());
-
-        List<QCAmount> suggestedAmount = getQcAmounts(unloadingReport, weightAndBagMarginPrice);
-
-        UnloadingReportDTO response = modelMapper.map(unloadingReport, UnloadingReportDTO.class);
-        response.setSuggestedAmounts(suggestedAmount);
-        if (Objects.requireNonNullElse(unloadingReport.getReza(), 0L) > 0L ||
-                Objects.requireNonNullElse(unloadingReport.getMixedBags(), 0L) > 0L ||
-                Objects.requireNonNullElse(unloadingReport.getPlasticBags(), 0L) > 0L ||
-                Objects.requireNonNullElse(unloadingReport.getDankiDamage(), 0L) > 0L) {
-            response.setIsClaimed(true);
-        }
-        return response;
     }
 
     @Async
@@ -293,6 +221,48 @@ public class UnloadingReportService {
                 );
         } catch (Exception e) {
             log.error("Error while sending notification to purchase executive: {}", e.getMessage());
+        }
+    }
+
+    @Async
+    protected void sendDamageClaimRequire(Long unloadReportId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findByUnloadingReportId(unloadReportId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding) && Objects.nonNull(inboundDetails))
+                firebaseService.sendNotification(
+                        "Damage claim required",
+                        String.format("Damaged bags detected for %s from %s. Enter claims.",
+                                StringUtils.hasLength(inbounding.getShipment().getTruckNumber()) ? inbounding.getShipment().getTruckNumber() : "--",
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                        "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
+                                        "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
+                                        "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending InwardWeightComplete notification shortage requirement", e);
         }
     }
 }

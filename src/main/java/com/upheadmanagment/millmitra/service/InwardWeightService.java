@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Slf4j
-public class InwardWeightService {
+public class InwardWeightService extends BaseService {
 
     @Autowired
     InwardWeightRepo inwardWeightRepo;
@@ -164,29 +164,6 @@ public class InwardWeightService {
         return modelMapper.map(inwardWeight, InwardWeightDTO.class);
     }
 
-    public InwardWeightDTO mapToInwardEntity(InwardWeight inwardWeight) {
-        Shipment shipment = inwardWeight.getShipmentId() != null
-                ? shipmentRepo.findById(inwardWeight.getShipmentId()).orElse(Shipment.builder().weight(BigDecimal.ZERO).build())
-                : Shipment.builder().weight(BigDecimal.ZERO).build();
-        WeightAndBagMarginPrice weightAndBagMarginPrice = weightAndBagMarginPriceRepo.findAll().stream().findFirst()
-                .orElse(WeightAndBagMarginPrice.builder().weightMarginPrice(BigDecimal.ZERO).bagMarginPrice(BigDecimal.ZERO).build());
-        InwardWeightDTO response = modelMapper.map(inwardWeight, InwardWeightDTO.class);
-
-        if (shipment.getWeight() == null || inwardWeight.getNetWeight() == null) {
-            response.setIsClaimed(false);
-            response.setWeightDifference(null);
-        } else {
-            if (shipment.getWeight().compareTo(inwardWeight.getNetWeight()) > 0) {
-                response.setIsClaimed(true);
-                response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
-                response.setSuggestedAmount(response.getWeightDifference().multiply(weightAndBagMarginPrice.getWeightMarginPrice()));
-            } else {
-                response.setIsClaimed(false);
-                response.setWeightDifference(BigDecimal.ZERO);
-            }
-        }
-        return response;
-    }
 
     @Async
     protected void sendInwardWeightComplete(InwardWeightDTO inwardWeightDTO, List<Long> mills) {
@@ -314,10 +291,10 @@ public class InwardWeightService {
         AtomicBoolean display = new AtomicBoolean(true);
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
-            brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntity).ifPresent(dto::setBroker);
+            brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntityForPurchase).ifPresent(dto::setBroker);
         }
         if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
+            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntityForPurchase).ifPresent(dto::setParty);
         }
         if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
             display.set(false);
@@ -384,7 +361,7 @@ public class InwardWeightService {
                     }
                 });
             }
-            unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).map(unloadingReportService::mapToInwardEntity).ifPresent(dto::setUnloadingReport);
+            unloadingReportRepo.findById(inboundDetails.getUnloadingReportId()).map(unloadingReportService::mapToUnloadingReportEntity).ifPresent(dto::setUnloadingReport);
         } else {
             display.set(false);
         }
