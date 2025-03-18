@@ -6,12 +6,14 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.BaseDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
 import com.upheadmanagment.millmitra.dto.records.UserRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
 import com.upheadmanagment.millmitra.repository.*;
@@ -55,6 +57,10 @@ public class InventoryActionService extends BaseService {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private UserRepo userRepo;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -92,7 +98,9 @@ public class InventoryActionService extends BaseService {
                     request.setPurpose(purpose);
                     return request;
                 }).toList());
-        return this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
+        InventoryRequestResponseDTO responseDTO =this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
+        sendApprovalNotificationToStoreHead(responseDTO,urgent);
+        return   responseDTO;
     }
 
     // update request
@@ -123,12 +131,17 @@ public class InventoryActionService extends BaseService {
 
         inventoryRequestRepo.saveAll(updatedRequests);
 
-        return mapInInventoryGroupRequest(
+        InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(
                 updatedRequests,
                 requisitionID,
                 InventoryEnums.StockType.USED,
                 InventoryEnums.ApprovalStatus.APPROVED
         );
+
+        sendConsumptionNotificationToStoreHead(employeeName,purpose,Objects.requireNonNullElse(
+                userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), ""));
+
+        return responseDTO;
     }
 
     // Create Draft
@@ -337,7 +350,9 @@ public class InventoryActionService extends BaseService {
         }).collect(Collectors.toList());
         log.info("inventoryRequests: {}", inventoryRequests);
         inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.SH_APPROVED, requisitionID);
-        return mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        sendApprovalNotificationToDeptHead(responseDTO, responseDTO.isUrgent());
+        return responseDTO;
     }
 
     // edit request by store head & dept head
@@ -357,8 +372,9 @@ public class InventoryActionService extends BaseService {
                 .collect(Collectors.toList());
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
         inventoryRequestRepo.updateRequestStatusByRequisitionID(status, requisitionID);
-        return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(),
-                inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        sendSubmitNotificationToDeptHead(responseDTO, responseDTO.isUrgent());
+        return responseDTO;
     }
 
     // Approve by Dept head
@@ -368,9 +384,10 @@ public class InventoryActionService extends BaseService {
         inventoryRequests.forEach(inventoryRequest -> {
             inventoryRequest.setRequestStatus(InventoryEnums.ApprovalStatus.DH_APPROVED);
         });
-//        inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
         inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.DH_APPROVED, requisitionID);
-        return mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        InventoryRequestResponseDTO responseDTO =mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        sendNotificationToStoreHead(responseDTO);
+        return responseDTO;
     }
 
     // partial delivery or full delivery
@@ -389,7 +406,9 @@ public class InventoryActionService extends BaseService {
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
         inventoryRequestRepo.updateRequestStatusByRequisitionID(status, inventoryRequestResponseDTO.getRequisitionID());
 
-        return mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        sendReceivedGoodsNotificationToStoreHead(inventoryRequests.get(0).getRequisitionID(), status.equals(InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED));
+        return  responseDTO;
     }
 
     public Map<String, Object> getUserInformation() {
@@ -398,6 +417,99 @@ public class InventoryActionService extends BaseService {
         List<String> departments = List.of("Purchase", "Unload", "Sales", "Production", "Lab", "Store", "Dispatch", "Admin");
         return Map.of("users", userRecords, "departments", departments);
     }
+
+    protected void sendNotificationToStoreHead(InventoryRequestResponseDTO responseDTO) {
+        firebaseService.sendNotification(
+                "Requisition Approved",
+                String.format("Requisition for %S has been approved", responseDTO.getPurpose()),
+                "dashboard",
+                Roles.STORE_HEAD,
+                Map.of(
+                        "index", "1"
+                )
+        );
+    }
+
+    protected void sendApprovalNotificationToStoreHead(InventoryRequestResponseDTO responseDTO,boolean urgent) {
+      try {
+          firebaseService.sendNotification(
+                  urgent? "Urgent Requisition for Approval":"New Requisition for Approval",
+                  urgent ? String.format("%s has submitted an urgent requisition for approval", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName()):String.format("%s has submitted a new requisition for approval", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName()),
+                  "requisitionformdetails",
+                  Roles.STORE_HEAD,
+                  Map.of(
+                          "arguments", objectMapper.writeValueAsString(
+                                    responseDTO
+                          )
+                  )
+          );
+      } catch (Exception e) {
+          log.error("Error sending notification to store head: {}", e.getMessage());
+      }
+    }
+
+    protected void sendConsumptionNotificationToStoreHead(String employeeName, String purpose, String millName) {
+        firebaseService.sendNotification(
+                "Inventory Consumed",
+                String.format("%s has consumed inventory in %s mill for %s",employeeName,millName, purpose),
+                "dashboard",
+                Roles.STORE_HEAD,
+                Map.of(
+                        "index", "0"
+                )
+        );
+    }
+
+    protected void sendReceivedGoodsNotificationToStoreHead(String requisitionID,boolean partial) {
+        firebaseService.sendNotification(
+                "Inventory Received",
+                partial ? String.format("Partial inventory has been received for %s", requisitionID) : String.format("Inventory has been completely received for %s", requisitionID),
+                "dashboard",
+                Roles.STORE_HEAD,
+                Map.of(
+                        "index", "0"
+                )
+        );
+    }
+
+    protected void sendApprovalNotificationToDeptHead(InventoryRequestResponseDTO responseDTO,boolean urgent) {
+        try {
+            String millName = userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName();
+            firebaseService.sendNotification(
+                    urgent? "Urgent Requisition For Approval":"New Requisition for Approval",
+                    urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName(),millName):String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName(),millName),
+                    "requisitionformdetails",
+                    Roles.STORE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(
+                                    responseDTO
+                            )
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification to store head: {}", e.getMessage());
+        }
+    }
+
+    protected void sendSubmitNotificationToDeptHead(InventoryRequestResponseDTO responseDTO,boolean urgent) {
+        try {
+            String millName = userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName();
+            firebaseService.sendNotification(
+                    urgent? "Urgent Requisition For Approval":"New Requisition for Approval",
+                    urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName(),millName):String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName(),millName),
+                    "requisitionformdetails",
+                    Roles.STORE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(
+                                    responseDTO
+                            )
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification to store head: {}", e.getMessage());
+        }
+    }
+
 
     @Transactional
     protected void storeLog(InventoryRequest inventoryRequest, InventoryRequestDTO inventoryRequestDTO) {
