@@ -30,7 +30,6 @@ import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -161,8 +160,8 @@ public class WhatsAppEventListener extends BaseService {
                 String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
                 String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
                         broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        "accepted", Objects.requireNonNullElse(event.getSaudaBook().getExpectedDeliveryDate(), LocalDateTime.now().plusDays(7)).toLocalDate(),
-                        millAddress, millName, event.getSaudaBook().getSaudaId(), event.getBhaavResponse().getOfficerNegotiatedTruck(), BigDecimalFormat.format(event.getBhaavResponse().getOfficerNegotiatedPrice())
+                        "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
+                        millAddress, millName, event.getSaudaBook().getSaudaId(), event.getTruckNumber(), event.getPrice()
                 );
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
