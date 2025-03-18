@@ -39,8 +39,6 @@ public class ShootingService extends BaseService {
     @Autowired
     private ProductionLineService productionLineService;
     @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private ShiftPropertiesRepo shiftPropertiesRepo;

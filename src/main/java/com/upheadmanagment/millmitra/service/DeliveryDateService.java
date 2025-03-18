@@ -37,20 +37,12 @@ public class DeliveryDateService {
     @Autowired
     MassagesUtil massagesUtil;
     @Autowired
-    private SaudaBookRepo saudaBookRepo;
-    @Autowired
-    private BrokerRepo brokerRepo;
-    @Autowired
-    private UserRepo userRepo;
-    @Autowired
     private StateRepo stateRepo;
     @Autowired
     private MillRepo millRepo;
-    @Autowired
-    private UserMillRepo userMillRepo;
 
     //    create DeliveryDate
-    public DeliveryDateDTO createDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
+    public DeliveryDateDTO createDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws AppException {
         List<Long> filteredMillIds = deliveryDateDTO.getMillIds().stream()
                 .filter(millId -> deliveryDateRepo.findByMillId(millId).isEmpty())
                 .toList();

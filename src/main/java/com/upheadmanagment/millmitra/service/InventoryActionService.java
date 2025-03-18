@@ -50,12 +50,6 @@ public class InventoryActionService extends BaseService {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
-    private InventoryService inventoryService;
-    @Autowired
-    private MillService millService;
-    @Autowired
-    private MillRepo millRepo;
-    @Autowired
     private RequisitionIdParameterRepo requisitionIdParameterRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;

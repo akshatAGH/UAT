@@ -27,10 +27,6 @@ public class SaudaListActionForPartyAndBroker {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
-    private StateRepo stateRepo;
-    @Autowired
-    private MassagesUtil massagesUtil;
-    @Autowired
     private BhaavResponseRepo bhaavResponseRepo;
     @Autowired
     private SMSRecordRepo smsRecordRepo;
