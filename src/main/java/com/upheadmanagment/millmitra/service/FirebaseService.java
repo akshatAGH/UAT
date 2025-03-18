@@ -29,12 +29,6 @@ import java.util.*;
 public class FirebaseService {
     @Autowired
     private UserRepo userRepo;
-    @Autowired
-    private UserRolesRepo userRolesRepo;
-    @Autowired
-    private RoleRepo roleRepo;
-    @Autowired
-    private ObjectMapper objectMapper;
 
 //    public Object sendNotification() throws FirebaseMessagingException {
 //        GenericBodyWithToken requestBody = GenericBodyWithToken.of(

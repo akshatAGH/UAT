@@ -35,13 +35,7 @@ public class NotificationServicePurchase {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
-    private BhaavResponseRepo bhaavResponseRepo;
-    @Autowired
-    private SMSRecordRepo smsRecordRepo;
-    @Autowired
     private SegmentationRepo segmentationRepo;
-    @Autowired
-    private PartyRepo partyRepo;
     @Autowired
     private FirebaseService firebaseService;
     @Autowired

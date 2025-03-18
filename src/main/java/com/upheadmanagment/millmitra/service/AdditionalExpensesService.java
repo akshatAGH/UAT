@@ -50,12 +50,6 @@ public class AdditionalExpensesService extends BaseService {
     @Autowired
     private RegionRepo regionRepo;
     @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
-    private RegionService regionService;
-    @Autowired
-    private ProductService productService;
-    @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
     private ExMillPriceRepo exMillPriceRepo;
@@ -64,23 +58,7 @@ public class AdditionalExpensesService extends BaseService {
     @Autowired
     private MillRepo millRepo;
     @Autowired
-    private MillService millService;
-    @Autowired
     private MessageSource messageSource;
-
-    private static BigDecimal calculatePricePerQuintal(BigDecimal dtoValue, BigDecimal existingValue, BigDecimal pricePerBag) {
-        if (dtoValue == null || Objects.equals(dtoValue, existingValue)) {
-            return Objects.requireNonNullElse(pricePerBag, BigDecimal.ZERO).multiply(BigDecimal.valueOf(100));
-        }
-        return dtoValue;
-    }
-
-    private static BigDecimal calculatePricePerBag(BigDecimal dtoValue, BigDecimal existingValue, BigDecimal pricePerQuintal) {
-        if (dtoValue == null || Objects.equals(dtoValue, existingValue)) {
-            return Objects.requireNonNullElse(pricePerQuintal, BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
-        }
-        return dtoValue;
-    }
 
     @Transactional
     public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO dto)

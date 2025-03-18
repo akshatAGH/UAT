@@ -45,8 +45,6 @@ public class UnloadingReportService extends BaseService {
     @Autowired
     private ShipmentRepo shipmentRepo;
     @Autowired
-    private WeightAndBagMarginPriceRepo weightAndBagMarginPriceRepo;
-    @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
     @Autowired
     private SaudaService saudaService;
@@ -64,14 +62,6 @@ public class UnloadingReportService extends BaseService {
     private ObjectMapper objectMapper;
     @Autowired
     private UserAuthProvider userAuthProvider;
-    @Autowired
-    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
-    @Autowired
-    private QualityCheckService qualityCheckService;
-    @Autowired
-    private QualityCheckReportRepo qualityCheckReportRepo;
-    @Autowired
-    private InwardWeightRepo inwardWeightRepo;
     
     // Create UnloadingReport data ---------------------------------------
     public UnloadingReportDTO createUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {

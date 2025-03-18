@@ -38,10 +38,6 @@ public class MillService extends BaseService {
     private ModelMapper modelMapper;
     @Autowired
     private MassagesUtil massagesUtil;
-    @Autowired
-    private StateService stateService;
-    @Autowired
-    private ProductionLineRepo productionLineRepo;
 
     // Create Mill data ---------------------------------------
     @Transactional

@@ -54,10 +54,6 @@ public class ExMillPriceBookService extends BaseService {
     private MillRepo millRepo;
     @Autowired
     private MassagesUtil massagesUtil;
-    @Autowired
-    private MillService millService;
-    @Autowired
-    private ProductService productService;
     @PersistenceContext
     private EntityManager entityManager;
     @Autowired

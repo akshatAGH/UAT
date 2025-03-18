@@ -48,15 +48,9 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private BhaavResponseRepo bhaavResponseRepo;
-    @Autowired
-    private SMSRecordRepo smsRecordRepo;
-    @Autowired
     private CustomerRepo customerRepo;
     @Autowired
     private SegmentationRepo segmentationRepo;
-    @Autowired
-    private StateService stateService;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
 

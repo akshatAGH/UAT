@@ -53,8 +53,6 @@ public class WhatsAppEventListener {
     @Autowired
     private UserMillRepo userMillRepo;
     @Autowired
-    private MillService millService;
-    @Autowired
     private BhaavBookRepo bhaavBookRepo;
 
     @Async

@@ -41,8 +41,6 @@ public class ShipmentService {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
-    private FileUtilsService fileUtilsService;
-    @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
     private InboundService inboundService;

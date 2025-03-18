@@ -51,11 +51,7 @@ public class QualityCheckService extends BaseService {
     @Autowired
     private FormDataService formDataService;
     @Autowired
-    private UserAnswersRepo userAnswersRepo;
-    @Autowired
     private QualityCheckMarginValuesRepo qualityCheckMarginValuesRepo;
-    @Autowired
-    private InwardWeightRepo inwardWeightRepo;
     @Autowired
     private ShipmentRepo shipmentRepo;
     @Autowired

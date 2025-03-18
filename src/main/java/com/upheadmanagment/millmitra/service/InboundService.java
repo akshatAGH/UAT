@@ -60,15 +60,7 @@ public class InboundService extends BaseService {
     @Autowired
     private UnloadingReportRepo unloadingReportRepo;
     @Autowired
-    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
-    @Autowired
     private SaudaService saudaService;
-    @Autowired
-    private InwardWeightService inwardWeightService;
-    @Autowired
-    private UnloadingReportService unloadingReportService;
-    @Autowired
-    private QualityCheckService qualityCheckService;
     @Autowired
     private QCClaimRepo qcClaimRepo;
     @Autowired
