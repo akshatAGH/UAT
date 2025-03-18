@@ -25,8 +25,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
@@ -57,9 +55,8 @@ public class WhatsAppEventListener extends BaseService {
     @Autowired
     private BhaavBookRepo bhaavBookRepo;
 
-    //    @Async
-//    @EventListener
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Async
+    @EventListener
     public void handleWhatsAppNetworkMessageEvent(WhatsAppNetworkMessageEvent event) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(event.getBhaavBook().getId())
                 .orElse(SMSRecord.builder().bhaavId(event.getBhaavBook().getId())
@@ -90,9 +87,8 @@ public class WhatsAppEventListener extends BaseService {
         smsRecordRepo.save(smsRecord);
     }
 
-    //    @Async
-//    @EventListener
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Async
+    @EventListener
     public void handleWhatsAppNegotiationMessageEvent(WhatsAppNegotiationMessageEvent event) {
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
@@ -135,9 +131,8 @@ public class WhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppRejectMessageEvent");
     }
 
-    //    @Async
-//    @EventListener
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Async
+    @EventListener
     public void handleWhatsAppApproveMessageEvent(WhatsAppApproveMessageEvent event) {
         BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().millIds(List.of()).build());
         List<Long> millIds = new ArrayList<>();

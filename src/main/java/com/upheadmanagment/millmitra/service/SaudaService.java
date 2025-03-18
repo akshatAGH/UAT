@@ -1045,15 +1045,20 @@ public class SaudaService extends BaseService {
         }
         List<Long> brokerIds;
         if (smsRecord.getBrokerIds() == null || smsRecord.getBrokerIds().isEmpty())
-            brokerIds = brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(Broker::getId).toList();
+            brokerIds = bhaavBookDTO.getBrokerIds();
         else
-            brokerIds = brokerRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()).stream().map(Broker::getId).toList();
+            brokerIds = bhaavBookDTO.getBrokerIds().stream().filter(
+                    e -> !smsRecord.getBrokerIds().contains(e)
+            ).collect(Collectors.toList());
+
 
         List<Long> partyIds;
         if (smsRecord.getPartiesIds() == null || smsRecord.getPartiesIds().isEmpty())
-            partyIds = partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(Party::getId).toList();
+            partyIds = bhaavBookDTO.getPartyIds();
         else
-            partyIds = partyRepo.findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(smsRecord.getBrokerIds()).stream().map(Party::getId).toList();
+            partyIds = bhaavBookDTO.getPartyIds().stream()
+                    .filter(e -> smsRecord.getPartiesIds().contains(e))
+                    .toList();
 
 
         bhaavBookDTO.setBrokerIds(brokerIds);
