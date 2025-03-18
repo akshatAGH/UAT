@@ -537,6 +537,7 @@ public class InboundService extends BaseService {
                     if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
                         try {
                             sendDamageClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                            sendDamageClaimInfoUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
                         } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
                             log.error("Error occurred while sending notification", e);
                         }
@@ -570,6 +571,7 @@ public class InboundService extends BaseService {
                     } else {
                         try {
                             sendShortageClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                            sendShortageClaimInformationUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
                         } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
                             log.error("Error occurred while sending notification", e);
                         }
@@ -711,6 +713,36 @@ public class InboundService extends BaseService {
     }
 
     @Async
+    protected void sendShortageClaimInformationUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+        if (Objects.nonNull(inbounding))
+            firebaseService.sendNotification(
+                    "Shortage claims raised",
+                    String.format("%s has raised shortage claims for %s from %s",
+                            executiveName, inbounding.getShipment().getTruckNumber(),
+                            StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                    inbounding.getShipment().getSupplier() :
+                                    Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                    ),
+                    "inwardReport",
+                    Roles.UNLOAD_SUPERVISOR,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundId,
+                                    "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                    "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                    "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                    "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)
+                           ))
+                    )
+            );
+    }
+
+    @Async
     protected void sendDamageClaimInformation(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
         InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -750,6 +782,36 @@ public class InboundService extends BaseService {
                                             Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
                                             Objects.nonNull(inbounding.getParty()) ?
                                                     Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                            ))
+                    )
+            );
+    }
+
+    @Async
+    protected void sendDamageClaimInfoUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+        if (Objects.nonNull(inbounding))
+            firebaseService.sendNotification(
+                    "Damage claims raised",
+                    String.format("%s has raised damage claims for %s from %s",
+                            executiveName, inbounding.getShipment().getTruckNumber(),
+                            StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                    inbounding.getShipment().getSupplier() :
+                                    Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                    ),
+                    "inwardReport",
+                    Roles.UNLOAD_SUPERVISOR,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundId,
+                                    "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                    "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                    "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                    "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)
                             ))
                     )
             );
