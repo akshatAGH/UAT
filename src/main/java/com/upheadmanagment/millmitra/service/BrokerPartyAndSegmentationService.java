@@ -48,10 +48,6 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     private PartyRepo partyRepo;
     @Autowired
     private SegmentationRepo segmentationRepo;
-    @Autowired
-    private StateService stateService;
-    @Autowired
-    private SaudaBookRepo saudaBookRepo;
 
     //    Broker Service
     @Transactional

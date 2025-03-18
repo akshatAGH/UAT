@@ -37,8 +37,6 @@ import java.util.stream.Collectors;
 public class DispatchDeliveryService extends BaseService {
 
     @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
     private DispatchDeliveryRepo dispatchDeliveryRepo;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
@@ -52,8 +50,6 @@ public class DispatchDeliveryService extends BaseService {
     private DispatchProductsRecordRepo dispatchProductsRecordRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;
-    @Autowired
-    private ProductService productService;
     @Autowired
     private MassagesUtil massagesUtil;
 

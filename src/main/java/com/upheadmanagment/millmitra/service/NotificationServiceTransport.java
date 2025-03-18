@@ -28,8 +28,6 @@ public class NotificationServiceTransport {
     @Autowired
     private TransporterRepo transporterRepo;
     @Autowired
-    private TransportRequestRepo transportRequestRepo;
-    @Autowired
     private TransportSMSRecordRepo transportSMSRecordRepo;
     @Autowired
     private SegmentationRepo segmentationRepo;

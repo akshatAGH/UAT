@@ -41,12 +41,8 @@ public class ProductService extends BaseService {
     private ProductsRepo productsRepo;
     @Autowired
     private ProductQuantityLogRepo productQuantityLogRepo;
-    @PersistenceContext
-    private EntityManager entityManager;
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
-    @Autowired
-    private ExMillPriceRepo exMillPriceRepo;
     @Autowired
     private UserAuthProvider userAuthProvider;
 

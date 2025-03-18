@@ -51,8 +51,6 @@ public class InwardWeightService extends BaseService {
     @Autowired
     private ShipmentRepo shipmentRepo;
     @Autowired
-    private WeightAndBagMarginPriceRepo weightAndBagMarginPriceRepo;
-    @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
     @Autowired
     private WheatStockRepo wheatStockRepo;
@@ -84,10 +82,6 @@ public class InwardWeightService extends BaseService {
     private UnloadingReportRepo unloadingReportRepo;
     @Autowired
     private UnloadingReportService unloadingReportService;
-    @Autowired
-    private UserRepo userRepo;
-    @Autowired
-    private UserService userService;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {

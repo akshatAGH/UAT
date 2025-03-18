@@ -28,7 +28,6 @@ public class InventoryService extends BaseService {
 
     @Autowired
     private InventoryRepo inventoryRepo;
-
     @Autowired
     private ModelMapper modelMapper;
 

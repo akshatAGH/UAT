@@ -63,25 +63,13 @@ public class ProductSaudaService extends BaseService {
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
-    private MillService millService;
-    @Autowired
     private ProductService productService;
-    @Autowired
-    private MillRepo millRepo;
     @Autowired
     private NotificationServiceSales notificationServiceSales;
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
     private CustomerRepo customerRepo;
-    @Autowired
-    private SalesBrokerCustomerAndSegmentationService salesBrokerCustomerAndSegmentationService;
-    @Autowired
-    private StateService stateService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private UserRepo userRepo;
     @Autowired
     private ProductSaudaIdParamsRepo productSaudaIdParamsRepo;
     @Autowired
@@ -98,8 +86,6 @@ public class ProductSaudaService extends BaseService {
     private DirectSaudaProductLogRepo directSaudaProductLogRepo;
     @Autowired
     private RegionRepo regionRepo;
-    @Autowired
-    private RegionService regionService;
     @Autowired
     private TransportRequestRepo transportRequestRepo;
     @Autowired

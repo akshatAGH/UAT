@@ -28,8 +28,6 @@ public class ReportingService extends BaseService {
     private ShipmentRepo shipmentRepo;
     @Autowired
     private SaudaService saudaService;
-    @Autowired
-    private ShipmentService shipmentService;
 
     public List<GroupedReportDTO> generateGroupedSaudaReport(LocalDateTime startDate, LocalDateTime endDate) {
         List<SaudaBook> saudaBooks;

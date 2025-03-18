@@ -45,17 +45,7 @@ public class TransportSaudaService extends BaseService {
     @Autowired
     private TransporterRepo transporterRepo;
     @Autowired
-    private TransportService transportService;
-    @Autowired
-    private RegionRepo regionRepo;
-    @Autowired
     private MillRepo millRepo;
-    @Autowired
-    private MillService millService;
-    @Autowired
-    private RegionService regionService;
-    @Autowired
-    private ProductService productService;
     @Autowired
     private NotificationServiceTransport notificationServiceTransport;
     @Autowired

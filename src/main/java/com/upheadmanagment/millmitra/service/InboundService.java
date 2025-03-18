@@ -60,15 +60,7 @@ public class InboundService extends BaseService {
     @Autowired
     private UnloadingReportRepo unloadingReportRepo;
     @Autowired
-    private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;
-    @Autowired
     private SaudaService saudaService;
-    @Autowired
-    private InwardWeightService inwardWeightService;
-    @Autowired
-    private UnloadingReportService unloadingReportService;
-    @Autowired
-    private QualityCheckService qualityCheckService;
     @Autowired
     private QCClaimRepo qcClaimRepo;
     @Autowired
@@ -491,14 +483,19 @@ public class InboundService extends BaseService {
                     if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
                         try {
                             sendQCClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                            sendQCClaimApproval(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
                         } catch (Exception e) {
                             log.error("Error occurred while sending notification", e);
                         }
                     } else {
-                        if (!updated.get())
+                        if (!updated.get()) {
                             sendQCClaimInformationApprove(inboundId);
-                        else
+                            sendQCClaimInfoApproveUnloadSupervisor(inboundId);
+                        }
+                        else {
                             sendQCClaimInformationUpdated(inboundId);
+                            sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                        }
                     }
                 }
             });
@@ -544,14 +541,18 @@ public class InboundService extends BaseService {
                     if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
                         try {
                             sendDamageClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                            sendDamageClaimInfoUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
                         } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
                             log.error("Error occurred while sending notification", e);
                         }
                     } else {
-                        if (!updated.get())
+                        if (!updated.get()) {
                             sendDamageClaimInformationApprove(inboundId);
+                            sendDamageClaimInfoApproveUnloadSupervisor(inboundId);
+                        }
                         else
                             sendDamageClaimInformationUpdated(inboundId);
+                        sendDamageClaimInformationUpdatedUnloadSupervisor(inboundId);
                     }
                     unloadingReportRepo.save(unloadingReport);
                 }
@@ -571,12 +572,15 @@ public class InboundService extends BaseService {
                         inboundDetailsRepo.claimUpdate(inboundId);
                         if (!updated.get()) {
                             sendShortageClaimInformationApprove(inboundId);
+                            sendShortageClaimInfoApproveUnloadSupervisor(inboundId);
                         } else {
                             sendShortageClaimInformationUpdated(inboundId);
+                            sendShortageClaimInformationUpdatedUnloadSupervisor(inboundId);
                         }
                     } else {
                         try {
                             sendShortageClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                            sendShortageClaimInformationUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
                         } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
                             log.error("Error occurred while sending notification", e);
                         }
@@ -643,6 +647,36 @@ public class InboundService extends BaseService {
     }
 
     @Async
+    protected void sendQCClaimApproval(String executiveName, Long inboundId) throws JsonProcessingException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+        if (Objects.nonNull(inbounding))
+            firebaseService.sendNotification(
+                    "QC claims raised",
+                    String.format("%s  has raised QC claims for %s from %s",
+                            executiveName, inbounding.getShipment().getTruckNumber(),
+                            StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                    inbounding.getShipment().getSupplier() :
+                                    Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                    ),
+                    "inwardReport",
+                    Roles.UNLOAD_SUPERVISOR,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundId,
+                                    "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                    "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                    "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                    "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)
+                            ))
+                    )
+            );
+    }
+
+    @Async
     protected void sendShortageClaimInformation(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
         InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -683,6 +717,36 @@ public class InboundService extends BaseService {
                                             Objects.nonNull(inbounding.getParty()) ?
                                                     Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
                             ))
+                    )
+            );
+    }
+
+    @Async
+    protected void sendShortageClaimInformationUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+        if (Objects.nonNull(inbounding))
+            firebaseService.sendNotification(
+                    "Shortage claims raised",
+                    String.format("%s has raised shortage claims for %s from %s",
+                            executiveName, inbounding.getShipment().getTruckNumber(),
+                            StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                    inbounding.getShipment().getSupplier() :
+                                    Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                    ),
+                    "inwardReport",
+                    Roles.UNLOAD_SUPERVISOR,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundId,
+                                    "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                    "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                    "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                    "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)
+                           ))
                     )
             );
     }
@@ -733,6 +797,36 @@ public class InboundService extends BaseService {
     }
 
     @Async
+    protected void sendDamageClaimInfoUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+        if (Objects.nonNull(inbounding))
+            firebaseService.sendNotification(
+                    "Damage claims raised",
+                    String.format("%s has raised damage claims for %s from %s",
+                            executiveName, inbounding.getShipment().getTruckNumber(),
+                            StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                    inbounding.getShipment().getSupplier() :
+                                    Objects.nonNull(inbounding.getBroker()) ?
+                                            Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                            Objects.nonNull(inbounding.getParty()) ?
+                                                    Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                    ),
+                    "inwardReport",
+                    Roles.UNLOAD_SUPERVISOR,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(Map.of(
+                                    "inboundId", inboundId,
+                                    "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                    "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                    "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
+                                    "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)
+                            ))
+                    )
+            );
+    }
+
+    @Async
     protected void sendQCClaimInformationApprove(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
@@ -767,6 +861,40 @@ public class InboundService extends BaseService {
                                                 Objects.nonNull(inbounding.getParty()) ?
                                                         Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
                                 ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
+    }
+
+    @Async
+    protected void sendQCClaimInfoApproveUnloadSupervisor(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "QC Claims approved",
+                        String.format("QC Claims for %s from %s has been approved",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.UNLOAD_SUPERVISOR,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckImage", inbounding.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
+                                    ))
                         )
                 );
         } catch (Exception e) {
@@ -817,6 +945,40 @@ public class InboundService extends BaseService {
     }
 
     @Async
+    protected void sendShortageClaimInfoApproveUnloadSupervisor(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "Shortage Claims approved",
+                        String.format("Shortage Claims for %s from %s has been approved",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "claimApproval",
+                        Roles.UNLOAD_SUPERVISOR,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckImage", inbounding.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
+                            ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
+    }
+
+    @Async
     protected void sendDamageClaimInformationApprove(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
@@ -850,6 +1012,40 @@ public class InboundService extends BaseService {
                                                 Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
                                                 Objects.nonNull(inbounding.getParty()) ?
                                                         Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
+    }
+
+    @Async
+    protected void sendDamageClaimInfoApproveUnloadSupervisor(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "Damage Claims approved",
+                        String.format("Damage Claims for %s from %s has been approved",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.UNLOAD_SUPERVISOR,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckImage", inbounding.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
                                 ))
                         )
                 );
@@ -901,6 +1097,40 @@ public class InboundService extends BaseService {
     }
 
     @Async
+    protected void sendQCClaimInformationUpdatedUnloadSupervisor(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "QC Claims updated",
+                        String.format("QC Claims for %s from %s has been updated",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.UNLOAD_SUPERVISOR,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckImage", inbounding.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
+    }
+
+    @Async
     protected void sendShortageClaimInformationUpdated(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
@@ -943,6 +1173,40 @@ public class InboundService extends BaseService {
     }
 
     @Async
+    protected void sendShortageClaimInformationUpdatedUnloadSupervisor(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "Shortage Claims updated",
+                        String.format("Shortage Claims for %s from %s has been updated",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckImage", inbounding.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
+    }
+
+    @Async
     protected void sendDamageClaimInformationUpdated(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
@@ -976,6 +1240,40 @@ public class InboundService extends BaseService {
                                                 Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
                                                 Objects.nonNull(inbounding.getParty()) ?
                                                         Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error occurred while sending notification", e);
+        }
+    }
+
+    @Async
+    protected void sendDamageClaimInformationUpdatedUnloadSupervisor(Long inboundId) {
+        try {
+            InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
+            if (Objects.nonNull(inbounding))
+                firebaseService.sendNotification(
+                        "Damage Claims updated",
+                        String.format("Damage Claims for %s from %s has been updated",
+                                inbounding.getShipment().getTruckNumber(),
+                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
+                                        inbounding.getShipment().getSupplier() :
+                                        Objects.nonNull(inbounding.getBroker()) ?
+                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
+                                                Objects.nonNull(inbounding.getParty()) ?
+                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
+                        ),
+                        "claimApproval",
+                        Roles.UNLOAD_SUPERVISOR,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundId,
+                                        "truckImage", inbounding.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
                                 ))
                         )
                 );
