@@ -220,8 +220,84 @@ public class InboundService extends BaseService {
         return inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
                         dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
                 .stream()
-                .map(this::mapFromInboundDetailsEntity)
+                .map(super::mapFromInboundDetailsEntity)
                 .toList();
+    }
+
+    public Map<String, List<InboundingDTO>> getInboundDetailsSummery(LocalDateTime dateTime) {
+        // Convert to LocalDate to compare without time
+        LocalDate dateOnly = dateTime.toLocalDate();
+        List<Long> inwardWeightIds = inwardWeightRepo.findAllByNetWeightIsNotNullAndNetWeightGreaterThanAndCreatedAtBetweenAndDeletedFalse(BigDecimal.ZERO,
+                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .filter(Objects::nonNull)
+                .map(InwardWeight::getId)
+                .distinct()
+                .toList();
+
+        List<Long> unloadingReportIds = unloadingReportRepo.findAllByTotalBagsIsNotNullAndTotalBagsGreaterThanAndCreatedAtBetweenAndDeletedFalse(0L,
+                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .filter(Objects::nonNull)
+                .map(UnloadingReport::getId)
+                .distinct()
+                .toList();
+
+        List<InboundingDTO> inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
+                        List.of(SaudaStatus.QC_NOT_STARTED.name()),
+                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(super::mapFromInboundDetailsEntity)
+                .distinct()
+                .toList();
+
+        List<InboundingDTO> uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
+                        List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
+                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(super::mapFromInboundDetailsEntity)
+                .distinct()
+                .toList();
+
+        List<InboundingDTO> initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
+                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
+                .map(super::mapFromInboundDetailsEntity)
+                .distinct()
+                .toList();
+
+        List<InboundingDTO> intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
+                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
+                .map(super::mapFromInboundDetailsEntity)
+                .distinct()
+                .toList();
+
+        List<InboundingDTO> inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(super::mapFromInboundDetailsEntity)
+                .distinct()
+                .toList();
+
+        List<InboundingDTO> unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(super::mapFromInboundDetailsEntity)
+                .distinct()
+                .toList();
+
+        List<InboundingDTO> claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                .stream()
+                .map(super::mapFromInboundDetailsEntity)
+                .distinct()
+                .toList();
+
+        return Map.of(
+                "InParking", inParking,
+                "UploadComplete", uploadComplete,
+                "InitialQcComplete", initialQcStarted,
+                "IntermediateQcComplete", intermediateQcStarted,
+                "InwardWeightComplete", inwardWeightComplete,
+                "UnloadReportComplete", unloadReportComplete,
+                "ClaimRequire", claimRequire
+        );
     }
 
     public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate) {
