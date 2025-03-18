@@ -18,7 +18,6 @@ import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
-import com.upheadmanagment.millmitra.service.MillService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -26,6 +25,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
@@ -53,12 +55,11 @@ public class WhatsAppEventListener extends BaseService {
     @Autowired
     private UserMillRepo userMillRepo;
     @Autowired
-    private MillService millService;
-    @Autowired
     private BhaavBookRepo bhaavBookRepo;
 
-    @Async
-    @EventListener
+    //    @Async
+//    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleWhatsAppNetworkMessageEvent(WhatsAppNetworkMessageEvent event) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(event.getBhaavBook().getId())
                 .orElse(SMSRecord.builder().bhaavId(event.getBhaavBook().getId())
@@ -71,7 +72,7 @@ public class WhatsAppEventListener extends BaseService {
             String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
             String params = String.format("?name=%s&number=%s&bhavId=%d&bhaav=%s&location=%s&date=%s",
                     broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                    event.getBhaavBook().getId(), BigDecimalFormat.format(event.getBhaavBook().getPrice()), event.getBhaavBookDTO().getStateName().getStateName(), LocalDate.now()
+                    event.getBhaavBook().getId(), BigDecimalFormat.format(event.getBhaavBook().getPrice()), Objects.nonNull(event.getBhaavBookDTO()) ? Objects.nonNull(event.getBhaavBookDTO().getStateName()) ? StringUtils.hasLength(event.getBhaavBookDTO().getStateName().getStateName()) ? event.getBhaavBookDTO().getStateName().getStateName() : "--" : "--" : "--", LocalDate.now()
             );
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -89,8 +90,9 @@ public class WhatsAppEventListener extends BaseService {
         smsRecordRepo.save(smsRecord);
     }
 
-    @Async
-    @EventListener
+    //    @Async
+//    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleWhatsAppNegotiationMessageEvent(WhatsAppNegotiationMessageEvent event) {
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
@@ -133,8 +135,9 @@ public class WhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppRejectMessageEvent");
     }
 
-    @Async
-    @EventListener
+    //    @Async
+//    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleWhatsAppApproveMessageEvent(WhatsAppApproveMessageEvent event) {
         BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().millIds(List.of()).build());
         List<Long> millIds = new ArrayList<>();
