@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.annotation.LogApiRequest;
 import com.upheadmanagment.millmitra.dto.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.records.PurchaseCallBackRequest;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -132,7 +133,7 @@ public class SaudaController {
     /* CallBack URL ( WEBHOOK) */
     @PostMapping("/make-a-request")
     @LogApiRequest(type = "PURCHASE_REQUEST_FROM_WHATSAPP")
-    public ResponseEntity<Object> makeARequest(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
+    public ResponseEntity<Object> makeARequest(@RequestBody PurchaseCallBackRequest bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
