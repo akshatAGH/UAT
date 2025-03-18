@@ -1064,10 +1064,11 @@ public class SaudaService extends BaseService {
         bhaavBookDTO.setBrokerIds(brokerIds);
         bhaavBookDTO.setPartyIds(partyIds);
         bhaavBookDTO.setRequestType(NotificationRequestType.INDIVIDUAL.name());
+        bhaavBookDTO = mapToBhaavEntity(bhaavBook);
         notificationServicePurchase.sendNetworkMessage(bhaavBookDTO, bhaavBook, false, new PurchaseSupplier(
-                bhaavBookDTO.getBrokerIds(),
-                bhaavBookDTO.getPartyIds(),
-                bhaavBookDTO.getSegmentIds()
+                brokerIds,
+                partyIds,
+                new ArrayList<>()
         ));
 
         return Map.of();
