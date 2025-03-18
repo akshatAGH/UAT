@@ -869,8 +869,8 @@ public class SaudaService extends BaseService {
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
         if (bhaavResponseDTO.getBrokerId() != null) {
-            return saudaBookRepo.findAllByBrokerIdAndStatusNot(bhaavResponseDTO.getBrokerId(), SaudaStatus.CLOSED).stream().filter(
-                    saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
+            return saudaBookRepo.findAllByBrokerIdAndStatusNotAndDeletedFalse(bhaavResponseDTO.getBrokerId(), SaudaStatus.CLOSED).stream().filter(
+                    saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId()) && saudaBook.getTruck() != saudaBook.getTruckDelivered()
             ).map(s -> {
                 try {
                     return DeliveryTrackingDTO.builder()
@@ -883,8 +883,8 @@ public class SaudaService extends BaseService {
                 }
             }).toList();
         } else if (bhaavResponseDTO.getPartyId() != null) {
-            return saudaBookRepo.findAllByPartyIdAndStatusNot(bhaavResponseDTO.getPartyId(), SaudaStatus.CLOSED).stream().filter(
-                    saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
+            return saudaBookRepo.findAllByPartyIdAndStatusNotAndDeletedFalse(bhaavResponseDTO.getPartyId(), SaudaStatus.CLOSED).stream().filter(
+                    saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId()) && saudaBook.getTruck() != saudaBook.getTruckDelivered()
             ).map(s -> {
                 try {
                     return DeliveryTrackingDTO.builder()
