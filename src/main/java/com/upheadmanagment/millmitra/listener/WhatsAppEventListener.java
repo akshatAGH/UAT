@@ -134,6 +134,10 @@ public class WhatsAppEventListener extends BaseService {
     @Async
     @EventListener
     public void handleWhatsAppApproveMessageEvent(WhatsAppApproveMessageEvent event) {
+        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(event.getBhaavResponse().getBhaavBookId())
+                .orElse(SMSRecord.builder().bhaavId(event.getBhaavResponse().getBhaavBookId())
+                        .brokerIds(List.of())
+                        .partiesIds(List.of()).build());
         BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().millIds(List.of()).build());
         List<Long> millIds = new ArrayList<>();
         if (Objects.nonNull(event.getBhaavResponse().getResponseBy())) {
@@ -166,11 +170,20 @@ public class WhatsAppEventListener extends BaseService {
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", endPoint + params);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API for Approve: {}", responseEntity.getBody());
+                log.info("Response from WhatsApp API for Approve: {}", responseEntity.getBody());
+
+                if (!smsRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
+                    smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), event.getSendTo().brokerId()));
+                    smsRecordRepo.save(smsRecord);
+                }
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
                 log.info("Preparing Commit massage for party: {}, Name: {} with sauda id : {}", party.getWhatsappNumber(), party.getName(), event.getSaudaBook().getSaudaId());
+                if (!smsRecord.getPartiesIds().contains(event.getSendTo().partyId())) {
+                    smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), event.getSendTo().partyId()));
+                    smsRecordRepo.save(smsRecord);
+                }
             });
         log.info("Handled WhatsAppApproveMessageEvent");
     }
