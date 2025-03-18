@@ -469,7 +469,7 @@ public class SaudaService extends BaseService {
                 firebaseService.sendNotification(
                         supplierName + " has responded.",
                         "For " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
-                        "dashboard",
+                        "saudaRespond",
                         Roles.PURCHASE_EXECUTIVE,
                         Map.of(
                                 "arguments", objectMapper.writeValueAsString(Map.of(
