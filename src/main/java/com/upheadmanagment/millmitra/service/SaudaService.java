@@ -381,7 +381,7 @@ public class SaudaService extends BaseService {
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
                             .brokerId(broker.getId())
-                            .quantity(BigDecimal.ZERO)
+                            .quantity(bhaavResponseDTO.quantity())
                             .inNegotiationProcess(false)
                             .priceBookBasePrice(priceBookBasePrice)
                             .saudaTermId(null)
@@ -392,7 +392,7 @@ public class SaudaService extends BaseService {
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
                             .partyId(party.getId())
-                            .quantity(BigDecimal.ZERO)
+                            .quantity(bhaavResponseDTO.quantity())
                             .inNegotiationProcess(false)
                             .priceBookBasePrice(priceBookBasePrice)
                             .saudaTermId(null)
@@ -403,7 +403,7 @@ public class SaudaService extends BaseService {
 //        bhaavResponse.setState(bhaavResponseDTO.getState());
         bhaavResponse.setState(bhaavBook.getState());
         bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.trucks());
-        bhaavResponse.setQuantity(BigDecimal.ZERO);
+        bhaavResponse.setQuantity(bhaavResponseDTO.quantity());
         bhaavResponse.setBrokerStatus(bhaavResponseDTO.brokerStatus().equals(ResponseStatus.REJECT)
                 ? ResponseStatus.REJECT
                 : (
@@ -1459,7 +1459,7 @@ public class SaudaService extends BaseService {
             return dto;
         }).toList();
     }
-    
+
     private Long collectFromRequirementId(String requirementId) {
         return Long.parseLong(
                 requirementId.substring(9).replaceAll("\\s*", ""));

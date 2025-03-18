@@ -16,6 +16,7 @@ public record PurchaseCallBackRequest(
         String selectedState,
         int trucks,
         ResponseStatus brokerStatus,
-        BigDecimal brokerRequestPrice
+        BigDecimal brokerRequestPrice,
+        BigDecimal quantity
 ) {
 }
