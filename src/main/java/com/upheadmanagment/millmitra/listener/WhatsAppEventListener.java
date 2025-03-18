@@ -30,6 +30,8 @@ import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -63,13 +65,15 @@ public class WhatsAppEventListener extends BaseService {
                         .brokerIds(List.of())
                         .partiesIds(List.of()).build());
 
+        String requirementId = generateRequirementId(event.getBhaavBook().getId(), event.getBhaavBook().getCreatedAt());
+
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
 //            log.info("Preparing individual massage for broker: {}, Name: {}", broker.getWhatsappNumber(), broker.getName());
             String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
-            String params = String.format("?name=%s&number=%s&bhavId=%d&bhaav=%s&location=%s&date=%s",
+            String params = String.format("?name=%s&number=%s&bhavId=%s&bhaav=%s&location=%s&date=%s",
                     broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                    event.getBhaavBook().getId(), BigDecimalFormat.format(event.getBhaavBook().getPrice()), Objects.nonNull(event.getBhaavBookDTO()) ? Objects.nonNull(event.getBhaavBookDTO().getStateName()) ? StringUtils.hasLength(event.getBhaavBookDTO().getStateName().getStateName()) ? event.getBhaavBookDTO().getStateName().getStateName() : "--" : "--" : "--", LocalDate.now()
+                    requirementId, BigDecimalFormat.format(event.getBhaavBook().getPrice()), Objects.nonNull(event.getBhaavBookDTO()) ? Objects.nonNull(event.getBhaavBookDTO().getStateName()) ? StringUtils.hasLength(event.getBhaavBookDTO().getStateName().getStateName()) ? event.getBhaavBookDTO().getStateName().getStateName() : "--" : "--" : "--", LocalDate.now()
             );
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -194,4 +198,11 @@ public class WhatsAppEventListener extends BaseService {
         brokerIdSet.add(brokerId); // Add the new brokerId
         return new ArrayList<>(brokerIdSet); // Return a mutable list
     }
+
+    private String generateRequirementId(Long id, LocalDateTime createDateTime) {
+        String idString = String.valueOf(id);
+        String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
+        return "REQ" + dateString + idString;
+    }
+
 }

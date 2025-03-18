@@ -359,37 +359,40 @@ public class SaudaService extends BaseService {
 
     // Callback URL (WEBHOOK)
     @Transactional
-    public BhaavBookDTO makeRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
-        if (Objects.isNull(bhaavResponseDTO.getBhaavBookId()) || !StringUtils.hasLength(bhaavResponseDTO.getWhatsappNumber()))
+    public BhaavBookDTO makeRequest(PurchaseCallBackRequest bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException {
+        if (!StringUtils.hasLength(bhaavResponseDTO.bhaavBookId()) || !StringUtils.hasLength(bhaavResponseDTO.whatsappNumber()))
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
+        Long bhaavId = collectFromRequirementId(bhaavResponseDTO.bhaavBookId());
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(bhaavBook.getMillIds().get(0)).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
 
+//        State state = stateRepo.findByStateNameIgnoreCase(bhaavResponseDTO.selectedState()).orElse(State.builder().build());
+
         if (!bhaavBook.isActive()) {
-            notificationServicePurchase.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
+//            notificationServicePurchase.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
         }
         BhaavResponse bhaavResponse;
-        BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavResponseDTO.getState(), bhaavBook.getPrice());
+        BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavBook.getState(), bhaavBook.getPrice());
 
-        if (brokerRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber())) {
-            Broker broker = brokerRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
+        if (brokerRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber())) {
+            Broker broker = brokerRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
                             .brokerId(broker.getId())
-                            .quantity(bhaavResponseDTO.getQuantity())
+                            .quantity(BigDecimal.ZERO)
                             .inNegotiationProcess(false)
                             .priceBookBasePrice(priceBookBasePrice)
                             .saudaTermId(null)
                             .build());
-        } else if (partyRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber())) {
-            Party party = partyRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
+        } else if (partyRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber())) {
+            Party party = partyRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndPartyId(bhaavBook.getId(), party.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
                             .partyId(party.getId())
-                            .quantity(bhaavResponseDTO.getQuantity())
+                            .quantity(BigDecimal.ZERO)
                             .inNegotiationProcess(false)
                             .priceBookBasePrice(priceBookBasePrice)
                             .saudaTermId(null)
@@ -397,21 +400,19 @@ public class SaudaService extends BaseService {
         } else {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
-
-        State state = stateRepo.findByStateNameIgnoreCase(bhaavResponseDTO.getSelectedState()).orElse(State.builder().build());
-        bhaavResponse.setState(Objects.requireNonNullElse(state.getId(), bhaavBook.getState()));
 //        bhaavResponse.setState(bhaavResponseDTO.getState());
-        bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.getTrucks());
-        bhaavResponse.setQuantity(bhaavResponseDTO.getQuantity());
-        bhaavResponse.setBrokerStatus(bhaavResponseDTO.getBrokerStatus().equalsIgnoreCase(ResponseStatus.REJECT.name())
+        bhaavResponse.setState(bhaavBook.getState());
+        bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.trucks());
+        bhaavResponse.setQuantity(BigDecimal.ZERO);
+        bhaavResponse.setBrokerStatus(bhaavResponseDTO.brokerStatus().equals(ResponseStatus.REJECT)
                 ? ResponseStatus.REJECT
                 : (
-                bhaavResponseDTO.getBrokerRequestPrice().compareTo(bhaavBook.getPrice()) < 0 // if the broker price is lower than the book price
+                bhaavResponseDTO.brokerRequestPrice().compareTo(bhaavBook.getPrice()) < 0 // if the broker price is lower than the book price
                         ? ResponseStatus.ACCEPT
                         : ResponseStatus.REQUEST
         ));
-        bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.getBrokerRequestPrice());
-        bhaavResponse.setLatestResponsePrice(bhaavResponseDTO.getBrokerRequestPrice());
+        bhaavResponse.setBrokerRequestPrice(bhaavResponseDTO.brokerRequestPrice());
+        bhaavResponse.setLatestResponsePrice(bhaavResponseDTO.brokerRequestPrice());
         bhaavResponse.setApproveStatus(ResponseStatus.PENDING);
         if (!bhaavResponse.getSendMassageStatus().equals(MassageStatus.NONE))
             bhaavResponse.setSendMassageStatus(MassageStatus.REPLY);
@@ -438,7 +439,7 @@ public class SaudaService extends BaseService {
 
         try {
             if (bhaavResponse.isInNegotiationProcess()) {
-                if (Objects.requireNonNullElse(bhaavResponseDTO.getBrokerStatus(), ResponseStatus.REJECT).equals(ResponseStatus.ACCEPT)) {
+                if (bhaavResponseDTO.brokerStatus().equals(ResponseStatus.ACCEPT)) {
                     firebaseService.sendNotification(
                             supplierName + " has responded.",
                             supplierName + " has committed sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
@@ -1457,5 +1458,10 @@ public class SaudaService extends BaseService {
             dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
             return dto;
         }).toList();
+    }
+    
+    private Long collectFromRequirementId(String requirementId) {
+        return Long.parseLong(
+                requirementId.substring(9).replaceAll("\\s*", ""));
     }
 }
