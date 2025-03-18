@@ -587,22 +587,6 @@ public class SaudaService extends BaseService {
         dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
         dto.setDeliveryDate(bhaavResponse.getExpectedDeliveryDate());
-        if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationServicePurchase.sendApproveMassageSend(new PurchaseSuppliersId(
-                    bhaavResponse.getBrokerId(),
-                    bhaavResponse.getPartyId()
-            ), bhaavResponse); // Send success massage
-        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
-            notificationServicePurchase.negotiationMassageSend(new PurchaseSuppliersId(
-                    bhaavResponse.getBrokerId(),
-                    bhaavResponse.getPartyId()
-            ), bhaavResponse);
-        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
-            notificationServicePurchase.sendRejectMassageSend(new PurchaseSuppliersId(
-                    bhaavResponse.getBrokerId(),
-                    bhaavResponse.getPartyId()
-            ), bhaavResponse); // Send reject massage
-        }
 
         Map<String, Object> requestBody;
         if (bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name())) {
@@ -669,6 +653,24 @@ public class SaudaService extends BaseService {
                     )
             );
         }
+
+        if (bhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            notificationServicePurchase.sendApproveMassageSend(new PurchaseSuppliersId(
+                    bhaavResponse.getBrokerId(),
+                    bhaavResponse.getPartyId()
+            ), bhaavResponse, bhaavResponse.getBrokerRequestTruck(), Objects.requireNonNullElse(bhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO), Objects.requireNonNullElse(bhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now())); // Send success massage
+        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
+            notificationServicePurchase.negotiationMassageSend(new PurchaseSuppliersId(
+                    bhaavResponse.getBrokerId(),
+                    bhaavResponse.getPartyId()
+            ), bhaavResponse);
+        } else if (bhaavResponse.getApproveStatus().equals(ResponseStatus.REJECT)) {
+            notificationServicePurchase.sendRejectMassageSend(new PurchaseSuppliersId(
+                    bhaavResponse.getBrokerId(),
+                    bhaavResponse.getPartyId()
+            ), bhaavResponse); // Send reject massage
+        }
+
         return dto;
     }
 
@@ -778,7 +780,7 @@ public class SaudaService extends BaseService {
             notificationServicePurchase.sendApproveMassageSend(new PurchaseSuppliersId(
                     bhaavResponse.getBrokerId(),
                     bhaavResponse.getPartyId()
-            ), bhaavResponse); // Send success massage
+            ), bhaavResponse, bhaavResponse.getBrokerRequestTruck(), Objects.requireNonNullElse(bhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO), Objects.requireNonNullElse(bhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now())); // Send success massage
             firebaseService.sendNotification(
                     "Sauda Approved",
                     supplierName + "'s sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), "") + " has been committed.",
@@ -1013,7 +1015,7 @@ public class SaudaService extends BaseService {
             notificationServicePurchase.sendApproveMassageSend(new PurchaseSuppliersId(
                     finalBhaavResponse.getBrokerId(),
                     finalBhaavResponse.getPartyId()
-            ), finalBhaavResponse); // Send success massage
+            ), finalBhaavResponse, finalBhaavResponse.getBrokerRequestTruck(), Objects.requireNonNullElse(finalBhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO), Objects.requireNonNullElse(finalBhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now())); // Send success massage
         }
         return dto;
     }
@@ -1252,7 +1254,7 @@ public class SaudaService extends BaseService {
             notificationServicePurchase.sendApproveMassageSend(new PurchaseSuppliersId(
                     finalBhaavResponse.getBrokerId(),
                     finalBhaavResponse.getPartyId()
-            ), finalBhaavResponse); // Send success massage
+            ), finalBhaavResponse, finalBhaavResponse.getBrokerRequestTruck(), Objects.requireNonNullElse(finalBhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO), Objects.requireNonNullElse(finalBhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now())); // Send success massage
         }
         log.info("Sauda Term : {}", dto.getSaudaTerm());
 

@@ -9,19 +9,29 @@ package com.upheadmanagment.millmitra.event;
 import com.upheadmanagment.millmitra.dto.records.PurchaseSuppliersId;
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Getter
 public class WhatsAppApproveMessageEvent extends ApplicationEvent {
     private final PurchaseSuppliersId sendTo;
     private final BhaavResponse bhaavResponse;
     private final SaudaBook saudaBook;
+    private final int truckNumber;
+    private final String price;
+    private final String DeliveryDate;
 
-    public WhatsAppApproveMessageEvent(Object source, PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, SaudaBook saudaBook) {
+    public WhatsAppApproveMessageEvent(Object source, PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, SaudaBook saudaBook, int truckNumber, BigDecimal price, LocalDateTime DeliveryDate) {
         super(source);
         this.sendTo = sendTo;
         this.bhaavResponse = bhaavResponse;
         this.saudaBook = saudaBook;
+        this.truckNumber = truckNumber;
+        this.price = BigDecimalFormat.format(price);
+        this.DeliveryDate = DeliveryDate.toLocalDate().toString();
     }
 }
