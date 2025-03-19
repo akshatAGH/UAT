@@ -388,10 +388,15 @@ public class SmallPackingService extends BaseService {
     }
 
 
-    public ProductionTableDTO getTotalSmallPackingReportTable(LocalDateTime localDateTime, String type) {
+    public ProductionTableDTO getTotalSmallPackingReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
-        List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
+        List<ProductionLine> productionLines; // Stage 2 find all mills
+        if (isBackendRequest)
+            productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
+        else {
+            productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
+        }
 
         String shiftId = productionService.getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
@@ -523,9 +528,9 @@ public class SmallPackingService extends BaseService {
         return tableDTO;
     }
 
-    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type) {
+    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId) {
 
-        ProductionTableDTO totalProductionTable = getTotalSmallPackingReportTable(requestTime, type);
+        ProductionTableDTO totalProductionTable = getTotalSmallPackingReportTable(requestTime, type, true, millId);
         ProductionTableDTO response = new ProductionTableDTO();
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
         allShiftInformation.addAll(nightShift.getBodyInformation());
