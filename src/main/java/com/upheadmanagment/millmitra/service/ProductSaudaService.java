@@ -9,10 +9,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.AuthUserDetails;
-import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
-import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
@@ -20,6 +17,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -28,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -92,6 +91,10 @@ public class ProductSaudaService extends BaseService {
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private ProductsRepo productsRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -177,7 +180,8 @@ public class ProductSaudaService extends BaseService {
                 .build();
 
         productBhaavBook = productBhaavBookRepo.save(productBhaavBook);
-//        notificationServiceSales.sendNotification(productBhaavBook, productBhaavBookDTO.getSupplier(), );
+        notificationServiceSales.sendNotification(productBhaavBook, productBhaavBookDTO.getSupplier(), productBhaavBookDTO); // NOTE: Changed from NotificationRequestType.INDIVIDUAL
+        sendCreateBhaavBookNotification();
         return this.mapFromProductBookEntity(productBhaavBook);
     }
 
@@ -359,6 +363,12 @@ public class ProductSaudaService extends BaseService {
         } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT)) {
             notificationServiceSales.sendRejectNotification(supplier, productSaudaResponse); // Send reject massage
         }
+
+        if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.COMMIT)||
+                productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT)||productSaudaResponse.getOfficerStatus().equals(ProductResponse.REQUEST)) {
+            sendExecutiveNotification(dto, productSaudaResponse.getOfficerStatus());
+        }
+
         return dto;
     }
 
@@ -506,7 +516,10 @@ public class ProductSaudaService extends BaseService {
                     .build());
         }
 
-        return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
+        PurchaseOrderInformationDTO responseDto = this.mapFromDirectDispatchEntity(savepurchaseOrderInformation);
+        ProductSaudaResponseDTO data = this.mapFromProductSaudaResponseEntity(saveProductSaudaResponse);
+        sendCreateSalesSaudaNotification(responseDto, data, DeliveryType.FOR);
+        return responseDto;
     }
 
     public PurchaseOrderInformationDTO getPurchaseOrderInformation(Long id) throws EntityNotFoundException {
@@ -787,6 +800,123 @@ public class ProductSaudaService extends BaseService {
                     .type(TransportSaudaType.INITIAL)
                     .productSaudaResponseId(productSaudaResponse.getId())
                     .build());
+        }
+    }
+
+
+    @Async
+    protected void sendCreateSalesSaudaNotification(PurchaseOrderInformationDTO purchaseOrderInformationDTO,
+                                                    ProductSaudaResponseDTO data, DeliveryType deliveryType) {
+        try {
+            // Get the customer name, if present, or fallback to the broker's name if not
+            String partyName = customerRepo.findById(purchaseOrderInformationDTO.getCustomerId())
+                    .map(Customer::getName)
+                    .orElseGet(() -> brokerRepo.findById(purchaseOrderInformationDTO.getBrokerId())
+                            .map(Broker::getName)
+                            .orElse("Unknown"));
+
+            // Formulate the message depending on the delivery type (FOR or Ex-Mill)
+            String message = deliveryType.equals(DeliveryType.FOR) ?
+                    String.format("%s has created a new FOR sauda with %s",
+                            userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
+                            partyName)
+                    :
+                    String.format("%s has created a new Ex-Mill sauda with %s for %s",
+                            userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
+                            partyName,
+                            regionRepo.findById(purchaseOrderInformationDTO.getRegionId()).map(Region::getRegionName).orElse("Unknown"));
+
+            // Send the notification
+            firebaseService.sendNotification(
+                    "New Direct Sauda",
+                    message,
+                    "saudaSummaryList",
+                    Roles.SALE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(
+                                    Map.of(
+                                            "title", data.getCreatedAt(),
+                                            "data", data,
+                                            "from", ProductResponse.COMMIT
+                                    )
+                            )
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification: {}", e.getMessage());
+        }
+    }
+
+
+    @Async
+    protected void sendCreateBhaavBookNotification() {
+        try {
+            firebaseService.sendNotification(
+                    "Bhaav sent to network",
+                    String.format("%s has broadcast today's bhaav to network",
+                            userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName()
+                    ),
+                    "dashboard",
+                    Roles.STORE_HEAD,
+                    Map.of(
+                            "index", "0"
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification 'Create Sales Sauda : Network : Catalogue details : Select Contact : Send Message': {}", e.getMessage());
+        }
+    }
+
+    @Async
+    protected void sendExecutiveNotification(
+            ProductSaudaResponseDTO data,
+            ProductResponse productResponse
+    ) {
+        String partyName = customerRepo.findById(data.getCustomerId())
+                .map(Customer::getName)
+                .orElseGet(() -> brokerRepo.findById(data.getBrokerId())
+                        .map(Broker::getName)
+                        .orElse("Unknown"));
+        try {
+
+            ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(
+                    productBagMappingRepo.findById(data.getProductId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)))
+            );
+            String title = switch (productResponse) {
+                case COMMIT -> "New Sauda Committed";
+                case REQUEST -> "Sauda Approval Required";
+                case REJECT -> "Sauda Rejected";
+                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT -> null;
+            };
+            String message = String.format("%s has %s a sauda with %s for %s of %s (and N more)",
+                    userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
+                    switch (productResponse){
+                        case COMMIT -> "committed";
+                        case REJECT -> "rejected";
+                        case REQUEST -> "requested approval for";
+                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED -> null;
+                    },
+                    partyName,
+                    data.getQuantityPerQuintal(),
+                    productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMappingDTO.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)
+            );
+            firebaseService.sendNotification(
+                    title,
+                    message,
+                    "saudaSummaryList",
+                    Roles.SALE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(
+                                    Map.of(
+                                            "title", data.getCreatedAt(),
+                                            "data", data,
+                                            "from", ProductResponse.COMMIT
+                                    )
+                            )
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification: {}", e.getMessage());
         }
     }
 
