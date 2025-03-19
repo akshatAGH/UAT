@@ -212,6 +212,7 @@ public class ProductionService {
                 smallPackingShiftReport.setProduct(productBagMapping);
                 smallPackingShiftReport.setMill(mill);
                 smallPackingShiftReport.setProductionLine(productionLine);
+                smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
                 if (smallPackingShiftReport.getQuantity() != null) {
                     smallPackingTotalShiftInformationReduce(productionDetailsDTO.getShiftId(),
                             productBagMapping,
@@ -427,7 +428,6 @@ public class ProductionService {
         headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
-        List<DownTimeInformation> downTimeInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
@@ -452,14 +452,6 @@ public class ProductionService {
                 productionLines.forEach(mill -> {
                     productionLineIds.add(mill.getId());
                     ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
-                    if (StringUtils.hasLength(report.getRemarks())) {
-                        DownTimeInformation downTimeInfo = new DownTimeInformation(
-                                shiftReport.getFirstColumnInfo(),
-                                shiftReport.getTimeFormat(),
-                                report.getRemarks()
-                        );
-                        downTimeInformation.add(downTimeInfo);
-                    }
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
                             reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
@@ -582,12 +574,26 @@ public class ProductionService {
 //        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
-        tableDTO.setDownTimeInformation(downTimeInformation);
+        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId()));
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         reprocessingRepo.findByShiftId(shiftIdLog.getShiftId()).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
         return tableDTO;
+    }
+
+    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
+        return shiftReportRepo.findAllByTimeFormatInAndShiftIdAndDeletedFalse(timeFormats, shiftId).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
+                e -> {
+                    TimeFormatDTO timeFormatDTO = modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class);
+                    return new DownTimeInformation(
+                            e.getTimeFormat().getFromHour().format(formatter) + " - " + e.getTimeFormat().getToHour().format(formatter),
+                            timeFormatDTO,
+                            e.getRemarks()
+                    );
+                }
+        ).toList();
     }
 
     public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) {

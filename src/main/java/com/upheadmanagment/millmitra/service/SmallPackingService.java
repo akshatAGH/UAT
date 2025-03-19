@@ -367,11 +367,26 @@ public class SmallPackingService extends BaseService {
         tableDTO.setBodyInformation(bodyInformation);
         tableDTO.setAdjustmentRequest(List.of());
         tableDTO.setSmallPacking(List.of());
-        tableDTO.setDownTimeInformation(downTimeInformations);
+        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId()));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         return tableDTO;
     }
+
+    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
+        return smallPackingShiftReportRepo.findAllByTimeFormatInAndShiftIdAndDeletedFalse(timeFormats, shiftId).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
+                e -> {
+                    TimeFormatDTO timeFormatDTO = modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class);
+                    return new DownTimeInformation(
+                            e.getTimeFormat().getFromHour().format(formatter) + " - " + e.getTimeFormat().getToHour().format(formatter),
+                            timeFormatDTO,
+                            e.getRemarks()
+                    );
+                }
+        ).toList();
+    }
+
 
     public ProductionTableDTO getTotalSmallPackingReportTable(LocalDateTime localDateTime, String type) {
         // Base List for columns
