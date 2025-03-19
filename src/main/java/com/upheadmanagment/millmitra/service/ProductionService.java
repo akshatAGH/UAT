@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
+import com.upheadmanagment.millmitra.dto.records.DownTimeInformation;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.Shift;
@@ -95,6 +96,21 @@ public class ProductionService {
         }
     }
 
+    public Map<String, Object> getDefaultReportDisplayInfo() throws AppException {
+        LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
+        TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.time.format.not.found", null)));
+        ShiftProperties shiftProperties = this.findShiftProperties(timeFormat.getFromHour().getHour());
+        if (shiftProperties == null) {
+            throw new AppException(massagesUtil.languageProcess("global.shift.not.found", null));
+        }
+        Shift shift = shiftProperties.getShift();
+        return Map.of(
+                "shiftId", getShiftId(LocalDate.now().atTime(currentTime), shiftProperties).getShiftId(),
+                "currentShift", shift
+        );
+    }
+
     public ProductionDetailsDTO getProductionDetails() throws AppException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
@@ -163,6 +179,9 @@ public class ProductionService {
             shiftReport.setShiftId(productionDetailsDTO.getShiftId());
             shiftReport.setShiftProperties(shiftProperties);
             shiftReport.setTimeFormat(timeFormat);
+            if (!StringUtils.hasLength(productionDetailsDTO.getRemarks())) {
+                productionDetailsDTO.setRemarks("Down Time duration is " + productionDetailsDTO.getTimeFormat() + " hours");
+            }
             shiftReport.setRemarks(productionDetailsDTO.getRemarks());
             shiftReportRepo.save(shiftReport);
             return productionDetailsDTO;
@@ -193,6 +212,7 @@ public class ProductionService {
                 smallPackingShiftReport.setProduct(productBagMapping);
                 smallPackingShiftReport.setMill(mill);
                 smallPackingShiftReport.setProductionLine(productionLine);
+                smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
                 if (smallPackingShiftReport.getQuantity() != null) {
                     smallPackingTotalShiftInformationReduce(productionDetailsDTO.getShiftId(),
                             productBagMapping,
@@ -554,7 +574,7 @@ public class ProductionService {
 //        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
-
+        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId()));
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
@@ -562,11 +582,29 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type) {
+    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
+        return shiftReportRepo.findAllByTimeFormatInAndShiftIdAndDeletedFalse(timeFormats, shiftId).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
+                e -> {
+                    TimeFormatDTO timeFormatDTO = modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class);
+                    return new DownTimeInformation(
+                            e.getTimeFormat().getFromHour().format(formatter) + " - " + e.getTimeFormat().getToHour().format(formatter),
+                            timeFormatDTO,
+                            e.getRemarks()
+                    );
+                }
+        ).toList();
+    }
+
+    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
-        List<ProductionLine> productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
-
+        List<ProductionLine> productionLines;
+        if (isBackendRequest)
+            productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
+        else {
+            productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
+        }
         String shiftId = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
 
@@ -726,19 +764,25 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift) {
+    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId) {
+        ProductionTableDTO totalShiftReport = getTotalShiftReportTable(requestTime, type, true, millId);
         ProductionTableDTO response = new ProductionTableDTO();
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
         allShiftInformation.addAll(nightShift.getBodyInformation());
         allShiftInformation.addAll(dayShift.getBodyInformation());
         response.setShiftId(dayShift.getShiftId());
         response.setHeaderInformation(dayShift.getHeaderInformation());
-        response.setFooterInformation(dayShift.getFooterInformation());
+        response.setFooterInformation(totalShiftReport.getFooterInformation());
         response.setBodyInformation(allShiftInformation);
         response.setAdjustmentRequest(dayShift.getAdjustmentRequest());
         response.setSmallPacking(dayShift.getSmallPacking());
         response.setShootingReport(dayShift.getShootingReport());
         response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
+
+        List<DownTimeInformation> totalDownTimeInformation = new ArrayList<>();
+        totalDownTimeInformation.addAll(Objects.requireNonNullElse(nightShift.getDownTimeInformation(), new ArrayList<>()));
+        totalDownTimeInformation.addAll(Objects.requireNonNullElse(dayShift.getDownTimeInformation(), new ArrayList<>()));
+        response.setDownTimeInformation(totalDownTimeInformation);
         return response;
     }
 

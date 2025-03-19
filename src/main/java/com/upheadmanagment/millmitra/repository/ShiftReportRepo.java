@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -19,6 +20,8 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
     Optional<ShiftReport> findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalseAndChakkiTrue(ProductBagMapping product, ProductionLine productionLine, TimeFormat timeFormat, String shiftId);
 
     Optional<ShiftReport> findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(ProductBagMapping product, ProductionLine productionLine, TimeFormat timeFormat, String shiftId);
+
+    List<ShiftReport> findAllByTimeFormatInAndShiftIdAndDeletedFalse(List<TimeFormat> timeFormat, String shiftId);
 }
 
 

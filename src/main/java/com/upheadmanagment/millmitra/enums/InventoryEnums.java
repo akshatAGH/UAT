@@ -25,6 +25,7 @@ public class InventoryEnums {
     }
 
     public enum QuantityType {
+        NONE, // No specific unit
 
         // Weight-Based Units
         KG,       // Kilogram
