@@ -648,7 +648,7 @@ public class ProductSaudaService extends BaseService {
     }
 
     public Object getAllStatusReportList(LocalDateTime requestTime) {
-        LocalDate today = requestTime.toLocalDate();
+        LocalDate today = Objects.requireNonNullElse(requestTime, LocalDateTime.now()).toLocalDate();
         return Map.of(
                 "commitList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.SCHEDULED,ProductResponse.COMMIT), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
                 "negotiationList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.NEGOTIATE), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
