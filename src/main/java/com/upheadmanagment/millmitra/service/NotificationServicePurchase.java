@@ -47,7 +47,7 @@ public class NotificationServicePurchase {
     @Autowired
     private SaudaBookRepo saudaBookRepo;
 
-    @Async
+    @Async // TODO: PENDING
     public void sendNetworkMessage(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook, boolean isNotificationRequired, PurchaseSupplier purchaseSupplier) {
         List<Long> brokerIds = Objects.requireNonNullElse(purchaseSupplier.brokerIds(), List.of());
         List<Long> partyIds = Objects.requireNonNullElse(purchaseSupplier.PartyIds(), List.of());

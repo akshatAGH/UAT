@@ -110,6 +110,7 @@ public class ProductSaudaService extends BaseService {
 
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, JsonProcessingException {
+        log.info("AuthProvider details in createProductBhaav: {}", userAuthProvider.getUserDetails());
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalDate today = LocalDate.now();
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(authUserDetails.getMills(), List.of()));
@@ -326,6 +327,7 @@ public class ProductSaudaService extends BaseService {
                                         productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.REQUEST : ProductResponse.PENDING);
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
+//        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
 
         if (productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
             productSaudaResponse.setOfficerNegotiatedPrice(productSaudaResponseDTO.getOfficerNegotiatedPrice());
@@ -338,6 +340,8 @@ public class ProductSaudaService extends BaseService {
             productSaudaResponse.setNegotiationProcess(false);
             List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
             productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
+            if (Objects.requireNonNullElse(productSaudaResponse.getMillIds(), new ArrayList<>()).isEmpty())
+                productSaudaResponse.setMillIds(userAuthProvider.getUserDetails().getMills());
             productSaudaResponseRepo.save(productSaudaResponse);
             generatePurchaseOrderInformation(productSaudaResponse);
 
@@ -345,6 +349,8 @@ public class ProductSaudaService extends BaseService {
             productSaudaTermService.createProductSaudaTerm(productSaudaResponseDTO.getSaudaTerm());
 
         } else {
+            if (Objects.requireNonNullElse(productSaudaResponse.getMillIds(), new ArrayList<>()).isEmpty())
+                productSaudaResponse.setMillIds(userAuthProvider.getUserDetails().getMills());
             productSaudaResponseRepo.save(productSaudaResponse);
         }
 
@@ -442,7 +448,7 @@ public class ProductSaudaService extends BaseService {
     @Transactional
     public PurchaseOrderInformationDTO directDispatch(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
-        log.info("Direct Dispatch Information state: {}", purchaseOrderInformationDTO.getRegion());
+        log.info("Direct Dispatch Information region: {}", purchaseOrderInformationDTO.getRegion());
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
 
@@ -515,7 +521,6 @@ public class ProductSaudaService extends BaseService {
         sendCreateSalesSaudaNotification(responseDto, data, DeliveryType.FOR);
         return responseDto;
     }
-
 
     public PurchaseOrderInformationDTO getPurchaseOrderInformation(Long id) throws EntityNotFoundException {
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
@@ -594,6 +599,8 @@ public class ProductSaudaService extends BaseService {
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
                     .ifPresent(response -> {
                         response.setDeliveryType(DeliveryType.EX_MILL);
+                        if (Objects.requireNonNullElse(response.getMillIds(), new ArrayList<>()).isEmpty())
+                            response.setMillIds(userAuthProvider.getUserDetails().getMills());
                         productSaudaResponseRepo.save(response);
                     });
 
@@ -642,6 +649,8 @@ public class ProductSaudaService extends BaseService {
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
                     .ifPresent(response -> {
                         response.setDeliveryType(DeliveryType.FOR);
+                        if (Objects.requireNonNullElse(response.getMillIds(), new ArrayList<>()).isEmpty())
+                            response.setMillIds(userAuthProvider.getUserDetails().getMills());
                         productSaudaResponseRepo.save(response);
                     });
 
@@ -661,7 +670,7 @@ public class ProductSaudaService extends BaseService {
     }
 
     public Object getAllStatusReportList(LocalDateTime requestTime) {
-        LocalDate today = Objects.requireNonNullElse(requestTime, LocalDateTime.now()).toLocalDate();
+        LocalDate today = requestTime.toLocalDate();
         return Map.of(
                 "commitList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.SCHEDULED, ProductResponse.COMMIT), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
                 "negotiationList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.NEGOTIATE), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
@@ -696,11 +705,15 @@ public class ProductSaudaService extends BaseService {
             List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
             productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
             productSaudaResponse.setDirectRequest(false);
+            if (Objects.requireNonNullElse(productSaudaResponse.getMillIds(), new ArrayList<>()).isEmpty())
+                productSaudaResponse.setMillIds(userAuthProvider.getUserDetails().getMills());
             productSaudaResponseRepo.save(productSaudaResponse);
             generatePurchaseOrderInformation(productSaudaResponse);
             productSaudaResponseDTO.getSaudaTerm().setProductSaudaResponseId(productSaudaResponse.getId());
             productSaudaTermService.createProductSaudaTerm(productSaudaResponseDTO.getSaudaTerm());
         } else {
+            if (Objects.requireNonNullElse(productSaudaResponse.getMillIds(), new ArrayList<>()).isEmpty())
+                productSaudaResponse.setMillIds(userAuthProvider.getUserDetails().getMills());
             productSaudaResponseRepo.save(productSaudaResponse);
         }
 
@@ -735,7 +748,7 @@ public class ProductSaudaService extends BaseService {
         ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
                 .brokerId(purchaseOrderInformationDTO.getBrokerId())
                 .customerId(purchaseOrderInformationDTO.getCustomerId())
-//                .stateId(purchaseOrderInformationDTO.getStateId())
+                .millIds(userAuthProvider.getUserDetails().getMills())
                 .regionId(purchaseOrderInformationDTO.getRegionId())
                 .directDispatch(true)
                 .officerStatus(ProductResponse.SCHEDULED)

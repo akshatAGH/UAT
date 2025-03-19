@@ -96,7 +96,7 @@ public class InventoryService extends BaseService {
                             inventory.getStockKeepingUnit(),
                             inventory.getQuantityType(),
                             LanguageDetect.getListFieldValue(inventory, "make"),
-                            inventory.getStockQuantity()
+                            Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO)
                     ))
                     .collect(Collectors.toList());
 
