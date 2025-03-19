@@ -14,13 +14,16 @@ import com.upheadmanagment.millmitra.entity.Inventory;
 import com.upheadmanagment.millmitra.repository.InventoryRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -127,10 +130,13 @@ public class InventoryService extends BaseService {
      * @param inventoryDTO The inventory data transfer object.
      * @return The created inventory DTO.
      */
+    @Transactional
     public InventoryDTO createInventory(InventoryDTO inventoryDTO) {
         Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
         Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
+        newInventory.setStockQuantity(Objects.requireNonNullElse(newInventory.getStockQuantity(), BigDecimal.ZERO));
         newInventory.setStockKeepingUnit(createSKUKey(newInventory));
+
         return mapFromInventoryEntity(inventoryRepo.save(newInventory));
     }
 
@@ -140,11 +146,13 @@ public class InventoryService extends BaseService {
      * @param inventoryDTOList List of inventory DTOs.
      * @return List of created inventory DTOs.
      */
+    @Transactional
     public List<InventoryDTO> createBatchInventory(List<InventoryDTO> inventoryDTOList) {
         List<InventoryDTO> inventoryDtos = new ArrayList<>();
         inventoryDTOList.forEach(inventoryDTO -> {
             Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
             Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
+            newInventory.setStockQuantity(Objects.requireNonNullElse(newInventory.getStockQuantity(), BigDecimal.ZERO));
             newInventory.setStockKeepingUnit(createSKUKey(newInventory));
             inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
         });
