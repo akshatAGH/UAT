@@ -373,7 +373,12 @@ public class InventoryActionService extends BaseService {
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
         inventoryRequestRepo.updateRequestStatusByRequisitionID(status, requisitionID);
         InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
-        sendSubmitNotificationToDeptHead(responseDTO, responseDTO.isUrgent());
+        if (status.equals(InventoryEnums.ApprovalStatus.SH_APPROVED)) {
+            sendSubmitNotificationToDeptHead(responseDTO, responseDTO.isUrgent());
+        }
+        if (status.equals(InventoryEnums.ApprovalStatus.DH_APPROVED)) {
+            sendSubmitNotificationToStoreKeeper(responseDTO, responseDTO.isUrgent());
+        }
         return responseDTO;
     }
 
@@ -386,7 +391,7 @@ public class InventoryActionService extends BaseService {
         });
         inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.DH_APPROVED, requisitionID);
         InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
-        sendNotificationToStoreHead(responseDTO);
+        sendNotificationToStoreKeeper(responseDTO);
         return responseDTO;
     }
 
@@ -418,12 +423,12 @@ public class InventoryActionService extends BaseService {
         return Map.of("users", userRecords, "departments", departments);
     }
 
-    protected void sendNotificationToStoreHead(InventoryRequestResponseDTO responseDTO) {
+    protected void sendNotificationToStoreKeeper(InventoryRequestResponseDTO responseDTO) {
         firebaseService.sendNotification(
                 "Requisition Approved",
                 String.format("Requisition for %S has been approved", responseDTO.getPurpose()),
                 "dashboard",
-                Roles.STORE_HEAD,
+                Roles.STORE_KEEPER,
                 Map.of(
                         "index", "1"
                 )
@@ -507,6 +512,25 @@ public class InventoryActionService extends BaseService {
             );
         } catch (Exception e) {
             log.error("Error sending notification to store head: {}", e.getMessage());
+        }
+    }
+
+    protected void sendSubmitNotificationToStoreKeeper(InventoryRequestResponseDTO responseDTO, boolean urgent) {
+        try {
+            String millName = userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName();
+            firebaseService.sendNotification(
+                    urgent ? "Urgent Requisition For Approval" : "New Requisition for Approval",
+                    urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName) : String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName),
+                    "requisitionformdetails",
+                    Roles.STORE_KEEPER,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(
+                                    responseDTO
+                            )
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification to store keeper: {}", e.getMessage());
         }
     }
 
