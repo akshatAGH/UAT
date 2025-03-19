@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.firebase.messaging.BatchResponse;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.Notification;
@@ -14,9 +13,7 @@ import com.upheadmanagment.millmitra.dto.firebase.GenericMessage;
 import com.upheadmanagment.millmitra.dto.firebase.GenericMulticastMessage;
 import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.repository.RoleRepo;
 import com.upheadmanagment.millmitra.repository.UserRepo;
-import com.upheadmanagment.millmitra.repository.UserRolesRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
@@ -84,6 +81,7 @@ public class FirebaseService {
             requestBody.put("rootName", rootName);
             requestBody.put("role", role.name());
             GenericMulticastMessage message = GenericMulticastMessage.of(
+//                    List.of("ffusgEAMQTueDwNWACdbVk:APA91bHF_JEW0b0FXZcXDvjYx2KpS8GPw9eXXjB8WG4obNdZ-ot9avwa6SBLR4J3aqSf3oqZZee4JkSV3tI3lCCTOpH-LJh9a6Z7AvmLKfizmwyxBJaMLuQ"),
                     fcmToken,
                     Notification.builder()
                             .setTitle(title)

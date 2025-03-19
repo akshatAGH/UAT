@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
 import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -83,6 +84,10 @@ public class ProductionService {
     private ReprocessingRepo reprocessingRepo;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private UserRepo userRepo;
 
     private static long calculateShiftDuration(LocalTime from, LocalTime to) {
         if (to.isBefore(from)) {
@@ -230,6 +235,24 @@ public class ProductionService {
                         shiftProperties.getShift());
             }
         }
+
+        firebaseService.sendNotification(
+                "Production Details Entered",
+                     String.format("%s has updated the production details for %s in %s ",
+                             userAuthProvider.getUser().getFirstName() + " " +  userAuthProvider.getUser().getLastName(),
+                            productionDetailsDTO.getTimeFormat(),
+                             Objects.requireNonNullElse(
+                                            userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(),
+                                     "--"
+                             )
+                        ),
+                "productionDetails",
+                Roles.PRODUCTION_STOCK_MANAGER,
+                Map.of(
+                        "index", "0"
+                )
+        );
+
         return productionDetailsDTO;
     }
 
