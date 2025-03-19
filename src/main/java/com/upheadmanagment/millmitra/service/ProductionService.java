@@ -315,6 +315,14 @@ public class ProductionService {
                 shiftReport.setProduct(productBagMapping);
                 shiftReport.setMill(mill);
                 shiftReport.setProductionLine(productionLine);
+                if (Objects.nonNull(shiftReport.getQuantity())) {
+                    totalShiftInformationReduce(productionDetailsDTO.getShiftId(),
+                            productBagMapping,
+                            mill, productionLine,
+                            shiftReport.isChakki(),
+                            shiftReport.getQuantity(),
+                            shiftProperties.getShift());
+                }
                 shiftReport.setQuantity(collectProductionProduct.quantity());
                 shiftReport.setChakki(collectProductionProduct.chakki());
 
