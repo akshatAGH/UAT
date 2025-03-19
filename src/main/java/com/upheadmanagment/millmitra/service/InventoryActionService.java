@@ -98,9 +98,9 @@ public class InventoryActionService extends BaseService {
                     request.setPurpose(purpose);
                     return request;
                 }).toList());
-        InventoryRequestResponseDTO responseDTO =this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
-        sendApprovalNotificationToStoreHead(responseDTO,urgent);
-        return   responseDTO;
+        InventoryRequestResponseDTO responseDTO = this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
+        sendApprovalNotificationToStoreHead(responseDTO, urgent);
+        return responseDTO;
     }
 
     // update request
@@ -138,7 +138,7 @@ public class InventoryActionService extends BaseService {
                 InventoryEnums.ApprovalStatus.APPROVED
         );
 
-        sendConsumptionNotificationToStoreHead(employeeName,purpose,Objects.requireNonNullElse(
+        sendConsumptionNotificationToStoreHead(employeeName, purpose, Objects.requireNonNullElse(
                 userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), ""));
 
         return responseDTO;
@@ -385,7 +385,7 @@ public class InventoryActionService extends BaseService {
             inventoryRequest.setRequestStatus(InventoryEnums.ApprovalStatus.DH_APPROVED);
         });
         inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.DH_APPROVED, requisitionID);
-        InventoryRequestResponseDTO responseDTO =mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
+        InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
         sendNotificationToStoreHead(responseDTO);
         return responseDTO;
     }
@@ -408,7 +408,7 @@ public class InventoryActionService extends BaseService {
 
         InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, inventoryRequests.get(0).getRequisitionID(), inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
         sendReceivedGoodsNotificationToStoreHead(inventoryRequests.get(0).getRequisitionID(), status.equals(InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED));
-        return  responseDTO;
+        return responseDTO;
     }
 
     public Map<String, Object> getUserInformation() {
@@ -430,54 +430,11 @@ public class InventoryActionService extends BaseService {
         );
     }
 
-    protected void sendApprovalNotificationToStoreHead(InventoryRequestResponseDTO responseDTO,boolean urgent) {
-      try {
-          firebaseService.sendNotification(
-                  urgent? "Urgent Requisition for Approval":"New Requisition for Approval",
-                  urgent ? String.format("%s has submitted an urgent requisition for approval", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName()):String.format("%s has submitted a new requisition for approval", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName()),
-                  "requisitionformdetails",
-                  Roles.STORE_HEAD,
-                  Map.of(
-                          "arguments", objectMapper.writeValueAsString(
-                                    responseDTO
-                          )
-                  )
-          );
-      } catch (Exception e) {
-          log.error("Error sending notification to store head: {}", e.getMessage());
-      }
-    }
-
-    protected void sendConsumptionNotificationToStoreHead(String employeeName, String purpose, String millName) {
-        firebaseService.sendNotification(
-                "Inventory Consumed",
-                String.format("%s has consumed inventory in %s mill for %s",employeeName,millName, purpose),
-                "dashboard",
-                Roles.STORE_HEAD,
-                Map.of(
-                        "index", "0"
-                )
-        );
-    }
-
-    protected void sendReceivedGoodsNotificationToStoreHead(String requisitionID,boolean partial) {
-        firebaseService.sendNotification(
-                "Inventory Received",
-                partial ? String.format("Partial inventory has been received for %s", requisitionID) : String.format("Inventory has been completely received for %s", requisitionID),
-                "dashboard",
-                Roles.STORE_HEAD,
-                Map.of(
-                        "index", "0"
-                )
-        );
-    }
-
-    protected void sendApprovalNotificationToDeptHead(InventoryRequestResponseDTO responseDTO,boolean urgent) {
+    protected void sendApprovalNotificationToStoreHead(InventoryRequestResponseDTO responseDTO, boolean urgent) {
         try {
-            String millName = userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName();
             firebaseService.sendNotification(
-                    urgent? "Urgent Requisition For Approval":"New Requisition for Approval",
-                    urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName(),millName):String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName(),millName),
+                    urgent ? "Urgent Requisition for Approval" : "New Requisition for Approval",
+                    urgent ? String.format("%s has submitted an urgent requisition for approval", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName()) : String.format("%s has submitted a new requisition for approval", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName()),
                     "requisitionformdetails",
                     Roles.STORE_HEAD,
                     Map.of(
@@ -491,14 +448,57 @@ public class InventoryActionService extends BaseService {
         }
     }
 
-    protected void sendSubmitNotificationToDeptHead(InventoryRequestResponseDTO responseDTO,boolean urgent) {
+    protected void sendConsumptionNotificationToStoreHead(String employeeName, String purpose, String millName) {
+        firebaseService.sendNotification(
+                "Inventory Consumed",
+                String.format("%s has consumed inventory in %s mill for %s", employeeName, millName, purpose),
+                "dashboard",
+                Roles.STORE_HEAD,
+                Map.of(
+                        "index", "0"
+                )
+        );
+    }
+
+    protected void sendReceivedGoodsNotificationToStoreHead(String requisitionID, boolean partial) {
+        firebaseService.sendNotification(
+                "Inventory Received",
+                partial ? String.format("Partial inventory has been received for %s", requisitionID) : String.format("Inventory has been completely received for %s", requisitionID),
+                "dashboard",
+                Roles.STORE_HEAD,
+                Map.of(
+                        "index", "0"
+                )
+        );
+    }
+
+    protected void sendApprovalNotificationToDeptHead(InventoryRequestResponseDTO responseDTO, boolean urgent) {
         try {
             String millName = userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName();
             firebaseService.sendNotification(
-                    urgent? "Urgent Requisition For Approval":"New Requisition for Approval",
-                    urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName(),millName):String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName()+" "+userAuthProvider.getUser().getLastName(),millName),
+                    urgent ? "Urgent Requisition For Approval" : "New Requisition for Approval",
+                    urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName) : String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName),
                     "requisitionformdetails",
-                    Roles.STORE_HEAD,
+                    Roles.DEPT_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(
+                                    responseDTO
+                            )
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification to store head: {}", e.getMessage());
+        }
+    }
+
+    protected void sendSubmitNotificationToDeptHead(InventoryRequestResponseDTO responseDTO, boolean urgent) {
+        try {
+            String millName = userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName();
+            firebaseService.sendNotification(
+                    urgent ? "Urgent Requisition For Approval" : "New Requisition for Approval",
+                    urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName) : String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName),
+                    "requisitionformdetails",
+                    Roles.DEPT_HEAD,
                     Map.of(
                             "arguments", objectMapper.writeValueAsString(
                                     responseDTO
