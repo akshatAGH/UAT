@@ -197,7 +197,7 @@ public class ProductionService {
                     smallPackingTotalShiftInformationReduce(productionDetailsDTO.getShiftId(),
                             productBagMapping,
                             mill, productionLine,
-                            collectProductionProduct.quantity(),
+                            smallPackingShiftReport.getQuantity(),
                             shiftProperties.getShift());
                 }
                 smallPackingShiftReport.setQuantity(collectProductionProduct.quantity());
@@ -230,8 +230,8 @@ public class ProductionService {
                     totalShiftInformationReduce(productionDetailsDTO.getShiftId(),
                             productBagMapping,
                             mill, productionLine,
-                            collectProductionProduct.chakki(),
-                            collectProductionProduct.quantity(),
+                            shiftReport.isChakki(),
+                            shiftReport.getQuantity(),
                             shiftProperties.getShift());
                 }
                 shiftReport.setQuantity(collectProductionProduct.quantity());
