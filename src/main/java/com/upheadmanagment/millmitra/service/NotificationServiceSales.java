@@ -1,18 +1,26 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.records.Supplier;
 import com.upheadmanagment.millmitra.dto.records.SuppliersId;
-import com.upheadmanagment.millmitra.entity.*;
-import com.upheadmanagment.millmitra.enums.NotificationRequestType;
-import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
+import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.entity.PurchaseOrderInformation;
+import com.upheadmanagment.millmitra.entity.SalesSMSRecord;
+import com.upheadmanagment.millmitra.event.SalesWhatsAppNetworkMessageEvent;
+import com.upheadmanagment.millmitra.repository.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.CustomerRepo;
+import com.upheadmanagment.millmitra.repository.SalesSMSRecordRepo;
+import com.upheadmanagment.millmitra.repository.SegmentationRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -32,42 +40,28 @@ public class NotificationServiceSales {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private CustomerRepo customerRepo;
+    @Autowired
+    private ApplicationEventPublisher applicationEventPublisher;
 
     // Segment Process Done
     @Async
-    public void sendNotification(ProductBhaavBook productBhaavBook, Supplier supplier, NotificationRequestType requestType) {
+    public void sendNotification(ProductBhaavBook productBhaavBook, Supplier supplier, ProductBhaavBookDTO productBhaavBookDTO) {
         ArrayList<Long> brokerIds = new ArrayList<>(supplier.brokerIds());
         ArrayList<Long> customerIds = new ArrayList<>(supplier.customerIds());
         if (supplier.segmentIds() != null && !supplier.segmentIds().isEmpty()) {
             convertSegmentToEntity(brokerIds, customerIds, supplier);
         }
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(productBhaavBook.getId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productBhaavBook.getId())
-                .brokerIds(new ArrayList<>())
-                .customerIds(new ArrayList<>()).build());
-        if (requestType == NotificationRequestType.BROADCAST) {
-            brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().forEach(broker -> {
-
-                        salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), broker.getId()));
-                        log.info("Sending notification to broker: {}, Name : {} from sendNotification", broker.getId(), broker.getName());
-                    }
-            );
-            customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse().forEach(customer -> {
-                salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
-                log.info("Sending notification to customer: {}, Name : {} from sendNotification", customer.getId(), customer.getName());
-            });
-        } else if (requestType == NotificationRequestType.INDIVIDUAL) {
-            brokerRepo.findAllById(brokerIds).forEach(broker -> {
-                salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), broker.getId()));
-                log.info("Sending Individual notification to broker: {}, Name : {}", broker.getId(), broker.getName());
-            });
-            customerRepo.findAllById(customerIds).forEach(customer -> {
-                salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
-                log.info("Sending notification to customer: {}, Name : {}", customer.getId(), customer.getName());
-            });
-        } else {
-            log.error("Invalid request type");
-        }
-        salesSMSRecordRepo.save(salesSMSRecord);
+        SalesWhatsAppNetworkMessageEvent event = new SalesWhatsAppNetworkMessageEvent(
+                this, productBhaavBookDTO, productBhaavBook, brokerIds, customerIds);
+        applicationEventPublisher.publishEvent(event);
+//        if (isNotificationRequired)
+//            firebaseService.sendNotification(
+//                    "Base Price Sent To Network",
+//                    bhaavBookDTO.getCreatedUser().getFirstName() + " has broadcast bhaav of " + bhaavBookDTO.getPrice() + " for " + bhaavBookDTO.getStateName().getStateName(),
+//                    "dashboard",
+//                    Roles.PURCHASE_HEAD,
+//                    Map.of()
+//            );
     }
 
     @Async
