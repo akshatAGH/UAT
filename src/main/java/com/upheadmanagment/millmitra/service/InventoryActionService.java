@@ -521,13 +521,9 @@ public class InventoryActionService extends BaseService {
             firebaseService.sendNotification(
                     urgent ? "Urgent Requisition For Approval" : "New Requisition for Approval",
                     urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName) : String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName),
-                    "requisitionformdetails",
+                    "dashboard",
                     Roles.STORE_KEEPER,
-                    Map.of(
-                            "arguments", objectMapper.writeValueAsString(
-                                    responseDTO
-                            )
-                    )
+                    Map.of("index", "1")
             );
         } catch (Exception e) {
             log.error("Error sending notification to store keeper: {}", e.getMessage());
