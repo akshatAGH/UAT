@@ -146,9 +146,18 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-request/sales-head/get-all")
-    public ResponseEntity<Object> collectAllRequestForSalesHead(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> collectAllRequestForSalesHead(@RequestParam(name = "requestDate") LocalDateTime requestDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllRequestForSalesHead(requestDate));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/product-request/report-list")
+    public ResponseEntity<Object> getAllRequestForSalesHeadReport(@RequestParam(name = "requestDate") LocalDateTime requestDate) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(productSaudaService.getAllStatusReportList(requestDate));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -165,7 +174,7 @@ public class ProductBhaavBookController {
 
     @GetMapping("/commit-sauda/get-commit-sauda")
     public ResponseEntity<Object> getAllCommitSauda(@RequestParam(name = "brokerId", required = false) Long brokerId,
-                                                    @RequestParam(name = "customerId", required = false) Long customerId) throws InvalidArgumentException {
+                                                    @RequestParam(name = "customerId", required = false) Long customerId)  {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllCommitedSauda(new SuppliersId(brokerId, customerId)));
         response.setStatus(HttpStatus.OK.value());
