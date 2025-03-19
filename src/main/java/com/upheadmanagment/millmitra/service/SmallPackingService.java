@@ -390,7 +390,7 @@ public class SmallPackingService extends BaseService {
 
     public ProductionTableDTO getTotalSmallPackingReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) {
         // Base List for columns
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines; // Stage 2 find all mills
         if (isBackendRequest)
             productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
