@@ -180,7 +180,7 @@ public class ProductSaudaService extends BaseService {
                 .build();
 
         productBhaavBook = productBhaavBookRepo.save(productBhaavBook);
-        notificationServiceSales.sendNotification(productBhaavBook, productBhaavBookDTO.getSupplier(), NotificationRequestType.INDIVIDUAL);
+        notificationServiceSales.sendNotification(productBhaavBook, productBhaavBookDTO.getSupplier(), productBhaavBookDTO); // NOTE: Changed from NotificationRequestType.INDIVIDUAL
         sendCreateBhaavBookNotification();
         return this.mapFromProductBookEntity(productBhaavBook);
     }
