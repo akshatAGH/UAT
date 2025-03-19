@@ -86,8 +86,6 @@ public class ProductionService {
     private MassagesUtil massagesUtil;
     @Autowired
     private FirebaseService firebaseService;
-    @Autowired
-    private UserRepo userRepo;
 
     private static long calculateShiftDuration(LocalTime from, LocalTime to) {
         if (to.isBefore(from)) {
@@ -195,6 +193,13 @@ public class ProductionService {
                 smallPackingShiftReport.setProduct(productBagMapping);
                 smallPackingShiftReport.setMill(mill);
                 smallPackingShiftReport.setProductionLine(productionLine);
+                if (smallPackingShiftReport.getQuantity() != null) {
+                    smallPackingTotalShiftInformationReduce(productionDetailsDTO.getShiftId(),
+                            productBagMapping,
+                            mill, productionLine,
+                            smallPackingShiftReport.getQuantity(),
+                            shiftProperties.getShift());
+                }
                 smallPackingShiftReport.setQuantity(collectProductionProduct.quantity());
                 smallPackingShiftReport.setChakki(collectProductionProduct.chakki());
 
@@ -221,6 +226,14 @@ public class ProductionService {
                 shiftReport.setProduct(productBagMapping);
                 shiftReport.setMill(mill);
                 shiftReport.setProductionLine(productionLine);
+                if (shiftReport.getQuantity() != null) {
+                    totalShiftInformationReduce(productionDetailsDTO.getShiftId(),
+                            productBagMapping,
+                            mill, productionLine,
+                            shiftReport.isChakki(),
+                            shiftReport.getQuantity(),
+                            shiftProperties.getShift());
+                }
                 shiftReport.setQuantity(collectProductionProduct.quantity());
                 shiftReport.setChakki(collectProductionProduct.chakki());
 
@@ -238,14 +251,14 @@ public class ProductionService {
 
         firebaseService.sendNotification(
                 "Production Details Entered",
-                     String.format("%s has updated the production details for %s in %s ",
-                             userAuthProvider.getUser().getFirstName() + " " +  userAuthProvider.getUser().getLastName(),
-                            productionDetailsDTO.getTimeFormat(),
-                             Objects.requireNonNullElse(
-                                            userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(),
-                                     "--"
-                             )
-                        ),
+                String.format("%s has updated the production details for %s in %s ",
+                        userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
+                        productionDetailsDTO.getTimeFormat(),
+                        Objects.requireNonNullElse(
+                                userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(),
+                                "--"
+                        )
+                ),
                 "productionDetails",
                 Roles.PRODUCTION_STOCK_MANAGER,
                 Map.of(
@@ -302,6 +315,14 @@ public class ProductionService {
                 shiftReport.setProduct(productBagMapping);
                 shiftReport.setMill(mill);
                 shiftReport.setProductionLine(productionLine);
+                if (Objects.nonNull(shiftReport.getQuantity())) {
+                    totalShiftInformationReduce(productionDetailsDTO.getShiftId(),
+                            productBagMapping,
+                            mill, productionLine,
+                            shiftReport.isChakki(),
+                            shiftReport.getQuantity(),
+                            shiftProperties.getShift());
+                }
                 shiftReport.setQuantity(collectProductionProduct.quantity());
                 shiftReport.setChakki(collectProductionProduct.chakki());
 
@@ -916,6 +937,18 @@ public class ProductionService {
     }
 
     @Transactional
+    protected void totalShiftInformationReduce(String shiftId, ProductBagMapping productBagMapping, Mill mill, ProductionLine productionLine, boolean chakki, BigDecimal quantity, Shift shift) {
+        Optional<TotalShiftReport> totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shift, shiftId, productBagMapping, productionLine);
+        if (totalShiftReport.isPresent()) {
+            ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
+                    this.getShiftId(LocalDateTime.now(), null));
+            this.stockReduce(productBagMapping, totalShiftReport.get().getQuantity(), shiftIdLog);
+            totalShiftReport.get().setQuantity(totalShiftReport.get().getQuantity().subtract(quantity));
+            totalShiftReportRepo.save(totalShiftReport.get());
+        }
+    }
+
+    @Transactional
     protected void smallPackingTotalShiftInformationUpdate(String shiftId,
                                                            ProductBagMapping productBagMapping,
                                                            Mill mill,
@@ -938,6 +971,23 @@ public class ProductionService {
         ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                 this.getShiftId(LocalDateTime.now(), null));
         this.smallPackingStockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
+    }
+
+    @Transactional
+    protected void smallPackingTotalShiftInformationReduce(String shiftId,
+                                                           ProductBagMapping productBagMapping,
+                                                           Mill mill,
+                                                           ProductionLine productionLine,
+                                                           BigDecimal quantity,
+                                                           Shift shift) {
+        Optional<SmallPackingTotalShiftReport> smallPackingTotalShiftReport = smallPackingTotalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shift, shiftId, productBagMapping, productionLine);
+        if (smallPackingTotalShiftReport.isPresent()) {
+            ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
+                    this.getShiftId(LocalDateTime.now(), null));
+            this.smallPackingStockReduce(productBagMapping, smallPackingTotalShiftReport.get().getQuantity(), shiftIdLog);
+            smallPackingTotalShiftReport.get().setQuantity(smallPackingTotalShiftReport.get().getQuantity().subtract(quantity));
+            smallPackingTotalShiftReportRepo.save(smallPackingTotalShiftReport.get());
+        }
     }
 
     protected List<TimeFormat> collectAllToRequestHour(LocalTime requestTime, ShiftProperties shiftProperties) {
@@ -1204,6 +1254,17 @@ public class ProductionService {
     }
 
     @Transactional
+    protected void stockReduce(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
+        Optional<StockStatement> stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+                productBagMapping.getId(), shiftIdLog.getStartTime(), shiftIdLog.getEndTime()
+        );
+        if (stockStatement.isPresent()) {
+            stockStatement.get().setProduction(stockStatement.get().getProduction().subtract(amount));
+            stockStatementRepo.save(stockStatement.get());
+        }
+    }
+
+    @Transactional
     protected void smallPackingStockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         SmallPacking totalSmallPacking = smallPackingRepo.findByProductAndShiftIdAndDeletedFalse(
                 productBagMapping, shiftIdLog.getShiftId()
@@ -1222,6 +1283,18 @@ public class ProductionService {
         });
         totalSmallPacking.setProduction(totalSmallPacking.getProduction().add(amount));
         smallPackingRepo.save(totalSmallPacking);
+    }
+
+    @Transactional
+    protected void smallPackingStockReduce(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
+        Optional<SmallPacking> totalSmallPacking = smallPackingRepo.findByProductAndShiftIdAndDeletedFalse(
+                productBagMapping, shiftIdLog.getShiftId()
+        );
+        if (totalSmallPacking.isPresent()) {
+            totalSmallPacking.get().setProduction(totalSmallPacking.get().getProduction().subtract(amount));
+            smallPackingRepo.save(totalSmallPacking.get());
+
+        }
     }
 
     protected String getShiftInformation(Shift shift) {
