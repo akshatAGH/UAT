@@ -582,7 +582,7 @@ public class ProductionService {
 //        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
-
+        tableDTO.setDownTimeInformation(downTimeInformation);
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
@@ -770,8 +770,8 @@ public class ProductionService {
         response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
 
         List<DownTimeInformation> totalDownTimeInformation = new ArrayList<>();
-        totalDownTimeInformation.addAll(nightShift.getDownTimeInformation());
-        totalDownTimeInformation.addAll(dayShift.getDownTimeInformation());
+        totalDownTimeInformation.addAll(Objects.requireNonNullElse(nightShift.getDownTimeInformation(), new ArrayList<>()));
+        totalDownTimeInformation.addAll(Objects.requireNonNullElse(dayShift.getDownTimeInformation(), new ArrayList<>()));
         response.setDownTimeInformation(totalDownTimeInformation);
         return response;
     }

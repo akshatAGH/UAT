@@ -367,6 +367,7 @@ public class SmallPackingService extends BaseService {
         tableDTO.setBodyInformation(bodyInformation);
         tableDTO.setAdjustmentRequest(List.of());
         tableDTO.setSmallPacking(List.of());
+        tableDTO.setDownTimeInformation(downTimeInformations);
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         return tableDTO;
@@ -526,8 +527,8 @@ public class SmallPackingService extends BaseService {
         response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
 
         List<DownTimeInformation> totalDownTimeInformation = new ArrayList<>();
-        totalDownTimeInformation.addAll(nightShift.getDownTimeInformation());
-        totalDownTimeInformation.addAll(dayShift.getDownTimeInformation());
+        totalDownTimeInformation.addAll(Objects.requireNonNullElse(nightShift.getDownTimeInformation(), new ArrayList<>()));
+        totalDownTimeInformation.addAll(Objects.requireNonNullElse(dayShift.getDownTimeInformation(), new ArrayList<>()));
         response.setDownTimeInformation(totalDownTimeInformation);
         return response;
     }
