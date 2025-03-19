@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
+import com.upheadmanagment.millmitra.dto.records.DownTimeInformation;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.Shift;
@@ -95,6 +96,21 @@ public class ProductionService {
         }
     }
 
+    public Map<String, Object> getDefaultReportDisplayInfo() throws AppException {
+        LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
+        TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.time.format.not.found", null)));
+        ShiftProperties shiftProperties = this.findShiftProperties(timeFormat.getFromHour().getHour());
+        if (shiftProperties == null) {
+            throw new AppException(massagesUtil.languageProcess("global.shift.not.found", null));
+        }
+        Shift shift = shiftProperties.getShift();
+        return Map.of(
+                "shiftId", getShiftId(LocalDate.now().atTime(currentTime), shiftProperties).getShiftId(),
+                "currentShift", shift
+        );
+    }
+
     public ProductionDetailsDTO getProductionDetails() throws AppException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
@@ -163,6 +179,9 @@ public class ProductionService {
             shiftReport.setShiftId(productionDetailsDTO.getShiftId());
             shiftReport.setShiftProperties(shiftProperties);
             shiftReport.setTimeFormat(timeFormat);
+            if (!StringUtils.hasLength(productionDetailsDTO.getRemarks())) {
+                productionDetailsDTO.setRemarks("Down Time duration is " + productionDetailsDTO.getTimeFormat() + " hours");
+            }
             shiftReport.setRemarks(productionDetailsDTO.getRemarks());
             shiftReportRepo.save(shiftReport);
             return productionDetailsDTO;
@@ -408,6 +427,7 @@ public class ProductionService {
         headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
+        List<DownTimeInformation> downTimeInformation = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
@@ -432,6 +452,14 @@ public class ProductionService {
                 productionLines.forEach(mill -> {
                     productionLineIds.add(mill.getId());
                     ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
+                    if (StringUtils.hasLength(report.getRemarks())) {
+                        DownTimeInformation downTimeInfo = new DownTimeInformation(
+                                shiftReport.getFirstColumnInfo(),
+                                shiftReport.getTimeFormat(),
+                                report.getRemarks()
+                        );
+                        downTimeInformation.add(downTimeInfo);
+                    }
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
                             reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
@@ -726,19 +754,25 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift) {
+    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type) {
+        ProductionTableDTO totalShiftReport = getTotalShiftReportTable(requestTime, type);
         ProductionTableDTO response = new ProductionTableDTO();
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
         allShiftInformation.addAll(nightShift.getBodyInformation());
         allShiftInformation.addAll(dayShift.getBodyInformation());
         response.setShiftId(dayShift.getShiftId());
         response.setHeaderInformation(dayShift.getHeaderInformation());
-        response.setFooterInformation(dayShift.getFooterInformation());
+        response.setFooterInformation(totalShiftReport.getFooterInformation());
         response.setBodyInformation(allShiftInformation);
         response.setAdjustmentRequest(dayShift.getAdjustmentRequest());
         response.setSmallPacking(dayShift.getSmallPacking());
         response.setShootingReport(dayShift.getShootingReport());
         response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
+
+        List<DownTimeInformation> totalDownTimeInformation = new ArrayList<>();
+        totalDownTimeInformation.addAll(nightShift.getDownTimeInformation());
+        totalDownTimeInformation.addAll(dayShift.getDownTimeInformation());
+        response.setDownTimeInformation(totalDownTimeInformation);
         return response;
     }
 
