@@ -647,6 +647,18 @@ public class ProductSaudaService extends BaseService {
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
+    public Object getAllStatusReportList(LocalDateTime requestTime) {
+        LocalDate today = requestTime.toLocalDate();
+        return Map.of(
+                "commitList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.SCHEDULED,ProductResponse.COMMIT), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "negotiationList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.NEGOTIATE), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "inApprovalList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REQUEST), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "rejectedList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REJECT), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "pendingList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.PENDING), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "dispatchedList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.DISPATCHED), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList()
+        );
+    }
+
     // Sales Head Process
     @Transactional
     public ProductSaudaResponseDTO salesHeadProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws EntityNotFoundException {
@@ -702,8 +714,6 @@ public class ProductSaudaService extends BaseService {
         }
         return productSaudaResponses.stream().map(this::mapFromProductSaudaResponseEntity).toList();
     }
-
-    //    Mapper methods
 
     @Transactional
     protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
