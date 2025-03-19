@@ -7,14 +7,15 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.DispatchProductsRecordDTO;
+import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.entity.*;
-import com.upheadmanagment.millmitra.enums.DeliveryType;
-import com.upheadmanagment.millmitra.enums.DispatchStatus;
-import com.upheadmanagment.millmitra.enums.ProductResponse;
+import com.upheadmanagment.millmitra.enums.*;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
@@ -23,6 +24,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -52,6 +54,12 @@ public class DispatchDeliveryService extends BaseService {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private ProductService productService;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
@@ -119,6 +127,8 @@ public class DispatchDeliveryService extends BaseService {
 
         dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
 
+        sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType());
+
         return mapFromDispatchDeliveryEntity(dispatchDelivery);
     }
 
@@ -156,6 +166,42 @@ public class DispatchDeliveryService extends BaseService {
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
+    }
+
+    @Async
+    protected void sendOrderDispatchNotification(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType) {
+        try{
+//            Cash sauda has been dispatched for <senderName> for <quantity> of <productSKU> (and N more)
+//            Ex-Mill sauda has been dispatched for <senderName> for <quantity> of <productSKU> (and N more)
+//            FOR sauda has been dispatched for <senderName> for <quantity> of <productSKU> (and N more)
+            ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(
+                    productBagMappingRepo.findById(data.getProductId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)))
+            );
+            String senderName = userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName();
+            String sku = productBagMappingDTO.getProductSKU();
+            String message = "";
+            if (dispatchType == DispatchType.CASH) {
+                message = "Cash sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
+            } else {
+                 if (deliveryType == DeliveryType.EX_MILL) {
+                    message = "Ex-Mill sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
+                } else if (deliveryType == DeliveryType.FOR) {
+                    message = "FOR sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
+                }
+            }
+
+            firebaseService.sendNotification("Order dispatched",message,"saudaSummaryList", Roles.SALE_HEAD,Map.of(
+                    "arguments", objectMapper.writeValueAsString(
+                            Map.of(
+                                    "title", data.getCreatedAt(),
+                                    "data", data,
+                                    "from", ProductResponse.COMMIT
+                            )
+                    )
+            ));
+        }catch (Exception e) {
+            log.error("Error in sending order dispatch notification: {}", e.getMessage());
+        }
     }
 
 }
