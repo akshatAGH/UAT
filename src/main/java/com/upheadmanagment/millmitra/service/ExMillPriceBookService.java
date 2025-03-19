@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.entity.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.Language;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -131,7 +132,13 @@ public class ExMillPriceBookService extends BaseService {
     public ResponseWithLastUpdate<ExMillPriceFormat> getExMillPriceFormat() {
         List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByDeletedFalse();
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
-        List<Mill> mills = millRepo.findAllByDeletedFalse();
+
+        List<Mill> mills;
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            mills = millRepo.findAllByDeletedFalse();
+        } else {
+            mills = millRepo.findAllByIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills());
+        }
 
         List<ExMillPriceFormat> priceFormats = mills.stream().map(mill -> {
             List<ExMillPriceDetails> details = productBagMappings.stream().map(product -> {
