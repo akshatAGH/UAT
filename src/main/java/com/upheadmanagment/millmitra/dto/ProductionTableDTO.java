@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.upheadmanagment.millmitra.dto.records.DownTimeInformation;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,4 +28,5 @@ public class ProductionTableDTO {
     private Object smallPacking;
     private Object shootingReport;
     private ReprocessingDTO reprocessing;
+    private List<DownTimeInformation> downTimeInformation;
 }
