@@ -519,8 +519,8 @@ public class InventoryActionService extends BaseService {
         try {
             String millName = userAuthProvider.getUserDetails().getMills().isEmpty() ? "" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName();
             firebaseService.sendNotification(
-                    urgent ? "Urgent Requisition For Approval" : "New Requisition for Approval",
-                    urgent ? String.format("%s has submitted an urgent requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName) : String.format("%s has submitted a new requisition for approval for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName),
+                    urgent ? "Urgent Requisition Approved" : "New Requisition Approved",
+                    urgent ? String.format("%s has Approved an urgent requisition for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName) : String.format("%s has Approved a new requisition for %s", userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), millName),
                     "dashboard",
                     Roles.STORE_KEEPER,
                     Map.of("index", "1")

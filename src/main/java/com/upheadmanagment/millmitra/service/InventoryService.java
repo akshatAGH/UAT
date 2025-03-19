@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.records.Category;
 import com.upheadmanagment.millmitra.dto.records.InventoryProduct;
 import com.upheadmanagment.millmitra.dto.records.InventoryProductSpec;
 import com.upheadmanagment.millmitra.entity.Inventory;
+import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.repository.InventoryRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -136,6 +137,7 @@ public class InventoryService extends BaseService {
         Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
         newInventory.setStockQuantity(Objects.requireNonNullElse(newInventory.getStockQuantity(), BigDecimal.ZERO));
         newInventory.setStockKeepingUnit(createSKUKey(newInventory));
+        newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
 
         return mapFromInventoryEntity(inventoryRepo.save(newInventory));
     }
@@ -154,6 +156,7 @@ public class InventoryService extends BaseService {
             Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
             newInventory.setStockQuantity(Objects.requireNonNullElse(newInventory.getStockQuantity(), BigDecimal.ZERO));
             newInventory.setStockKeepingUnit(createSKUKey(newInventory));
+            newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
             inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
         });
         return inventoryDtos;
