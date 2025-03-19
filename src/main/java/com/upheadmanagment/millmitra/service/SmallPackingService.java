@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 @Service
@@ -279,6 +280,7 @@ public class SmallPackingService extends BaseService {
         timeFormats.forEach(timeFrame -> {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
+            AtomicReference<BigDecimal> totalInTimeFrame = new AtomicReference<>(BigDecimal.ZERO);
             productBagMappings.forEach(productBagMapping -> {
                 String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
                 List<String> reportInformation = new ArrayList<>();
@@ -296,16 +298,20 @@ public class SmallPackingService extends BaseService {
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
                             reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
+                            totalInTimeFrame.set(totalInTimeFrame.get().add(Objects.requireNonNullElse(report.getQuantity(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
                         } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                             SmallPackingTotalShiftReport totalShiftReport = smallPackingTotalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
                                     .orElse(SmallPackingTotalShiftReport.builder().quantity(BigDecimal.ONE).build());
                             if (totalShiftReport.getQuantity().compareTo(BigDecimal.ZERO) == 0) {
                                 reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity())));
+                                totalInTimeFrame.set(totalInTimeFrame.get().add(Objects.requireNonNullElse(report.getQuantity(), BigDecimal.ZERO)));
                             } else {
                                 reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
+                                totalInTimeFrame.set(totalInTimeFrame.get().add(Objects.requireNonNullElse(report.getQuantity(), BigDecimal.ZERO)).divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
                             }
                         } else {
                             reportInformation.add(String.valueOf((report.getQuantity().toBigInteger())));
+                            totalInTimeFrame.set(totalInTimeFrame.get().add(Objects.requireNonNullElse(report.getQuantity(), BigDecimal.ZERO)));
                         }
                     } else
                         reportInformation.add("--");
@@ -324,6 +330,13 @@ public class SmallPackingService extends BaseService {
             shiftReport.setTimeFormat(timeFormatDTO);
             shiftReport.setProductDetails(productDetails);
             bodyInformation.add(shiftReport);
+            ProductDetailsDTO timeFrameTotal = ProductDetailsDTO.builder()
+                    .products("Total")
+                    .productId(null)
+                    .productionLineIds(List.of())
+                    .totalWeight(List.of(BigDecimalFormat.format(totalInTimeFrame.get())))
+                    .build();
+            productDetails.add(timeFrameTotal);
         });
 
         // Footer Information :
