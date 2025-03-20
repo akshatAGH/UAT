@@ -33,13 +33,12 @@ import org.hibernate.envers.AuditReaderFactory;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -52,13 +51,13 @@ public class ExMillPriceBookService extends BaseService {
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
-    private MillRepo millRepo;
-    @Autowired
     private MassagesUtil massagesUtil;
     @PersistenceContext
     private EntityManager entityManager;
     @Autowired
     private MessageSource messageSource;
+    @Autowired
+    private FirebaseService firebaseService;
 
     @Transactional
     public ExMillPriceBookDTO save(ExMillPriceBookDTO exMillPriceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
@@ -100,6 +99,7 @@ public class ExMillPriceBookService extends BaseService {
     @Transactional
     public List<ExMillPriceBookDTO> batchUpdate(List<ExMillPriceBookDTO> priceBookRequest) {
         List<ExMillPriceBookDTO> updatedPriceBooks = new ArrayList<>();
+
         for (ExMillPriceBookDTO priceBookDTO : priceBookRequest) {
             if (!millRepo.existsById(priceBookDTO.getMillId())) {
                 continue;
@@ -113,6 +113,7 @@ public class ExMillPriceBookService extends BaseService {
             } catch (Exception ignored) {
             }
         }
+        sendEditNotification(priceBookRequest);
         return updatedPriceBooks;
     }
 
@@ -186,6 +187,28 @@ public class ExMillPriceBookService extends BaseService {
         } else {
             throw new AppException("Could not find the previous version.");
         }
+    }
+
+    @Async
+    protected void sendEditNotification(List<ExMillPriceBookDTO> priceBookRequest) {
+        Set<Long> millIds = priceBookRequest.stream()
+                .map(ExMillPriceBookDTO::getMillId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<String> millNames = millRepo.findAllById(millIds).stream()
+                .map(Mill::getMillName)
+                .toList();
+        firebaseService.sendNotification(
+                "Ex-Mill prices updated",
+                String.format("Ex-mill prices have been updated for %s mill",
+                        String.join(", ", millNames)),
+                "dashboard",
+                Roles.SALE_MANAGER,
+                Map.of(
+                        "index", "0"
+                )
+
+        );
     }
 
 }

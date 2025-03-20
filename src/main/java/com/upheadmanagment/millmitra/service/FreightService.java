@@ -1,6 +1,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.ExMillPriceBookDTO;
 import com.upheadmanagment.millmitra.dto.FreightDTO;
 import com.upheadmanagment.millmitra.dto.records.FreightResponse;
 import com.upheadmanagment.millmitra.dto.records.FreightResponseFormat;
@@ -22,15 +23,13 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -54,6 +53,8 @@ public class FreightService {
     private MillService millService;
     @Autowired
     private UserAuthProvider userAuthProvider;
+    @Autowired
+    private FirebaseService firebaseService;
 
     // Create Freight data
     @Transactional
@@ -125,6 +126,7 @@ public class FreightService {
                 updatedFreightList.add(mapFromFreightEntity(updatedFreight));
             }
         }
+        sendFreightUpdateNotification(updatedFreightList);
         return updatedFreightList;
     }
 
@@ -207,5 +209,27 @@ public class FreightService {
             response.setMill(millService.mapFromMillEntity(millRepo.findById(freight.getMillId()).orElse(null)));
         }
         return response;
+    }
+
+    @Async
+    protected void sendFreightUpdateNotification(List<FreightDTO> freightDTOList) {
+        Set<Long> millIds = freightDTOList.stream()
+                .map(FreightDTO::getMillId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<String> millNames = millRepo.findAllById(millIds).stream()
+                .map(Mill::getMillName)
+                .toList();
+        firebaseService.sendNotification(
+                "Freight prices updated",
+                String.format("Freight prices have been updated for %s mill",
+                        String.join(", ", millNames)),
+                "dashboard",
+                Roles.SALE_MANAGER,
+                Map.of(
+                        "index", "0"
+                )
+
+        );
     }
 }
