@@ -81,6 +81,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         BigDecimalFormat.format(event.getProductBhaavBook().getProductPriceListPerQuintal().get(product.getId()))
                 ), headers);
 
+                log.info(requestEntity.toString());
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.error("Response from WhatsApp API: {}", responseEntity.getBody());
             });
