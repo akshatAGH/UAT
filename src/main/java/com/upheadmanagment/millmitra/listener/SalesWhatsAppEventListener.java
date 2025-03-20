@@ -106,7 +106,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         String number
                 ) {
                 }
-                String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
+                String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
@@ -161,7 +161,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         String number
                 ) {
                 }
-                String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
+                String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
