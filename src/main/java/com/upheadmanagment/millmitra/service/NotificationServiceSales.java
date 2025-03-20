@@ -68,7 +68,8 @@ public class NotificationServiceSales {
 
     @Async
     public void negotiationMassageSend(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesWhatsAppNegotiationMessageEvent event = new SalesWhatsAppNegotiationMessageEvent(this, suppliersId, productSaudaResponse);
+        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
+        SalesWhatsAppNegotiationMessageEvent event = new SalesWhatsAppNegotiationMessageEvent(this, suppliersId, productSaudaResponse,BigDecimal.ONE, productBhaavBook);
         applicationEventPublisher.publishEvent(event);
     }
 
