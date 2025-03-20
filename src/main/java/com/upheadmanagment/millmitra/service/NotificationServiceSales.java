@@ -13,22 +13,22 @@ import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.entity.PurchaseOrderInformation;
 import com.upheadmanagment.millmitra.entity.SalesSMSRecord;
+import com.upheadmanagment.millmitra.event.SalesWhatsAppApproveMessageEvent;
+import com.upheadmanagment.millmitra.event.SalesWhatsAppNegotiationMessageEvent;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppNetworkMessageEvent;
-import com.upheadmanagment.millmitra.repository.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.CustomerRepo;
-import com.upheadmanagment.millmitra.repository.SalesSMSRecordRepo;
-import com.upheadmanagment.millmitra.repository.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
-// TODO: Spring Events
 @Slf4j
 @Service
 public class NotificationServiceSales {
@@ -42,6 +42,8 @@ public class NotificationServiceSales {
     private CustomerRepo customerRepo;
     @Autowired
     private ApplicationEventPublisher applicationEventPublisher;
+    @Autowired
+    private ProductBhaavBookRepo productBhaavBookRepo;
 
     // Segment Process Done
     @Async
@@ -66,46 +68,15 @@ public class NotificationServiceSales {
 
     @Async
     public void negotiationMassageSend(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
-                .brokerIds(new ArrayList<>())
-                .customerIds(new ArrayList<>()).build());
-        log.info("Sending negotiation message Supplier");
-        if (suppliersId.brokerId() != null) {
-            brokerRepo.findById(suppliersId.brokerId()).ifPresent(broker -> {
-                salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), broker.getId()));
-                log.info("Sending negotiation massage to broker: {}, Name : {}, Negotiate Amount : {}", broker.getId(), broker.getName(), productSaudaResponse.getOfficerNegotiatedPrice());
-            });
-        }
-        if (suppliersId.customerId() != null) {
-            customerRepo.findById(suppliersId.customerId()).ifPresent(customer -> {
-                salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
-                log.info("Sending negotiation massage to customer: {}, Name : {}, Negotiate Amount : {}", customer.getId(), customer.getName(), productSaudaResponse.getOfficerNegotiatedPrice());
-            });
-        }
-        // After message send maintain log in productResponse // TODO: PENDING
-        salesSMSRecordRepo.save(salesSMSRecord);
+        SalesWhatsAppNegotiationMessageEvent event = new SalesWhatsAppNegotiationMessageEvent(this, suppliersId, productSaudaResponse);
+        applicationEventPublisher.publishEvent(event);
     }
 
     @Async
     public void sendApproveNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
-                .brokerIds(new ArrayList<>())
-                .customerIds(new ArrayList<>()).build());
-        log.info("Sending Approve message to Supplier");
-        if (suppliersId.brokerId() != null) {
-            brokerRepo.findById(suppliersId.brokerId()).ifPresent(broker -> {
-                salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), broker.getId()));
-                log.info("Sending Approve massage to broker: {}, Name : {}", broker.getId(), broker.getName());
-            });
-        }
-        if (suppliersId.customerId() != null) {
-            customerRepo.findById(suppliersId.customerId()).ifPresent(customer -> {
-                salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
-                log.info("Sending Approve massage to customer: {}, Name : {}", customer.getId(), customer.getName());
-            });
-        }
-        // After message send maintain log in productResponse // TODO: PENDING
-        salesSMSRecordRepo.save(salesSMSRecord);
+        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
+        SalesWhatsAppApproveMessageEvent event = new SalesWhatsAppApproveMessageEvent(this, suppliersId, productSaudaResponse, productBhaavBook, 0, BigDecimal.ONE, LocalDateTime.now());
+        applicationEventPublisher.publishEvent(event);
     }
 
     @Async

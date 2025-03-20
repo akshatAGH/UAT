@@ -707,6 +707,7 @@ public class BaseService {
                     products.add(product);
                 }
         );
+//        if (productSaudaResponse.getProductBhaavBookId() != null) {}
         response.setSwapSauda(purchaseOrderInformation.isSwapSauda());
         response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);

@@ -6,25 +6,23 @@
 
 package com.upheadmanagment.millmitra.listener;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.Mill;
+import com.upheadmanagment.millmitra.entity.SalesSMSRecord;
+import com.upheadmanagment.millmitra.entity.UserMill;
+import com.upheadmanagment.millmitra.event.SalesWhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppNegotiationMessageEvent;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppNetworkMessageEvent;
-import com.upheadmanagment.millmitra.event.WhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
-import com.upheadmanagment.millmitra.repository.SMSRecordRepo;
 import com.upheadmanagment.millmitra.repository.SalesSMSRecordRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
-import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -36,8 +34,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 public class SalesWhatsAppEventListener extends BaseService {
-    @Autowired
-    private SMSRecordRepo smsRecordRepo;
     @Qualifier("whatsAppTemplate")
     @Autowired
     private RestTemplate whatsAppTemplate;
@@ -124,17 +120,16 @@ public class SalesWhatsAppEventListener extends BaseService {
 
     @Async
     @EventListener
-    public void handleWhatsAppApproveMessageEvent(WhatsAppApproveMessageEvent event) {
-        SMSRecord smsRecord = smsRecordRepo.findByBhaavId(event.getBhaavResponse().getBhaavBookId())
-                .orElse(SMSRecord.builder().bhaavId(event.getBhaavResponse().getBhaavBookId())
+    public void handleWhatsAppApproveMessageEvent(SalesWhatsAppApproveMessageEvent event) {
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(event.getProductBhaavBook().getId())
+                .orElse(SalesSMSRecord.builder().productBhaavBookId(event.getProductBhaavBook().getId())
                         .brokerIds(List.of())
-                        .partiesIds(List.of()).build());
-        BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().millIds(List.of()).build());
+                        .customerIds(List.of()).build());
         List<Long> millIds = new ArrayList<>();
-        if (Objects.nonNull(event.getBhaavResponse().getResponseBy())) {
-            millIds = userMillRepo.findAllByUserIdAndDeletedFalse(event.getBhaavResponse().getResponseBy()).stream().filter(Objects::nonNull).map(UserMill::getMillId).toList();
+        if (Objects.nonNull(event.getProductSaudaResponse().getResponseByUserId())) {
+            millIds = userMillRepo.findAllByUserIdAndDeletedFalse(event.getProductSaudaResponse().getResponseByUserId()).stream().filter(Objects::nonNull).map(UserMill::getMillId).toList();
         }
-        List<Long> commonMills = millIds.stream().filter(millId -> bhaavBook.getMillIds().stream().anyMatch(mill -> mill.equals(millId))).toList();
+        List<Long> commonMills = millIds.stream().filter(millId -> event.getProductBhaavBook().getMillIds().stream().anyMatch(mill -> mill.equals(millId))).toList();
         String millName;
         String millAddress;
         Mill mill = millRepo.findAllById(commonMills).stream().filter(Objects::nonNull).collect(Collectors.collectingAndThen(
@@ -149,31 +144,31 @@ public class SalesWhatsAppEventListener extends BaseService {
         }
         if (Objects.nonNull(mill) && Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
-                log.info("Preparing Commit massage for broker: {}, Name: {}, with sauda id : {}", broker.getWhatsappNumber(), broker.getName(), event.getSaudaBook().getSaudaId());
-                String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
-                String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
-                        broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
-                        millAddress, millName, event.getSaudaBook().getSaudaId(), event.getTruckNumber(), event.getPrice()
-                );
-                HttpHeaders headers = new HttpHeaders();
-                headers.setContentType(MediaType.APPLICATION_JSON);
-                HttpEntity<String> requestEntity = new HttpEntity<>(headers);
-                log.info("{}", endPoint + params);
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.info("Response from WhatsApp API for Approve: {}", responseEntity.getBody());
+                log.info("Preparing Commit massage for broker: {}, Name: {}, with sauda id : {}", broker.getWhatsappNumber(), broker.getName(), event.getProductSaudaResponse().getProductSaudaId());
+//                String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
+//                String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
+//                        broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+//                        "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
+//                        millAddress, millName, event.getSaudaBook().getSaudaId(), event.getTruckNumber(), event.getPrice()
+//                );
+//                HttpHeaders headers = new HttpHeaders();
+//                headers.setContentType(MediaType.APPLICATION_JSON);
+//                HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+//                log.info("{}", endPoint + params);
+//                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+//                log.info("Response from WhatsApp API for Approve: {}", responseEntity.getBody());
 
-                if (!smsRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
-                    smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), event.getSendTo().brokerId()));
-                    smsRecordRepo.save(smsRecord);
+                if (!salesSMSRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
+                    salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), event.getSendTo().brokerId()));
+                    salesSMSRecordRepo.save(salesSMSRecord);
                 }
             });
-        if (Objects.nonNull(event.getSendTo().partyId()))
-            partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
-                log.info("Preparing Commit massage for party: {}, Name: {} with sauda id : {}", party.getWhatsappNumber(), party.getName(), event.getSaudaBook().getSaudaId());
-                if (!smsRecord.getPartiesIds().contains(event.getSendTo().partyId())) {
-                    smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), event.getSendTo().partyId()));
-                    smsRecordRepo.save(smsRecord);
+        if (Objects.nonNull(event.getSendTo().customerId()))
+            partyRepo.findById(event.getSendTo().customerId()).ifPresent(party -> {
+                log.info("Preparing Commit massage for party: {}, Name: {} with sauda id : {}", party.getWhatsappNumber(), party.getName(), event.getProductSaudaResponse().getProductSaudaId());
+                if (!salesSMSRecord.getCustomerIds().contains(event.getSendTo().customerId())) {
+                    salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), event.getSendTo().customerId()));
+                    salesSMSRecordRepo.save(salesSMSRecord);
                 }
             });
         log.info("Handled WhatsAppApproveMessageEvent");
