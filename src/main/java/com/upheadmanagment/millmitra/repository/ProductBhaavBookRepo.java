@@ -42,6 +42,6 @@ public interface ProductBhaavBookRepo extends JpaRepository<ProductBhaavBook, Lo
     List<List<Long>> findAllProductIdsByCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
                                                          @Param("endDate") LocalDateTime endDate,
                                                          @Param("millIds") String millIds);
-//                                                         @Param("millIds") List<Long> millIds);
 
+    Optional<ProductBhaavBook> findByIdAndDeletedFalse(Long id);
 }

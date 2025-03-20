@@ -86,15 +86,13 @@ public class NotificationServicePurchase {
         applicationEventPublisher.publishEvent(event);
     }
 
-    @Async // TODO: PENDING
-    public void sendNonActiveMassage(Long brokerId) {
-        log.info("Sending non active message to broker: {}", brokerId);
-        brokerRepo.findById(brokerId).ifPresent(broker -> {
-            log.info("Sending notification to broker: {}, Name : {}, Your Request Bhaav is not active any more", broker.getId(), broker.getName());
-//            saudaResponse.setSendMassageStatus(MassageStatus.SUCCESS);
-//            saudaResponseRepo.save(saudaResponse);
-        });
-    }
+//    @Async // TODO: PENDING
+//    public void sendNonActiveMassage(Long brokerId) {
+//        log.info("Sending non active message to broker: {}", brokerId);
+//        brokerRepo.findById(brokerId).ifPresent(broker -> {
+//            log.info("Sending notification to broker: {}, Name : {}, Your Request Bhaav is not active any more", broker.getId(), broker.getName());
+//        });
+//    }
 
     private void convertSegmentToEntity(List<Long> brokerIds, List<Long> partyIds, BhaavBookDTO bhaavBookDTO) {
         segmentationRepo.findAllById(bhaavBookDTO.getSegmentIds()).forEach(segmentation -> {

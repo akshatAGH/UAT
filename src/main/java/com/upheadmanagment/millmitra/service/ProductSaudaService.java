@@ -364,8 +364,8 @@ public class ProductSaudaService extends BaseService {
             notificationServiceSales.sendRejectNotification(supplier, productSaudaResponse); // Send reject massage
         }
 
-        if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.COMMIT)||
-                productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT)||productSaudaResponse.getOfficerStatus().equals(ProductResponse.REQUEST)) {
+        if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.COMMIT) ||
+                productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT) || productSaudaResponse.getOfficerStatus().equals(ProductResponse.REQUEST)) {
             sendExecutiveNotification(dto, productSaudaResponse.getOfficerStatus());
         }
 
@@ -669,7 +669,7 @@ public class ProductSaudaService extends BaseService {
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
-    public Object getAllStatusReportList(LocalDateTime requestTime) {
+    public Map<String, List<ProductSaudaResponseDTO>> getAllStatusReportList(LocalDateTime requestTime) { // TODO: MILL Mapping
         LocalDate today = requestTime.toLocalDate();
         return Map.of(
                 "commitList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.SCHEDULED, ProductResponse.COMMIT), today.atStartOfDay(), today.atTime(23, 59, 59)).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
@@ -890,7 +890,7 @@ public class ProductSaudaService extends BaseService {
             };
             String message = String.format("%s has %s a sauda with %s for %s of %s (and N more)",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
-                    switch (productResponse){
+                    switch (productResponse) {
                         case COMMIT -> "committed";
                         case REJECT -> "rejected";
                         case REQUEST -> "requested approval for";
