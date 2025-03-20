@@ -283,7 +283,7 @@ public class TransportSaudaService extends BaseService {
         for (TransporterSauda transporterSauda : transporterSaudas) {
             StringBuilder stringBuilder = new StringBuilder();
             TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId()).orElseThrow();
-            BigDecimal totalAmount = transporterSauda.getTransporterRequestFreightRate().multiply(transportRequest.getTotalQuantity());
+            BigDecimal totalAmount = Objects.requireNonNullElse(transporterSauda.getTransporterRequestFreightRate(), BigDecimal.ZERO).multiply(transportRequest.getTotalQuantity());
             BigDecimal totalQuantity = transportRequest.getTotalQuantity();
             BigDecimal freightRate = transporterSauda.getTransporterRequestFreightRate();
 

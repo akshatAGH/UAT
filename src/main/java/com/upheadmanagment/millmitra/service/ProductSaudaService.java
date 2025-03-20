@@ -809,11 +809,16 @@ public class ProductSaudaService extends BaseService {
                                                     ProductSaudaResponseDTO data, DeliveryType deliveryType) {
         try {
             // Get the customer name, if present, or fallback to the broker's name if not
-            String partyName = customerRepo.findById(purchaseOrderInformationDTO.getCustomerId())
-                    .map(Customer::getName)
-                    .orElseGet(() -> brokerRepo.findById(purchaseOrderInformationDTO.getBrokerId())
-                            .map(Broker::getName)
-                            .orElse("Unknown"));
+            String partyName = "Unknown";
+            if (Objects.nonNull(data.getCustomerId())) {
+                partyName = customerRepo.findById(data.getCustomerId())
+                        .map(Customer::getName)
+                        .orElse("--");
+            } else if (Objects.nonNull(data.getBrokerId())) {
+                partyName = brokerRepo.findById(data.getBrokerId())
+                        .map(Broker::getName)
+                        .orElse("--");
+            }
 
             // Formulate the message depending on the delivery type (FOR or Ex-Mill)
             String message = deliveryType.equals(DeliveryType.FOR) ?
@@ -872,11 +877,16 @@ public class ProductSaudaService extends BaseService {
             ProductSaudaResponseDTO data,
             ProductResponse productResponse
     ) {
-        String partyName = customerRepo.findById(data.getCustomerId())
-                .map(Customer::getName)
-                .orElseGet(() -> brokerRepo.findById(data.getBrokerId())
-                        .map(Broker::getName)
-                        .orElse("Unknown"));
+        String partyName = "Unknown";
+        if (Objects.nonNull(data.getCustomerId())) {
+            partyName = customerRepo.findById(data.getCustomerId())
+                    .map(Customer::getName)
+                    .orElse("--");
+        } else if (Objects.nonNull(data.getBrokerId())) {
+            partyName = brokerRepo.findById(data.getBrokerId())
+                    .map(Broker::getName)
+                    .orElse("--");
+        }
         try {
 
             ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(
