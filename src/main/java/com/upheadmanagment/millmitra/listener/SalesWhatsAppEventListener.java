@@ -26,6 +26,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -104,10 +105,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 log.info("Preparing negotiate massage for broker: {}, Name: {}, with price : {} ", broker.getWhatsappNumber(), broker.getName(), event.getProductSaudaResponse().getOfficerNegotiatedPrice());
                 record WpRequestBody(
                         String reason,
-                        String date,
-                        String productName,
-                        String requirementId,
-                        String name,
+                        BigDecimal price,
                         String number
                 ) {
                 }
@@ -115,11 +113,8 @@ public class SalesWhatsAppEventListener extends BaseService {
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        "initial",
-                        LocalDate.now().toString(),
-                        "event.getProductSaudaResponse().getProductId()",
-                        "--",
-                        broker.getName(),
+                        "negotiation",
+                        event.getProductSaudaResponse().getOfficerNegotiatedPrice(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber()
                 ), headers);
 
