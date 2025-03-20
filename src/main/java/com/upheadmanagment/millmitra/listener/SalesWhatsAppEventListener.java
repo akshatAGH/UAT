@@ -59,7 +59,7 @@ public class SalesWhatsAppEventListener extends BaseService {
             log.info("Sending Individual notification to broker: {}, Name : {}", broker.getId(), broker.getName());
             event.getProductBhaavBookDTO().getProducts().forEach(product -> {
                 record WpRequestBody(
-                        String reason,
+                        String reson,
                         String date,
                         String productName,
                         String requirementId,
