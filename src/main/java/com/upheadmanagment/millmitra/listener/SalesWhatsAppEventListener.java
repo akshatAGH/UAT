@@ -146,6 +146,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 .orElse(SalesSMSRecord.builder().productBhaavBookId(event.getProductBhaavBook().getId())
                         .brokerIds(List.of())
                         .customerIds(List.of()).build());
+        log.info("Broker {}, Customer {}", event.getSendTo().brokerId(), event.getSendTo().customerId());
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing Commit massage for broker: {}, Name: {}, with sauda id : {}", broker.getWhatsappNumber(), broker.getName(), event.getProductSaudaResponse().getProductSaudaId());
