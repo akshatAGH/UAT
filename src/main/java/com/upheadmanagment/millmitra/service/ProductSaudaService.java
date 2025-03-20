@@ -154,13 +154,17 @@ public class ProductSaudaService extends BaseService {
 
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
 
-        Map<Long, BigDecimal> additionalExpensesListPerQuintal = additionalExpenses.stream()
+        Map<Long, BigDecimal> additionalExpensesListPerQuintal = additionalExpenses.stream().filter(
+                        e -> Objects.nonNull(e) && Objects.nonNull(e.getId())
+                )
                 .collect(Collectors.toMap(
                         AdditionalExpenses::getId,
                         AdditionalExpenses::getPricePerQuintal
                 ));
 
-        Map<Long, BigDecimal> additionalExpensesListListPerBag = additionalExpenses.stream()
+        Map<Long, BigDecimal> additionalExpensesListListPerBag = additionalExpenses.stream().filter(
+                        e -> Objects.nonNull(e) && Objects.nonNull(e.getId())
+                )
                 .collect(Collectors.toMap(
                         AdditionalExpenses::getId,
                         AdditionalExpenses::getPricePerBag
