@@ -743,6 +743,11 @@ public class ProductSaudaService extends BaseService {
         } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT)) {
             notificationServiceSales.sendRejectNotification(supplier, productSaudaResponse); // Send reject massage
         }
+
+        if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.COMMIT) ||
+                productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT) || productSaudaResponse.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
+            sendHeadNotification(dto, productSaudaResponse.getOfficerStatus());
+        }
         return dto;
     }
 
@@ -869,6 +874,62 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    @Async
+    protected void sendHeadNotification(
+            ProductSaudaResponseDTO data,
+            ProductResponse productResponse
+    ) {
+        try {
+            String title = switch (productResponse){
+                case COMMIT -> "Sauda Approved";
+                case REJECT -> "Sauda Rejected";
+                case NEGOTIATE -> "Sauda Negotiation Sent";
+                default -> "--";
+            };
+            String partyName = "Unknown";
+            if (Objects.nonNull(data.getCustomerId())) {
+                partyName = customerRepo.findById(data.getCustomerId())
+                        .map(Customer::getName)
+                        .orElse("--");
+            } else if (Objects.nonNull(data.getBrokerId())) {
+                partyName = brokerRepo.findById(data.getBrokerId())
+                        .map(Broker::getName)
+                        .orElse("--");
+            }
+            String message = switch (productResponse){
+                case COMMIT -> String.format("%s's sauda for %s of %s at %s has been approved.",
+                        partyName,
+                        data.getQuantityPerQuintal(),
+                        productBagMappingRepo.findById(data.getProductId()).map(ProductBagMapping::getProduct).map(Products::getProductName).orElse("--"),
+                        data.getLatestResponsePrice()
+                );
+                case REJECT -> String.format("%s's sauda for %s of %s at %s has been rejected.",
+                        partyName,
+                        data.getQuantityPerQuintal(),
+                        productBagMappingRepo.findById(data.getProductId()).map(ProductBagMapping::getProduct).map(Products::getProductName).orElse("--"),
+                        data.getLatestResponsePrice()
+                );
+                case NEGOTIATE -> String.format("%s's sauda for %s of %s has been re-negotiated for %s.",
+                        partyName,
+                        data.getQuantityPerQuintal(),
+                        productBagMappingRepo.findById(data.getProductId()).map(ProductBagMapping::getProduct).map(Products::getProductName).orElse("--"),
+                        data.getOfficerNegotiatedPrice()
+                );
+                default -> "--";
+            };
+            firebaseService.sendNotification(
+                    title,
+                    message,
+                    "dashboard",
+                    Roles.SALE_MANAGER,
+                    Map.of(
+                            "index","1"
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification: {}", e.getMessage());
+        }
+    }
 
     @Async
     protected void sendCreateBhaavBookNotification() {
@@ -937,7 +998,12 @@ public class ProductSaudaService extends BaseService {
                                     Map.of(
                                             "title", data.getCreatedAt(),
                                             "data", data,
-                                            "from", productResponse
+                                            "from", switch (productResponse){
+                                                case COMMIT -> "commitList";
+                                                case REQUEST -> "inApprovalList";
+                                                case REJECT -> "rejectedList";
+                                                default -> "--";
+                                            }
                                     )
                             )
                     )

@@ -24,7 +24,9 @@ public class SaudaTermEnums {
     public enum PaymentTerm {
         SEVEN_DAYS("1% CD"),
         THIRTY_DAYS("No CD"),
-        ADVANCE("Advance");
+        ADVANCE("Advance"),
+        FIVE_DAYS("No CD"),
+        FORTY_DAYS("No CD");
 
         private final String description;
 
