@@ -35,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -200,8 +201,8 @@ public class ExMillPriceBookService extends BaseService {
                 .toList();
         firebaseService.sendNotification(
                 "Ex-Mill prices updated",
-                String.format("Ex-mill prices have been updated for %s mill",
-                        String.join(", ", millNames)),
+                String.format("Ex-mill prices have been updated for %s ",
+                        StringUtils.hasLength(String.join(", ", millNames))? String.join(", ", millNames) : "--"),
                 "dashboard",
                 Roles.SALE_MANAGER,
                 Map.of(

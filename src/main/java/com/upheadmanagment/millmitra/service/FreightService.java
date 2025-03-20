@@ -25,6 +25,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -222,8 +223,7 @@ public class FreightService {
                 .toList();
         firebaseService.sendNotification(
                 "Freight prices updated",
-                String.format("Freight prices have been updated for %s mill",
-                        String.join(", ", millNames)),
+                String.format("Freight prices have been updated for %s",  StringUtils.hasLength(String.join(", ", millNames))? String.join(", ", millNames) : "--"),
                 "dashboard",
                 Roles.SALE_MANAGER,
                 Map.of(
