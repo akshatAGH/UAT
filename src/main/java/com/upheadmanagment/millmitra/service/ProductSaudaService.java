@@ -93,8 +93,6 @@ public class ProductSaudaService extends BaseService {
     private ObjectMapper objectMapper;
     @Autowired
     private FirebaseService firebaseService;
-    @Autowired
-    private ProductsRepo productsRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";

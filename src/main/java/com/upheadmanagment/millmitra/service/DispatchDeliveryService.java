@@ -22,7 +22,6 @@ import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -125,11 +124,16 @@ public class DispatchDeliveryService extends BaseService {
         productSaudaResponse.setOfficerStatus(status);
         productSaudaResponseRepo.save(productSaudaResponse);
 
-        dispatchProductsRecordRepo.saveAll(dispatchProductsRecords);
+        saveDispatchProductsRecords(dispatchProductsRecords);
 
-        sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType());
+//        sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType());
 
         return mapFromDispatchDeliveryEntity(dispatchDelivery);
+    }
+
+    @Transactional
+    public void saveDispatchProductsRecords(List<DispatchProductsRecord> records) {
+        dispatchProductsRecordRepo.saveAll(records);
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() {
@@ -158,7 +162,7 @@ public class DispatchDeliveryService extends BaseService {
                 .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
     }
-    
+
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
@@ -171,10 +175,7 @@ public class DispatchDeliveryService extends BaseService {
 
     @Async
     protected void sendOrderDispatchNotification(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType) {
-        try{
-//            Cash sauda has been dispatched for <senderName> for <quantity> of <productSKU> (and N more)
-//            Ex-Mill sauda has been dispatched for <senderName> for <quantity> of <productSKU> (and N more)
-//            FOR sauda has been dispatched for <senderName> for <quantity> of <productSKU> (and N more)
+        try {
             ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(
                     productBagMappingRepo.findById(data.getProductId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)))
             );
@@ -184,14 +185,14 @@ public class DispatchDeliveryService extends BaseService {
             if (dispatchType == DispatchType.CASH) {
                 message = "Cash sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
             } else {
-                 if (deliveryType == DeliveryType.EX_MILL) {
+                if (deliveryType == DeliveryType.EX_MILL) {
                     message = "Ex-Mill sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
                 } else if (deliveryType == DeliveryType.FOR) {
                     message = "FOR sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
                 }
             }
 
-            firebaseService.sendNotification("Order dispatched",message,"saudaSummaryList", Roles.SALE_HEAD,Map.of(
+            firebaseService.sendNotification("Order dispatched", message, "saudaSummaryList", Roles.SALE_HEAD, Map.of(
                     "arguments", objectMapper.writeValueAsString(
                             Map.of(
                                     "title", data.getCreatedAt(),
@@ -200,7 +201,7 @@ public class DispatchDeliveryService extends BaseService {
                             )
                     )
             ));
-        }catch (Exception e) {
+        } catch (Exception e) {
             log.error("Error in sending order dispatch notification: {}", e.getMessage());
         }
     }

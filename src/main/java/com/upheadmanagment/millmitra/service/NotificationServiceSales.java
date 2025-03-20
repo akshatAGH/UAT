@@ -12,10 +12,10 @@ import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.entity.PurchaseOrderInformation;
-import com.upheadmanagment.millmitra.entity.SalesSMSRecord;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppNegotiationMessageEvent;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppNetworkMessageEvent;
+import com.upheadmanagment.millmitra.event.SalesWhatsAppRejectMessageEvent;
 import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,24 +81,8 @@ public class NotificationServiceSales {
 
     @Async
     public void sendRejectNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(productSaudaResponse.getProductBhaavBookId()).orElse(SalesSMSRecord.builder().productBhaavBookId(productSaudaResponse.getProductBhaavBookId())
-                .brokerIds(new ArrayList<>())
-                .customerIds(new ArrayList<>()).build());
-        log.info("Sending Reject message to broker");
-        if (suppliersId.brokerId() != null) {
-            brokerRepo.findById(suppliersId.brokerId()).ifPresent(broker -> {
-                salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), broker.getId()));
-                log.info("Sending Reject massage to broker: {}, Name : {}", broker.getId(), broker.getName());
-            });
-        }
-        if (suppliersId.customerId() != null) {
-            customerRepo.findById(suppliersId.customerId()).ifPresent(customer -> {
-                salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
-                log.info("Sending Reject massage to customer: {}, Name : {}", customer.getId(), customer.getName());
-            });
-        }
-        // After message send maintain log in productResponse // TODO: PENDING
-        salesSMSRecordRepo.save(salesSMSRecord);
+        SalesWhatsAppRejectMessageEvent event = new SalesWhatsAppRejectMessageEvent(this, suppliersId, productSaudaResponse);
+        applicationEventPublisher.publishEvent(event);
     }
 
     @Async
@@ -156,4 +140,5 @@ public class NotificationServiceSales {
             originalIds.addAll(idSet);
         }
     }
+
 }
