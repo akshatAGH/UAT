@@ -54,7 +54,7 @@ public class DispatchServiceController {
     @GetMapping("/get-dispatch-report")
     public ResponseEntity<Object> getAllDispatchDelivery(
             @RequestParam(value = "date", required = false) LocalDateTime date
-    ) throws InvalidArgumentException {
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date));
         response.setStatus(HttpStatus.OK.value());
@@ -64,7 +64,7 @@ public class DispatchServiceController {
 
     @GetMapping("/get")
     public ResponseEntity<Object> getAllDispatchDeliveryByMill(
-    ) throws InvalidArgumentException, AppException {
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.getAllDispatchDeliveriesFilteredMIll());
         response.setStatus(HttpStatus.OK.value());

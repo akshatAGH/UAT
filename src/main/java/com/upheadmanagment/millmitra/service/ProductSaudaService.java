@@ -872,11 +872,12 @@ public class ProductSaudaService extends BaseService {
             ProductSaudaResponseDTO data,
             ProductResponse productResponse
     ) {
-        String partyName = customerRepo.findById(data.getCustomerId())
-                .map(Customer::getName)
-                .orElseGet(() -> brokerRepo.findById(data.getBrokerId())
-                        .map(Broker::getName)
-                        .orElse("Unknown"));
+        String partyName = "--";
+        if (data.getCustomerId() != null) {
+            partyName = customerRepo.findById(data.getCustomerId()).map(Customer::getName).orElse("--");
+        } else if (data.getBrokerId() != null) {
+            partyName = brokerRepo.findById(data.getBrokerId()).map(Broker::getName).orElse("--");
+        }
         try {
 
             ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(
@@ -886,7 +887,7 @@ public class ProductSaudaService extends BaseService {
                 case COMMIT -> "New Sauda Committed";
                 case REQUEST -> "Sauda Approval Required";
                 case REJECT -> "Sauda Rejected";
-                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT -> null;
+                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT -> "--";
             };
             String message = String.format("%s has %s a sauda with %s for %s of %s (and N more)",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
@@ -894,7 +895,7 @@ public class ProductSaudaService extends BaseService {
                         case COMMIT -> "committed";
                         case REJECT -> "rejected";
                         case REQUEST -> "requested approval for";
-                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED -> null;
+                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED -> "--";
                     },
                     partyName,
                     data.getQuantityPerQuintal(),
@@ -910,7 +911,7 @@ public class ProductSaudaService extends BaseService {
                                     Map.of(
                                             "title", data.getCreatedAt(),
                                             "data", data,
-                                            "from", ProductResponse.COMMIT
+                                            "from", productResponse
                                     )
                             )
                     )
