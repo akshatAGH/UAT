@@ -75,7 +75,7 @@ public class FreightService {
 
         PartialUpdateUtil.updateIfNotNull(Objects.requireNonNullElse(freightDTO.getAmountPerQuintal(), BigDecimal.ZERO), freight::setAmountPerQuintal);
         freight.setAmountPerBag(Objects.requireNonNullElse(freight.getAmountPerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
-
+        freight.setDeleted(false);
         freight = freightRepo.save(freight);
         return mapFromFreightEntity(freight);
     }
