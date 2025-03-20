@@ -8,6 +8,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.*;
@@ -112,7 +113,20 @@ public class ProductSaudaService extends BaseService {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalDate today = LocalDate.now();
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(authUserDetails.getMills(), List.of()));
-        List<List<Long>> existingProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson);
+//        List<List<Long>> existingProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson);
+        List<String> jsonProductIds = productBhaavBookRepo.findAllProductIdsByCreatedAtBetweenAndDeletedFalse(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson);
+        List<List<Long>> existingProductIds = jsonProductIds.stream()
+                .map(json -> {
+                    try {
+                        return new ObjectMapper().readValue(json, new TypeReference<List<Long>>() {
+                        });
+                    } catch (JsonProcessingException e) {
+                        log.info(" Error while parsing JSON: {}", e.getMessage());
+                        return new ArrayList<Long>();
+                    }
+                })
+                .collect(Collectors.toList());
+
         productBhaavBookDTO.setProductIds(ListUtils.removeAllRequestIds(productBhaavBookDTO.getProductIds(), ListUtils.collectUniqueValues(existingProductIds)));
         if (productBhaavBookDTO.getProductIds().isEmpty()) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.TodayProduct.Present.message", null));
