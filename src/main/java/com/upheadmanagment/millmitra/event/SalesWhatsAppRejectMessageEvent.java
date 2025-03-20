@@ -6,19 +6,19 @@
 
 package com.upheadmanagment.millmitra.event;
 
-import com.upheadmanagment.millmitra.dto.records.PurchaseSuppliersId;
-import com.upheadmanagment.millmitra.entity.BhaavResponse;
+import com.upheadmanagment.millmitra.dto.records.SuppliersId;
+import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
 @Getter
 public class SalesWhatsAppRejectMessageEvent extends ApplicationEvent {
-    private final PurchaseSuppliersId sendTo;
-    private final BhaavResponse bhaavResponse;
+    private final SuppliersId sendTo;
+    private final ProductSaudaResponse productSaudaResponse;
 
-    public SalesWhatsAppRejectMessageEvent(Object source, PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse) {
+    public SalesWhatsAppRejectMessageEvent(Object source, SuppliersId sendTo, ProductSaudaResponse productSaudaResponse) {
         super(source);
         this.sendTo = sendTo;
-        this.bhaavResponse = bhaavResponse;
+        this.productSaudaResponse = productSaudaResponse;
     }
 }

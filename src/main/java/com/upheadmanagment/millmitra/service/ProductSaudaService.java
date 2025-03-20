@@ -93,8 +93,6 @@ public class ProductSaudaService extends BaseService {
     private ObjectMapper objectMapper;
     @Autowired
     private FirebaseService firebaseService;
-    @Autowired
-    private ProductsRepo productsRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -896,7 +894,7 @@ public class ProductSaudaService extends BaseService {
                 case COMMIT -> "New Sauda Committed";
                 case REQUEST -> "Sauda Approval Required";
                 case REJECT -> "Sauda Rejected";
-                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT -> null;
+                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT -> "--";
             };
             String message = String.format("%s has %s a sauda with %s for %s of %s (and N more)",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
@@ -904,7 +902,7 @@ public class ProductSaudaService extends BaseService {
                         case COMMIT -> "committed";
                         case REJECT -> "rejected";
                         case REQUEST -> "requested approval for";
-                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED -> null;
+                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED -> "--";
                     },
                     partyName,
                     data.getQuantityPerQuintal(),
@@ -920,7 +918,7 @@ public class ProductSaudaService extends BaseService {
                                     Map.of(
                                             "title", data.getCreatedAt(),
                                             "data", data,
-                                            "from", ProductResponse.COMMIT
+                                            "from", productResponse
                                     )
                             )
                     )

@@ -12,7 +12,7 @@ import com.upheadmanagment.millmitra.entity.UserMill;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppNegotiationMessageEvent;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppNetworkMessageEvent;
-import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
+import com.upheadmanagment.millmitra.event.SalesWhatsAppRejectMessageEvent;
 import com.upheadmanagment.millmitra.repository.SalesSMSRecordRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +53,8 @@ public class SalesWhatsAppEventListener extends BaseService {
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
             salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), broker.getId()));
             log.info("Sending Individual notification to broker: {}, Name : {}", broker.getId(), broker.getName());
-//            String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
+            event.getProductBhaavBookDTO().getProducts().forEach(product -> {
+                //            String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
 //            String params = String.format("?name=%s&number=%s&bhavId=%s&bhaav=%s&location=%s&date=%s",
 //                    broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
 //                    requirementId, BigDecimalFormat.format(BigDecimal.ZERO), "Delhi", LocalDate.now()
@@ -64,6 +65,7 @@ public class SalesWhatsAppEventListener extends BaseService {
 //            log.info("{}", endPoint + params);
 //            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
 //            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+            });
         });
         customerRepo.findAllById(event.getCustomerIds()).forEach(customer -> {
             salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
@@ -106,13 +108,13 @@ public class SalesWhatsAppEventListener extends BaseService {
 
     @Async
     @EventListener
-    public void handleWhatsAppRejectMessageEvent(WhatsAppRejectMessageEvent event) {
+    public void handleWhatsAppRejectMessageEvent(SalesWhatsAppRejectMessageEvent event) {
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing Reject massage for broker: {}, Name: {}", broker.getWhatsappNumber(), broker.getName());
             });
-        if (Objects.nonNull(event.getSendTo().partyId()))
-            partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
+        if (Objects.nonNull(event.getSendTo().customerId()))
+            partyRepo.findById(event.getSendTo().customerId()).ifPresent(party -> {
                 log.info("Preparing Reject massage for party: {}, Name: {}", party.getWhatsappNumber(), party.getName());
             });
         log.info("Handled WhatsAppRejectMessageEvent");
