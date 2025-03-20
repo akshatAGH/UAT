@@ -308,6 +308,7 @@ public class ProductSaudaService extends BaseService {
         }
         productSaudaResponse.setMillIds(productBhaavBook.getMillIds());
         productSaudaResponse.setDirectRequest(false);
+        productSaudaResponse.setOfficerStatus(Objects.requireNonNullElse(productSaudaResponse.getOfficerStatus(), ProductResponse.PENDING));
         productSaudaResponseRepo.save(productSaudaResponse);
 
         if (productBhaavBook.getFreightPriceList().containsKey(productSaudaResponse.getRegionId()))
