@@ -152,6 +152,7 @@ public class DispatchDeliveryService extends BaseService {
         LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(23).withMinute(59).withSecond(59);
         List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(from, to, userIds)
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
