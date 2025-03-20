@@ -8,10 +8,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
-import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
-import com.upheadmanagment.millmitra.dto.DispatchProductsRecordDTO;
-import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -22,6 +19,7 @@ import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -126,9 +124,10 @@ public class DispatchDeliveryService extends BaseService {
 
         saveDispatchProductsRecords(dispatchProductsRecords);
 
-//        sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType());
-
-        return mapFromDispatchDeliveryEntity(dispatchDelivery);
+        DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
+        sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+        sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+        return deliveryDTO;
     }
 
     @Transactional
@@ -174,34 +173,71 @@ public class DispatchDeliveryService extends BaseService {
     }
 
     @Async
-    protected void sendOrderDispatchNotification(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType) {
-        try {
-            ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(
-                    productBagMappingRepo.findById(data.getProductId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)))
-            );
+    protected void sendOrderDispatchNotification(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType,  DispatchDeliveryDTO dto) {
+        try{
+            String productBagMappingNames = dto.getDeliveryLog().stream()
+                    .map(e -> e.getDispatchProducts().stream().map(i->
+                            i.getQuantity()+" of "+i.getProductName()
+                    ).collect(Collectors.collectingAndThen(
+                            Collectors.toList(), list -> String.join(", ", list)
+                    ))).collect(Collectors.joining(", "));
             String senderName = userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName();
-            String sku = productBagMappingDTO.getProductSKU();
             String message = "";
             if (dispatchType == DispatchType.CASH) {
-                message = "Cash sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
+                message = "Cash sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
             } else {
-                if (deliveryType == DeliveryType.EX_MILL) {
-                    message = "Ex-Mill sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
+                 if (deliveryType == DeliveryType.EX_MILL) {
+                    message = "Ex-Mill sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
                 } else if (deliveryType == DeliveryType.FOR) {
-                    message = "FOR sauda has been dispatched for " + senderName + " for " + data.getQuantityPerQuintal() + " of " + sku + " (and N more)";
+                    message = "FOR sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
                 }
             }
 
-            firebaseService.sendNotification("Order dispatched", message, "saudaSummaryList", Roles.SALE_HEAD, Map.of(
+            firebaseService.sendNotification("Order dispatched",message,"saudaSummaryList", Roles.SALE_HEAD,Map.of(
                     "arguments", objectMapper.writeValueAsString(
                             Map.of(
                                     "title", data.getCreatedAt(),
                                     "data", data,
-                                    "from", ProductResponse.COMMIT
+                                    "from", "commitList"
                             )
                     )
             ));
-        } catch (Exception e) {
+        }catch (Exception e) {
+            log.error("Error in sending order dispatch notification: {}", e.getMessage());
+        }
+    }
+
+    @Async
+    protected void sendOrderDispatchNotificationSalesExecutive(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType,  DispatchDeliveryDTO dto) {
+        try{
+            String productBagMappingNames = dto.getDeliveryLog().stream()
+                    .map(e -> e.getDispatchProducts().stream().map(i->
+                            i.getQuantity()+" of "+i.getProductName()
+                    ).collect(Collectors.collectingAndThen(
+                            Collectors.toList(), list -> String.join(", ", list)
+                    ))).collect(Collectors.joining(", "));
+            String senderName = userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName();
+            String message = "";
+            if (dispatchType == DispatchType.CASH) {
+                message = "Cash sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+            } else {
+                if (deliveryType == DeliveryType.EX_MILL) {
+                    message = "Ex-Mill sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+                } else if (deliveryType == DeliveryType.FOR) {
+                    message = "FOR sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+                }
+            }
+
+            firebaseService.sendNotification("Truck dispatched",message,"saudaSummaryList", Roles.SALE_MANAGER,Map.of(
+                    "arguments", objectMapper.writeValueAsString(
+                            Map.of(
+                                    "title", data.getCreatedAt(),
+                                    "data", data,
+                                    "from", "commitList"
+                            )
+                    )
+            ));
+        }catch (Exception e) {
             log.error("Error in sending order dispatch notification: {}", e.getMessage());
         }
     }

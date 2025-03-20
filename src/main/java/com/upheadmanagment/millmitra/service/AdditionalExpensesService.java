@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.AdditionalExpensesResponse;
 import com.upheadmanagment.millmitra.dto.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.FreightDTO;
 import com.upheadmanagment.millmitra.dto.records.AdditionalExpensesFormatResponse;
 import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
@@ -26,15 +27,14 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -58,6 +58,8 @@ public class AdditionalExpensesService extends BaseService {
     private MillRepo millRepo;
     @Autowired
     private MessageSource messageSource;
+    @Autowired
+    private FirebaseService firebaseService;
 
     @Transactional
     public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO dto)
@@ -177,6 +179,7 @@ public class AdditionalExpensesService extends BaseService {
 
             updatedList.add(mapFromAdditionalExpensesEntity(additionalExpenses));
         }
+        sendAdditionalExpenseUpdateMessage(updatedList);
         return updatedList;
     }
 
@@ -306,6 +309,28 @@ public class AdditionalExpensesService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.getById.EntityNotFound.message", null)));
 
         return mapFromAdditionalExpensesEntity(additionalExpenses);
+    }
+
+    @Async
+    protected void sendAdditionalExpenseUpdateMessage(List<AdditionalExpensesDTO> freightDTOList) {
+        Set<Long> millIds = freightDTOList.stream()
+                .map(AdditionalExpensesDTO::getMillId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<String> millNames = millRepo.findAllById(millIds).stream()
+                .map(Mill::getMillName)
+                .toList();
+        firebaseService.sendNotification(
+                "Additional expenses updated",
+                String.format("Additional expenses prices have been updated for %s",
+                        StringUtils.hasLength(String.join(", ", millNames))? String.join(", ", millNames) : "--"),
+                "dashboard",
+                Roles.SALE_MANAGER,
+                Map.of(
+                        "index", "0"
+                )
+
+        );
     }
 
     private BigDecimal calculatePercentage(BigDecimal amount, BigDecimal unitPrice) {
