@@ -372,7 +372,7 @@ public class ProductSaudaService extends BaseService {
         }
 
         ProductSaudaResponseDTO dto = this.mapFromProductSaudaResponseEntity(productSaudaResponse);
-        SuppliersId supplier = new SuppliersId(productSaudaResponseDTO.getBrokerId(), productSaudaResponseDTO.getCustomerId());
+        SuppliersId supplier = new SuppliersId(productSaudaResponse.getBrokerId(), productSaudaResponse.getCustomerId());
         if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.SCHEDULED)) {
             notificationServiceSales.sendApproveNotification(supplier, productSaudaResponse); // Send success massage
         } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
@@ -735,7 +735,7 @@ public class ProductSaudaService extends BaseService {
         }
 
         ProductSaudaResponseDTO dto = this.mapFromProductSaudaResponseEntity(productSaudaResponse);
-        SuppliersId supplier = new SuppliersId(productSaudaResponseDTO.getBrokerId(), productSaudaResponseDTO.getCustomerId());
+        SuppliersId supplier = new SuppliersId(productSaudaResponse.getBrokerId(), productSaudaResponse.getCustomerId());
         if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.SCHEDULED)) {
             notificationServiceSales.sendApproveNotification(supplier, productSaudaResponse); // Send success massage
         } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
