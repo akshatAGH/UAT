@@ -396,6 +396,12 @@ public class BaseService {
                         })
                         .toList()
         );
+        if (Objects.nonNull(dispatchDelivery.getProductSaudaResponseId())) {
+            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId()).orElse(null);
+            dto.setProductSaudaResponseDTO(
+                    this.mapFromProductSaudaResponseEntity(productSaudaResponse)
+            );
+        }
         return dto;
     }
 
@@ -579,6 +585,9 @@ public class BaseService {
     }
 
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
+        if (productSaudaResponse == null) {
+            return null;
+        }
         Map<Long, BigDecimal> freightPriceList;
         Map<Long, BigDecimal> additionalExpensesList;
         List<Long> millIds = new ArrayList<>();
@@ -698,6 +707,7 @@ public class BaseService {
                     products.add(product);
                 }
         );
+//        if (productSaudaResponse.getProductBhaavBookId() != null) {}
         response.setSwapSauda(purchaseOrderInformation.isSwapSauda());
         response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);

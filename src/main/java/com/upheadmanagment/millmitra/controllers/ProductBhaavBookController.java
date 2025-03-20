@@ -155,7 +155,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-request/report-list")
-    public ResponseEntity<Object> getAllRequestForSalesHeadReport(@RequestParam(name = "requestDate") LocalDateTime requestDate) {
+    public ResponseEntity<Object> getAllRequestForSalesHeadReport(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllStatusReportList(requestDate));
         response.setStatus(HttpStatus.OK.value());

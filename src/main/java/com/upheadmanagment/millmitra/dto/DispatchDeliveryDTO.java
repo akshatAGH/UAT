@@ -46,6 +46,9 @@ public class DispatchDeliveryDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal loadingCharges;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private ProductSaudaResponseDTO productSaudaResponseDTO;
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<DeliveryLogDTO> deliveryLog;
 
