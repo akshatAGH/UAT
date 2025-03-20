@@ -20,9 +20,9 @@ public enum CronProperty {
     EVERY_MONTH("0 0 0 1 * ?"),
     EVERY_YEAR("0 0 0 1 1 ?"),
 
-    CUSTOME_TIME(""),
-    CUSTOME_DATE(""),
-    CUSTOME_MONTH("");
+    CUSTOM_TIME(""),
+    CUSTOM_DATE(""),
+    CUSTOM_MONTH("");
 
     private String cronExpression;
 
@@ -34,7 +34,7 @@ public enum CronProperty {
                 localTime.getSecond(),
                 localTime.getMinute(),
                 localTime.getHour());
-        CUSTOME_TIME.setCronExpression(cronExpression);
+        CUSTOM_TIME.setCronExpression(cronExpression);
     }
 
     public static void setCustomDate(LocalTime time, LocalDate date) {
@@ -43,26 +43,26 @@ public enum CronProperty {
                 time.getMinute(),
                 time.getHour(),
                 date.getDayOfMonth());
-        CUSTOME_DATE.setCronExpression(cronExpression);
+        CUSTOM_DATE.setCronExpression(cronExpression);
     }
 
     public static void setCustomDate(LocalDate date) {
         String cronExpression = String.format("0 0 0 %d * ?",
                 date.getDayOfMonth());
-        CUSTOME_DATE.setCronExpression(cronExpression);
+        CUSTOM_DATE.setCronExpression(cronExpression);
     }
 
     public static void setCustomMonth(LocalDate date) {
         String cronExpression = String.format("0 0 0 1 %d ?",
                 date.getMonthValue());
-        CUSTOME_MONTH.setCronExpression(cronExpression);
+        CUSTOM_MONTH.setCronExpression(cronExpression);
     }
 
     public static void setCustomMonth(int dayOfMonth, LocalDate date) {
         String cronExpression = String.format("0 0 0 %d %d ?",
                 dayOfMonth,
                 date.getMonthValue());
-        CUSTOME_MONTH.setCronExpression(cronExpression);
+        CUSTOM_MONTH.setCronExpression(cronExpression);
     }
 
     public void setCronExpression(String cronExpression) {
