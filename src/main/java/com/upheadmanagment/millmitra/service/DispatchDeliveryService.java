@@ -228,12 +228,10 @@ public class DispatchDeliveryService extends BaseService {
                 }
             }
 
-            firebaseService.sendNotification("Truck dispatched",message,"saudaSummaryList", Roles.SALE_MANAGER,Map.of(
+            firebaseService.sendNotification("Truck dispatched",message,"dashboard", Roles.SALE_MANAGER,Map.of(
                     "arguments", objectMapper.writeValueAsString(
                             Map.of(
-                                    "title", data.getCreatedAt(),
-                                    "data", data,
-                                    "from", "commitList"
+                                    "index","1"
                             )
                     )
             ));
