@@ -13,7 +13,7 @@ REPO_URL="https://$GIT_USERNAME:$GIT_TOKEN@github.com/UpheadStrategy/millmitra.g
 BRANCH="Production"
 
 echo "Performing git pull..."
-git pull -b $BRANCH $REPO_URL
+git pull origin $BRANCH $REPO_URL
 if [ $? -ne 0 ]; then
   echo "Git pull failed. Please check your credentials and repository URL."
   exit 1
