@@ -159,6 +159,9 @@ public class BaseService {
     @Autowired
     @Lazy
     protected StateInformationFromCache stateInformationFromCache;
+    @Autowired
+    @Lazy
+    protected SchedulerPropertiesRepo schedulerPropertiesRepo;
 
     protected static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
         List<QCAmount> suggestedAmount = new ArrayList<>();
@@ -1203,6 +1206,13 @@ public class BaseService {
                         role -> role.getRoleName().name()
                 ).orElse(null)
         ).toList();
+    }
+
+    public SchedulerPropertiesDTO mapFromSchedulerPropertiesEntity(SchedulerProperties schedulerProperties) {
+        if (schedulerProperties == null) {
+            return null;
+        }
+        return modelMapper.map(schedulerProperties, SchedulerPropertiesDTO.class);
     }
 
 }

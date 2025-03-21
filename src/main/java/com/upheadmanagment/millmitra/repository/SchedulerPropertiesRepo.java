@@ -11,8 +11,11 @@ import com.upheadmanagment.millmitra.enums.SchedulerPropertyEnum;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface SchedulerPropertiesRepo extends JpaRepository<SchedulerProperties, Long> {
 
     String findCronExpressionByProperty(SchedulerPropertyEnum property);
+    Optional<SchedulerProperties> findByProperty(SchedulerPropertyEnum property);
 }
