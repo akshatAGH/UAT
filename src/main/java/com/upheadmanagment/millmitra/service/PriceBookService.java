@@ -69,7 +69,10 @@ public class PriceBookService {
     }
 
     @Transactional
-    public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException {
+    public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
+        if (priceBookDTO.getId() == null) {
+            return save(priceBookDTO);
+        }
         PriceBook existingPriceBook = priceBookRepo.findById(priceBookDTO.getId()).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess(
                 "PriceBookService.update.InvalidArgumentException.message", null)));
 
@@ -89,6 +92,15 @@ public class PriceBookService {
     @Transactional
     public Object batchUpdate(List<PriceBookDTO> priceBookRequest) {
         for (PriceBookDTO priceBookDTO : priceBookRequest) {
+            if (priceBookDTO.getId() == null) {
+                try {
+                    save(priceBookDTO);
+                    continue;
+                } catch (Exception e) {
+                    log.error("Error while saving price book", e);
+                    continue;
+                }
+            }
             PriceBook existingPriceBook = priceBookRepo.findById(priceBookDTO.getId()).orElse(null);
             if (existingPriceBook == null) {
                 continue;
