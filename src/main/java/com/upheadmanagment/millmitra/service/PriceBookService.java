@@ -27,12 +27,14 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -67,7 +69,10 @@ public class PriceBookService {
     }
 
     @Transactional
-    public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException {
+    public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
+        if (priceBookDTO.getId() == null) {
+            return save(priceBookDTO);
+        }
         PriceBook existingPriceBook = priceBookRepo.findById(priceBookDTO.getId()).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess(
                 "PriceBookService.update.InvalidArgumentException.message", null)));
 
@@ -87,6 +92,15 @@ public class PriceBookService {
     @Transactional
     public Object batchUpdate(List<PriceBookDTO> priceBookRequest) {
         for (PriceBookDTO priceBookDTO : priceBookRequest) {
+            if (priceBookDTO.getId() == null) {
+                try {
+                    save(priceBookDTO);
+                    continue;
+                } catch (Exception e) {
+                    log.error("Error while saving price book", e);
+                    continue;
+                }
+            }
             PriceBook existingPriceBook = priceBookRepo.findById(priceBookDTO.getId()).orElse(null);
             if (existingPriceBook == null) {
                 continue;
@@ -117,6 +131,40 @@ public class PriceBookService {
             priceBookDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(priceBook.getStateId())));
             return priceBookDTO;
         }).toList());
+    }
+
+    public Map<String, Object> getAllInFormat() {
+        LocalDateTime lastUpdateTime;
+        String formattedLastUpdateTime;
+        try {
+            lastUpdateTime = priceBookRepo.findLastUpdateTime();
+            ZonedDateTime zonedDateTime = lastUpdateTime.atZone(ZoneId.of("Asia/Kolkata"));
+            formattedLastUpdateTime = zonedDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+        } catch (Exception e) {
+            log.error("Error while fetching last update time", e);
+            lastUpdateTime = LocalDateTime.now();
+            formattedLastUpdateTime = lastUpdateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+        }
+
+        List<PriceBook> priceBooks = priceBookRepo.findAllByDeletedFalse();
+        List<PriceBookDTO> priceBookList = stateRepo.findAllByDeletedFalse().stream().map(e -> {
+            PriceBook entity = priceBooks.stream().filter(priceBook -> priceBook.getStateId().equals(e.getId())).findFirst().orElse(null);
+            PriceBookDTO priceBookDTO;
+            if (Objects.nonNull(entity)) {
+                priceBookDTO = mapper.map(entity, PriceBookDTO.class);
+                priceBookDTO.setStateName(stateService.mapFromStateEntity(e));
+            } else {
+                priceBookDTO = PriceBookDTO.builder()
+                        .stateId(e.getId())
+                        .stateName(stateService.mapFromStateEntity(e))
+                        .build();
+                priceBookDTO.setCreatedAt(LocalDateTime.now());
+                priceBookDTO.setUpdatedAt(LocalDateTime.now());
+                priceBookDTO.setPrice(BigDecimal.ZERO);
+            }
+            return priceBookDTO;
+        }).toList();
+        return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookList);
     }
 
     @Transactional

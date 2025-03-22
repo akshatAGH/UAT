@@ -12,8 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PriceBookRepo extends JpaRepository<PriceBook, Long> {
@@ -21,5 +21,8 @@ public interface PriceBookRepo extends JpaRepository<PriceBook, Long> {
 
     @Query("SELECT MAX(p.updatedAt) FROM PriceBook p")
     LocalDateTime findLastUpdateTime();
+
     List<PriceBook> findAllByDeletedFalse();
+
+    Optional<PriceBook> findByStateId(Long stateId);
 }
