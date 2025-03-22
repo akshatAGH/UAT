@@ -35,6 +35,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -57,15 +58,18 @@ public class PriceBookService {
     @Transactional
     public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
-        if (priceBookRepo.existsByStateId(state.getId()))
-            throw new InvalidArgumentException(massagesUtil.languageProcess("priceBookService.save.InvalidArgumentException.message", null));
-        try {
-            PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(mapper.map(priceBookDTO, PriceBook.class)), PriceBookDTO.class);
+        Optional<PriceBook> existingPriceBook = priceBookRepo.findByStateId(state.getId());
+        if (existingPriceBook.isPresent()) {
+            existingPriceBook.get().setDeleted(false);
+            existingPriceBook.get().setPrice(priceBookDTO.getPrice());
+            PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(existingPriceBook.get()), PriceBookDTO.class);
             responseDTO.setStateName(stateService.mapFromStateEntity(state));
             return responseDTO;
-        } catch (Exception e) {
-            throw new AppException(massagesUtil.languageProcess("PriceBookService.save.AppException.message", null));
         }
+        PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(mapper.map(priceBookDTO, PriceBook.class)), PriceBookDTO.class);
+        responseDTO.setStateName(stateService.mapFromStateEntity(state));
+        return responseDTO;
+
     }
 
     @Transactional
