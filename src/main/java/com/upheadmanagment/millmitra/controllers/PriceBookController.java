@@ -67,6 +67,15 @@ public class PriceBookController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/get-in-format")
+    public ResponseEntity<Object> getAllInFormatPriceBooks() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(priceBookService.getAllInFormat());
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deletePriceBooks(@RequestParam(name = "id") Long id) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
