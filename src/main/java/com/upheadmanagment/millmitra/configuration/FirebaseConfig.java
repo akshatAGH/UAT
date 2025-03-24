@@ -15,9 +15,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.core.io.ClassPathResource;
 
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Collections;
 
@@ -29,11 +29,11 @@ public class FirebaseConfig {
     @Lazy
     public GoogleCredentials googleCredentials() throws IOException, AppException {
         // Load the service account file using ClassPathResource
-        ClassPathResource resource = new ClassPathResource("service_account_key.json");
-        if (!resource.exists()) {
-            throw new AppException("Service account key file not found");
+        String resource = System.getenv("GOOGLE_APPLICATION_CREDENTIALS");
+        if (resource == null) {
+            throw new FileNotFoundException("GOOGLE_APPLICATION_CREDENTIALS environment variable not set");
         }
-        GoogleCredentials credentials = GoogleCredentials.fromStream(new FileInputStream(resource.getFile()))
+        GoogleCredentials credentials = GoogleCredentials.fromStream(new FileInputStream(resource))
                 .createScoped(Collections.singletonList("https://www.googleapis.com/auth/firebase.messaging"));
         log.info("Google Credential is {}", credentials.getAccessToken());
         credentials.refreshIfExpired();
