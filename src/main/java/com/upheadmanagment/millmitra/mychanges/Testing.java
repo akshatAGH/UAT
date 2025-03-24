@@ -6,10 +6,8 @@
 
 package com.upheadmanagment.millmitra.mychanges;
 
-import com.upheadmanagment.millmitra.annotation.DynamicScheduler;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.enums.SchedulerPropertyEnum;
 import com.upheadmanagment.millmitra.service.FirebaseService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -74,7 +72,6 @@ class TestingService {
         scheduleTask(cron);
     }
 
-    @DynamicScheduler(value = SchedulerPropertyEnum.NONE)
     public void scheduleTask(String cron) {
         if (scheduledFuture != null) {
             scheduledFuture.cancel(false);
@@ -82,6 +79,7 @@ class TestingService {
         scheduledFuture = taskScheduler.schedule(this::sendProductionEntryNotification, new CronTrigger(cron));
     }
 
+    //    @DynamicScheduler(SchedulerPropertyEnum.REPORT_SENDING_CRON)
     public void sendProductionEntryNotification() {
         try {
             System.out.println("Notification sent at: " + System.currentTimeMillis());
