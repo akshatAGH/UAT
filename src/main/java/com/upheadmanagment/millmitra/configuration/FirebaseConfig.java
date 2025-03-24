@@ -23,10 +23,11 @@ import java.util.Collections;
 
 @Slf4j
 @Configuration
+@Lazy(value = false)
 public class FirebaseConfig {
 
     @Bean
-    @Lazy
+    @Lazy(value = true)
     public GoogleCredentials googleCredentials() throws IOException, AppException {
         // Load the service account file using ClassPathResource
         String resource = System.getenv("GOOGLE_APPLICATION_CREDENTIALS");
@@ -42,17 +43,22 @@ public class FirebaseConfig {
     }
 
     @Bean
+    @Lazy(value = false)
     public FirebaseApp firebaseApp(GoogleCredentials googleCredentials) {
-        if (FirebaseApp.getApps().isEmpty()) {
-            FirebaseOptions options = FirebaseOptions.builder()
-                    .setCredentials(googleCredentials)
-                    .build();
-            return FirebaseApp.initializeApp(options);
+        synchronized (FirebaseConfig.class) {
+            if (FirebaseApp.getApps().isEmpty()) {
+                FirebaseOptions options = FirebaseOptions.builder()
+                        .setCredentials(googleCredentials)
+                        .build();
+                log.info("Initializing FirebaseApp...");
+                return FirebaseApp.initializeApp(options);
+            }
         }
         return FirebaseApp.getInstance();
     }
 
     @Bean
+    @Lazy(value = false)
     FirebaseMessaging firebaseMessaging(FirebaseApp firebaseApp) {
         return FirebaseMessaging.getInstance(firebaseApp);
     }
