@@ -43,11 +43,14 @@ public class FirebaseConfig {
 
     @Bean
     public FirebaseApp firebaseApp(GoogleCredentials googleCredentials) {
-        if (FirebaseApp.getApps().isEmpty()) {
-            FirebaseOptions options = FirebaseOptions.builder()
-                    .setCredentials(googleCredentials)
-                    .build();
-            return FirebaseApp.initializeApp(options);
+        synchronized (FirebaseConfig.class) {
+            if (FirebaseApp.getApps().isEmpty()) {
+                FirebaseOptions options = FirebaseOptions.builder()
+                        .setCredentials(googleCredentials)
+                        .build();
+                log.info("Initializing FirebaseApp...");
+                return FirebaseApp.initializeApp(options);
+            }
         }
         return FirebaseApp.getInstance();
     }
