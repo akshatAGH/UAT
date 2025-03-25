@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.AdditionalExpensesResponse;
 import com.upheadmanagment.millmitra.dto.AuthUserDetails;
-import com.upheadmanagment.millmitra.dto.FreightDTO;
 import com.upheadmanagment.millmitra.dto.records.AdditionalExpensesFormatResponse;
 import com.upheadmanagment.millmitra.dto.records.ProductListForAdditionalExpenses;
 import com.upheadmanagment.millmitra.dto.records.ResponseWithLastUpdate;
@@ -66,7 +65,7 @@ public class AdditionalExpensesService extends BaseService {
             throws EntityNotFoundException, InvalidArgumentException {
         Mill mill = millRepo.findByIdAndDeletedFalse(dto.getMillId())
                 .orElseThrow(() -> new EntityNotFoundException(
-                        massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null)
+                        massagesUtil.languageProcess("global.mill.notFound.message", null)
                 ));
 
         if (dto.getProductId() != null && !productBagMappingRepo.existsByIdAndDeletedFalse(dto.getProductId())) {
@@ -162,8 +161,6 @@ public class AdditionalExpensesService extends BaseService {
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
-
-//            additionalExpenses.setPricePerQuintal(calculatePricePerQuintal); // TODO : Need to check is this line is required
             additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
                     Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
             additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
@@ -206,7 +203,7 @@ public class AdditionalExpensesService extends BaseService {
     public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpenses() throws InvalidArgumentException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         if (authUserDetails.getMills().isEmpty()) {
-            throw new InvalidArgumentException("User not associated with any mill"); // TODO: Massage.properties
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.user.mill.not.associated.message",null));
         }
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();

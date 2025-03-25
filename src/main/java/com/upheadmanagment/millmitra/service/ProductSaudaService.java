@@ -559,8 +559,7 @@ public class ProductSaudaService extends BaseService {
     public PurchaseOrderInformationDTO swapForToExMill(Long id, BigDecimal freightAmount) throws EntityNotFoundException, InvalidArgumentException {
         BigDecimal freightAmountPerBag = freightAmount.divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
-                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
 
 
         if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
@@ -641,7 +640,8 @@ public class ProductSaudaService extends BaseService {
                 DirectSaudaProductLog directSaudaProductLog = null;
                 try {
                     directSaudaProductLog = directSaudaProductLogRepo.findByDirectSaudaProductId(directSaudaProduct.getId())
-                            .orElseThrow(() -> new EntityNotFoundException("DirectSaudaProductLog not found for ID: " + directSaudaProduct.getId()));
+                            .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                                    "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
                 } catch (EntityNotFoundException e) {
                     throw new RuntimeException(e);
                 }
@@ -655,7 +655,8 @@ public class ProductSaudaService extends BaseService {
             // Update PurchaseOrderInformation and logs
             PurchaseOrderInformation finalPurchaseOrderInformation = purchaseOrderInformation;
             PurchaseOrderInfoLog purchaseOrderInfoLog = purchaseOrderInfoLogRepo.findByPurchaseOrderInfoId(purchaseOrderInformation.getId())
-                    .orElseThrow(() -> new EntityNotFoundException("PurchaseOrderInfoLog not found for ID: " + finalPurchaseOrderInformation.getId()));
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                            "Purchase.log.EntityNotFound.message", null)));
 
             // Restore fields from the log
             BeanUtils.copyProperties(purchaseOrderInfoLog, purchaseOrderInformation, "id");

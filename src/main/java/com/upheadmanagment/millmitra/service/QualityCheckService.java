@@ -128,7 +128,7 @@ public class QualityCheckService extends BaseService {
     }
 
     public Map<String, Object> getQCResult(Long id) throws EntityNotFoundException {
-        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("QualityCheckReport not found"));
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.report.notFound", null)));
         return Map.of(
                 "timeInterval", calculateTimeInterval(qualityCheckReport.getStateAt(), qualityCheckReport.getCreatedAt()),
                 "result", formDataService.collectQCAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId())
@@ -168,7 +168,7 @@ public class QualityCheckService extends BaseService {
         qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
 
-        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
+        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);

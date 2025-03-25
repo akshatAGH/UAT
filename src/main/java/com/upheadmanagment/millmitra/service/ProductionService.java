@@ -191,7 +191,7 @@ public class ProductionService {
                     () -> new InvalidArgumentException(massagesUtil.languageProcess("global.production.line.not.found", null))
             );
             Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
-                    () -> new InvalidArgumentException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null))
+                    () -> new InvalidArgumentException(massagesUtil.languageProcess("global.mill.notFound.message", null))
             );
 
             ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())

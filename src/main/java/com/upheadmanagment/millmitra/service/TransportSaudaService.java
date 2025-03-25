@@ -235,7 +235,7 @@ public class TransportSaudaService extends BaseService {
         notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
 
         TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId())
-                .orElseThrow(() -> new InvalidArgumentException("Transport Request not found"));
+                .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.transport.request.not.found", null)));
         transportRequest.setStatus(ResponseStatus.COMMIT);
         transportRequestRepo.save(transportRequest);
 
