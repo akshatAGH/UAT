@@ -39,8 +39,8 @@ public class InboundDetails extends BaseEntity {
     public Long inwardWeightId;
     public BigDecimal paymentAmount;
     public BigDecimal deductedPaymentAmount;
-    
-    @Column(name = "mill_ids", columnDefinition = "json")
+
+    @Column(columnDefinition = "json")
     @Convert(converter = ListSerializerLong.class)
     private List<Long> millIds;
 
