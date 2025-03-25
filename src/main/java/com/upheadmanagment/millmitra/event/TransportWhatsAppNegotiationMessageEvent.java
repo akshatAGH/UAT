@@ -6,24 +6,18 @@
 
 package com.upheadmanagment.millmitra.event;
 
-import com.upheadmanagment.millmitra.dto.records.SuppliersId;
-import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
-import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.entity.TransporterSauda;
-import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
-
-import java.math.BigDecimal;
 
 @Getter
 public class TransportWhatsAppNegotiationMessageEvent extends ApplicationEvent {
     private final Long sendTo;
-    private final TransporterSauda productSaudaResponse;
+    private final TransporterSauda transporterSauda;
 
-    public TransportWhatsAppNegotiationMessageEvent(Object source, Long sendTo, TransporterSauda productSaudaResponse) {
+    public TransportWhatsAppNegotiationMessageEvent(Object source, Long sendTo, TransporterSauda transporterSauda) {
         super(source);
         this.sendTo = sendTo;
-        this.productSaudaResponse = productSaudaResponse;
+        this.transporterSauda = transporterSauda;
     }
 }
