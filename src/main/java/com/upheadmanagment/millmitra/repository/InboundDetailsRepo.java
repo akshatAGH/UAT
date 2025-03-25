@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.InboundDetails;
 import jakarta.transaction.Transactional;
+import org.springframework.beans.PropertyValues;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +21,11 @@ import java.util.Optional;
 
 @Repository
 public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
+    @Query(value = "SELECT * FROM inbound_details b " +
+            "WHERE b.sauda_status IN :saudaStatuses " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
+            nativeQuery = true)
+    Optional<InboundDetails> findByIdAndMillIdsWithinAndDeletedFalse(Long id, String millIds);
 
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.sauda_status IN :saudaStatuses " +
@@ -39,7 +45,13 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     Optional<InboundDetails> findByInwardWeightIdAndDeletedFalse(Long inwardWeightId);
 
-    List<InboundDetails> findByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
+    @Query(
+            value = "SELECT * FROM inbound_details b " +
+                    "WHERE b.created_at BETWEEN :createdAt AND :createdAt2 " +
+                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
+            nativeQuery = true
+    )
+    List<InboundDetails> findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(LocalDateTime createdAt, LocalDateTime createdAt2, String millIds);
 
     Optional<InboundDetails> findByIdAndDeletedFalse(Long id);
 
@@ -63,4 +75,28 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     List<InboundDetails> findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(int totalClaimCountIsGreaterThan, LocalDateTime fromDate, LocalDateTime toDate);
 
+    List<InboundDetails> findAllByDeletedFalse();
+
+    @Query(
+            value = "SELECT * FROM inbound_details b " +
+                    "WHERE JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
+            nativeQuery = true
+    )
+    List<InboundDetails> findAllByDeletedFalseAndMillIdsWithin(String millIds);
+
+    List<InboundDetails> findByCreatedAtBetweenAndDeletedFalse(LocalDateTime localDateTime, LocalDateTime localDateTime1);
+
+    @Query(
+            value = "SELECT * FROM inbound_details b " +
+                    "WHERE b.sauda_status IN :saudaStatuses " +
+                    "AND b.created_at BETWEEN :startDate AND :endDate " +
+                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
+            nativeQuery = true
+    )
+    List<InboundDetails> findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(
+            @Param("saudaStatuses") List<String> saudaStatuses,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("millIds") String millIds
+    );
 }
