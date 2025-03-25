@@ -30,8 +30,6 @@ import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -199,10 +197,10 @@ public class WhatsAppEventListener extends BaseService {
         return new ArrayList<>(brokerIdSet); // Return a mutable list
     }
 
-    private String generateRequirementId(Long id, LocalDateTime createDateTime) {
-        String idString = String.valueOf(id);
-        String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
-        return "REQ" + dateString + idString;
-    }
+//    private String generateRequirementId(Long id, LocalDateTime createDateTime) {
+//        String idString = String.valueOf(id);
+//        String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
+//        return "REQ" + dateString + idString;
+//    }
 
 }
