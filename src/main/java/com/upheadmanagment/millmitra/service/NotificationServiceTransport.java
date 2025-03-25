@@ -77,6 +77,7 @@ public class NotificationServiceTransport {
             });
         }
         transportSMSRecordRepo.save(salesSMSRecord);
+
         TransportWhatsAppNegotiationMessageEvent event = new TransportWhatsAppNegotiationMessageEvent(this, transportId, transporterSauda);
         applicationEventPublisher.publishEvent(event);
     }
@@ -96,6 +97,7 @@ public class NotificationServiceTransport {
             });
         }
         transportSMSRecordRepo.save(salesSMSRecord);
+
         TransportWhatsAppApproveMessageEvent event = new TransportWhatsAppApproveMessageEvent(this, transportId, transporterSauda);
         applicationEventPublisher.publishEvent(event);
     }
@@ -115,6 +117,7 @@ public class NotificationServiceTransport {
             });
         }
         transportSMSRecordRepo.save(salesSMSRecord);
+
         TransportWhatsAppRejectMessageEvent event = new TransportWhatsAppRejectMessageEvent(this, transportId, transporterSauda);
         applicationEventPublisher.publishEvent(event);
     }
