@@ -174,11 +174,23 @@ public class ProductBhaavBookController {
 
     @GetMapping("/commit-sauda/get-commit-sauda")
     public ResponseEntity<Object> getAllCommitSauda(@RequestParam(name = "brokerId", required = false) Long brokerId,
-                                                    @RequestParam(name = "customerId", required = false) Long customerId)  {
+                                                    @RequestParam(name = "customerId", required = false) Long customerId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllCommitedSauda(new SuppliersId(brokerId, customerId)));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+
+    @PostMapping("/get-negotiation/whatsapp")
+    public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {
+        return new ResponseEntity<>(productSaudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number()), HttpStatus.OK);
+    }
+
+    public record NegotiationInfoItem(
+            String requirement_id,
+            String mobile_number
+    ) {
     }
 }
