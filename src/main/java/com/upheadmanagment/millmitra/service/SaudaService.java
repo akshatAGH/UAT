@@ -1314,7 +1314,7 @@ public class SaudaService extends BaseService {
                 bhaavResponse.getOfficerNegotiatedTruck()
         );
     }
-    
+
     private boolean commitSaudaGenerate(BhaavResponse bhaavResponse) {
         try {
             DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0);
@@ -1494,5 +1494,4 @@ public class SaudaService extends BaseService {
             return dto;
         }).toList();
     }
-
 }
