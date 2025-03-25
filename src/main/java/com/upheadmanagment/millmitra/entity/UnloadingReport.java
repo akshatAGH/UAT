@@ -32,12 +32,14 @@ public class UnloadingReport extends BaseEntity {
     private Long reza;
     private Long mixedBags;
     private Long plasticBags;
+    private Long wetBags;
     private Long totalBags;
 
     private BigDecimal dankiDamageAcceptedAmount;
     private BigDecimal rezaAcceptedAmount;
     private BigDecimal mixedBagsAcceptedAmount;
     private BigDecimal plasticBagsAcceptedAmount;
+    private BigDecimal wetBagsAcceptedAmount;
 
     @Enumerated(EnumType.STRING)
     private ResponseStatus dankiDamageStatus;
@@ -47,4 +49,6 @@ public class UnloadingReport extends BaseEntity {
     private ResponseStatus mixedBagsStatus;
     @Enumerated(EnumType.STRING)
     private ResponseStatus plasticBagsStatus;
+    @Enumerated(EnumType.STRING)
+    private ResponseStatus wetBagsStatus;
 }

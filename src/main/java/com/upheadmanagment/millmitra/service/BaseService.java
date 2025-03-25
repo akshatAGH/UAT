@@ -213,6 +213,18 @@ public class BaseService {
                     false,
                     weightAndBagMarginPrice.getPlasticBagsMarginPrice(),
                     unloadingReport.getPlasticBagsAcceptedAmount()));
+        if (unloadingReport.getWetBags() != null)
+            suggestedAmount.add(new QCAmount(
+                    "wetBags",
+                    true,
+                    weightAndBagMarginPrice.getWeightMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getWetBags())),
+                    unloadingReport.getWetBagsAcceptedAmount()));
+        else
+            suggestedAmount.add(new QCAmount(
+                    "wetBags",
+                    false,
+                    weightAndBagMarginPrice.getWetBagsMarginPrice(),
+                    unloadingReport.getWetBagsAcceptedAmount()));
         return suggestedAmount;
     }
 

@@ -10,10 +10,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.dto.records.QCAmount;
 import lombok.*;
 
-import java.math.BigDecimal;
 import java.util.List;
-
-import static com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -29,6 +26,7 @@ public class UnloadingReportDTO extends BaseDTO {
     private Long reza;
     private Long mixedBags;
     private Long plasticBags;
+    private Long wetBags;
     private Long totalBags;
 
     @JsonInclude(value = JsonInclude.Include.NON_NULL)

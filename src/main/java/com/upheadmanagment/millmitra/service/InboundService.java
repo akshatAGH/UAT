@@ -536,6 +536,14 @@ public class InboundService extends BaseService {
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
+                        case "wetBags":
+                            if (!Objects.requireNonNullElse(unloadingReport.getWetBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                updated.set(true);
+                            unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
+                            unloadingReport.setWetBagsStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
+                            break;
                     }
                     if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
                         try {
@@ -1400,6 +1408,17 @@ public class InboundService extends BaseService {
                         unloadingReport.getMixedBagsAcceptedAmount(),
                         BigDecimal.ZERO,
                         Objects.requireNonNullElse(unloadingReport.getMixedBagsStatus(), ResponseStatus.PENDING),
+                        true
+                ));
+
+            if (unloadingReport.getWetBags() != null && unloadingReport.getWetBags() > 0)
+                records.add(new DynamicRecord("wetBags",
+                        unloadingReport.getWetBags(),
+                        unloadingId,
+                        FormSuffix.QUANTITY_BAG.getValue(),
+                        unloadingReport.getWetBagsAcceptedAmount(),
+                        BigDecimal.ZERO,
+                        Objects.requireNonNullElse(unloadingReport.getWetBagsStatus(), ResponseStatus.PENDING),
                         true
                 ));
 
