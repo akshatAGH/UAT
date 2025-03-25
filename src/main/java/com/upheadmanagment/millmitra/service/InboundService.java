@@ -193,12 +193,12 @@ public class InboundService extends BaseService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
-    public List<InboundResponseDTO> getInwardSummery(LocalDateTime requestDate) {
-        LocalDate dateOnly = requestDate.toLocalDate();
+    public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate) {
+//        LocalDate dateOnly = requestDate.toLocalDate();
         List<String> saudaStatuses = List.of(
                 SaudaStatus.PAYMENT_COMPLETED.name(),
                 SaudaStatus.UNLOADING_COMPLETE.name());
-        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1))
                 .stream()
                 .map(this::mapFromInboundDetailsEntity)
                 .toList()
@@ -491,8 +491,7 @@ public class InboundService extends BaseService {
                         if (!updated.get()) {
                             sendQCClaimInformationApprove(inboundId);
                             sendQCClaimInfoApproveUnloadSupervisor(inboundId);
-                        }
-                        else {
+                        } else {
                             sendQCClaimInformationUpdated(inboundId);
                             sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
                         }
@@ -537,6 +536,14 @@ public class InboundService extends BaseService {
                             if (requestStatus.equals(ResponseStatus.ACCEPT))
                                 inboundDetailsRepo.claimUpdate(inboundId);
                             break;
+                        case "wetBags":
+                            if (!Objects.requireNonNullElse(unloadingReport.getWetBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                updated.set(true);
+                            unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
+                            unloadingReport.setWetBagsStatus(requestStatus);
+                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                                inboundDetailsRepo.claimUpdate(inboundId);
+                            break;
                     }
                     if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
                         try {
@@ -549,8 +556,7 @@ public class InboundService extends BaseService {
                         if (!updated.get()) {
                             sendDamageClaimInformationApprove(inboundId);
                             sendDamageClaimInfoApproveUnloadSupervisor(inboundId);
-                        }
-                        else
+                        } else
                             sendDamageClaimInformationUpdated(inboundId);
                         sendDamageClaimInformationUpdatedUnloadSupervisor(inboundId);
                     }
@@ -746,7 +752,7 @@ public class InboundService extends BaseService {
                                     "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                     "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
                                     "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)
-                           ))
+                            ))
                     )
             );
     }
@@ -894,7 +900,7 @@ public class InboundService extends BaseService {
                                         "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
                                         "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                         "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
-                                    ))
+                                ))
                         )
                 );
         } catch (Exception e) {
@@ -970,7 +976,7 @@ public class InboundService extends BaseService {
                                         "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
                                         "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                         "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
-                            ))
+                                ))
                         )
                 );
         } catch (Exception e) {
@@ -1402,6 +1408,17 @@ public class InboundService extends BaseService {
                         unloadingReport.getMixedBagsAcceptedAmount(),
                         BigDecimal.ZERO,
                         Objects.requireNonNullElse(unloadingReport.getMixedBagsStatus(), ResponseStatus.PENDING),
+                        true
+                ));
+
+            if (unloadingReport.getWetBags() != null && unloadingReport.getWetBags() > 0)
+                records.add(new DynamicRecord("wetBags",
+                        unloadingReport.getWetBags(),
+                        unloadingId,
+                        FormSuffix.QUANTITY_BAG.getValue(),
+                        unloadingReport.getWetBagsAcceptedAmount(),
+                        BigDecimal.ZERO,
+                        Objects.requireNonNullElse(unloadingReport.getWetBagsStatus(), ResponseStatus.PENDING),
                         true
                 ));
 

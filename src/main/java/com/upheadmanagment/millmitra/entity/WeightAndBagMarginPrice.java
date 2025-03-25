@@ -34,4 +34,5 @@ public class WeightAndBagMarginPrice extends BaseEntity {
     private BigDecimal rezaMarginPrice;
     private BigDecimal mixedBagsMarginPrice;
     private BigDecimal plasticBagsMarginPrice;
+    private BigDecimal wetBagsMarginPrice;
 }
