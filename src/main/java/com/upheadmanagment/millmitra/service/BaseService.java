@@ -27,6 +27,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
@@ -1226,4 +1227,14 @@ public class BaseService {
         return modelMapper.map(schedulerProperties, SchedulerPropertiesDTO.class);
     }
 
+    protected Long collectFromRequirementId(String requirementId) {
+        return Long.parseLong(
+                requirementId.substring(9).replaceAll("\\s*", ""));
+    }
+
+    protected String generateRequirementId(Long id, LocalDateTime createDateTime) {
+        String idString = String.valueOf(id);
+        String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
+        return "REQ" + dateString + idString;
+    }
 }

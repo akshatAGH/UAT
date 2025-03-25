@@ -765,6 +765,77 @@ public class ProductSaudaService extends BaseService {
         return productSaudaResponses.stream().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
+    /**
+     * Create a method for WhatsApp negotiation process where WhatsApp bot fetch information
+     * NegotiationID(RequestId), Bhaav(Initial Bhaav), Negotiated_Bhaav
+     */
+    public SalesNegotiateInformation getWhatsAppNegotiationInformation(String requirementId, String mobileNumber) throws EntityNotFoundException, InvalidArgumentException {
+        if (!StringUtils.hasLength(requirementId) || !StringUtils.hasLength(mobileNumber))
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
+        Long productId = super.collectFromRequirementId(requirementId);
+
+        LocalDate today = LocalDate.now();
+        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(productId, today.atStartOfDay(), today.atTime(23, 59, 59))
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.requestFromSupplier.EntityNotFoundException.message", null)));
+        ProductSaudaResponse productSaudaResponse;
+
+        if (brokerRepo.existsByWhatsappNumberAndSalesSupplierTrue(mobileNumber)) {
+            Broker broker = brokerRepo.findByWhatsappNumberAndSalesSupplierTrue(mobileNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
+
+            productSaudaResponse = productSaudaResponseRepo.findByProductBhaavBookIdAndBrokerIdAndProductId(productBhaavBook.getId(), broker.getId(), productId)
+                    .orElse(ProductSaudaResponse.builder()
+                            .productId(productId)
+                            .productBhaavBookId(productBhaavBook.getId())
+                            .brokerId(broker.getId())
+                            .negotiationProcess(false)
+                            .build());
+        } else if (customerRepo.existsByWhatsappNumberAndSalesSupplierTrue(mobileNumber)) {
+            Customer customer = customerRepo.findByWhatsappNumberAndSalesSupplierTrue(mobileNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
+            productSaudaResponse = productSaudaResponseRepo.findByProductBhaavBookIdAndCustomerIdAndProductId(productBhaavBook.getId(), customer.getId(), productId)
+                    .orElse(ProductSaudaResponse.builder()
+                            .productId(productId)
+                            .productBhaavBookId(productBhaavBook.getId())
+                            .customerId(customer.getId())
+                            .negotiationProcess(false)
+                            .build());
+        } else {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
+        }
+
+        return new SalesNegotiateInformation(
+                requirementId,
+                BigDecimalFormat.format(productSaudaResponse.getProductUnitPrice()),
+                BigDecimalFormat.format(Objects.requireNonNullElse(productSaudaResponse.getOfficerNegotiatedPrice(), BigDecimal.ZERO))
+        );
+    }
+
+
+    /**
+     * Create a method for WhatsApp Initial process where WhatsApp bot fetch information
+     */
+    public SalesProductInformation getWhatsAppInitialInformation(String requirementId) throws EntityNotFoundException, InvalidArgumentException {
+        if (!StringUtils.hasLength(requirementId))
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
+//        Long productBhaavId = super.collectFromRequirementId(requirementId);
+
+        LocalDate today = LocalDate.now();
+//        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(productBhaavId, today.atStartOfDay(), today.atTime(23, 59, 59))
+        List<ProductBhaavBook> productBhaavBookList = productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(today.atStartOfDay(), today.atTime(23, 59, 59));
+        ProductBhaavBook productBhaavBook = productBhaavBookList.get(0);
+        ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
+
+        List<SalesProductInformation.SalesRequestProduct> products = productBhaavBookDTO.getProducts().stream().map(
+                product -> new SalesProductInformation.SalesRequestProduct(product.getProductSKU(), BigDecimalFormat.format(Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)))
+        ).toList();
+
+        return new SalesProductInformation(
+                products.size(),
+                productBhaavBook.getCreatedAt().toLocalDate(),
+                super.generateRequirementId(productBhaavBook.getId(), productBhaavBook.getCreatedAt()),
+                products
+        );
+    }
+
     @Transactional
     protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
@@ -882,7 +953,7 @@ public class ProductSaudaService extends BaseService {
             ProductResponse productResponse
     ) {
         try {
-            String title = switch (productResponse){
+            String title = switch (productResponse) {
                 case COMMIT -> "Sauda Approved";
                 case REJECT -> "Sauda Rejected";
                 case NEGOTIATE -> "Sauda Negotiation Sent";
@@ -898,7 +969,7 @@ public class ProductSaudaService extends BaseService {
                         .map(Broker::getName)
                         .orElse("--");
             }
-            String message = switch (productResponse){
+            String message = switch (productResponse) {
                 case COMMIT -> String.format("%s's sauda for %s of %s at %s has been approved.",
                         partyName,
                         data.getQuantityPerQuintal(),
@@ -925,7 +996,7 @@ public class ProductSaudaService extends BaseService {
                     "dashboard",
                     Roles.SALE_MANAGER,
                     Map.of(
-                            "index","1"
+                            "index", "1"
                     )
             );
         } catch (Exception e) {
@@ -1000,7 +1071,7 @@ public class ProductSaudaService extends BaseService {
                                     Map.of(
                                             "title", data.getCreatedAt(),
                                             "data", data,
-                                            "from", switch (productResponse){
+                                            "from", switch (productResponse) {
                                                 case COMMIT -> "commitList";
                                                 case REQUEST -> "inApprovalList";
                                                 case REJECT -> "rejectedList";
