@@ -193,12 +193,12 @@ public class InboundService extends BaseService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
-    public List<InboundResponseDTO> getInwardSummery(LocalDateTime requestDate) {
-        LocalDate dateOnly = requestDate.toLocalDate();
+    public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate) {
+//        LocalDate dateOnly = requestDate.toLocalDate();
         List<String> saudaStatuses = List.of(
                 SaudaStatus.PAYMENT_COMPLETED.name(),
                 SaudaStatus.UNLOADING_COMPLETE.name());
-        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1))
                 .stream()
                 .map(this::mapFromInboundDetailsEntity)
                 .toList()
@@ -491,8 +491,7 @@ public class InboundService extends BaseService {
                         if (!updated.get()) {
                             sendQCClaimInformationApprove(inboundId);
                             sendQCClaimInfoApproveUnloadSupervisor(inboundId);
-                        }
-                        else {
+                        } else {
                             sendQCClaimInformationUpdated(inboundId);
                             sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
                         }
@@ -549,8 +548,7 @@ public class InboundService extends BaseService {
                         if (!updated.get()) {
                             sendDamageClaimInformationApprove(inboundId);
                             sendDamageClaimInfoApproveUnloadSupervisor(inboundId);
-                        }
-                        else
+                        } else
                             sendDamageClaimInformationUpdated(inboundId);
                         sendDamageClaimInformationUpdatedUnloadSupervisor(inboundId);
                     }
@@ -746,7 +744,7 @@ public class InboundService extends BaseService {
                                     "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                     "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
                                     "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)
-                           ))
+                            ))
                     )
             );
     }
@@ -894,7 +892,7 @@ public class InboundService extends BaseService {
                                         "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
                                         "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                         "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
-                                    ))
+                                ))
                         )
                 );
         } catch (Exception e) {
@@ -970,7 +968,7 @@ public class InboundService extends BaseService {
                                         "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
                                         "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
                                         "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)
-                            ))
+                                ))
                         )
                 );
         } catch (Exception e) {
