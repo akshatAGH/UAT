@@ -26,7 +26,7 @@ import java.util.Collections;
 public class FirebaseConfig {
 
     @Bean
-    @Lazy(value = true)
+    @Lazy
     public GoogleCredentials googleCredentials() throws IOException {
         // Load the service account file using ClassPathResource
         String resource = System.getenv("GOOGLE_APPLICATION_CREDENTIALS");
