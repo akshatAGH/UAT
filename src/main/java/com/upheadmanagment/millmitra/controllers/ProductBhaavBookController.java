@@ -188,6 +188,11 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(productSaudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number()), HttpStatus.OK);
     }
 
+    @GetMapping("/get-init/whatsapp")
+    public ResponseEntity<Object> initialInformationForWhatsApp(@RequestParam(name = "requirementId") String requirementId) throws InvalidArgumentException, EntityNotFoundException {
+        return new ResponseEntity<>(productSaudaService.getWhatsAppInitialInformation(requirementId), HttpStatus.OK);
+    }
+
     public record NegotiationInfoItem(
             String requirement_id,
             String mobile_number

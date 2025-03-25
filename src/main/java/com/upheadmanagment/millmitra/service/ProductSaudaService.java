@@ -808,7 +808,34 @@ public class ProductSaudaService extends BaseService {
                 BigDecimalFormat.format(Objects.requireNonNullElse(productSaudaResponse.getOfficerNegotiatedPrice(), BigDecimal.ZERO))
         );
     }
-    
+
+
+    /**
+     * Create a method for WhatsApp Initial process where WhatsApp bot fetch information
+     */
+    public SalesProductInformation getWhatsAppInitialInformation(String requirementId) throws EntityNotFoundException, InvalidArgumentException {
+        if (!StringUtils.hasLength(requirementId))
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
+//        Long productBhaavId = super.collectFromRequirementId(requirementId);
+
+        LocalDate today = LocalDate.now();
+//        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(productBhaavId, today.atStartOfDay(), today.atTime(23, 59, 59))
+        List<ProductBhaavBook> productBhaavBookList = productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(today.atStartOfDay(), today.atTime(23, 59, 59));
+        ProductBhaavBook productBhaavBook = productBhaavBookList.get(0);
+        ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
+
+        List<SalesProductInformation.SalesRequestProduct> products = productBhaavBookDTO.getProducts().stream().map(
+                product -> new SalesProductInformation.SalesRequestProduct(product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
+        ).toList();
+
+        return new SalesProductInformation(
+                products.size(),
+                productBhaavBook.getCreatedAt().toLocalDate(),
+                super.generateRequirementId(productBhaavBook.getId(), productBhaavBook.getCreatedAt()),
+                products
+        );
+    }
+
     @Transactional
     protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();

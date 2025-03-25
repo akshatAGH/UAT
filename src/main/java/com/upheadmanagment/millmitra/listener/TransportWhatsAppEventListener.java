@@ -24,8 +24,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -200,11 +198,11 @@ public class TransportWhatsAppEventListener extends BaseService {
         return previousIds;
     }
 
-    private String generateRequirementId(Long id, LocalDateTime createDateTime) {
-        String idString = String.valueOf(id);
-        String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
-        return "REQ" + dateString + idString;
-    }
+//    private String generateRequirementId(Long id, LocalDateTime createDateTime) {
+//        String idString = String.valueOf(id);
+//        String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
+//        return "REQ" + dateString + idString;
+//    }
 
     private void convertSegmentToEntity(ArrayList<Long> ids, TransporterIds transporterIds) {
         segmentationRepo.findAllById(transporterIds.segmentIds()).forEach(segmentation -> {
