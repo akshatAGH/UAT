@@ -825,7 +825,7 @@ public class ProductSaudaService extends BaseService {
         ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
 
         List<SalesProductInformation.SalesRequestProduct> products = productBhaavBookDTO.getProducts().stream().map(
-                product -> new SalesProductInformation.SalesRequestProduct(product.getProductSKU(), BigDecimalFormat.format(Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)))
+                product -> new SalesProductInformation.SalesRequestProduct(product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
         ).toList();
 
         return new SalesProductInformation(
