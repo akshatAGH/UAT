@@ -12,7 +12,6 @@ import com.upheadmanagment.millmitra.enums.FormSuffix;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -400,7 +399,7 @@ public class InboundService extends BaseService {
 
     public ClaimInformation getClaimInformation(Long inboundId) throws EntityNotFoundException {
         ClaimInformation claimInformation = new ClaimInformation();
-        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException("Inbound details not found"));
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
 //        if (inboundDetails.getInitialQualityCheckReportId() != null) {
 //            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
 //        } else {
@@ -482,17 +481,17 @@ public class InboundService extends BaseService {
                     qcClaimRepo.save(qcClaim);
                     if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
                         try {
-                            sendQCClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                            sendQCClaimApproval(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                            sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                            sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
                         } catch (Exception e) {
                             log.error("Error occurred while sending notification", e);
                         }
                     } else {
                         if (!updated.get()) {
-                            sendQCClaimInformationApprove(inboundId);
-                            sendQCClaimInfoApproveUnloadSupervisor(inboundId);
+                            sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
+                            sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
                         } else {
-                            sendQCClaimInformationUpdated(inboundId);
+                            sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
                             sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
                         }
                     }
@@ -508,58 +507,59 @@ public class InboundService extends BaseService {
                             if (!Objects.requireNonNullElse(unloadingReport.getDankiDamageAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setDankiDamageStatus(requestStatus);
-                            if (requestStatus.equals(ResponseStatus.ACCEPT))
-                                inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setDankiDamageStatus(ResponseStatus.ACCEPT);
+//                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "reza":
                             if (!Objects.requireNonNullElse(unloadingReport.getRezaAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setRezaStatus(requestStatus);
-                            if (requestStatus.equals(ResponseStatus.ACCEPT))
-                                inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setRezaStatus(ResponseStatus.ACCEPT);
+//                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "mixedBags":
                             if (!Objects.requireNonNullElse(unloadingReport.getMixedBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setMixedBagsStatus(requestStatus);
-                            if (requestStatus.equals(ResponseStatus.ACCEPT))
-                                inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setMixedBagsStatus(ResponseStatus.ACCEPT);
+//                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "plasticBags":
                             if (!Objects.requireNonNullElse(unloadingReport.getPlasticBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setPlasticBagsStatus(requestStatus);
-                            if (requestStatus.equals(ResponseStatus.ACCEPT))
-                                inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setPlasticBagsStatus(ResponseStatus.ACCEPT);
+//                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                         case "wetBags":
                             if (!Objects.requireNonNullElse(unloadingReport.getWetBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setWetBagsStatus(requestStatus);
-                            if (requestStatus.equals(ResponseStatus.ACCEPT))
-                                inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setWetBagsStatus(ResponseStatus.ACCEPT);
+//                            if (requestStatus.equals(ResponseStatus.ACCEPT))
+                            inboundDetailsRepo.claimUpdate(inboundId);
                             break;
                     }
-                    if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
-                        try {
-                            sendDamageClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                            sendDamageClaimInfoUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                        } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
-                            log.error("Error occurred while sending notification", e);
-                        }
-                    } else {
-                        if (!updated.get()) {
-                            sendDamageClaimInformationApprove(inboundId);
-                            sendDamageClaimInfoApproveUnloadSupervisor(inboundId);
-                        } else
-                            sendDamageClaimInformationUpdated(inboundId);
-                        sendDamageClaimInformationUpdatedUnloadSupervisor(inboundId);
-                    }
+//                    if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
+//                        try {
+//                            sendDamageClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+//                            sendDamageClaimInfoToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+//                        } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
+//                            log.error("Error occurred while sending notification", e);
+//                        }
+//                    } else {
+//                    if (!updated.get()) {
+                    sendDamageClaimInformationApproveToPurchaseExecutive(inboundId);
+                    sendDamageClaimInfoApproveUnloadSupervisor(inboundId);
+//                    } else {
+//                        sendDamageClaimInformationUpdatedToPurchaseExecutive(inboundId);
+//                        sendDamageClaimInformationUpdatedUnloadSupervisor(inboundId);
+//                    }
+//                    }
                     unloadingReportRepo.save(unloadingReport);
                 }
             });
@@ -571,26 +571,26 @@ public class InboundService extends BaseService {
                     if (!Objects.requireNonNullElse(inwardWeight.getAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                         updated.set(true);
                     inwardWeight.setAcceptedAmount(Objects.requireNonNullElse(record.acceptedValue(), BigDecimal.ZERO));
-                    inwardWeight.setClaimStatus(requestStatus);
+                    inwardWeight.setClaimStatus(ResponseStatus.ACCEPT);
                     inwardWeightRepo.save(inwardWeight);
                     inwardWeight.setDriverClaimAmount(Objects.requireNonNullElse(record.otherValue(), BigDecimal.ZERO));
-                    if (requestStatus.equals(ResponseStatus.ACCEPT)) {
-                        inboundDetailsRepo.claimUpdate(inboundId);
-                        if (!updated.get()) {
-                            sendShortageClaimInformationApprove(inboundId);
-                            sendShortageClaimInfoApproveUnloadSupervisor(inboundId);
-                        } else {
-                            sendShortageClaimInformationUpdated(inboundId);
-                            sendShortageClaimInformationUpdatedUnloadSupervisor(inboundId);
-                        }
-                    } else {
-                        try {
-                            sendShortageClaimInformation(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                            sendShortageClaimInformationUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                        } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
-                            log.error("Error occurred while sending notification", e);
-                        }
-                    }
+//                    if (requestStatus.equals(ResponseStatus.ACCEPT)) {
+                    inboundDetailsRepo.claimUpdate(inboundId);
+//                    if (!updated.get()) {
+                    sendShortageClaimInformationApproveToPurchaseExecutive(inboundId);
+                    sendShortageClaimInfoApproveToUnloadSupervisor(inboundId);
+//                    } else {
+//                        sendShortageClaimInformationUpdatedToPurchaseExecutive(inboundId);
+//                        sendShortageClaimInformationUpdatedUnloadSupervisor(inboundId);
+//                    }
+//                    } else {
+//                        try {
+//                            sendShortageClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+//                            sendShortageClaimInformationToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+//                        } catch (JsonProcessingException | AppException | InvalidArgumentException e) {
+//                            log.error("Error occurred while sending notification", e);
+//                        }
+//                    }
                 }
             });
         }
@@ -608,7 +608,7 @@ public class InboundService extends BaseService {
 
     // FireBase method
     @Async
-    protected void sendQCClaimInformation(String executiveName, Long inboundId) throws JsonProcessingException {
+    protected void sendQCClaimInformationToPurchaseHead(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
         InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
         if (Objects.nonNull(inbounding))
@@ -653,7 +653,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendQCClaimApproval(String executiveName, Long inboundId) throws JsonProcessingException {
+    protected void sendQCClaimApprovalToUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
         InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
         if (Objects.nonNull(inbounding))
@@ -683,7 +683,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendShortageClaimInformation(String executiveName, Long inboundId) throws JsonProcessingException {
+    protected void sendShortageClaimInformationToPurchaseHead(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
         InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
         if (Objects.nonNull(inbounding))
@@ -728,7 +728,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendShortageClaimInformationUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
+    protected void sendShortageClaimInformationToUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
         InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
         if (Objects.nonNull(inbounding))
@@ -758,7 +758,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendDamageClaimInformation(String executiveName, Long inboundId) throws JsonProcessingException {
+    protected void sendDamageClaimInformationToPurchaseHead(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
         InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
         if (Objects.nonNull(inbounding))
@@ -803,7 +803,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendDamageClaimInfoUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
+    protected void sendDamageClaimInfoToUnloadSupervisor(String executiveName, Long inboundId) throws JsonProcessingException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
         InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
         if (Objects.nonNull(inbounding))
@@ -833,7 +833,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendQCClaimInformationApprove(Long inboundId) {
+    protected void sendQCClaimInformationApproveToPurchaseExecutive(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -875,7 +875,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendQCClaimInfoApproveUnloadSupervisor(Long inboundId) {
+    protected void sendQCClaimInfoApproveToUnloadSupervisor(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -909,7 +909,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendShortageClaimInformationApprove(Long inboundId) {
+    protected void sendShortageClaimInformationApproveToPurchaseExecutive(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -951,7 +951,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendShortageClaimInfoApproveUnloadSupervisor(Long inboundId) {
+    protected void sendShortageClaimInfoApproveToUnloadSupervisor(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -985,7 +985,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendDamageClaimInformationApprove(Long inboundId) {
+    protected void sendDamageClaimInformationApproveToPurchaseExecutive(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -1061,7 +1061,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendQCClaimInformationUpdated(Long inboundId) {
+    protected void sendQCClaimInformationUpdatedToPurchaseExecutive(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -1137,7 +1137,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendShortageClaimInformationUpdated(Long inboundId) {
+    protected void sendShortageClaimInformationUpdatedToPurchaseExecutive(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
@@ -1213,7 +1213,7 @@ public class InboundService extends BaseService {
     }
 
     @Async
-    protected void sendDamageClaimInformationUpdated(Long inboundId) {
+    protected void sendDamageClaimInformationUpdatedToPurchaseExecutive(Long inboundId) {
         try {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);

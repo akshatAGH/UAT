@@ -76,7 +76,7 @@ public class TransportSaudaService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getTotalQuantity(), transportRequest::setTotalQuantity);
         PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getType(), transportRequest::setType);
         PartialUpdateUtil.updateIfNotNull(transportRequestDTO.getStatus(), transportRequest::setStatus);
-        notificationServiceTransport.sendNotification(transportRequest, transportRequestDTO.getTransporters());
+        notificationServiceTransport.sendNetworkMassageSend(transportRequest, transportRequestDTO.getTransporters());
         return mapFromTransportRequestEntity(
                 transportRequestRepo.save(transportRequest)
         );
@@ -167,7 +167,7 @@ public class TransportSaudaService extends BaseService {
 
     public Map<String, Object> sendSMSToUnReceivedUser(TransportRequestDTO transportRequestDTO) throws EntityNotFoundException {
         TransportRequest transporterSauda = transportRequestRepo.findById(transportRequestDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.transport.request.not.found", null)));
-        notificationServiceTransport.sendNotification(transporterSauda, transportRequestDTO.getTransporters());
+        notificationServiceTransport.sendNetworkMassageSend(transporterSauda, transportRequestDTO.getTransporters());
         return Map.of();
     }
 
@@ -193,7 +193,7 @@ public class TransportSaudaService extends BaseService {
             transporterSauda.setSaudaTermAdvancePayment(transportSaudaDTO.getSaudaTermAdvancePayment());// Partial Update
             transporterSauda.setSaudaTermAdvancePaymentAmount(transportSaudaDTO.getSaudaTermAdvancePaymentAmount());// Partial Update
             transporterSauda.setOfficerStatus(ResponseStatus.COMMIT);
-            notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
+            notificationServiceTransport.sendApproveMassageSend(transporterSauda.getTransporterId(), transporterSauda);
 
             makeOtherReject(transporterSauda);
 
@@ -204,7 +204,7 @@ public class TransportSaudaService extends BaseService {
         if (status.equals(ResponseStatus.NEGOTIATE)) {
             transporterSauda.setOfficerStatus(ResponseStatus.NEGOTIATE);
             transporterSauda.setOfficerRequestFreightRate(transportSaudaDTO.getOfficerRequestFreightRate());
-            notificationServiceTransport.negotiationMassageSend(transporterSauda.getTransporterId(), transporterSauda);
+            notificationServiceTransport.sendNegotiationMassageSend(transporterSauda.getTransporterId(), transporterSauda);
         }
 //        transporterSauda.setOfficerId(userAuthProvider.getUser().getId());
         transporterSauda.setOfficerResponseTime(LocalDateTime.now());
@@ -232,10 +232,10 @@ public class TransportSaudaService extends BaseService {
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
 //        transporterSauda.setOfficerId(userAuthProvider.getUser().getId());
         transporterSauda.setOfficerResponseTime(LocalDateTime.now());
-        notificationServiceTransport.sendApproveNotification(transporterSauda.getTransporterId(), transporterSauda);
+        notificationServiceTransport.sendApproveMassageSend(transporterSauda.getTransporterId(), transporterSauda);
 
         TransportRequest transportRequest = transportRequestRepo.findById(transporterSauda.getTransportRequestId())
-                .orElseThrow(() -> new InvalidArgumentException("Transport Request not found"));
+                .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.transport.request.not.found", null)));
         transportRequest.setStatus(ResponseStatus.COMMIT);
         transportRequestRepo.save(transportRequest);
 

@@ -374,7 +374,7 @@ public class FormDataService {
     }
 
     public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, Long answerMappingId) throws EntityNotFoundException {
-        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> new EntityNotFoundException("Element template not found"));
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null)));
 
         List<UserAnswers> userAnswers = userAnswersRepo.findAllByAnswerMappingIdAndElementId(answerMappingId, elementTemplateId);
 
@@ -422,7 +422,7 @@ public class FormDataService {
     }
 
     public ElementTemplateDTO collectQCAnswer(Long elementTemplateId, Long answerMappingId) throws EntityNotFoundException {
-        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> new EntityNotFoundException("Element template not found"));
+        ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null)));
 
         List<UserAnswers> userAnswers = userAnswersRepo.findAllByAnswerMappingIdAndElementId(answerMappingId, elementTemplateId);
 
