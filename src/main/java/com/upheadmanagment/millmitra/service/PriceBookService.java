@@ -88,8 +88,7 @@ public class PriceBookService {
             responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
             return responseDTO;
         } catch (Exception e) {
-            throw new AppException(massagesUtil.languageProcess(
-                    "PriceBookService.update.AppException.message", null));
+            throw new AppException(massagesUtil.languageProcess("PriceBookService.update.AppException.message", null));
         }
     }
 
@@ -187,7 +186,7 @@ public class PriceBookService {
         AuditReader auditReader = AuditReaderFactory.get(entityManager);
         List<Number> revisions = auditReader.getRevisions(PriceBook.class, id);
         if (revisions.isEmpty() || revisions.size() < 2) {
-            throw new AppException("No previous version found to revert.");
+            throw new AppException(massagesUtil.languageProcess("global.revision.notFound", null));
         }
         Number previousRevision = revisions.get(revisions.size() - 2);
         PriceBook previousVersion = auditReader.find(PriceBook.class, id, previousRevision);
@@ -198,7 +197,7 @@ public class PriceBookService {
             responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
             return responseDTO;
         } else {
-            throw new AppException("Could not find the previous version.");
+            throw new AppException(massagesUtil.languageProcess("global.revision.error", null));
         }
     }
 }

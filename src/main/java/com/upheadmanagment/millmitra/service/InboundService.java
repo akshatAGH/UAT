@@ -399,7 +399,7 @@ public class InboundService extends BaseService {
 
     public ClaimInformation getClaimInformation(Long inboundId) throws EntityNotFoundException {
         ClaimInformation claimInformation = new ClaimInformation();
-        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException("Inbound details not found"));
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
 //        if (inboundDetails.getInitialQualityCheckReportId() != null) {
 //            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
 //        } else {

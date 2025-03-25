@@ -62,7 +62,7 @@ public class ExMillPriceBookService extends BaseService {
     @Transactional
     public ExMillPriceBookDTO save(ExMillPriceBookDTO exMillPriceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         if (!millRepo.existsById(exMillPriceBookDTO.getMillId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null));
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.mill.notFound.message", null));
         }
         if (!productBagMappingRepo.existsById(exMillPriceBookDTO.getProductBagMappingId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
@@ -76,7 +76,7 @@ public class ExMillPriceBookService extends BaseService {
     @Transactional
     public ExMillPriceBookDTO update(ExMillPriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         if (Objects.nonNull(priceBookDTO.getMillId()) && !millRepo.existsById(priceBookDTO.getMillId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null));
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.mill.notFound.message", null));
         }
         if (Objects.nonNull(priceBookDTO.getProductBagMappingId()) && !productBagMappingRepo.existsById(priceBookDTO.getProductBagMappingId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
@@ -176,7 +176,7 @@ public class ExMillPriceBookService extends BaseService {
         AuditReader auditReader = AuditReaderFactory.get(entityManager);
         List<Number> revisions = auditReader.getRevisions(ExMillPrice.class, id);
         if (revisions.isEmpty() || revisions.size() < 2) {
-            throw new AppException("No previous version found to revert.");
+            throw new AppException(massagesUtil.languageProcess("global.revision.notFound", null));
         }
         Number previousRevision = revisions.get(revisions.size() - 2);
         ExMillPrice previousVersion = auditReader.find(ExMillPrice.class, id, previousRevision);
@@ -185,7 +185,7 @@ public class ExMillPriceBookService extends BaseService {
             previousVersion = exMillPriceRepo.save(previousVersion);
             return mapper.map(previousVersion, ExMillPriceBookDTO.class);
         } else {
-            throw new AppException("Could not find the previous version.");
+            throw new AppException(massagesUtil.languageProcess("global.revision.error", null));
         }
     }
 

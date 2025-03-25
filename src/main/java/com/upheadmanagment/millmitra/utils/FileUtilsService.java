@@ -47,6 +47,8 @@ public class FileUtilsService {
     private ImageLogRepo imageLogRepo;
     @Autowired
     private OtherFileLogRepo otherFileLogRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     private static HttpHeaders getHttpHeaders(UrlResource jpgResource) throws AppException {
         if (jpgResource == null) {
@@ -72,7 +74,7 @@ public class FileUtilsService {
 
     public String uploadFile(MultipartFile file) throws AppException, InvalidArgumentException {
         if (file.isEmpty() || !ALLOWED_FILE_UPLOAD_EXTENSIONS.contains(getExtension(Objects.requireNonNull(file.getOriginalFilename())))) {
-            throw new InvalidArgumentException("Please upload a valid image file.");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("file.upload.invalid",null));
         }
         try {
             LocalDate localDate = LocalDate.now();
@@ -144,7 +146,7 @@ public class FileUtilsService {
                 !(Objects.requireNonNull(newFile.getOriginalFilename()).toLowerCase().endsWith(".png") ||
                         newFile.getOriginalFilename().toLowerCase().endsWith(".jpg") ||
                         newFile.getOriginalFilename().toLowerCase().endsWith(".jpeg"))) {
-            throw new InvalidArgumentException("Please upload a valid image file.");
+            throw new InvalidArgumentException(massagesUtil.languageProcess("file.upload.invalid",null));
         }
         try {
             // Fetch existing file information
@@ -181,7 +183,7 @@ public class FileUtilsService {
         String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
         File directory = new File(fullPath);
         if (!directory.exists() && !directory.mkdirs()) {
-            throw new AppException("Could not create directory structure for upload.");
+            throw new AppException(massagesUtil.languageProcess("directory.create.error",null));
         }
 
         try {
