@@ -82,11 +82,11 @@ public class InboundController {
     }
 
     @GetMapping("/get-inward-summary")
-    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "request-date") LocalDateTime requestDate) {
+    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "from-date") LocalDateTime fromDate, @RequestParam(name = "to-date") LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(inboundService.getInwardSummery(requestDate));
+        response.setData(inboundService.getInwardSummery(fromDate, toDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
