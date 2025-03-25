@@ -25,7 +25,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,7 +61,7 @@ public class UnloadingReportService extends BaseService {
     private ObjectMapper objectMapper;
     @Autowired
     private UserAuthProvider userAuthProvider;
-    
+
     // Create UnloadingReport data ---------------------------------------
     public UnloadingReportDTO createUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {
         UnloadingReport unloadingReport = modelMapper.map(unloadingReportDTO, UnloadingReport.class);
@@ -105,8 +104,9 @@ public class UnloadingReportService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getMixedBags(), oldReportData::setMixedBags);
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getPlasticBags(), oldReportData::setPlasticBags);
         PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getTotalBags(), oldReportData::setTotalBags);
+        PartialUpdateUtil.updateIfNotNull(unloadingReportDTO.getWetBags(), oldReportData::setWetBags);
 
-        int count = (int) Stream.of(oldReportData.getPlasticBags(), oldReportData.getMixedBags(), oldReportData.getDankiDamage(), oldReportData.getReza()).filter(e -> {
+        int count = (int) Stream.of(oldReportData.getPlasticBags(), oldReportData.getMixedBags(), oldReportData.getDankiDamage(), oldReportData.getReza(), oldReportData.getWetBags()).filter(e -> {
             if (e != null) {
                 return e > 0;
             }
@@ -211,48 +211,6 @@ public class UnloadingReportService extends BaseService {
                 );
         } catch (Exception e) {
             log.error("Error while sending notification to purchase executive: {}", e.getMessage());
-        }
-    }
-
-    @Async
-    protected void sendDamageClaimRequire(Long unloadReportId) {
-        try {
-            InboundDetails inboundDetails = inboundDetailsRepo.findByUnloadingReportId(unloadReportId).orElse(null);
-            InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
-            if (Objects.nonNull(inbounding) && Objects.nonNull(inboundDetails))
-                firebaseService.sendNotification(
-                        "Damage claim required",
-                        String.format("Damaged bags detected for %s from %s. Enter claims.",
-                                StringUtils.hasLength(inbounding.getShipment().getTruckNumber()) ? inbounding.getShipment().getTruckNumber() : "--",
-                                StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
-                                        inbounding.getShipment().getSupplier() :
-                                        Objects.nonNull(inbounding.getBroker()) ?
-                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") :
-                                                Objects.nonNull(inbounding.getParty()) ?
-                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"
-                        ),
-                        "claimApproval",
-                        Roles.PURCHASE_EXECUTIVE,
-                        Map.of(
-                                "arguments", objectMapper.writeValueAsString(Map.of(
-                                        "inboundId", inboundDetails.getId(),
-                                        "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""),
-                                        "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--",
-                                        "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO),
-                                        "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO),
-                                        "brokerOrPartyPic", Objects.nonNull(inbounding.getBroker()) ?
-                                                Objects.requireNonNullElse(inbounding.getBroker().getProfileImage(), "") :
-                                                Objects.nonNull(inbounding.getParty()) ?
-                                                        Objects.requireNonNullElse(inbounding.getParty().getProfileImage(), "") : "",
-                                        "brokerOrPartyName", Objects.nonNull(inbounding.getBroker()) ?
-                                                Objects.requireNonNullElse(inbounding.getBroker().getName(), "") :
-                                                Objects.nonNull(inbounding.getParty()) ?
-                                                        Objects.requireNonNullElse(inbounding.getParty().getName(), "") : ""
-                                ))
-                        )
-                );
-        } catch (Exception e) {
-            log.error("Error while sending InwardWeightComplete notification shortage requirement", e);
         }
     }
 }
