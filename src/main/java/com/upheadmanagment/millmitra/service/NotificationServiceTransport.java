@@ -11,9 +11,14 @@ import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.dto.records.TransporterIds;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.NotificationRequestType;
+import com.upheadmanagment.millmitra.event.TransportWhatsAppApproveMessageEvent;
+import com.upheadmanagment.millmitra.event.TransportWhatsAppNegotiationMessageEvent;
+import com.upheadmanagment.millmitra.event.TransportWhatsAppNetworkMessageEvent;
+import com.upheadmanagment.millmitra.event.TransportWhatsAppRejectMessageEvent;
 import com.upheadmanagment.millmitra.repository.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -21,14 +26,16 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
-// TODO: Spring Events
 @Slf4j
 @Service
 public class NotificationServiceTransport {
+
     @Autowired
     private TransporterRepo transporterRepo;
     @Autowired
     private TransportSMSRecordRepo transportSMSRecordRepo;
+    @Autowired
+    private ApplicationEventPublisher applicationEventPublisher;
     @Autowired
     private SegmentationRepo segmentationRepo;
 
@@ -39,8 +46,16 @@ public class NotificationServiceTransport {
         if (transporterIds.segmentIds() != null && !transporterIds.segmentIds().isEmpty()) {
             convertSegmentToEntity(transporterIdList, transporterIds);
         }
-        TransportSMSRecord smsRecord = transportSMSRecordRepo.findByTransportRequestId(transportRequest.getId()).orElse(TransportSMSRecord.builder().transportRequestId(transportRequest.getId())
-                .transportIds(new ArrayList<>()).build());
+
+        // Publish event
+        TransportWhatsAppNetworkMessageEvent event = new TransportWhatsAppNetworkMessageEvent(this, transportRequest, transporterIds);
+        applicationEventPublisher.publishEvent(event);
+
+        // Update SMS record log
+        TransportSMSRecord smsRecord = transportSMSRecordRepo.findByTransportRequestId(transportRequest.getId())
+                .orElse(TransportSMSRecord.builder().transportRequestId(transportRequest.getId())
+                        .transportIds(new ArrayList<>()).build());
+
         transporterRepo.findAllById(transporterIdList).forEach(transporter -> {
             smsRecord.setTransportIds(updateList(smsRecord.getTransportIds(), transporter.getId()));
             log.info("Sending notification to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
@@ -52,56 +67,56 @@ public class NotificationServiceTransport {
     public void negotiationMassageSend(Long transportId, TransporterSauda transporterSauda) {
         TransportSMSRecord salesSMSRecord = transportSMSRecordRepo.findByTransportRequestId(transporterSauda.getTransportRequestId())
                 .orElse(TransportSMSRecord.builder().transportRequestId(transporterSauda.getTransportRequestId())
-                .transportIds(new ArrayList<>()).build());
-        log.info("Sending negotiation message Supplier");
+                        .transportIds(new ArrayList<>()).build());
+
         if (transportId != null) {
             transporterRepo.findById(transportId).ifPresent(transporter -> {
                 salesSMSRecord.setTransportIds(updateList(salesSMSRecord.getTransportIds(), transporter.getId()));
                 log.info("Sending negotiation massage to transporter: {}, Name : {}, Negotiate Amount : {}", transporter.getId(), transporter.getName(), transporterSauda.getOfficerRequestFreightRate());
+
             });
         }
-        // After message send maintain log in productResponse // TODO: PENDING
         transportSMSRecordRepo.save(salesSMSRecord);
+        TransportWhatsAppNegotiationMessageEvent event = new TransportWhatsAppNegotiationMessageEvent(this, transportId, transporterSauda);
+        applicationEventPublisher.publishEvent(event);
     }
 
     @Async
     public void sendApproveNotification(Long transportId, TransporterSauda transporterSauda) {
         TransportSMSRecord salesSMSRecord = transportSMSRecordRepo.findByTransportRequestId(transporterSauda.getTransportRequestId())
                 .orElse(TransportSMSRecord.builder().transportRequestId(transporterSauda.getTransportRequestId())
-                .transportIds(new ArrayList<>()).build());
+                        .transportIds(new ArrayList<>()).build());
+
         if (transportId != null) {
             transporterRepo.findById(transportId).ifPresent(transporter -> {
                 salesSMSRecord.setTransportIds(updateList(salesSMSRecord.getTransportIds(), transporter.getId()));
                 log.info("Sending Approve massage to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
+
+                // Publish approve event
             });
         }
-        // After message send maintain log in productResponse // TODO: PENDING
         transportSMSRecordRepo.save(salesSMSRecord);
+        TransportWhatsAppApproveMessageEvent event = new TransportWhatsAppApproveMessageEvent(this, transportId, transporterSauda);
+        applicationEventPublisher.publishEvent(event);
     }
 
     @Async
     public void sendRejectNotification(Long transportId, TransporterSauda transporterSauda) {
         TransportSMSRecord salesSMSRecord = transportSMSRecordRepo.findByTransportRequestId(transporterSauda.getTransportRequestId())
                 .orElse(TransportSMSRecord.builder().transportRequestId(transporterSauda.getTransportRequestId())
-                .transportIds(new ArrayList<>()).build());
-        log.info("Sending Reject message to transporter");
+                        .transportIds(new ArrayList<>()).build());
+
         if (transportId != null) {
             transporterRepo.findById(transportId).ifPresent(transporter -> {
                 salesSMSRecord.setTransportIds(updateList(salesSMSRecord.getTransportIds(), transporter.getId()));
                 log.info("Sending Reject massage to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
-            });
-        }
-        // After message send maintain log in productResponse // TODO: PENDING
-        transportSMSRecordRepo.save(salesSMSRecord);
-    }
 
-    @Async
-    public void sendNonActiveMassage(Long transportId) {
-        if (transportId != null) {
-            transporterRepo.findById(transportId).ifPresent(transporter -> {
-                log.info("Sending Non Active massage to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
+                // Publish reject event
             });
         }
+        transportSMSRecordRepo.save(salesSMSRecord);
+        TransportWhatsAppRejectMessageEvent event = new TransportWhatsAppRejectMessageEvent(this, transportId, transporterSauda);
+        applicationEventPublisher.publishEvent(event);
     }
 
     @Async
@@ -109,6 +124,7 @@ public class NotificationServiceTransport {
         if (transportId != null) {
             transporterRepo.findById(transportId).ifPresent(transporter -> {
                 log.info("Sending Direct Dispatch massage to broker: {}, Name : {}", transporter.getId(), transporter.getName());
+                // Optional: Add event if needed
             });
         }
     }
@@ -122,10 +138,10 @@ public class NotificationServiceTransport {
     }
 
     private List<Long> updateList(List<Long> previousIds, Long newId) {
-        HashSet<Long> idSet = new HashSet<>(previousIds); // Ensure uniqueness
-        idSet.add(newId); // Add the new id
-        previousIds.clear();// Clear the list
-        previousIds.addAll(idSet); // Update the list
+        HashSet<Long> idSet = new HashSet<>(previousIds);
+        idSet.add(newId);
+        previousIds.clear();
+        previousIds.addAll(idSet);
         return previousIds;
     }
 
