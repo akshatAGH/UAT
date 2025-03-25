@@ -19,7 +19,6 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ExMillPriceRepo;
-import com.upheadmanagment.millmitra.repository.MillRepo;
 import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -66,7 +65,7 @@ public class ExMillPriceBookService extends BaseService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null));
         }
         if (!productBagMappingRepo.existsById(exMillPriceBookDTO.getProductBagMappingId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null));
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
         }
         ExMillPrice exMillPrice = mapper.map(exMillPriceBookDTO, ExMillPrice.class);
         exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
@@ -80,7 +79,7 @@ public class ExMillPriceBookService extends BaseService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null));
         }
         if (Objects.nonNull(priceBookDTO.getProductBagMappingId()) && !productBagMappingRepo.existsById(priceBookDTO.getProductBagMappingId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null));
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
         }
         ExMillPrice existingExMillPrice;
         if (priceBookDTO.getId() != null) {
@@ -202,7 +201,7 @@ public class ExMillPriceBookService extends BaseService {
         firebaseService.sendNotification(
                 "Ex-Mill prices updated",
                 String.format("Ex-mill prices have been updated for %s ",
-                        StringUtils.hasLength(String.join(", ", millNames))? String.join(", ", millNames) : "--"),
+                        StringUtils.hasLength(String.join(", ", millNames)) ? String.join(", ", millNames) : "--"),
                 "dashboard",
                 Roles.SALE_MANAGER,
                 Map.of(

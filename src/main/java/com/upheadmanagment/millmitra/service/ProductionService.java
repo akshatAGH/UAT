@@ -195,7 +195,7 @@ public class ProductionService {
             );
 
             ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
-                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null)));
+                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null)));
 
             if (productBagMapping.getProduct().isInternalBrand()) {
                 SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
