@@ -1226,4 +1226,8 @@ public class BaseService {
         return modelMapper.map(schedulerProperties, SchedulerPropertiesDTO.class);
     }
 
+    protected Long collectFromRequirementId(String requirementId) {
+        return Long.parseLong(
+                requirementId.substring(9).replaceAll("\\s*", ""));
+    }
 }

@@ -54,4 +54,8 @@ public class InboundDetails extends BaseEntity {
 
     @Builder.Default
     private int totalClaimCount = 0;
+
+    private BigDecimal unloadingCharge;
+    //    private BigDecimal
+    private BigDecimal additionalDeduction;
 }
