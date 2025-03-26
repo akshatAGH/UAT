@@ -21,7 +21,18 @@
     <description>Mill Mitra</description>
     <developers>
         <developer>
-            <name>SUNIT MAL</name>
+            <name>Sunit Mal</name>
+            <roles>
+                <role>Backend Developer</role>
+            </roles>
+            <url>https://www.linkedin.com/in/sunit-mal/</url>
+        </developer>
+        <developer>
+            <name>Priyansu Chowdhury</name>
+            <roles>
+                <role>Backend Developer</role>
+            </roles>
+            <url>https://www.linkedin.com/in/priyansu-chowdhury</url>
         </developer>
     </developers>
     <properties>
