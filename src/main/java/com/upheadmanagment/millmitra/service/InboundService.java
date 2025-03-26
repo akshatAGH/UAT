@@ -109,6 +109,7 @@ public class InboundService extends BaseService {
                     .initialQualityCheckReportId(requestDTO.getInitialQualityCheckReportId())
                     .intermediateQualityCheckReportId(requestDTO.getIntermediateQualityCheckReportId())
                     .unloadingReportId(unloadingReport.getId())
+                    .millIds(userAuthProvider.getUserDetails().getMills())
                     .saudaStatus(requestDTO.getSaudaStatus())
                     .build();
 
