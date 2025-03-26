@@ -6,10 +6,8 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.entity.InboundDetails;
 import jakarta.transaction.Transactional;
-import org.springframework.beans.PropertyValues;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -17,7 +15,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -113,7 +110,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     List<InboundDetails> findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(LocalDateTime localDateTime, LocalDateTime localDateTime1, String millsJson);
 
     @Query(value = "SELECT * FROM inbound_details b " +
-            "WHERE b.totalClaimCount > :totalClaimCount " +
+            "WHERE b.total_claim_count > :totalClaimCount " +
             "AND b.created_at BETWEEN :fromDate AND :toDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
             "AND b.deleted = false",
@@ -125,7 +122,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("millIds") String millIds);
 
     @Query(value = "SELECT * FROM inbound_details b " +
-            "WHERE b.intermediateQualityCheckReportId IS NOT NULL " +
+            "WHERE b.intermediate_quality_check_report_id IS NOT NULL " +
             "AND b.created_at BETWEEN :fromDate AND :toDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
             "AND b.deleted = false",
@@ -136,7 +133,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("millIds") String millIds);
 
     @Query(value = "SELECT * FROM inbound_details b " +
-            "WHERE b.unloadingReportId IN :unloadingReportIds " +
+            "WHERE b.unloading_report_id IN :unloadingReportIds " +
             "AND b.created_at BETWEEN :fromDate AND :toDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
             "AND b.deleted = false",
@@ -148,7 +145,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("millIds") String millIds);
 
     @Query(value = "SELECT * FROM inbound_details b " +
-            "WHERE b.inwardWeightId IN :inwardWeightIds " +
+            "WHERE b.inward_weight_id IN :inwardWeightIds " +
             "AND b.created_at BETWEEN :fromDate AND :toDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
             "AND b.deleted = false",

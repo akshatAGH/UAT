@@ -275,7 +275,7 @@ public class InboundService extends BaseService {
         List<InboundingDTO> inwardWeightComplete;
         List<InboundingDTO> unloadReportComplete;
         List<InboundingDTO> claimRequire;
-        if (isAdmin){
+        if (isAdmin) {
             inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
                             List.of(SaudaStatus.QC_NOT_STARTED.name()),
                             dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
@@ -300,7 +300,7 @@ public class InboundService extends BaseService {
                     .map(super::mapFromInboundDetailsEntity)
                     .distinct()
                     .toList();
-            claimRequire  = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+            claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
                     .stream()
                     .map(super::mapFromInboundDetailsEntity)
                     .distinct()
@@ -324,20 +324,20 @@ public class InboundService extends BaseService {
                     .distinct()
                     .toList();
             uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(
-                    List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
-                    dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(),millsJson)
+                            List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
                     .stream()
                     .map(super::mapFromInboundDetailsEntity)
                     .distinct()
                     .toList();
             initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
-                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
+                    dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
             unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
                     .stream()
                     .map(super::mapFromInboundDetailsEntity)
                     .distinct()
                     .toList();
-            claimRequire  = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+            claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
                     .stream()
                     .map(super::mapFromInboundDetailsEntity)
                     .distinct()
@@ -394,8 +394,8 @@ public class InboundService extends BaseService {
     }
 
     @Transactional
-    public InboundingDTO paymentComplete(PaymentRequest paymentRequest) throws EntityNotFoundException, JsonProcessingException {
-        InboundDetails  inboundDetails = inboundDetailsRepo.findById(paymentRequest.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
+    public InboundingDTO paymentComplete(PaymentRequest paymentRequest) throws EntityNotFoundException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(paymentRequest.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
         inboundDetails.setPaymentAmount(paymentRequest.amount());
         inboundDetails.setDeductedPaymentAmount(paymentRequest.deductedAmount());
         inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
