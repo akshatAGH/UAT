@@ -136,28 +136,55 @@ public class InboundService extends BaseService {
         return super.mapFromInboundDetailsEntity(inboundDetails);
     }
 
-    public List<InboundingDTO> getALlInboundDetails() {
-        List<InboundDetails> inboundDetails = inboundDetailsRepo.findAll();
+    public List<InboundingDTO> getALlInboundDetails() throws JsonProcessingException {
+        List<InboundDetails> inboundDetails;
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        if (isAdmin) {
+            inboundDetails = inboundDetailsRepo.findAllByDeletedFalse();
+        } else {
+            inboundDetails = inboundDetailsRepo.findAllByDeletedFalseAndMillIdsWithin(millsJson);
+        }
         return inboundDetails.stream().map(this::mapFromInboundDetailsEntity).toList();
     }
 
-    public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException {
-        InboundDetails inboundDetails = inboundDetailsRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
+    public InboundingDTO getInboundDetails(Long id) throws EntityNotFoundException, JsonProcessingException {
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        InboundDetails inboundDetails;
+        if (isAdmin) {
+            inboundDetails = inboundDetailsRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
+        } else {
+            inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(id, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
+        }
         return mapFromInboundDetailsEntity(inboundDetails);
     }
 
-    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) {
+    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime dateTime) throws JsonProcessingException {
         // Convert to LocalDate to compare without time
         LocalDate dateOnly = dateTime.toLocalDate();
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
 
         // Fetching all inbound details based on the provided date range
-        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(this::mapFromInboundDetailsEntity)
-                .toList()
-                .stream()
-                .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+        Map<Long, List<InboundingDTO>> groupedBySaudaId;
+        if (isAdmin) {
+            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(this::mapFromInboundDetailsEntity)
+                    .toList()
+                    .stream()
+                    .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+        } else {
+            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(this::mapFromInboundDetailsEntity)
+                    .toList()
+                    .stream()
+                    .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+        }
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
         return groupedBySaudaId.entrySet().stream()
@@ -166,17 +193,29 @@ public class InboundService extends BaseService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
-    public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate) {
+    public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate) throws JsonProcessingException {
 //        LocalDate dateOnly = requestDate.toLocalDate();
         List<String> saudaStatuses = List.of(
                 SaudaStatus.PAYMENT_COMPLETED.name(),
                 SaudaStatus.UNLOADING_COMPLETE.name());
-        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1))
-                .stream()
-                .map(this::mapFromInboundDetailsEntity)
-                .toList()
-                .stream()
-                .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        Map<Long, List<InboundingDTO>> groupedBySaudaId;
+        if (isAdmin) {
+            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1))
+                    .stream()
+                    .map(this::mapFromInboundDetailsEntity)
+                    .toList()
+                    .stream()
+                    .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+        } else {
+            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1), millsJson)
+                    .stream()
+                    .map(this::mapFromInboundDetailsEntity)
+                    .toList()
+                    .stream()
+                    .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+        }
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
         return groupedBySaudaId.entrySet().stream()
@@ -185,19 +224,32 @@ public class InboundService extends BaseService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
-    public List<InboundingDTO> getInboundDetailsByDateInList(LocalDateTime dateTime) {
+    public List<InboundingDTO> getInboundDetailsByDateInList(LocalDateTime dateTime) throws JsonProcessingException {
         // Convert to LocalDate to compare without time
         LocalDate dateOnly = dateTime.toLocalDate();
-
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        List<InboundingDTO> inbounding;
+        if (isAdmin) {
+            inbounding = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .toList();
+        } else {
+            inbounding = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .toList();
+        }
         // Fetching all inbound details based on the provided date range
-        return inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .toList();
+        return inbounding;
     }
 
-    public Map<String, List<InboundingDTO>> getInboundDetailsSummery(LocalDateTime dateTime) {
+    public Map<String, List<InboundingDTO>> getInboundDetailsSummery(LocalDateTime dateTime) throws JsonProcessingException {
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         // Convert to LocalDate to compare without time
         LocalDate dateOnly = dateTime.toLocalDate();
         List<Long> inwardWeightIds = inwardWeightRepo.findAllByNetWeightIsNotNullAndNetWeightGreaterThanAndCreatedAtBetweenAndDeletedFalse(BigDecimal.ZERO,
@@ -216,52 +268,91 @@ public class InboundService extends BaseService {
                 .distinct()
                 .toList();
 
-        List<InboundingDTO> inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
-                        List.of(SaudaStatus.QC_NOT_STARTED.name()),
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
-                        List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
+        List<InboundingDTO> inParking;
+        List<InboundingDTO> uploadComplete;
+        List<InboundingDTO> initialQcStarted;
+        List<InboundingDTO> intermediateQcStarted;
+        List<InboundingDTO> inwardWeightComplete;
+        List<InboundingDTO> unloadReportComplete;
+        List<InboundingDTO> claimRequire;
+        if (isAdmin) {
+            inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
+                            List.of(SaudaStatus.QC_NOT_STARTED.name()),
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
+                            List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+        } else {
+            inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(
+                            List.of(SaudaStatus.QC_NOT_STARTED.name()),
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(
+                            List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
+                    dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
+            unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+        }
         return Map.of(
                 "InParking", inParking,
                 "UploadComplete", uploadComplete,
@@ -273,18 +364,29 @@ public class InboundService extends BaseService {
         );
     }
 
-    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate) {
+    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate) throws JsonProcessingException {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-        Map<Long, List<InboundingDTO>> groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
-                        fromDate, toDate)
-                .stream()
-                .map(this::mapFromInboundDetailsEntity)
-                .toList()
-                .stream()
-                .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
-
-        // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        Map<Long, List<InboundingDTO>> groupedBySaudaId;
+        if (isAdmin) {
+            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(
+                            fromDate, toDate)
+                    .stream()
+                    .map(this::mapFromInboundDetailsEntity)
+                    .toList()
+                    .stream()
+                    .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+        } else {
+            groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
+                            fromDate, toDate, millsJson)
+                    .stream()
+                    .map(this::mapFromInboundDetailsEntity)
+                    .toList()
+                    .stream()
+                    .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+        }
         return groupedBySaudaId.entrySet().stream()
                 .map(entry -> InboundResponseDTO.builder()
                         .inboundingDetails(entry.getValue())
@@ -318,63 +420,18 @@ public class InboundService extends BaseService {
         return response;
     }
 
-    @Async
-    protected void sendAppNotification(
-            InboundDetails inboundDetails,
-            InboundingDTO response
-    ) throws JsonProcessingException {
-        firebaseService.sendNotification(
-                "Truck has left the mill",
-                String.format("Unloading of %s from %s in %s has been completed.", StringUtils.hasLength(response.getShipment().getTruckNumber()) ? response.getShipment().getTruckNumber() : "--",
-                        StringUtils.hasLength(response.getShipment().getSupplier().strip()) ?
-                                response.getShipment().getSupplier() :
-                                Objects.nonNull(response.getShipment().getBrokerId()) ?
-                                        Objects.requireNonNullElse(brokerRepo.findById(response.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
-                                        Objects.nonNull(response.getShipment().getPartyId()) ?
-                                                Objects.requireNonNullElse(partyRepo.findById(response.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
-                        Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "--" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), "--")
-                ),
-                "inwardReport",
-                Roles.PURCHASE_HEAD,
-                Map.of(
-                        "arguments", objectMapper.writeValueAsString(Map.of(
-                                "inboundId", inboundDetails.getId(),
-                                "truckImage", response.getShipment().getTruckImage(),
-                                "truckNo", Objects.requireNonNullElse(response.getShipment().getTruckNumber(), ""),
-                                "saudaId", StringUtils.hasLength(response.getSauda().getSaudaId()) ? response.getSauda().getSaudaId() : "--",
-                                "saudaPrice", Objects.requireNonNullElse(response.getSauda().getPrice(), BigDecimal.ZERO)
-                        ))
-                )
-        );
-        firebaseService.sendNotification(
-                "Truck has left the mill",
-                String.format("Unloading of %s from %s in %s has been completed.", StringUtils.hasLength(response.getShipment().getTruckNumber()) ? response.getShipment().getTruckNumber() : "--",
-                        StringUtils.hasLength(response.getShipment().getSupplier().strip()) ?
-                                response.getShipment().getSupplier() :
-                                Objects.nonNull(response.getShipment().getBrokerId()) ?
-                                        Objects.requireNonNullElse(brokerRepo.findById(response.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
-                                        Objects.nonNull(response.getShipment().getPartyId()) ?
-                                                Objects.requireNonNullElse(partyRepo.findById(response.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
-                        Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "--" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), "--")
-                ),
-                "inwardReport",
-                Roles.PURCHASE_EXECUTIVE,
-                Map.of(
-                        "arguments", objectMapper.writeValueAsString(Map.of(
-                                "inboundId", inboundDetails.getId(),
-                                "truckImage", response.getShipment().getTruckImage(),
-                                "truckNo", Objects.requireNonNullElse(response.getShipment().getTruckNumber(), ""),
-                                "saudaId", StringUtils.hasLength(response.getSauda().getSaudaId()) ? response.getSauda().getSaudaId() : "--",
-                                "saudaPrice", Objects.requireNonNullElse(response.getSauda().getPrice(), BigDecimal.ZERO)
-                        ))
-                )
-        );
-    }
-
-    public ClaimInformation getClaimInformation(Long inboundId) throws EntityNotFoundException {
+    public ClaimInformation getClaimInformation(Long inboundId) throws EntityNotFoundException, JsonProcessingException {
         ClaimInformation claimInformation = new ClaimInformation();
-        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
-//        if (inboundDetails.getInitialQualityCheckReportId() != null) {
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        InboundDetails inboundDetails;
+        if (isAdmin) {
+            inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
+
+        } else {
+            inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(inboundId, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
+        }
+        //        if (inboundDetails.getInitialQualityCheckReportId() != null) {
 //            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
 //        } else {
         claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
@@ -578,6 +635,59 @@ public class InboundService extends BaseService {
                 }
             });
         }
+    }
+
+    @Async
+    protected void sendAppNotification(
+            InboundDetails inboundDetails,
+            InboundingDTO response
+    ) throws JsonProcessingException {
+        firebaseService.sendNotification(
+                "Truck has left the mill",
+                String.format("Unloading of %s from %s in %s has been completed.", StringUtils.hasLength(response.getShipment().getTruckNumber()) ? response.getShipment().getTruckNumber() : "--",
+                        StringUtils.hasLength(response.getShipment().getSupplier().strip()) ?
+                                response.getShipment().getSupplier() :
+                                Objects.nonNull(response.getShipment().getBrokerId()) ?
+                                        Objects.requireNonNullElse(brokerRepo.findById(response.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                        Objects.nonNull(response.getShipment().getPartyId()) ?
+                                                Objects.requireNonNullElse(partyRepo.findById(response.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
+                        Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "--" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), "--")
+                ),
+                "inwardReport",
+                Roles.PURCHASE_HEAD,
+                Map.of(
+                        "arguments", objectMapper.writeValueAsString(Map.of(
+                                "inboundId", inboundDetails.getId(),
+                                "truckImage", response.getShipment().getTruckImage(),
+                                "truckNo", Objects.requireNonNullElse(response.getShipment().getTruckNumber(), ""),
+                                "saudaId", StringUtils.hasLength(response.getSauda().getSaudaId()) ? response.getSauda().getSaudaId() : "--",
+                                "saudaPrice", Objects.requireNonNullElse(response.getSauda().getPrice(), BigDecimal.ZERO)
+                        ))
+                )
+        );
+        firebaseService.sendNotification(
+                "Truck has left the mill",
+                String.format("Unloading of %s from %s in %s has been completed.", StringUtils.hasLength(response.getShipment().getTruckNumber()) ? response.getShipment().getTruckNumber() : "--",
+                        StringUtils.hasLength(response.getShipment().getSupplier().strip()) ?
+                                response.getShipment().getSupplier() :
+                                Objects.nonNull(response.getShipment().getBrokerId()) ?
+                                        Objects.requireNonNullElse(brokerRepo.findById(response.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                        Objects.nonNull(response.getShipment().getPartyId()) ?
+                                                Objects.requireNonNullElse(partyRepo.findById(response.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
+                        Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills().isEmpty() ? "--" : millRepo.findById(userAuthProvider.getUserDetails().getMills().get(0)).orElse(Mill.builder().build()).getMillName(), "--")
+                ),
+                "inwardReport",
+                Roles.PURCHASE_EXECUTIVE,
+                Map.of(
+                        "arguments", objectMapper.writeValueAsString(Map.of(
+                                "inboundId", inboundDetails.getId(),
+                                "truckImage", response.getShipment().getTruckImage(),
+                                "truckNo", Objects.requireNonNullElse(response.getShipment().getTruckNumber(), ""),
+                                "saudaId", StringUtils.hasLength(response.getSauda().getSaudaId()) ? response.getSauda().getSaudaId() : "--",
+                                "saudaPrice", Objects.requireNonNullElse(response.getSauda().getPrice(), BigDecimal.ZERO)
+                        ))
+                )
+        );
     }
 
     // FireBase method

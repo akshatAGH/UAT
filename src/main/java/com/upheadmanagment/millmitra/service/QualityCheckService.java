@@ -556,7 +556,7 @@ public class QualityCheckService extends BaseService {
                                         "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
                                         "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
                                         "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--")),
-                                        "netWeight", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getInwardWeight().getNetWeight(), 0.0)),
+                                        "netWeight", String.valueOf(Objects.requireNonNullElse(Objects.requireNonNullElse(inboundingDTO.getInwardWeight(),InwardWeightDTO.builder().build()).getNetWeight(), 0.0)),
                                         "brokerOrPartyPic", Objects.nonNull(inboundingDTO.getSauda().getBrokerId()) ?
                                                 Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getSauda().getBrokerId()).orElse(Broker.builder().build()).getProfileImage(), "") :
                                                 Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getSauda().getPartyId()).orElse(Party.builder().build()).getProfileImage(), ""),
