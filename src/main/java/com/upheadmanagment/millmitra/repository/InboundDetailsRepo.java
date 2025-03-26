@@ -100,14 +100,13 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("millIds") String millIds
     );
 
-    @Query(
-            value = "SELECT * FROM inbound_details b " +
-                    "WHERE b.created_at BETWEEN :createdAt AND :createdAt2 " +
-                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
-                    "AND b.deleted = false",
+    @Query(value = "SELECT * FROM inbound_details b " +
+            "WHERE b.created_at BETWEEN :createdAt AND :createdAt2 " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
+            "AND b.deleted = false",
             nativeQuery = true
     )
-    List<InboundDetails> findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(LocalDateTime localDateTime, LocalDateTime localDateTime1, String millsJson);
+    List<InboundDetails> findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(@Param("createdAt") LocalDateTime createdAt, @Param("createdAt2") LocalDateTime createdAt2, String millsJson);
 
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.total_claim_count > :totalClaimCount " +
