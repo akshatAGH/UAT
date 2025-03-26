@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.records.InboundUpdateRequest;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -62,12 +63,12 @@ public class InboundController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PutMapping("/update/{id}")
-    public ResponseEntity<Object> updateInboundDetails(@PathVariable Long id, @RequestBody InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
+    @PutMapping("/update")
+    public ResponseEntity<Object> updateInboundDetails(@RequestBody InboundUpdateRequest requestDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(inboundService.updateInboundDetails(id, requestDTO));
+        response.setData(inboundService.updateInboundDetails(requestDTO));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

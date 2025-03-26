@@ -766,7 +766,7 @@ public class ProductSaudaService extends BaseService {
     }
 
     /**
-     * Create a method for WhatsApp negotiation process where WhatsApp bot fetch information
+     * Create a method for WhatsApp negotiation process where WhatsApp bot fetch information.
      * NegotiationID(RequestId), Bhaav(Initial Bhaav), Negotiated_Bhaav
      */
     public SalesNegotiateInformation getWhatsAppNegotiationInformation(String requirementId, String mobileNumber) throws EntityNotFoundException, InvalidArgumentException {
@@ -809,23 +809,21 @@ public class ProductSaudaService extends BaseService {
         );
     }
 
-
     /**
      * Create a method for WhatsApp Initial process where WhatsApp bot fetch information
      */
     public SalesProductInformation getWhatsAppInitialInformation(String requirementId) throws EntityNotFoundException, InvalidArgumentException {
         if (!StringUtils.hasLength(requirementId))
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
-//        Long productBhaavId = super.collectFromRequirementId(requirementId);
+        Long productBhaavId = super.collectFromRequirementId(requirementId);
 
-        LocalDate today = LocalDate.now();
-//        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(productBhaavId, today.atStartOfDay(), today.atTime(23, 59, 59))
-        List<ProductBhaavBook> productBhaavBookList = productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(today.atStartOfDay(), today.atTime(23, 59, 59));
-        ProductBhaavBook productBhaavBook = productBhaavBookList.get(0);
+        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productBhaavId).orElseThrow(() -> new EntityNotFoundException(
+                massagesUtil.languageProcess("global.ProductBhaav.EntityNotFound.message", null)
+        ));
         ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
 
         List<SalesProductInformation.SalesRequestProduct> products = productBhaavBookDTO.getProducts().stream().map(
-                product -> new SalesProductInformation.SalesRequestProduct(product.getId(), product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
+                product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
         ).toList();
 
         return new SalesProductInformation(
@@ -897,7 +895,6 @@ public class ProductSaudaService extends BaseService {
                     .build());
         }
     }
-
 
     @Async
     protected void sendCreateSalesSaudaNotification(PurchaseOrderInformationDTO purchaseOrderInformationDTO,

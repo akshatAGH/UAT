@@ -30,6 +30,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -432,6 +433,8 @@ public class BaseService {
     public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
         if (Objects.isNull(inboundDetails))
             return null;
+        AtomicReference<BigDecimal> asPerPartyWeight = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> shortage = new AtomicReference<>(BigDecimal.ZERO);
         AtomicBoolean display = new AtomicBoolean(true);
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
@@ -444,7 +447,10 @@ public class BaseService {
             display.set(false);
         }
         if (inboundDetails.getShipmentId() != null) {
-            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> {
+                asPerPartyWeight.set(Objects.requireNonNullElse(shipment.getWeight(), BigDecimal.ZERO));
+                dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class));
+            });
         } else {
             display.set(false);
         }
@@ -485,6 +491,7 @@ public class BaseService {
                 display.set(false);
             } else {
                 weightOptional.ifPresent(inwardWeight -> {
+                    shortage.set(Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO));
                     if (inwardWeight.getNetWeight() == null) {
                         display.set(false);
                     }
@@ -516,6 +523,9 @@ public class BaseService {
 
         dto.setBroker(dto.getSauda().getBroker());
         dto.setParty(dto.getSauda().getParty());
+        dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ? asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
+        dto.setLess(Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        dto.setShortage(shortage.get());
         return dto;
     }
 
