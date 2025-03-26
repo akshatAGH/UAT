@@ -524,7 +524,7 @@ public class BaseService {
         dto.setBroker(dto.getSauda().getBroker());
         dto.setParty(dto.getSauda().getParty());
         dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ? asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
-        dto.setLess(Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN) : inboundDetails.getLess());
         dto.setShortage(shortage.get());
         return dto;
     }
