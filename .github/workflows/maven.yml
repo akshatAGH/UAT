@@ -36,7 +36,7 @@ jobs:
           fi
 
       - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4  # ✅ Fixed version
+        uses: actions/upload-artifact@v4  # Updated version
         with:
           name: app-artifacts
           path: target/mill_mitra-0.0.1-SNAPSHOT.jar
@@ -47,7 +47,7 @@ jobs:
 
     steps:
       - name: Download Build Artifacts
-        uses: actions/download-artifact@v4  # ✅ Fixed version
+        uses: actions/download-artifact@v4  # Updated version
         with:
           name: app-artifacts
           path: deploy
@@ -84,6 +84,6 @@ jobs:
             
             echo "🚀 Starting the Spring Boot application..."
             nohup java -jar $JAR_FILE > nohup.out 2>&1 &
-
+            
             echo "✅ Spring Boot application is running in the background."
             echo "Process ID: $!"
