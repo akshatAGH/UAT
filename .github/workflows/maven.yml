@@ -8,6 +8,15 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: test_db
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
       - name: Checkout Source Code
@@ -21,6 +30,11 @@ jobs:
           cache: maven
 
       - name: Build the Application
+        env:
+          # Point to the MySQL service container by using its alias "mysql"
+          SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/test_db?useSSL=false&serverTimezone=UTC
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: root
         run: |
           echo "Building the application using mvn clean package..."
           mvn -B clean package  # -B for non-interactive build
@@ -36,7 +50,7 @@ jobs:
           fi
 
       - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4  # Updated version
+        uses: actions/upload-artifact@v4
         with:
           name: app-artifacts
           path: target/mill_mitra-0.0.1-SNAPSHOT.jar
@@ -47,7 +61,7 @@ jobs:
 
     steps:
       - name: Download Build Artifacts
-        uses: actions/download-artifact@v4  # Updated version
+        uses: actions/download-artifact@v4
         with:
           name: app-artifacts
           path: deploy
