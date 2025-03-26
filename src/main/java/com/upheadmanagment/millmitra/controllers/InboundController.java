@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
@@ -36,7 +37,7 @@ public class InboundController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<Object> saveInboundDetails(@RequestBody InboundingDTO requestDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> saveInboundDetails(@RequestBody InboundingDTO requestDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -45,7 +46,7 @@ public class InboundController {
     }
 
     @GetMapping("/get")
-    public ResponseEntity<Object> getInboundDetails() throws InvalidArgumentException {
+    public ResponseEntity<Object> getInboundDetails() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -54,7 +55,7 @@ public class InboundController {
     }
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<Object> getInboundDetailsById(@PathVariable Long id) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> getInboundDetailsById(@PathVariable Long id) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -63,7 +64,7 @@ public class InboundController {
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<Object> updateInboundDetails(@PathVariable Long id, @RequestBody InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> updateInboundDetails(@PathVariable Long id, @RequestBody InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -72,7 +73,7 @@ public class InboundController {
     }
 
     @GetMapping("/getInboundDetailsByDate")
-    public ResponseEntity<Object> getAllInboundDetailsByDate(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getAllInboundDetailsByDate(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -82,7 +83,7 @@ public class InboundController {
     }
 
     @GetMapping("/get-inward-summary")
-    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "from-date") LocalDateTime fromDate, @RequestParam(name = "to-date") LocalDateTime toDate) {
+    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "from-date") LocalDateTime fromDate, @RequestParam(name = "to-date") LocalDateTime toDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -91,7 +92,7 @@ public class InboundController {
     }
 
     @GetMapping("/get-inbound-details")
-    public ResponseEntity<Object> getAllInboundDetails(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllInboundDetails(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -100,7 +101,7 @@ public class InboundController {
     }
 
     @GetMapping("/get-inbound-summery")
-    public ResponseEntity<Object> getAllInboundDetailsSummery(@RequestParam(name = "request-date") LocalDateTime requestDate) {
+    public ResponseEntity<Object> getAllInboundDetailsSummery(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -109,7 +110,7 @@ public class InboundController {
     }
 
     @GetMapping("/getInboundDetailsWithoutMill")
-    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "requestDate", required = false) LocalDateTime fromDate) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "requestDate", required = false) LocalDateTime fromDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -119,7 +120,7 @@ public class InboundController {
     }
 
     @PutMapping("/payment-complete")
-    public ResponseEntity<Object> updatePaymentStatus(@RequestBody PaymentRequest paymentRequest) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> updatePaymentStatus(@RequestBody PaymentRequest paymentRequest) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -128,7 +129,7 @@ public class InboundController {
     }
 
     @GetMapping("/get-claim-information")
-    public ResponseEntity<Object> getClaimInformation(@RequestParam(name = "inboundId") Long inboundId) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> getClaimInformation(@RequestParam(name = "inboundId") Long inboundId) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

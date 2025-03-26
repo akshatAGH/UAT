@@ -240,7 +240,14 @@ public class InwardWeightService extends BaseService {
     @Async
     protected void sendShortageClaimRequire(Long inwardWeight) {
         try {
-            InboundDetails inboundDetails = inboundDetailsRepo.findByInwardWeightIdAndDeletedFalse(inwardWeight).orElse(null);
+            boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+            String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+            InboundDetails inboundDetails;
+            if (isAdmin) {
+                inboundDetails = inboundDetailsRepo.findById(inwardWeight).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundDetailsService.global.inboundDetails.EntityNotFoundException.message", new Object[]{inwardWeight})));
+            } else {
+                inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(inwardWeight, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundDetailsService.global.inboundDetails.EntityNotFoundException.message", new Object[]{inwardWeight})));
+            }
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
             if (Objects.nonNull(inbounding) && Objects.nonNull(inboundDetails))
                 firebaseService.sendNotification(

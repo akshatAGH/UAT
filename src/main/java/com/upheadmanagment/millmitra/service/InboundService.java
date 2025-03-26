@@ -118,14 +118,9 @@ public class InboundService extends BaseService {
     }
 
     public InboundingDTO updateInboundDetails(Long id, InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        InboundDetails inboundDetails;
-        if (isAdmin) {
-            inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null)));
-        } else {
-            inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(id, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null)));
-        }
+
+        InboundDetails inboundDetails =
+                inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null)));
 
         if (requestDTO.getBrokerId() != null) {
             Broker broker = brokerRepo.findById(requestDTO.getBrokerId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.BrokerNotFound.message", null)));
@@ -280,7 +275,9 @@ public class InboundService extends BaseService {
         return inbounding;
     }
 
-    public Map<String, List<InboundingDTO>> getInboundDetailsSummery(LocalDateTime dateTime) {
+    public Map<String, List<InboundingDTO>> getInboundDetailsSummery(LocalDateTime dateTime) throws JsonProcessingException {
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         // Convert to LocalDate to compare without time
         LocalDate dateOnly = dateTime.toLocalDate();
         List<Long> inwardWeightIds = inwardWeightRepo.findAllByNetWeightIsNotNullAndNetWeightGreaterThanAndCreatedAtBetweenAndDeletedFalse(BigDecimal.ZERO,
@@ -299,52 +296,91 @@ public class InboundService extends BaseService {
                 .distinct()
                 .toList();
 
-        List<InboundingDTO> inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
-                        List.of(SaudaStatus.QC_NOT_STARTED.name()),
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
-                        List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
-                        dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
-        List<InboundingDTO> claimRequire = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
-                .stream()
-                .map(super::mapFromInboundDetailsEntity)
-                .distinct()
-                .toList();
-
+        List<InboundingDTO> inParking;
+        List<InboundingDTO> uploadComplete;
+        List<InboundingDTO> initialQcStarted;
+        List<InboundingDTO> intermediateQcStarted;
+        List<InboundingDTO> inwardWeightComplete;
+        List<InboundingDTO> unloadReportComplete;
+        List<InboundingDTO> claimRequire;
+        if (isAdmin){
+            inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
+                            List.of(SaudaStatus.QC_NOT_STARTED.name()),
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(
+                            List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetween(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            claimRequire  = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalse(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetween(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay())
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalse(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+        } else {
+            inParking = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(
+                            List.of(SaudaStatus.QC_NOT_STARTED.name()),
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            uploadComplete = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(
+                    List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name()),
+                    dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(),millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            initialQcStarted = inboundDetailsRepo.findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream().map(super::mapFromInboundDetailsEntity).distinct().toList();
+            unloadReportComplete = inboundDetailsRepo.findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(unloadingReportIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            claimRequire  = inboundDetailsRepo.findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(0, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            inwardWeightComplete = inboundDetailsRepo.findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(inwardWeightIds, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson)
+                    .stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+            intermediateQcStarted = inboundDetailsRepo.findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
+                            dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay(), millsJson).stream()
+                    .map(super::mapFromInboundDetailsEntity)
+                    .distinct()
+                    .toList();
+        }
         return Map.of(
                 "InParking", inParking,
                 "UploadComplete", uploadComplete,
@@ -387,14 +423,7 @@ public class InboundService extends BaseService {
 
     @Transactional
     public InboundingDTO paymentComplete(PaymentRequest paymentRequest) throws EntityNotFoundException, JsonProcessingException {
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        InboundDetails inboundDetails;
-        if (isAdmin) {
-            inboundDetails = inboundDetailsRepo.findById(paymentRequest.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
-        } else {
-            inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(paymentRequest.id(), millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
-        }
+        InboundDetails  inboundDetails = inboundDetailsRepo.findById(paymentRequest.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
         inboundDetails.setPaymentAmount(paymentRequest.amount());
         inboundDetails.setDeductedPaymentAmount(paymentRequest.deductedAmount());
         inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
