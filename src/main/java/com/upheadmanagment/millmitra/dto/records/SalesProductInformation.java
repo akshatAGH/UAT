@@ -19,7 +19,7 @@ public record SalesProductInformation(
         List<SalesRequestProduct> products
 ) {
     public record SalesRequestProduct(
-            Long product_id,
+            String product_id,
             String product_name,
             String product_rate
     ) {

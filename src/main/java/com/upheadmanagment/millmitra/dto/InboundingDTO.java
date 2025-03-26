@@ -44,6 +44,12 @@ public class InboundingDTO extends BaseDTO {
     public boolean paymentDisplay;
     public boolean claimTriggered;
     public SaudaStatus saudaStatus;
+    public BigDecimal unloadingCharge;
+    public BigDecimal finalWeight;
+    public BigDecimal finalGrossWeight;
+    public BigDecimal less;
+    public BigDecimal additionalDeduction;
+    public BigDecimal shortage;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public BrokerDTO broker;

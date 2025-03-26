@@ -6,6 +6,7 @@ import com.upheadmanagment.millmitra.dto.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.records.DynamicRecord;
+import com.upheadmanagment.millmitra.dto.records.InboundUpdateRequest;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.FormSuffix;
@@ -13,7 +14,6 @@ import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -117,49 +117,23 @@ public class InboundService extends BaseService {
         }
     }
 
-    public InboundingDTO updateInboundDetails(Long id, InboundingDTO requestDTO) throws EntityNotFoundException, InvalidArgumentException {
-        InboundDetails inboundDetails = inboundDetailsRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null)));
+    @Transactional
+    public InboundingDTO updateInboundDetails(InboundUpdateRequest requestDTO) throws EntityNotFoundException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(requestDTO.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null)));
 
-        if (requestDTO.getBrokerId() != null) {
-            Broker broker = brokerRepo.findById(requestDTO.getBrokerId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.BrokerNotFound.message", null)));
-            PartialUpdateUtil.updateIfNotNull(broker.getId(), inboundDetails::setBrokerId);
+        if (Objects.nonNull(requestDTO.freight())) {
+            Shipment shipment = shipmentRepo.findById(inboundDetails.getShipmentId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.ShipmentNotFound.message", null)));
+            PartialUpdateUtil.updateIfNotNull(requestDTO.freight(), shipment::setFreightAmount);
+            shipmentRepo.save(shipment);
         }
 
-        if (requestDTO.getInitialQualityCheckReportId() != null) {
-            QualityCheckReport initialQualityCheckReport = qualityCheckReportRepo.findById(requestDTO.getInitialQualityCheckReportId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.InitialQualityCheckReportNotFound.message", null)));
-            PartialUpdateUtil.updateIfNotNull(initialQualityCheckReport.getId(), inboundDetails::setInitialQualityCheckReportId);
-        }
+        PartialUpdateUtil.updateIfNotNull(requestDTO.unloadingCharge(), inboundDetails::setUnloadingCharge);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.finalWeight(), inboundDetails::setFinalWeight);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.less(), inboundDetails::setLess);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.additionalDeduction(), inboundDetails::setAdditionalDeduction);
 
-        if (requestDTO.getIntermediateQualityCheckReportId() != null) {
-            QualityCheckReport intermediateQualityCheckReport = qualityCheckReportRepo.findById(requestDTO.getIntermediateQualityCheckReportId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.IntermediateQualityCheckReportNotFound.message", null)));
-            PartialUpdateUtil.updateIfNotNull(intermediateQualityCheckReport.getId(), inboundDetails::setIntermediateQualityCheckReportId);
-        }
-
-        if (requestDTO.getShipmentId() != null) {
-            Shipment shipment = shipmentRepo.findById(requestDTO.getShipmentId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.ShipmentNotFound.message", null)));
-            PartialUpdateUtil.updateIfNotNull(shipment.getId(), inboundDetails::setShipmentId);
-        }
-
-        if (requestDTO.getSaudaId() != null) {
-            SaudaBook saudaBook = saudaBookRepo.findById(requestDTO.getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.SaudaNotFound.message", null)));
-            PartialUpdateUtil.updateIfNotNull(saudaBook.getId(), inboundDetails::setSaudaId);
-        }
-
-        if (requestDTO.getInwardWeightId() != null) {
-            InwardWeight inwardWeight = inwardWeightRepo.findById(requestDTO.getInwardWeightId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.InwardWeightNotFound.message", null)));
-            PartialUpdateUtil.updateIfNotNull(inwardWeight.getId(), inboundDetails::setInwardWeightId);
-        }
-
-        // Using PartialUpdateUtil to update fields if not null
-        PartialUpdateUtil.updateIfNotNull(requestDTO.getSaudaStatus(), inboundDetails::setSaudaStatus);
-
-        try {
-            inboundDetails = inboundDetailsRepo.save(inboundDetails);
-            return modelMapper.map(inboundDetails, InboundingDTO.class);
-        } catch (Exception e) {
-            log.error("Error while updating product details", e);
-            throw new InvalidArgumentException(massagesUtil.languageProcess("InboundService.updateInboundDetails.InvalidArgumentException.message", null));
-        }
+        inboundDetails = inboundDetailsRepo.save(inboundDetails);
+        return super.mapFromInboundDetailsEntity(inboundDetails);
     }
 
     public List<InboundingDTO> getALlInboundDetails() {

@@ -56,6 +56,8 @@ public class InboundDetails extends BaseEntity {
     private int totalClaimCount = 0;
 
     private BigDecimal unloadingCharge;
-    //    private BigDecimal
+    private BigDecimal finalWeight;
+    private BigDecimal finalGrossWeight;
+    private BigDecimal less;
     private BigDecimal additionalDeduction;
 }
