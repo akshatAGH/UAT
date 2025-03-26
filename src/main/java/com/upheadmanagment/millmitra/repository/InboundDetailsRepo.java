@@ -106,7 +106,10 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             "AND b.deleted = false",
             nativeQuery = true
     )
-    List<InboundDetails> findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(@Param("createdAt") LocalDateTime createdAt, @Param("createdAt2") LocalDateTime createdAt2, String millsJson);
+    List<InboundDetails> findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
+            @Param("createdAt") LocalDateTime createdAt,
+            @Param("createdAt2") LocalDateTime createdAt2,
+            @Param("millIds") String millsJson);
 
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.total_claim_count > :totalClaimCount " +
