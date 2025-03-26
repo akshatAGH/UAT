@@ -1,4 +1,4 @@
-name: Spring Boot CI/CD with Custom Run Script Logic
+name: Deploy to Azure Production Server
 
 on:
   push:
@@ -6,98 +6,20 @@ on:
       - Production
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: test_db
-        ports:
-          - 3306:3306
-        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
-      - name: Checkout Source Code
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v3
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-          cache: maven
-
-      - name: Build the Application
-        env:
-          # Point to the MySQL service container by using its alias "mysql"
-          SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/test_db?useSSL=false&serverTimezone=UTC
-          SPRING_DATASOURCE_USERNAME: root
-          SPRING_DATASOURCE_PASSWORD: root
-        run: |
-          echo "Building the application using mvn clean package..."
-          mvn -B clean package  # -B for non-interactive build
-
-      - name: Verify JAR File Existence
-        run: |
-          JAR_FILE=target/mill_mitra-0.0.1-SNAPSHOT.jar
-          if [ -f "$JAR_FILE" ]; then
-            echo "✅ JAR file found: $JAR_FILE"
-          else
-            echo "❌ JAR file not found! Build might have failed."
-            exit 1
-          fi
-
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-artifacts
-          path: target/mill_mitra-0.0.1-SNAPSHOT.jar
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Download Build Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: app-artifacts
-          path: deploy
-
-      - name: Verify Deployment Directory
-        run: |
-          ls -lh deploy/
-          if [ ! -f "deploy/mill_mitra-0.0.1-SNAPSHOT.jar" ]; then
-            echo "❌ JAR file missing in deploy directory!"
-            exit 1
-          fi
-
-      - name: Deploy to Azure VM
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.AZURE_HOST }}
-          username: ${{ secrets.AZURE_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: "deploy/*"
-          target: "/home/${{ secrets.AZURE_USER }}/app"
-
-      - name: Run Application on Azure VM
+      - name: Deploy to Azure via SSH
         uses: appleboy/ssh-action@v0.1.7
         with:
           host: ${{ secrets.AZURE_HOST }}
           username: ${{ secrets.AZURE_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            cd /home/${{ secrets.AZURE_USER }}/app
-            JAR_FILE=mill_mitra-0.0.1-SNAPSHOT.jar
-            
-            echo "🔴 Stopping any running instance of the application..."
-            pkill -f "java -jar" || echo "No existing process found."
-            
-            echo "🚀 Starting the Spring Boot application..."
-            nohup java -jar $JAR_FILE > nohup.out 2>&1 &
-            
-            echo "✅ Spring Boot application is running in the background."
-            echo "Process ID: $!"
+            cd ~/millmitra_production
+            chmod +x production-run.sh
+            ./production-run.sh
