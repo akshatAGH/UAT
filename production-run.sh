@@ -33,4 +33,6 @@ sleep 5
 # Tail the nohup.out file to see the application logs
 echo "Tailing nohup.out..."
 #tail -f nohup.out
+exit 0
+
 
