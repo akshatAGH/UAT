@@ -6,33 +6,26 @@
 # including photocopying, recording, or other electronic or mechanical methods.
 #
 
+JAR_FILE=target/mill_mitra-0.0.1-SNAPSHOT.jar
 PORT=9000
+
+# Kill any existing process running on the defined port
 PID=$(lsof -ti :$PORT)
 if [ -n "$PID" ]; then
-  echo "Killing process running on port $PORT (PID: $PID)..."
-  kill -9 $PID
-  if [ $? -ne 0 ]; then
-    echo "Failed to kill process $PID."
-    exit 1
-  fi
-else
-  echo "No process running on port $PORT."
+  kill -9 $PID || exit 1
 fi
+
 sleep 5
 
-echo "Running run.sh..."
-sh run.sh
-if [ $? -ne 0 ]; then
-  echo "Failed to run run.sh."
+# Build the Spring Boot application
+mvn clean package
+
+# Run the application if the JAR file exists
+if [ -f "$JAR_FILE" ]; then
+  nohup java -jar $JAR_FILE > nohup.out 2>&1 &
+  echo "Process ID: $!"
+else
   exit 1
 fi
 
-
-sleep 5
-
-# Tail the nohup.out file to see the application logs
-echo "Tailing nohup.out..."
-#tail -f nohup.out
 exit 0
-
-
