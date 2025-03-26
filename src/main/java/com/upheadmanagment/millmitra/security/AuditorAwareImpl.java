@@ -28,7 +28,6 @@ public class AuditorAwareImpl implements AuditorAware<Long> {
     public Optional<Long> getCurrentAuditor() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
-//            log.warn("No authenticated user found.");//TODO: Getting null pointer exception here for /api/v1/mill-mitra/dispatch/product-bhaav/create route
             return Optional.empty(); // If no authenticated user, return empty
         } else {
             try {
