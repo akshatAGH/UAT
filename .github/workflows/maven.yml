@@ -1,0 +1,79 @@
+name: Spring Boot CI/CD with Custom Run Script Logic
+
+on:
+  push:
+    branches:
+      - Production
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: maven
+
+      - name: Build the Application
+        run: |
+          echo "Building the application using mvn clean package..."
+          mvn clean package
+
+      - name: Verify JAR File Existence
+        run: |
+          JAR_FILE=target/mill_mitra-0.0.1-SNAPSHOT.jar
+          if [ -f "$JAR_FILE" ]; then
+            echo "JAR file found: $JAR_FILE"
+          else
+            echo "JAR file not found! Build might have failed."
+            exit 1
+          fi
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: app-artifacts
+          path: |
+            target/mill_mitra-0.0.1-SNAPSHOT.jar
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: app-artifacts
+          path: deploy
+
+      - name: Deploy to Azure VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.AZURE_HOST }}
+          username: ${{ secrets.AZURE_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "deploy/*"
+          target: "/home/${{ secrets.AZURE_USER }}/app"
+
+      - name: Run Application on Azure VM
+        uses: appleboy/ssh-action@v0.1.7
+        with:
+          host: ${{ secrets.AZURE_HOST }}
+          username: ${{ secrets.AZURE_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /home/${{ secrets.AZURE_USER }}/app
+            JAR_FILE=mill_mitra-0.0.1-SNAPSHOT.jar
+            echo "Stopping any running instance of the application..."
+            pkill -f "java -jar" || true
+            echo "Starting the Spring Boot application..."
+            nohup java -jar $JAR_FILE > nohup.out 2>&1 &
+            echo "Spring Boot application is running in the background."
+            echo "Process ID: $!"
