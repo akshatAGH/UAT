@@ -23,24 +23,23 @@ jobs:
       - name: Build the Application
         run: |
           echo "Building the application using mvn clean package..."
-          mvn clean package
+          mvn -B clean package  # -B for non-interactive build
 
       - name: Verify JAR File Existence
         run: |
           JAR_FILE=target/mill_mitra-0.0.1-SNAPSHOT.jar
           if [ -f "$JAR_FILE" ]; then
-            echo "JAR file found: $JAR_FILE"
+            echo "✅ JAR file found: $JAR_FILE"
           else
-            echo "JAR file not found! Build might have failed."
+            echo "❌ JAR file not found! Build might have failed."
             exit 1
           fi
 
       - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v3.1.0
+        uses: actions/upload-artifact@v4  # ✅ Fixed version
         with:
           name: app-artifacts
-          path: |
-            target/mill_mitra-0.0.1-SNAPSHOT.jar
+          path: target/mill_mitra-0.0.1-SNAPSHOT.jar
 
   deploy:
     needs: build
@@ -48,10 +47,18 @@ jobs:
 
     steps:
       - name: Download Build Artifacts
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4  # ✅ Fixed version
         with:
           name: app-artifacts
           path: deploy
+
+      - name: Verify Deployment Directory
+        run: |
+          ls -lh deploy/
+          if [ ! -f "deploy/mill_mitra-0.0.1-SNAPSHOT.jar" ]; then
+            echo "❌ JAR file missing in deploy directory!"
+            exit 1
+          fi
 
       - name: Deploy to Azure VM
         uses: appleboy/scp-action@v0.1.7
@@ -71,9 +78,12 @@ jobs:
           script: |
             cd /home/${{ secrets.AZURE_USER }}/app
             JAR_FILE=mill_mitra-0.0.1-SNAPSHOT.jar
-            echo "Stopping any running instance of the application..."
-            pkill -f "java -jar" || true
-            echo "Starting the Spring Boot application..."
+            
+            echo "🔴 Stopping any running instance of the application..."
+            pkill -f "java -jar" || echo "No existing process found."
+            
+            echo "🚀 Starting the Spring Boot application..."
             nohup java -jar $JAR_FILE > nohup.out 2>&1 &
-            echo "Spring Boot application is running in the background."
+
+            echo "✅ Spring Boot application is running in the background."
             echo "Process ID: $!"
