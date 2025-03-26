@@ -37,7 +37,7 @@ public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException authException) throws IOException {
 
-        log.info("UserAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication()); // TODO: Require to fixed this for product Sauda create
+        log.info("UserAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         if (StringUtils.hasLength(request.getHeader("Process_language")) && request.getHeader("Process_language").equalsIgnoreCase("hi")) {

@@ -100,9 +100,9 @@ public class SecurityConfig {
     @Bean
     public Executor asyncExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(2); // Number of concurrent threads
-        executor.setMaxPoolSize(4); // Maximum number of concurrent threads
-        executor.setQueueCapacity(100); // Queue capacity
+        executor.setCorePoolSize(16); // Number of concurrent threads
+        executor.setMaxPoolSize(64); // Maximum number of concurrent threads
+        executor.setQueueCapacity(500); // Queue capacity
         executor.initialize();
         return executor;
     }
