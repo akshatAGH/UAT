@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.security.JwtAuthFilter;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.security.UserAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -31,6 +32,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import java.util.Arrays;
 import java.util.concurrent.Executor;
 
+@Slf4j
 @RequiredArgsConstructor
 @Configuration
 @EnableWebMvc
@@ -100,8 +102,8 @@ public class SecurityConfig {
     @Bean
     public Executor asyncExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(16); // Number of concurrent threads
-        executor.setMaxPoolSize(64); // Maximum number of concurrent threads
+        executor.setCorePoolSize(5); // Number of concurrent threads
+        executor.setMaxPoolSize(10); // Maximum number of concurrent threads
         executor.setQueueCapacity(500); // Queue capacity
         executor.initialize();
         return executor;
