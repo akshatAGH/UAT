@@ -154,8 +154,13 @@ public class DispatchDeliveryService extends BaseService {
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today) {
         LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(23).withMinute(59).withSecond(59);
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        List<Long> userIds;
+        if (isAdmin) {
+            userIds = userMillRepo.findAllByDeletedFalse().stream().map(UserMill::getUserId).toList();
+        }else {
+            userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+        }
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(from, to, userIds)
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
@@ -165,7 +170,13 @@ public class DispatchDeliveryService extends BaseService {
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        List<Long> userIds;
+        if (isAdmin) {
+            userIds = userMillRepo.findAllByDeletedFalse().stream().map(UserMill::getUserId).toList();
+        } else {
+            userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+        }
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(fromDate, toDate, userIds)
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
