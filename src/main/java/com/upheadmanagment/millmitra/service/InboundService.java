@@ -365,11 +365,11 @@ public class InboundService extends BaseService {
         );
     }
 
-    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) throws JsonProcessingException {
+    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> millIds) throws JsonProcessingException {
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        if (cron){
-            millsJson = objectMapper.writeValueAsString(userMillRepo.findAllByUserIdInAndDeletedFalse(userRepo.findByIdInAndDeletedFalse(userIDS).stream().map(User::getId).toList()));
+        if (cron) {
+            millsJson = objectMapper.writeValueAsString(millIds);
         }
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));

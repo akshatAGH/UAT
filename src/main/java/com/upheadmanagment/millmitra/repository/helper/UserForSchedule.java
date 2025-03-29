@@ -6,10 +6,27 @@
 
 package com.upheadmanagment.millmitra.repository.helper;
 
+import com.upheadmanagment.millmitra.serializer.SetSerializerStringToLong;
+
 import java.util.Set;
-
-public interface UserForSchedule {
-    String email();
-
-    Set<Long> millIds();
+        
+/**
+ * A record that represents a user for scheduling purposes.
+ *
+ * @param email   the email of the user
+ * @param millIds the set of mill IDs associated with the user
+ */
+public record UserForSchedule(
+        String email,
+        Set<Long> millIds
+) {
+    /**
+     * Constructs a new UserForSchedule instance.
+     *
+     * @param email      the email of the user
+     * @param millIdsRaw the raw string of mill IDs to be converted
+     */
+    public UserForSchedule(String email, String millIdsRaw) {
+        this(email, SetSerializerStringToLong.convert(millIdsRaw));
+    }
 }
