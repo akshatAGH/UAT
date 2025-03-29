@@ -365,11 +365,14 @@ public class InboundService extends BaseService {
         );
     }
 
-    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate) throws JsonProcessingException {
-        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+    public List<InboundResponseDTO> getInboundDetailsByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) throws JsonProcessingException {
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        if (cron){
+            millsJson = objectMapper.writeValueAsString(userMillRepo.findAllByUserIdInAndDeletedFalse(userRepo.findByIdInAndDeletedFalse(userIDS).stream().map(User::getId).toList()));
+        }
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         if (isAdmin) {
             groupedBySaudaId = inboundDetailsRepo.findByCreatedAtBetweenAndDeletedFalse(

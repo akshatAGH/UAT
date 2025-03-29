@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.UserMill;
-import org.springframework.beans.PropertyValues;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -23,4 +22,6 @@ public interface UserMillRepo extends JpaRepository<UserMill, Long> {
     List<UserMill> findAllByMillIdInAndDeletedFalse(Collection<Long> millIds);
 
     List<UserMill> findAllByDeletedFalse();
+
+    List<UserMill> findAllByUserIdInAndDeletedFalse(List<Long> list);
 }

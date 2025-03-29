@@ -167,13 +167,15 @@ public class DispatchDeliveryService extends BaseService {
                 .toList();
     }
 
-    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate) {
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         List<Long> userIds;
         if (isAdmin) {
             userIds = userMillRepo.findAllByDeletedFalse().stream().map(UserMill::getUserId).toList();
+        } else if (cron) {
+            userIds = userIDS;
         } else {
             userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         }

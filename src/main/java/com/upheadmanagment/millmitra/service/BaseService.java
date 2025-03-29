@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
@@ -163,6 +164,8 @@ public class BaseService {
     @Autowired
     @Lazy
     protected SchedulerPropertiesRepo schedulerPropertiesRepo;
+    @Autowired
+    private SchedulerRepository schedulerRepository;
 
 //    protected static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
 //        List<QCAmount> suggestedAmount = new ArrayList<>();
@@ -1246,5 +1249,15 @@ public class BaseService {
         String idString = String.valueOf(id);
         String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
         return "REQ" + dateString + idString;
+    }
+
+    protected List<Long> findAllUserIdsBySchedulerProperty(SchedulerPropertyEnum schedulerPropertyEnum) throws InvalidArgumentException {
+        List<SchedulerProperties> schedulerProperties = schedulerPropertiesRepo.findAllByPropertyAndDeletedFalse(schedulerPropertyEnum);
+        List<Scheduler> schedulers = schedulerRepository.findAllBySchedulerPropertyIDInAndDeletedFalse(schedulerProperties.stream().map(SchedulerProperties::getId).toList());
+        List<Long> userIDs = schedulers.stream().map(Scheduler::getUserID).toList();
+        if (userIDs.isEmpty()) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.scheduler.not.found", null));
+        }
+        return userIDs;
     }
 }
