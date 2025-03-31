@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
 import com.upheadmanagment.millmitra.dto.TransporterRegisterDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -269,16 +270,14 @@ public class TransportSaudaService extends BaseService {
         return transportRequest == null || transportRequest.getStatus().equals(ResponseStatus.COMMIT);
     }
 
-    public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate) {
-        if (fromDate == null || toDate == null) {
-            fromDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
-            toDate = LocalDateTime.now().withHour(23).withMinute(59).withSecond(59);
-        } else {
-            fromDate = fromDate.withHour(0).withMinute(0).withSecond(0);
-            toDate = toDate.withHour(23).withMinute(59).withSecond(59);
+    public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+        if (cron){
+            userIds = userIDS;
         }
-        List<Long> userIDs = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndCreatedByInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT, userIDs);
+        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndCreatedByInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT, userIds);
         List<TransporterRegisterDTO> transporterRegisterDTOS = new ArrayList<>();
         for (TransporterSauda transporterSauda : transporterSaudas) {
             StringBuilder stringBuilder = new StringBuilder();

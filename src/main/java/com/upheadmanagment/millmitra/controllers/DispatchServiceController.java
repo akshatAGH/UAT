@@ -85,7 +85,7 @@ public class DispatchServiceController {
         if (Objects.nonNull(date)) {
             response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date));
         } else {
-            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate));
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate,false,null));
         }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));

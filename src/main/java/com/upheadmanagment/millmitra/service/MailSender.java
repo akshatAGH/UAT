@@ -25,25 +25,27 @@ public class MailSender {
     @Autowired
     private JavaMailSender mailSender;
 
-    public void sendReportToMail(byte[] csvData, String filename, List<String> receiver, String subject, String reportName) throws Exception {
+    public void sendReportToMail(byte[] csvData, String filename, List<String> receivers, String subject, String reportName) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
         String date = LocalDateTime.now().format(formatter);
 
-        MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true);
-
-        helper.setSubject(subject + " " + date);
-        helper.setText(String.format("Good Day,<br>Please find the attached Daily %s Report.<br><br>Best Regards", reportName), true);
-        helper.addAttachment(filename, new ByteArrayDataSource(csvData, "text/csv"));
-
-        receiver.forEach(mail -> {
+        for (String email : receivers) {
             try {
-                log.info("Sending email to: {}", mail);
-                helper.setTo(mail);
+                MimeMessage message = mailSender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(message, true);
+
+                helper.setTo(email);
+                helper.setSubject(subject + " " + date);
+                helper.setText(String.format(
+                        "Good Day,<br>Please find the attached Daily %s Report.<br><br>Best Regards", reportName), true);
+                helper.addAttachment(filename, new ByteArrayDataSource(csvData, "text/csv"));
+
+                log.info("Sending email to: {}", email);
                 mailSender.send(message);
-            } catch (MessagingException e) {
-                log.error("Error sending email: ", e);
+            } catch (Exception e) {
+                log.error("Error sending email to {}: {}", email, e.getMessage(), e);
             }
-        });
+        }
     }
+
 }

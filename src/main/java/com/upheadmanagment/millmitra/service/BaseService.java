@@ -163,6 +163,8 @@ public class BaseService {
     @Autowired
     @Lazy
     protected SchedulerPropertiesRepo schedulerPropertiesRepo;
+    @Autowired
+    private SchedulerRepository schedulerRepository;
 
 //    protected static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
 //        List<QCAmount> suggestedAmount = new ArrayList<>();
@@ -1247,4 +1249,5 @@ public class BaseService {
         String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
         return "REQ" + dateString + idString;
     }
+
 }

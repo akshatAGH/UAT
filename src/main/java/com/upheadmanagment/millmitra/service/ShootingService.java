@@ -49,7 +49,7 @@ public class ShootingService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate) {
+    public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
         shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
             shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> {

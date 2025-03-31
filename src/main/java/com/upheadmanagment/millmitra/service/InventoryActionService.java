@@ -233,14 +233,8 @@ public class InventoryActionService extends BaseService {
     }
 
     public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate) {
-        if (requestDate == null) {
-            requestDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
-            toDate = LocalDate.now().atTime(23, 59, 59);
-        } else {
-            requestDate = requestDate.withHour(0).withMinute(0).withSecond(0);
-            toDate = toDate.withHour(23).withMinute(59).withSecond(59);
-        }
-
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, requestDate.toLocalDate().atTime(23, 59, 59));
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
                 InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
         ));

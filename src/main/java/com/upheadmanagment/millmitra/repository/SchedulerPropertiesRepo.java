@@ -23,5 +23,4 @@ public interface SchedulerPropertiesRepo extends JpaRepository<SchedulerProperti
     Optional<SchedulerProperties> findByPropertyAndDeletedFalse(SchedulerPropertyEnum property);
 
     Optional<SchedulerProperties> findByProperty(SchedulerPropertyEnum property);
-
 }
