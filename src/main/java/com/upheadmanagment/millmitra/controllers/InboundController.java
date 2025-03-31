@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inbounding")
@@ -84,6 +85,17 @@ public class InboundController {
     @GetMapping("/get-inward-summary")
     public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "from-date") LocalDateTime fromDate, @RequestParam(name = "to-date") LocalDateTime toDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.getInwardSummery(fromDate, toDate));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-inward-summary")
+    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date") LocalDateTime date) throws JsonProcessingException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        LocalDateTime fromDate = Objects.requireNonNullElse(date.withHour(0).withMinute(0).withSecond(0).withNano(0),LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
+        LocalDateTime toDate = Objects.requireNonNullElse(date.withHour(23).withMinute(59).withSecond(59).withNano(999999999),LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(inboundService.getInwardSummery(fromDate, toDate));
