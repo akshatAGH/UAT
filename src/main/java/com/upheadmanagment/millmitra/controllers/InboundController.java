@@ -94,6 +94,7 @@ public class InboundController {
         }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.getInwardSummery(fromDate, toDate));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
