@@ -62,7 +62,7 @@ public class InventoryService extends BaseService {
                                 LanguageDetect.getFieldValue(inventory, "productSpecs"),
                                 inventory.getStockKeepingUnit(),
                                 inventory.getQuantityType(),
-                                LanguageDetect.getListFieldValue(inventory, "make"),
+                                Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()),
                                 inventory.getStockQuantity()
                         ))
                         .collect(Collectors.toList());
@@ -95,7 +95,7 @@ public class InventoryService extends BaseService {
                             LanguageDetect.getFieldValue(inventory, "productSpecs"),
                             inventory.getStockKeepingUnit(),
                             inventory.getQuantityType(),
-                            LanguageDetect.getListFieldValue(inventory, "make"),
+                            Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()),
                             Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO)
                     ))
                     .collect(Collectors.toList());
@@ -118,7 +118,7 @@ public class InventoryService extends BaseService {
                     inventoryDTO.setCategory(LanguageDetect.getFieldValue(inventory, "category"));
                     inventoryDTO.setName(LanguageDetect.getFieldValue(inventory, "name"));
                     inventoryDTO.setProductSpecs(LanguageDetect.getFieldValue(inventory, "productSpecs"));
-                    inventoryDTO.setMake(LanguageDetect.getListFieldValue(inventory, "make"));
+                    inventoryDTO.setMake(Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()));
 
                     return inventoryDTO;
                 })
