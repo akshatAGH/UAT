@@ -83,24 +83,30 @@ public class InboundController {
     }
 
     @GetMapping("/get-inward-summary")
-    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "from-date") LocalDateTime fromDate, @RequestParam(name = "to-date") LocalDateTime toDate) throws JsonProcessingException {
+    public ResponseEntity<Object> getInwardSummery(
+            @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
+            @RequestParam(name = "to-date", required = false) LocalDateTime toDate,
+            @RequestParam(name = "date", required = false) LocalDateTime date) throws JsonProcessingException {
+
         GlobalResponse<Object> response = new GlobalResponse<>();
+
+        // If 'date' is provided, derive 'fromDate' and 'toDate' from it
+        if (date != null) {
+            fromDate = date.withHour(0).withMinute(0).withSecond(0).withNano(0);
+            toDate = date.withHour(23).withMinute(59).withSecond(59).withNano(999999999);
+        }
+
+        // If 'fromDate' or 'toDate' are still null, default to today
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0).withNano(0));
+        toDate = Objects.requireNonNullElse(toDate, LocalDateTime.now().withHour(23).withMinute(59).withSecond(59).withNano(999999999));
+
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(inboundService.getInwardSummery(fromDate, toDate));
+
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/get-inward-summary")
-    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date") LocalDateTime date) throws JsonProcessingException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        LocalDateTime fromDate = Objects.requireNonNullElse(date.withHour(0).withMinute(0).withSecond(0).withNano(0),LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
-        LocalDateTime toDate = Objects.requireNonNullElse(date.withHour(23).withMinute(59).withSecond(59).withNano(999999999),LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(inboundService.getInwardSummery(fromDate, toDate));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
 
     @GetMapping("/get-inbound-details")
     public ResponseEntity<Object> getAllInboundDetails(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
