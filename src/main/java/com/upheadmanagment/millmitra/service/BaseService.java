@@ -565,7 +565,10 @@ public class BaseService {
     }
 
     public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
-        return modelMapper.map(inventory, InventoryDTO.class);
+        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
+        if (Objects.isNull(response.getMake()))
+            response.setMake(new ArrayList<>());
+        return response;
     }
 
     public MillDTO mapFromMillEntity(Mill mill) {
