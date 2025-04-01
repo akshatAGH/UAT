@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InventoryDTO;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -29,9 +30,9 @@ public class InventoryController {
     private InventoryService inventoryService;
     @Autowired
     private MassagesUtil massagesUtil;
-    
+
     @PostMapping("/create")
-    public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(inventoryService.createInventory(inventoryDTO));
@@ -58,15 +59,16 @@ public class InventoryController {
     }
 
     @GetMapping("/product/info")
-    public ResponseEntity<Object> getProductInfo() throws InvalidArgumentException {
+    public ResponseEntity<Object> getProductInfo() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.getProductInfo());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
     @GetMapping("/info")
-    public ResponseEntity<Object> getInventoryInfo() throws InvalidArgumentException {
+    public ResponseEntity<Object> getInventoryInfo() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.getInventoryInformation());
