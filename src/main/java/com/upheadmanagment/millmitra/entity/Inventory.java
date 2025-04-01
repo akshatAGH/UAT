@@ -45,4 +45,3 @@ public class Inventory extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private InventoryEnums.QuantityType quantityType;
 }
-
