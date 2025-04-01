@@ -196,7 +196,7 @@ public class ProductBhaavBookController {
 
     @PostMapping("/get-product-info/whatsapp")
     public ResponseEntity<Object> productInformationForWhatsApp(@RequestBody ProductInformationItem productInformationItem) throws InvalidArgumentException, EntityNotFoundException {
-        return new ResponseEntity<>(productSaudaService.getWhatsAppProductInformation(productInformationItem.requirement_id(), productInformationItem.product_ids()), HttpStatus.OK);
+        return new ResponseEntity<>(productSaudaService.getWhatsAppProductInformation(productInformationItem.product_ids()), HttpStatus.OK);
     }
 
     public record NegotiationInfoItem(
