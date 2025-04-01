@@ -9,9 +9,9 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.Products;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,4 +30,7 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
     Optional<ProductBagMapping> findByIdAndDeletedFalse(Long productId);
 
     boolean existsByIdAndDeletedFalse(Long id);
+
+    @Query(value = "SELECT DISTINCT p FROM ProductBagMapping p WHERE p.id IN :ids AND p.deleted = false")
+    List<ProductBagMapping> findAllByIdsAndDeletedFalse(List<Long> ids);
 }
