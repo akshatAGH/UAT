@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -193,9 +194,20 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(productSaudaService.getWhatsAppInitialInformation(requirementId), HttpStatus.OK);
     }
 
+    @PostMapping("/get-product-info/whatsapp")
+    public ResponseEntity<Object> productInformationForWhatsApp(@RequestBody ProductInformationItem productInformationItem) throws InvalidArgumentException, EntityNotFoundException {
+        return new ResponseEntity<>(productSaudaService.getWhatsAppProductInformation(productInformationItem.requirement_id(), productInformationItem.product_ids()), HttpStatus.OK);
+    }
+
     public record NegotiationInfoItem(
             String requirement_id,
             String mobile_number
+    ) {
+    }
+
+    public record ProductInformationItem(
+            String requirement_id,
+            List<Long> product_ids
     ) {
     }
 }

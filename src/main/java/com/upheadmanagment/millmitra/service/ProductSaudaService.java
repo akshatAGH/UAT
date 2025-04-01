@@ -834,6 +834,27 @@ public class ProductSaudaService extends BaseService {
         );
     }
 
+    /**
+     * Create a method for WhatsApp Initial process where WhatsApp bot fetch information
+     */
+    public List<SalesProductInformation.SalesRequestProduct> getWhatsAppProductInformation(String requirementId, List<Long> productIds) throws EntityNotFoundException, InvalidArgumentException {
+        if (!StringUtils.hasLength(requirementId))
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
+        Long productBhaavId = super.collectFromRequirementId(requirementId);
+
+        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productBhaavId).orElseThrow(() -> new EntityNotFoundException(
+                massagesUtil.languageProcess("global.ProductBhaav.EntityNotFound.message", null)
+        ));
+        ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
+
+        List<SalesProductInformation.SalesRequestProduct> products = productBhaavBookDTO.getProducts().stream().filter(e -> productIds.contains(e.getId())).map(
+                product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()),
+                        product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
+        ).toList();
+
+        return products;
+    }
+
     @Transactional
     protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
