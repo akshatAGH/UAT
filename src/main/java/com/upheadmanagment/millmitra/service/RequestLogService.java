@@ -9,7 +9,10 @@ package com.upheadmanagment.millmitra.service;
 import com.upheadmanagment.millmitra.dto.RequestLog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -24,7 +27,24 @@ public class RequestLogService extends BaseService {
         logs.add(log);
     }
 
-    public List<RequestLog> getLogs() {
+
+    public synchronized List<RequestLog> getFilteredLogs(
+            String path, String method, LocalDateTime since, int page, int size) {
+
+        return logs.stream()
+                .filter(log -> path == null || (log.getUrl() != null && log.getUrl().contains(path)))
+                .filter(log -> method == null || log.getMethod().equalsIgnoreCase(method))
+                .filter(log -> since == null || log.getTimestamp().isAfter(since))
+                .skip((long) page * size)
+                .limit(size)
+                .collect(Collectors.toList());
+    }
+
+    public synchronized void clearLogs() {
+        logs.clear();
+    }
+
+    public synchronized List<RequestLog> getLogs() {
         return new LinkedList<>(logs);
     }
 }
