@@ -1,0 +1,24 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.dto.records;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+public record SalesCallbackRequest(
+        String whatsappNumber,
+        List<Long> productIds,
+        String regionName,
+        BigDecimal price,
+        BigDecimal quantity,
+        LocalDate expectedDeliveryDate,
+        String supplierStatus,
+        String deliveryType
+) {
+
+}

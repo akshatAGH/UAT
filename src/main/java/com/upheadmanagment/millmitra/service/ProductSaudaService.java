@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
@@ -212,12 +213,10 @@ public class ProductSaudaService extends BaseService {
     }
 
     @Transactional // CallBack URL
-    public Object requestFromSupplier(ProductSaudaResponseDTO productSaudaResponseDTO) throws EntityNotFoundException {
+    public Object requestFromSupplier(SalesCallbackRequest productSaudaResponseDTO) throws EntityNotFoundException, AppException {
         LocalDate today = LocalDate.now();
-        Long regionId = productSaudaResponseDTO.getRegionId();
-        if (StringUtils.hasLength(productSaudaResponseDTO.getRegionName())){
-            regionId = Objects.requireNonNull(regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.getRegionName()).orElse(null)).getId();
-        }
+        Long regionId = regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.getRegionName()).orElseThrow(() -> new AppException("Region name require")).getId();
+
         ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(productSaudaResponseDTO.getProductId(), today.atStartOfDay(), today.atTime(23, 59, 59))
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.requestFromSupplier.EntityNotFoundException.message", null)));
         ProductSaudaResponse productSaudaResponse;

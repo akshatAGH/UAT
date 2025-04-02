@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.records.SalesCallbackRequest;
 import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -120,7 +121,7 @@ public class ProductBhaavBookController {
     }
 
     @PostMapping("/process")
-    public ResponseEntity<Object> callBackUrl(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> callBackUrl(@RequestBody SalesCallbackRequest productBhaavBookDTO) throws EntityNotFoundException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.requestFromSupplier(productBhaavBookDTO));
         response.setStatus(HttpStatus.CREATED.value());
