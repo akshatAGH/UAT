@@ -216,7 +216,10 @@ public class ProductSaudaService extends BaseService {
         Set<ProductBhaavBookDTO> response = new HashSet<>();
         for (Long e : productSaudaResponseDTO.productIds()) {
             ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(e, today.atStartOfDay(), today.atTime(23, 59, 59))
-                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.requestFromSupplier.EntityNotFoundException.message", null)));
+                    .orElse(null);
+            if (Objects.isNull(productBhaavBook)) {
+                continue;
+            }
             ProductSaudaResponse productSaudaResponse;
             if (brokerRepo.existsByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber())) {
                 Broker broker = brokerRepo.findByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
