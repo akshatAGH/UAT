@@ -37,6 +37,8 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private Long responseByUserId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long productId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String regionName;
 
     private BigDecimal productUnitPrice;
     private BigDecimal freightUnitPrice;
