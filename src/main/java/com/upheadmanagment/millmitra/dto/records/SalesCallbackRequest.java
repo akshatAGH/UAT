@@ -6,6 +6,9 @@
 
 package com.upheadmanagment.millmitra.dto.records;
 
+import com.upheadmanagment.millmitra.enums.DeliveryType;
+import com.upheadmanagment.millmitra.enums.ProductResponse;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,8 +20,8 @@ public record SalesCallbackRequest(
         BigDecimal price,
         BigDecimal quantity,
         LocalDate expectedDeliveryDate,
-        String supplierStatus,
-        String deliveryType
+        ProductResponse supplierStatus,
+        DeliveryType deliveryType
 ) {
 
 }
