@@ -15,13 +15,17 @@ import java.util.List;
 
 public record SalesCallbackRequest(
         String whatsappNumber,
-        List<Long> productIds,
+        List<products> products,
         String regionName,
-        BigDecimal price,
-        BigDecimal quantity,
         LocalDate expectedDeliveryDate,
         ProductResponse supplierStatus,
         DeliveryType deliveryType
 ) {
+    public record products(
+            Long id,
+            BigDecimal price,
+            BigDecimal quantity
+    ) {
+    }
 
 }

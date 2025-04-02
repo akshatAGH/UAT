@@ -214,8 +214,8 @@ public class ProductSaudaService extends BaseService {
         LocalDate today = LocalDate.now();
         Long regionId = regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.regionName()).orElseThrow(() -> new AppException("Region name require")).getId();
         Set<ProductBhaavBookDTO> response = new HashSet<>();
-        for (Long e : productSaudaResponseDTO.productIds()) {
-            ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(e, today.atStartOfDay(), today.atTime(23, 59, 59))
+        for (SalesCallbackRequest.products e : productSaudaResponseDTO.products()) {
+            ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(e.id(), today.atStartOfDay(), today.atTime(23, 59, 59))
                     .orElse(null);
             if (Objects.isNull(productBhaavBook)) {
                 continue;
@@ -224,18 +224,18 @@ public class ProductSaudaService extends BaseService {
             if (brokerRepo.existsByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber())) {
                 Broker broker = brokerRepo.findByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
 
-                productSaudaResponse = productSaudaResponseRepo.findByProductBhaavBookIdAndBrokerIdAndProductId(productBhaavBook.getId(), broker.getId(), e)
+                productSaudaResponse = productSaudaResponseRepo.findByProductBhaavBookIdAndBrokerIdAndProductId(productBhaavBook.getId(), broker.getId(), e.id())
                         .orElse(ProductSaudaResponse.builder()
-                                .productId(e)
+                                .productId(e.id())
                                 .productBhaavBookId(productBhaavBook.getId())
                                 .brokerId(broker.getId())
                                 .negotiationProcess(false)
                                 .build());
             } else if (customerRepo.existsByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber())) {
                 Customer customer = customerRepo.findByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
-                productSaudaResponse = productSaudaResponseRepo.findByProductBhaavBookIdAndCustomerIdAndProductId(productBhaavBook.getId(), customer.getId(), e)
+                productSaudaResponse = productSaudaResponseRepo.findByProductBhaavBookIdAndCustomerIdAndProductId(productBhaavBook.getId(), customer.getId(), e.id())
                         .orElse(ProductSaudaResponse.builder()
-                                .productId(e)
+                                .productId(e.id())
                                 .productBhaavBookId(productBhaavBook.getId())
                                 .customerId(customer.getId())
                                 .negotiationProcess(false)
@@ -243,17 +243,17 @@ public class ProductSaudaService extends BaseService {
             } else {
                 continue;
             }
-            productSaudaResponse.setSupplierRequestPrice(productSaudaResponseDTO.price());
+            productSaudaResponse.setSupplierRequestPrice(e.price());
             PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.expectedDeliveryDate().atTime(23, 59, 59), productSaudaResponse::setExpectedDeliveryDate);
-            PartialUpdateUtil.updateIfNotNull(e, productSaudaResponse::setProductId);
-            PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.quantity(), productSaudaResponse::setQuantityPerQuintal);
+            PartialUpdateUtil.updateIfNotNull(e.id(), productSaudaResponse::setProductId);
+            PartialUpdateUtil.updateIfNotNull(e.quantity(), productSaudaResponse::setQuantityPerQuintal);
             PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.deliveryType(), productSaudaResponse::setDeliveryType);
             PartialUpdateUtil.updateIfNotNull(regionId, productSaudaResponse::setRegionId);
-            productSaudaResponse.setLatestResponsePrice(productSaudaResponseDTO.price());
+            productSaudaResponse.setLatestResponsePrice(e.price());
 
-            if (e != null && regionId != null) {
+            if (e.id() != null && regionId != null) {
                 if (productSaudaResponse.getAdditionalExpensivenessPrice() == null)
-                    productSaudaResponse.setAdditionalExpensivenessPrice(additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(e, regionId, userAuthProvider.getUserDetails().getMills())
+                    productSaudaResponse.setAdditionalExpensivenessPrice(additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(e.id(), regionId, userAuthProvider.getUserDetails().getMills())
                             .stream().map(additionalExpenses ->
                                     productBhaavBook.getAdditionalExpensesListPerQuintal().get(additionalExpenses.getId())).collect(Collectors.collectingAndThen(
                                     Collectors.toList(),
@@ -284,14 +284,14 @@ public class ProductSaudaService extends BaseService {
             if (!productSaudaResponseDTO.supplierStatus().equals(ProductResponse.REJECT)) {
                 if (productSaudaResponse.getDeliveryType().equals(DeliveryType.EX_MILL)) {
                     // productSaudaResponseDTO.getSupplierRequestPrice() >= totalPriceForExMill
-                    if (productSaudaResponseDTO.price().compareTo(totalPriceForExMill) >= 0) {
+                    if (e.price().compareTo(totalPriceForExMill) >= 0) {
                         productSaudaResponse.setSupplierStatus(ProductResponse.ACCEPT);
                     } else {
                         productSaudaResponse.setSupplierStatus(ProductResponse.REQUEST);
                     }
                 } else {
                     // productSaudaResponseDTO.getSupplierRequestPrice() >= totalPriceForFor
-                    if (productSaudaResponseDTO.price().compareTo(totalPriceForFor) >= 0) {
+                    if (e.price().compareTo(totalPriceForFor) >= 0) {
                         productSaudaResponse.setSupplierStatus(ProductResponse.ACCEPT);
                     } else {
                         productSaudaResponse.setSupplierStatus(ProductResponse.REQUEST);
@@ -301,12 +301,12 @@ public class ProductSaudaService extends BaseService {
                 productSaudaResponse.setSupplierStatus(productSaudaResponseDTO.supplierStatus());
             }
 
-            if (productSaudaResponseDTO.quantity() != null) {
+            if (e.quantity() != null) {
                 productSaudaResponse.setType("QUINTAL");
-                productSaudaResponse.setQuantityPerBag(getBagFromQuintal(productSaudaResponseDTO.quantity()));
+                productSaudaResponse.setQuantityPerBag(getBagFromQuintal(e.quantity()));
             }
 
-            productSaudaResponse.setQuantityPerQuintal(productSaudaResponseDTO.quantity());
+            productSaudaResponse.setQuantityPerQuintal(e.quantity());
 
             productSaudaResponse.setMillIds(productBhaavBook.getMillIds());
             productSaudaResponse.setDirectRequest(false);
