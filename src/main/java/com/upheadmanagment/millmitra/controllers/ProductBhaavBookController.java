@@ -69,7 +69,7 @@ public class ProductBhaavBookController {
     }
 
     @PostMapping("/product-bhaav/direct-dispatch")
-    public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.directDispatch(purchaseOrderInformationDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -78,7 +78,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-bhaav/get-po-form")
-    public ResponseEntity<Object> createDirectDispatch(@RequestParam(name = "request-id") Long requestId) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> createDirectDispatch(@RequestParam(name = "request-id") Long requestId) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getPurchaseOrderInformation(requestId));
         response.setStatus(HttpStatus.OK.value());
@@ -88,7 +88,7 @@ public class ProductBhaavBookController {
 
     @GetMapping("/sauda-status/report")
     public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate") LocalDateTime fromDate,
-                                                          @RequestParam(name = "toDate") LocalDateTime toDate) throws InvalidArgumentException {
+                                                          @RequestParam(name = "toDate") LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.saudaStatusReport(fromDate, toDate));
         response.setStatus(HttpStatus.OK.value());
@@ -129,7 +129,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-request/get-all")
-    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException, JsonProcessingException {
+    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllRequest(requestDate));
         response.setStatus(HttpStatus.OK.value());
@@ -195,7 +195,7 @@ public class ProductBhaavBookController {
     }
 
     @PostMapping("/get-product-info/whatsapp")
-    public ResponseEntity<Object> productInformationForWhatsApp(@RequestBody ProductInformationItem productInformationItem) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> productInformationForWhatsApp(@RequestBody ProductInformationItem productInformationItem) {
         return new ResponseEntity<>(productSaudaService.getWhatsAppProductInformation(productInformationItem.product_ids()), HttpStatus.OK);
     }
 

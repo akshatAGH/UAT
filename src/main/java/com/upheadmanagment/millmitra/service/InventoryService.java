@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.InventoryDTO;
+import com.upheadmanagment.millmitra.dto.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.dto.records.Category;
 import com.upheadmanagment.millmitra.dto.records.InventoryProduct;
 import com.upheadmanagment.millmitra.dto.records.InventoryProductSpec;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +90,41 @@ public class InventoryService extends BaseService {
 
             return new Category(categoryName, products);
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * Retrieves inventory stock report information.
+     *
+     * @return List of inventory stock report DTOs.
+     */
+    public List<InventoryStockReportDTO> getInventoryStockReport(
+            LocalDateTime fromDate,
+            LocalDateTime toDate
+    ) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
+        toDate = Objects.requireNonNullElse(toDate, LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
+        return inventoryStockReportRepo.findAllByDeletedFalseAndCreatedAtBetween(fromDate,toDate).stream()
+                .map(this::mapFromInventoryStockReportEntity)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Maps an InventoryStockReport entity to its corresponding DTO.
+     *
+     * @param inventoryStockReportDTO The inventory stock report entity.
+     * @return The mapped inventory stock report DTO.
+     */
+    public InventoryStockReportDTO updateInventoryStockReport(InventoryStockReportDTO inventoryStockReportDTO) {
+        InventoryStockReport inventoryStockReport = inventoryStockReportRepo.findById(inventoryStockReportDTO.getId()).orElseThrow(
+                () -> new RuntimeException("Inventory stock report not found")
+        );
+
+        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getProductionStock(), inventoryStockReport::setProductionStock);
+        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getUnusedStock(), inventoryStockReport::setUnusedStock);
+        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getShortageStock(), inventoryStockReport::setShortageStock);
+        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getExcessStock(), inventoryStockReport::setExcessStock);
+
+        return mapFromInventoryStockReportEntity(inventoryStockReportRepo.save(inventoryStockReport));
     }
 
     /**
@@ -240,5 +277,6 @@ public class InventoryService extends BaseService {
     private String createSKUKey(Inventory inventory) {
         return inventory.getName() + inventory.getProductSpecs() + inventory.getId();
     }
+
 
 }

@@ -1227,6 +1227,13 @@ public class BaseService {
         return userDTO;
     }
 
+    protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
+        InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
+        inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
+        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        return inventoryStockReportDTO;
+    }
+
     public List<String> collectRoleBase(User user) {
         return userRolesRepo.findAllByUserId(user.getId()).stream().map(
                 userRoles -> roleRepo.findById(userRoles.getRoleId()).map(

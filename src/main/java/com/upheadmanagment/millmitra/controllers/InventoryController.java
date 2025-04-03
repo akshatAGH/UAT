@@ -18,7 +18,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inventory")
@@ -78,7 +80,7 @@ public class InventoryController {
     @PutMapping("/update")
     public ResponseEntity<Object> updateInventory(
             @RequestBody InventoryDTO inventoryDTO
-    ) throws InvalidArgumentException {
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.updateInventory(inventoryDTO));
@@ -87,10 +89,25 @@ public class InventoryController {
     }
 
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteInventory(@RequestParam Long id) throws InvalidArgumentException {
+    public ResponseEntity<Object> deleteInventory(@RequestParam Long id) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.deleteInventory(id));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get/inventory/stock/report")
+    public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date, @RequestParam(value = "from-date", required = false) LocalDateTime fromDate, @RequestParam(value = "to-date", required = false) LocalDateTime toDate) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        if (date != null) {
+            fromDate = Objects.requireNonNullElse(date.withHour(0).withMinute(0).withSecond(0), LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
+            toDate = Objects.requireNonNullElse(date.withHour(23).withMinute(59).withSecond(59), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
+            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate));
+        } else {
+            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate));
+        }
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

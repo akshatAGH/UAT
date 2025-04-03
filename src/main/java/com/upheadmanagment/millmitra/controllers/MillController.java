@@ -35,7 +35,7 @@ public class MillController {
 
     // 1. Get All Mill
     @GetMapping("/getAll")
-    public ResponseEntity<Object> getAllMill() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllMill() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -44,7 +44,7 @@ public class MillController {
     }
     @GetMapping("/get-all-mill")
     public ResponseEntity<Object> getAllMill(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
-                                             @RequestParam(name = "size", defaultValue = "10", required = false) int size) throws InvalidArgumentException {
+                                             @RequestParam(name = "size", defaultValue = "10", required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -64,7 +64,7 @@ public class MillController {
     }
 
     @DeleteMapping("/deleteMill")
-    public ResponseEntity<GlobalResponse<Object>> deleteMill(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> deleteMill(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(millService.deleteMill(id));
         response.setStatus(HttpStatus.OK.value());
@@ -75,7 +75,7 @@ public class MillController {
 
     // 4. Edit State
     @PutMapping("/editMill")
-    public ResponseEntity<GlobalResponse<Object>> editMillById(@RequestBody MillDTO millDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> editMillById(@RequestBody MillDTO millDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(millService.updateMill(millDTO));
         response.setStatus(HttpStatus.OK.value());

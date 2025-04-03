@@ -32,7 +32,7 @@ public class PartyController {
     @GetMapping("/get")
     public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                             @RequestParam(name = "size", defaultValue = "0", required = false) int size,
-                                            @RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+                                            @RequestParam(name = "stateId", required = false) Long stateId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -53,7 +53,7 @@ public class PartyController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createBroker(@RequestBody @Valid PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> createBroker(@RequestBody @Valid PartyDto partyDto) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(brokerPartyAndSegmentationService.createParty(partyDto));
@@ -62,7 +62,7 @@ public class PartyController {
     }
 
     @PutMapping("/update")
-    public ResponseEntity<Object> updateBroker(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> updateBroker(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(brokerPartyAndSegmentationService.updateParty(partyDto));
@@ -71,7 +71,7 @@ public class PartyController {
     }
 
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteBroker(@RequestParam(name = "id") Long id) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> deleteBroker(@RequestParam(name = "id") Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(brokerPartyAndSegmentationService.deleteParty(id));
@@ -80,7 +80,7 @@ public class PartyController {
     }
 
     @PutMapping("/add-in-segment")
-    public ResponseEntity<Object> addInSegment(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> addInSegment(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(brokerPartyAndSegmentationService.addPartyInSegments(partyDto));
