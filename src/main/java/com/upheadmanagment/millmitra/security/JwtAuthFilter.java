@@ -23,12 +23,17 @@ import java.io.IOException;
 @RequiredArgsConstructor
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
-    
+
     private final UserAuthProvider userAuthProvider;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
+        String path = request.getRequestURI();
+        if (path.startsWith("/actuator") || path.startsWith("/instances") || path.equals("/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         String token = getTokenFromRequest(request);
         if (StringUtils.hasText(token)) {
