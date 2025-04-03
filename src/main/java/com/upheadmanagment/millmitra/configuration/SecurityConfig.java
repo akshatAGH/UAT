@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.configuration;
 
+import com.upheadmanagment.millmitra.security.BasicAuthenticationEntryPoint;
 import com.upheadmanagment.millmitra.security.JwtAuthFilter;
 import com.upheadmanagment.millmitra.security.UserAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
@@ -46,12 +47,13 @@ import java.util.concurrent.Executor;
 public class SecurityConfig {
     private static final Long MAX_AGE = 3600L;
     private final UserAuthenticationEntryPoint userAuthenticationEntryPoint;
+    private final BasicAuthenticationEntryPoint basicAuthenticationEntryPoint;
     private final JwtAuthFilter jwtAuthFilter;
 
     @Bean
     SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/**")
+                .securityMatcher("/api/**", "/img/**", "/media/**")
                 .addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -77,24 +79,15 @@ public class SecurityConfig {
         http
                 .securityMatcher("/actuator/**")
                 .csrf(AbstractHttpConfigurer::disable)
-                .httpBasic(
-                        Customizer
-                                .withDefaults())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/actuator/**")
-                        .authenticated()
-                        .requestMatchers(
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/webjars/**"
-                        ).authenticated()
-                        .anyRequest()
-                        .permitAll()
-                );
+                        .anyRequest().authenticated())
+                .httpBasic(Customizer.withDefaults())
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(basicAuthenticationEntryPoint))
+                .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         return http.build();
     }
+
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -140,7 +133,7 @@ public class SecurityConfig {
         UserDetails user = User.withUsername("admin")
                 .password(encodedPassword)
                 .build();
-        log.info("UserAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
+        log.info("BasicAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
         return new InMemoryUserDetailsManager(user);
     }
 
