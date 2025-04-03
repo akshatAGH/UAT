@@ -119,6 +119,7 @@ public class InventoryService extends BaseService {
                 () -> new RuntimeException("Inventory stock report not found")
         );
 
+        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getPaltiStock(), inventoryStockReport::setPaltiStock);
         PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getProductionStock(), inventoryStockReport::setProductionStock);
         PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getUnusedStock(), inventoryStockReport::setUnusedStock);
         PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getShortageStock(), inventoryStockReport::setShortageStock);
