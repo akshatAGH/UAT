@@ -60,74 +60,131 @@ public class DispatchDeliveryService extends BaseService {
 
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
-        if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message", null));
-        }
-        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
-                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)));
-
-        ProductResponse status = ProductResponse.DISPATCHED;
-
-        DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
-                .productSaudaResponseId(productSaudaResponse.getId())
-                .dispatchType(dispatchDeliveryDTO.getDispatchType())
-                .status(DispatchStatus.DISPATCHED)
-                .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
-                .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
-                .senderName(dispatchDeliveryDTO.getSenderName())
-                .brokerId(dispatchDeliveryDTO.getBrokerId())
-                .customerId(dispatchDeliveryDTO.getCustomerId())
-                .build();
-
-        List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
-
-        List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
-                .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
-                .toList();
-        Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
-                .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
-
-        productSaudaResponse.setOfficerStatus(status);
-        productSaudaResponseRepo.save(productSaudaResponse);
-        dispatchDeliveryRepo.save(dispatchDelivery);
-
-        for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
-            DeliveryLog deliveryLog = DeliveryLog.builder()
-                    .transporterName(deliveryLogDTO.getTransporterName())
-                    .dispatchDeliveryId(dispatchDelivery.getId())
-                    .truckName(deliveryLogDTO.getTruckName())
-                    .inTime(deliveryLogDTO.getInTime())
-                    .outTime(deliveryLogDTO.getOutTime())
-                    .build();
-            deliveryLog = deliveryLogRepo.save(deliveryLog);
-            for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
-                if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
-                    continue;
-                }
-                if (dispatchProductsRecordDTO.isPartialDispatch()) {
-                    status = ProductResponse.SCHEDULED;
-                }
-                ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
-                if (productBagMapping == null) {
-                    throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
-                }
-                DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
-                        .productId(productBagMapping.getId())
-                        .deliveryLogId(deliveryLog.getId())
-                        .quantity(dispatchProductsRecordDTO.getQuantity())
-                        .build();
-                dispatchProductsRecords.add(dispatchProductsRecord);
+        if (dispatchDeliveryDTO.getDeliveryType().equals(DispatchType.CREDIT)) {
+            if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message", null));
             }
+            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)));
+
+            ProductResponse status = ProductResponse.DISPATCHED;
+
+            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
+                    .productSaudaResponseId(productSaudaResponse.getId())
+                    .dispatchType(dispatchDeliveryDTO.getDispatchType())
+                    .status(DispatchStatus.DISPATCHED)
+                    .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
+                    .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
+                    .senderName(dispatchDeliveryDTO.getSenderName())
+                    .brokerId(dispatchDeliveryDTO.getBrokerId())
+                    .customerId(dispatchDeliveryDTO.getCustomerId())
+                    .build();
+
+            List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
+
+            List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
+                    .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
+                    .toList();
+            Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
+
+            productSaudaResponse.setOfficerStatus(status);
+            productSaudaResponseRepo.save(productSaudaResponse);
+            dispatchDeliveryRepo.save(dispatchDelivery);
+
+            for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
+                DeliveryLog deliveryLog = DeliveryLog.builder()
+                        .transporterName(deliveryLogDTO.getTransporterName())
+                        .dispatchDeliveryId(dispatchDelivery.getId())
+                        .truckName(deliveryLogDTO.getTruckName())
+                        .inTime(deliveryLogDTO.getInTime())
+                        .outTime(deliveryLogDTO.getOutTime())
+                        .build();
+                deliveryLog = deliveryLogRepo.save(deliveryLog);
+                for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                    if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
+                        continue;
+                    }
+                    if (dispatchProductsRecordDTO.isPartialDispatch()) {
+                        status = ProductResponse.SCHEDULED;
+                    }
+                    ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
+                    if (productBagMapping == null) {
+                        throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
+                    }
+                    DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
+                            .productId(productBagMapping.getId())
+                            .deliveryLogId(deliveryLog.getId())
+                            .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .build();
+                    dispatchProductsRecords.add(dispatchProductsRecord);
+                }
+            }
+            productSaudaResponse.setOfficerStatus(status);
+            productSaudaResponseRepo.save(productSaudaResponse);
+
+            saveDispatchProductsRecords(dispatchProductsRecords);
+
+            DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
+            sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+            sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+            return deliveryDTO;
+        } else {
+            ProductResponse status = ProductResponse.DISPATCHED;
+            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
+                    .productSaudaResponseId(dispatchDeliveryDTO.getProductSaudaResponseId())
+                    .dispatchType(dispatchDeliveryDTO.getDispatchType())
+                    .status(DispatchStatus.DISPATCHED)
+                    .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
+                    .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
+                    .senderName(dispatchDeliveryDTO.getSenderName())
+                    .brokerId(dispatchDeliveryDTO.getBrokerId())
+                    .customerId(dispatchDeliveryDTO.getCustomerId())
+                    .build();
+
+            List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
+
+            List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
+                    .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
+                    .toList();
+            Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
+
+            dispatchDeliveryRepo.save(dispatchDelivery);
+
+            for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
+                DeliveryLog deliveryLog = DeliveryLog.builder()
+                        .transporterName(deliveryLogDTO.getTransporterName())
+                        .dispatchDeliveryId(dispatchDelivery.getId())
+                        .truckName(deliveryLogDTO.getTruckName())
+                        .inTime(deliveryLogDTO.getInTime())
+                        .outTime(deliveryLogDTO.getOutTime())
+                        .build();
+                deliveryLog = deliveryLogRepo.save(deliveryLog);
+                for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                    if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
+                        continue;
+                    }
+                    if (dispatchProductsRecordDTO.isPartialDispatch()) {
+                        status = ProductResponse.SCHEDULED;
+                    }
+                    ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
+                    if (productBagMapping == null) {
+                        throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
+                    }
+                    DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
+                            .productId(productBagMapping.getId())
+                            .deliveryLogId(deliveryLog.getId())
+                            .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .build();
+                    dispatchProductsRecords.add(dispatchProductsRecord);
+                }
+            }
+            saveDispatchProductsRecords(dispatchProductsRecords);
+            DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
+            return deliveryDTO;
         }
-        productSaudaResponse.setOfficerStatus(status);
-        productSaudaResponseRepo.save(productSaudaResponse);
 
-        saveDispatchProductsRecords(dispatchProductsRecords);
-
-        DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
-        sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
-        sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
-        return deliveryDTO;
     }
 
     @Transactional
@@ -158,7 +215,7 @@ public class DispatchDeliveryService extends BaseService {
         List<Long> userIds;
         if (isAdmin) {
             userIds = userMillRepo.findAllByDeletedFalse().stream().map(UserMill::getUserId).toList();
-        }else {
+        } else {
             userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         }
         return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(from, to, userIds)
