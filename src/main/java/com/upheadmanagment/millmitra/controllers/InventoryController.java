@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InventoryDTO;
+import com.upheadmanagment.millmitra.dto.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.InventoryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -108,6 +109,15 @@ public class InventoryController {
         } else {
             response.setData(inventoryService.getInventoryStockReport(fromDate, toDate));
         }
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/update/stock")
+    public ResponseEntity<Object> updateInventoryStock(@RequestBody InventoryStockReportDTO inventoryStockReportDTO) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.updateInventoryStockReport(inventoryStockReportDTO));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
