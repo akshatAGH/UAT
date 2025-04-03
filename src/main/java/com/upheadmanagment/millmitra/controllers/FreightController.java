@@ -17,7 +17,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/freight")
-@Tag(name = "Freight APIs")
 public class FreightController {
 
     @Autowired

@@ -29,7 +29,6 @@ import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inbounding")
-@Tag(name = "Inbound APIs")
 public class InboundController {
     @Autowired
     private InboundService inboundService;

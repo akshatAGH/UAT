@@ -31,7 +31,6 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/dispatch")
-@Tag(name = "Dispatch APIs")
 public class ProductBhaavBookController {
 
     @Autowired

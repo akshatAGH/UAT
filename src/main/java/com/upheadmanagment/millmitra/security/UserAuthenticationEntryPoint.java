@@ -34,9 +34,7 @@ public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
     private MessageSource messageSource;
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-                         AuthenticationException authException) throws IOException {
-
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException {
         log.info("UserAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -50,4 +48,5 @@ public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
         OBJECT_MAPPER.writeValue(response.getOutputStream(), globalResponse);
     }
+
 }

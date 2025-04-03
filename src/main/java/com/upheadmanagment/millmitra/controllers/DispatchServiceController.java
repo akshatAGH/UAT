@@ -27,7 +27,6 @@ import java.util.Objects;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/dispatchDeliveryService")
-@Tag(name = "Dispatch Service APIs")
 public class DispatchServiceController {
 
     private static final String successMessage = "global.success.message";

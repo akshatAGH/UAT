@@ -26,7 +26,6 @@ import java.util.Map;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/Mill")
-@Tag(name = "Mill APIs")
 public class MillController {
 
     @Autowired

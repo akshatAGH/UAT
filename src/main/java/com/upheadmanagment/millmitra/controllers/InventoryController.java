@@ -21,7 +21,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inventory")
-@Tag(name = "Inventory APIs")
 public class InventoryController {
 
     private static final String successMessage = "global.success.message";

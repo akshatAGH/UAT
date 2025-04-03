@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/scheduler-properties")
-@Tag(name = "Scheduler Properties", description = "Scheduler Properties API")
 public class SchedulerPropertiesController {
     @Autowired
     private SchedulerPropertiesService schedulerPropertiesService;

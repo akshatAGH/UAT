@@ -24,7 +24,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/price-book")
-@Tag(name = "Price-Book APIs")
 public class PriceBookController {
     @Autowired
     private PriceBookService priceBookService;

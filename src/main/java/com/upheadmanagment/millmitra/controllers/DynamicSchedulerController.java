@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/scheduler-manager")
-@Tag(name = "Scheduler Manager")
 public class DynamicSchedulerController {
 
     @Autowired

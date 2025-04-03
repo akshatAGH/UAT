@@ -26,7 +26,6 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sales-Segmentation")
-@Tag(name = "Sales Segmentation APIs")
 public class SalesSegmentationController {
 
     @Autowired

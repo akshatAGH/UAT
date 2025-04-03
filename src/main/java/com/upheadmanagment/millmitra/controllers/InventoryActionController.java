@@ -24,7 +24,6 @@ import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inventory-actions")
-@Tag(name = "Inventory Action APIs")
 public class InventoryActionController {
     private static final String successMessage = "global.success.message";
     @Autowired
