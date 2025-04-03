@@ -22,7 +22,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/")
-@Tag(name = "Image APIs")
 public class ImageController {
     @Autowired
     private FileUtilsService fileUtilsService;

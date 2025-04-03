@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/productSaudaIdParams")
-@Tag(name = "Product Sauda ID Parameter APIs")
 public class ProductSaudaIdParamsController {
 
     @Autowired

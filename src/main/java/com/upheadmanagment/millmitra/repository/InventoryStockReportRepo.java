@@ -7,11 +7,13 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.InventoryStockReport;
+import org.springframework.beans.PropertyValues;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface InventoryStockReportRepo extends JpaRepository<InventoryStockReport, Long> {
@@ -26,4 +28,6 @@ public interface InventoryStockReportRepo extends JpaRepository<InventoryStockRe
 
     @Query(value = "SELECT * FROM inventory_stock_report i WHERE  JSON_OVERLAPS(i.mill_ids, CAST(:millIds AS JSON)) AND i.inventory_id=:inventoryId ORDER BY i.created_at desc limit 1", nativeQuery = true)
     Optional<InventoryStockReport> findLastInventoryStock(@Param("inventoryId") Long inventoryId, @Param("millIds") String millIds);
+
+    List<InventoryStockReport>  findAllByDeletedFalseAndCreatedAtBetween(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 }

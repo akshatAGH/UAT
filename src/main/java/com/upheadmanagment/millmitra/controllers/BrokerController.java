@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/broker")
-@Tag(name = "Broker APIs")
 public class BrokerController {
 
     @Autowired

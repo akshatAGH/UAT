@@ -45,7 +45,7 @@ public class InwardWeightController {
 
     // Get All InwardWeights ---------------------------------------
     @GetMapping("/getAll")
-    public ResponseEntity<Object> getAllInwardWeights() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllInwardWeights() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inwardWeightService.getAllShipmentWeights());
@@ -58,7 +58,7 @@ public class InwardWeightController {
     @PutMapping("/update")
     public ResponseEntity<Object> updateInwardWeight(
             @RequestBody @Valid InwardWeightDTO inwardWeightDTO
-    ) throws EntityNotFoundException, JsonProcessingException {
+    ) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inwardWeightService.updateShipmentWeight(inwardWeightDTO));
@@ -70,7 +70,7 @@ public class InwardWeightController {
     // Delete InwardWeight ---------------------------------------
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteInwardWeight(@Valid @RequestParam(name = "id", required = true) Long id
-    ) throws InvalidArgumentException, EntityNotFoundException {
+    ) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inwardWeightService.deleteShipmentWeightData(

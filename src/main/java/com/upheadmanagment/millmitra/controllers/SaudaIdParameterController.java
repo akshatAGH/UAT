@@ -25,7 +25,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/saudaIdParameter")
-@Tag(name = "Sauda ID Parameter APIs")
 public class SaudaIdParameterController {
 
     @Autowired

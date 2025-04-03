@@ -22,7 +22,6 @@ import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/reporting")
-@Tag(name = "Report APIs")
 public class ReportController {
 
     @Autowired

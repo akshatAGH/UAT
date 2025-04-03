@@ -25,7 +25,6 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/SaudaTerm")
-@Tag(name = "SaudaTermEnums API")
 public class SaudaTermController {
 
     @Autowired
