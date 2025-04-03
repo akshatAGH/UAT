@@ -6,12 +6,14 @@
 
 package com.upheadmanagment.millmitra.configuration;
 
+import com.upheadmanagment.millmitra.security.BasicAuthenticationEntryPoint;
 import com.upheadmanagment.millmitra.security.JwtAuthFilter;
 import com.upheadmanagment.millmitra.security.UserAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.security.config.Customizer;
@@ -46,12 +48,13 @@ import java.util.concurrent.Executor;
 public class SecurityConfig {
     private static final Long MAX_AGE = 3600L;
     private final UserAuthenticationEntryPoint userAuthenticationEntryPoint;
+    private final BasicAuthenticationEntryPoint basicAuthenticationEntryPoint;
     private final JwtAuthFilter jwtAuthFilter;
 
     @Bean
+    @Order(2)
     SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/**")
                 .addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -63,9 +66,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/sauda/make-a-request").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/transport-request/sauda/network/callback").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/process").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/mill-mitra/test/test").permitAll().
-                        requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/dispatch/get-init/whatsapp").permitAll().
-                        requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/mill-mitra/test/test").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/dispatch/get-init/whatsapp").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp").permitAll()
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));
@@ -73,28 +76,18 @@ public class SecurityConfig {
     }
 
     @Bean
+    @Order(1)
     SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) throws Exception {
         http
                 .securityMatcher("/actuator/**")
                 .csrf(AbstractHttpConfigurer::disable)
-                .httpBasic(
-                        Customizer
-                                .withDefaults())
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/actuator/**")
-                        .authenticated()
-                        .requestMatchers(
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/webjars/**"
-                        ).authenticated()
-                        .anyRequest()
-                        .permitAll()
-                );
-
+                .httpBasic(Customizer.withDefaults())
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(basicAuthenticationEntryPoint))
+                .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         return http.build();
     }
+
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -139,8 +132,9 @@ public class SecurityConfig {
         String encodedPassword = passwordEncoder().encode("admin");
         UserDetails user = User.withUsername("admin")
                 .password(encodedPassword)
+                .roles("DEVELOPER")
                 .build();
-        log.info("UserAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
+        log.info("BasicAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
         return new InMemoryUserDetailsManager(user);
     }
 
