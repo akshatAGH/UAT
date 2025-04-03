@@ -12,7 +12,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedList;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -31,15 +34,14 @@ public class RequestLogService extends BaseService {
 
     public synchronized List<RequestLog> getFilteredLogs(
             String path, HttpMethod method, LocalDateTime since, int page, int size) {
-
-        return logs.stream()
+        ArrayList<RequestLog> filteredLogs = logs.stream()
                 .filter(log -> path == null || (log.getUrl() != null && log.getUrl().contains(path)))
                 .filter(log -> method == null || log.getMethod().equalsIgnoreCase(String.valueOf(method)))
                 .filter(log -> since == null || log.getTimestamp().isAfter(since))
                 .skip((long) page * size)
-                .limit(size)
-                .collect(Collectors.toList())
-                .reversed();
+                .limit(size).collect(Collectors.toCollection(ArrayList::new));
+        Collections.reverse(filteredLogs);
+        return filteredLogs;
     }
 
     public synchronized void clearLogs() {
