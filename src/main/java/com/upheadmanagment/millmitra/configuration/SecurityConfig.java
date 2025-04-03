@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.configuration;
 
 import com.upheadmanagment.millmitra.security.BasicAuthenticationEntryPoint;
 import com.upheadmanagment.millmitra.security.JwtAuthFilter;
-import com.upheadmanagment.millmitra.security.RequestLoggingFilter;
 import com.upheadmanagment.millmitra.security.UserAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,7 +55,6 @@ public class SecurityConfig {
     @Order(2)
     SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/api/**", "/img/**", "/media/**")
                 .addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -79,17 +77,14 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http, RequestLoggingFilter requestLoggingFilter) throws Exception {
+    SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/actuator/**", "/instances/**", "/")
-                .addFilterBefore(requestLoggingFilter, BasicAuthenticationFilter.class)
+                .securityMatcher("/actuator/**")
                 .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login").permitAll().anyRequest().authenticated())
-                .formLogin(httpSecurityFormLoginConfigurer -> httpSecurityFormLoginConfigurer.loginPage("/login").defaultSuccessUrl("/application", true).permitAll())
+                .httpBasic(Customizer.withDefaults())
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(basicAuthenticationEntryPoint))
-                .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-
+                .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.ALWAYS));
         return http.build();
     }
 
@@ -137,6 +132,7 @@ public class SecurityConfig {
         String encodedPassword = passwordEncoder().encode("admin");
         UserDetails user = User.withUsername("admin")
                 .password(encodedPassword)
+                .roles("DEVELOPER")
                 .build();
         log.info("BasicAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
         return new InMemoryUserDetailsManager(user);
