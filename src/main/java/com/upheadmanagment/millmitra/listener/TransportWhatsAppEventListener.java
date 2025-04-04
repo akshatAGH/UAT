@@ -1,0 +1,215 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.listener;
+
+import com.upheadmanagment.millmitra.dto.records.TransporterIds;
+import com.upheadmanagment.millmitra.entity.TransportSMSRecord;
+import com.upheadmanagment.millmitra.event.TransportWhatsAppApproveMessageEvent;
+import com.upheadmanagment.millmitra.event.TransportWhatsAppNegotiationMessageEvent;
+import com.upheadmanagment.millmitra.event.TransportWhatsAppNetworkMessageEvent;
+import com.upheadmanagment.millmitra.event.TransportWhatsAppRejectMessageEvent;
+import com.upheadmanagment.millmitra.repository.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.TransportSMSRecordRepo;
+import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.utils.ListUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+
+@Slf4j
+@Component
+public class TransportWhatsAppEventListener extends BaseService {
+    @Qualifier("whatsAppTemplate")
+    @Autowired
+    private RestTemplate whatsAppTemplate;
+    @Autowired
+    private TransportSMSRecordRepo transportSMSRecordRepo;
+    @Autowired
+    private SegmentationRepo segmentationRepo;
+
+    @Async
+    @EventListener
+    public void handleTransportWhatsAppNetworkMessageEvent(TransportWhatsAppNetworkMessageEvent event) {
+        ArrayList<Long> transporterIdList = new ArrayList<>(event.getTransporterIds().transporterIds());
+        if (event.getTransporterIds().segmentIds() != null && !event.getTransporterIds().segmentIds().isEmpty()) {
+            convertSegmentToEntity(transporterIdList, event.getTransporterIds());
+        }
+        TransportSMSRecord smsRecord = transportSMSRecordRepo.findByTransportRequestId(event.getTransportRequest().getId())
+                .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransportRequest().getId())
+                        .transportIds(new ArrayList<>()).build());
+
+        String requirementId = generateRequirementId(event.getTransportRequest().getId(), event.getTransportRequest().getCreatedAt());
+        transporterRepo.findAllById(transporterIdList).forEach(transporter -> {
+            smsRecord.setTransportIds(updateList(smsRecord.getTransportIds(), transporter.getId()));
+            log.info("Sending notification to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
+//            record WpRequestBody(
+//                    String reson,
+//                    String date,
+//                    String productName,
+//                    String requirementId,
+//                    String name,
+//                    String number,
+//                    String bhaav
+//            ) {
+//            }
+//            String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
+//            HttpHeaders headers = new HttpHeaders();
+//            headers.setContentType(MediaType.APPLICATION_JSON);
+//            HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+//                    "initial",
+//                    LocalDate.now().toString(),
+//                    product.getProductSKU(),
+//                    generateRequirementId(product.getId(), product.getCreatedAt()),
+//                    broker.getName(),
+//                    broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+//                    BigDecimalFormat.format(event.getProductBhaavBook().getProductPriceListPerQuintal().get(product.getId()))
+//            ), headers);
+//
+//            log.info(requestEntity.toString());
+//            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
+//            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+        });
+
+        transportSMSRecordRepo.save(smsRecord);
+        log.info("Handled TransportWhatsAppNetworkMessageEvent");
+    }
+
+    @Async
+    @EventListener
+    public void handleTransportWhatsAppNegotiationMessageEvent(TransportWhatsAppNegotiationMessageEvent event) {
+
+        TransportSMSRecord salesSMSRecord = transportSMSRecordRepo.findByTransportRequestId(event.getTransporterSauda().getTransportRequestId())
+                .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransporterSauda().getTransportRequestId())
+                        .transportIds(new ArrayList<>()).build());
+
+        if (event.getSendTo() != null) {
+            transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
+                salesSMSRecord.setTransportIds(updateList(salesSMSRecord.getTransportIds(), transporter.getId()));
+                log.info("Sending negotiation massage to transporter: {}, Name : {}, Negotiate Amount : {}", transporter.getId(), transporter.getName(), event.getTransporterSauda().getOfficerRequestFreightRate());
+//                record WpRequestBody(
+//                        String reson,
+//                        BigDecimal price,
+//                        String number
+//                ) {
+//                }
+//                String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
+//                HttpHeaders headers = new HttpHeaders();
+//                headers.setContentType(MediaType.APPLICATION_JSON);
+//                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+//                        "negotiation",
+//                        event.getTransporterSauda().getOfficerNegotiatedPrice(),
+//                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber()
+//                ), headers);
+//
+//                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
+//                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+            });
+        }
+        transportSMSRecordRepo.save(salesSMSRecord);
+        log.info("Handled TransportWhatsAppNegotiationMessageEvent");
+    }
+
+    @Async
+    @EventListener
+    public void handleTransportWhatsAppRejectMessageEvent(TransportWhatsAppRejectMessageEvent event) {
+
+        TransportSMSRecord transportSMSRecord = transportSMSRecordRepo.findByTransportRequestId(event.getTransporterSauda().getTransportRequestId())
+                .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransporterSauda().getTransportRequestId())
+                        .transportIds(new ArrayList<>()).build());
+
+        if (event.getSendTo() != null) {
+            transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
+                transportSMSRecord.setTransportIds(updateList(transportSMSRecord.getTransportIds(), transporter.getId()));
+                log.info("Sending Reject massage to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
+
+                // Publish reject event
+            });
+        }
+        transportSMSRecordRepo.save(transportSMSRecord);
+        log.info("Handled TransportWhatsAppRejectMessageEvent");
+    }
+
+    @Async
+    @EventListener
+    public void handleWhatsAppApproveMessageEvent(TransportWhatsAppApproveMessageEvent event) {
+
+        TransportSMSRecord transportSMSRecord = transportSMSRecordRepo.findByTransportRequestId(event.getTransporterSauda().getTransportRequestId())
+                .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransporterSauda().getTransportRequestId())
+                        .transportIds(new ArrayList<>()).build());
+
+        if (event.getSendTo() != null) {
+            transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
+                transportSMSRecord.setTransportIds(updateList(transportSMSRecord.getTransportIds(), transporter.getId()));
+                log.info("Sending Approve massage to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
+
+//                record WpRequestBody(
+//                        String reson,
+//                        String quantity,
+//                        String region,
+//                        String deliveryType,
+//                        String price,
+//                        String name,
+//                        String number
+//                ) {
+//                }
+//                String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
+//                HttpHeaders headers = new HttpHeaders();
+//                headers.setContentType(MediaType.APPLICATION_JSON);
+//                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+//                        "commit",
+//                        event.getProductSaudaResponse().getQuantityPerBag() + "/per bag",
+//                        "Delhi NCR",
+//                        event.getProductSaudaResponse().getDeliveryType().name(),
+//                        BigDecimalFormat.format(event.getProductSaudaResponse().getOfficerNegotiatedPrice()),
+//                        broker.getName(),
+//                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber()
+//                ), headers);
+//
+//                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
+//                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+
+                if (!transportSMSRecord.getTransportIds().contains(event.getSendTo())) {
+                    transportSMSRecord.setTransportIds(updateList(transportSMSRecord.getTransportIds(), event.getSendTo()));
+                    transportSMSRecordRepo.save(transportSMSRecord);
+                }
+            });
+        }
+        transportSMSRecordRepo.save(transportSMSRecord);
+        log.info("Handled WhatsAppApproveMessageEvent");
+    }
+
+    private List<Long> updateList(List<Long> previousIds, Long newId) {
+        HashSet<Long> idSet = new HashSet<>(previousIds);
+        idSet.add(newId);
+        previousIds.clear();
+        previousIds.addAll(idSet);
+        return previousIds;
+    }
+
+//    private String generateRequirementId(Long id, LocalDateTime createDateTime) {
+//        String idString = String.valueOf(id);
+//        String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
+//        return "REQ" + dateString + idString;
+//    }
+
+    private void convertSegmentToEntity(ArrayList<Long> ids, TransporterIds transporterIds) {
+        segmentationRepo.findAllById(transporterIds.segmentIds()).forEach(segmentation -> {
+            if (segmentation.isTransporterId()) {
+                ListUtils.updateList(ids, segmentation.getIds());
+            }
+        });
+    }
+
+}

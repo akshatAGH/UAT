@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sales-broker-party")
-@Tag(name = "Broker, Customer And Segmentation Global APIs For Sales")
 public class SalesBrokerPartyAndSegmentationController {
     @Autowired
     private SalesBrokerCustomerAndSegmentationService salesBrokerCustomerAndSegmentationService;

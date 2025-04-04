@@ -13,7 +13,6 @@ import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -41,8 +40,7 @@ public class Inventory extends BaseEntity {
     private List<String> makeHindi;
     @Column(unique = true)
     private String stockKeepingUnit;
-    private BigDecimal stockQuantity;
+    //    private BigDecimal stockQuantity;
     @Enumerated(EnumType.STRING)
     private InventoryEnums.QuantityType quantityType;
 }
-

@@ -6,9 +6,9 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
-import com.upheadmanagment.millmitra.dto.records.QCAmount;
 import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
@@ -19,6 +19,7 @@ import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.StateInformationFromCache;
+import lombok.SneakyThrows;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -28,8 +29,10 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -159,59 +162,80 @@ public class BaseService {
     @Autowired
     @Lazy
     protected StateInformationFromCache stateInformationFromCache;
+    @Autowired
+    @Lazy
+    protected SchedulerPropertiesRepo schedulerPropertiesRepo;
+    @Autowired
+    private SchedulerRepository schedulerRepository;
+    @Autowired
+    private InventoryStockReportRepo inventoryStockReportRepo;
+    @Autowired
+    private ObjectMapper objectMapper;
 
-    protected static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
-        List<QCAmount> suggestedAmount = new ArrayList<>();
-        if (unloadingReport.getDankiDamage() != null)
-            suggestedAmount.add(new QCAmount(
-                    "dankiDamage",
-                    true,
-                    weightAndBagMarginPrice.getDankiDamageMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getDankiDamage())),
-                    unloadingReport.getDankiDamageAcceptedAmount()));
-        else
-            suggestedAmount.add(new QCAmount(
-                    "dankiDamage",
-                    false,
-                    weightAndBagMarginPrice.getDankiDamageMarginPrice(),
-                    unloadingReport.getDankiDamageAcceptedAmount()));
-        if (unloadingReport.getReza() != null)
-            suggestedAmount.add(new QCAmount(
-                    "reza",
-                    true,
-                    weightAndBagMarginPrice.getRezaMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getReza())),
-                    unloadingReport.getRezaAcceptedAmount()));
-        else
-            suggestedAmount.add(new QCAmount(
-                    "reza",
-                    false,
-                    weightAndBagMarginPrice.getRezaMarginPrice(),
-                    unloadingReport.getRezaAcceptedAmount()));
-        if (unloadingReport.getMixedBags() != null)
-            suggestedAmount.add(new QCAmount(
-                    "mixedBags",
-                    true,
-                    weightAndBagMarginPrice.getMixedBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getMixedBags())),
-                    unloadingReport.getMixedBagsAcceptedAmount()));
-        else
-            suggestedAmount.add(new QCAmount(
-                    "mixedBags",
-                    false,
-                    weightAndBagMarginPrice.getMixedBagsMarginPrice(),
-                    unloadingReport.getMixedBagsAcceptedAmount()));
-        if (unloadingReport.getPlasticBags() != null)
-            suggestedAmount.add(new QCAmount(
-                    "plasticBags",
-                    true,
-                    weightAndBagMarginPrice.getPlasticBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getPlasticBags())),
-                    unloadingReport.getPlasticBagsAcceptedAmount()));
-        else
-            suggestedAmount.add(new QCAmount(
-                    "plasticBags",
-                    false,
-                    weightAndBagMarginPrice.getPlasticBagsMarginPrice(),
-                    unloadingReport.getPlasticBagsAcceptedAmount()));
-        return suggestedAmount;
-    }
+//    protected static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
+//        List<QCAmount> suggestedAmount = new ArrayList<>();
+//        if (unloadingReport.getDankiDamage() != null)
+//            suggestedAmount.add(new QCAmount(
+//                    "dankiDamage",
+//                    true,
+//                    weightAndBagMarginPrice.getDankiDamageMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getDankiDamage())),
+//                    unloadingReport.getDankiDamageAcceptedAmount()));
+//        else
+//            suggestedAmount.add(new QCAmount(
+//                    "dankiDamage",
+//                    false,
+//                    weightAndBagMarginPrice.getDankiDamageMarginPrice(),
+//                    unloadingReport.getDankiDamageAcceptedAmount()));
+//        if (unloadingReport.getReza() != null)
+//            suggestedAmount.add(new QCAmount(
+//                    "reza",
+//                    true,
+//                    weightAndBagMarginPrice.getRezaMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getReza())),
+//                    unloadingReport.getRezaAcceptedAmount()));
+//        else
+//            suggestedAmount.add(new QCAmount(
+//                    "reza",
+//                    false,
+//                    weightAndBagMarginPrice.getRezaMarginPrice(),
+//                    unloadingReport.getRezaAcceptedAmount()));
+//        if (unloadingReport.getMixedBags() != null)
+//            suggestedAmount.add(new QCAmount(
+//                    "mixedBags",
+//                    true,
+//                    weightAndBagMarginPrice.getMixedBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getMixedBags())),
+//                    unloadingReport.getMixedBagsAcceptedAmount()));
+//        else
+//            suggestedAmount.add(new QCAmount(
+//                    "mixedBags",
+//                    false,
+//                    weightAndBagMarginPrice.getMixedBagsMarginPrice(),
+//                    unloadingReport.getMixedBagsAcceptedAmount()));
+//        if (unloadingReport.getPlasticBags() != null)
+//            suggestedAmount.add(new QCAmount(
+//                    "plasticBags",
+//                    true,
+//                    weightAndBagMarginPrice.getPlasticBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getPlasticBags())),
+//                    unloadingReport.getPlasticBagsAcceptedAmount()));
+//        else
+//            suggestedAmount.add(new QCAmount(
+//                    "plasticBags",
+//                    false,
+//                    weightAndBagMarginPrice.getPlasticBagsMarginPrice(),
+//                    unloadingReport.getPlasticBagsAcceptedAmount()));
+//        if (unloadingReport.getWetBags() != null)
+//            suggestedAmount.add(new QCAmount(
+//                    "wetBags",
+//                    true,
+//                    weightAndBagMarginPrice.getWeightMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getWetBags())),
+//                    unloadingReport.getWetBagsAcceptedAmount()));
+//        else
+//            suggestedAmount.add(new QCAmount(
+//                    "wetBags",
+//                    false,
+//                    weightAndBagMarginPrice.getWetBagsMarginPrice(),
+//                    unloadingReport.getWetBagsAcceptedAmount()));
+//        return suggestedAmount;
+//    }
 
     public AdditionalExpensesDTO mapFromAdditionalExpensesEntity(AdditionalExpenses additionalExpenses) {
         AdditionalExpensesDTO response = modelMapper.map(additionalExpenses, AdditionalExpensesDTO.class);
@@ -417,6 +441,8 @@ public class BaseService {
     public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
         if (Objects.isNull(inboundDetails))
             return null;
+        AtomicReference<BigDecimal> asPerPartyWeight = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> shortage = new AtomicReference<>(BigDecimal.ZERO);
         AtomicBoolean display = new AtomicBoolean(true);
         InboundingDTO dto = modelMapper.map(inboundDetails, InboundingDTO.class);
         if (inboundDetails.getBrokerId() != null) {
@@ -429,7 +455,10 @@ public class BaseService {
             display.set(false);
         }
         if (inboundDetails.getShipmentId() != null) {
-            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
+            shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> {
+                asPerPartyWeight.set(Objects.requireNonNullElse(shipment.getWeight(), BigDecimal.ZERO));
+                dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class));
+            });
         } else {
             display.set(false);
         }
@@ -470,6 +499,7 @@ public class BaseService {
                 display.set(false);
             } else {
                 weightOptional.ifPresent(inwardWeight -> {
+                    shortage.set(Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO));
                     if (inwardWeight.getNetWeight() == null) {
                         display.set(false);
                     }
@@ -501,6 +531,9 @@ public class BaseService {
 
         dto.setBroker(dto.getSauda().getBroker());
         dto.setParty(dto.getSauda().getParty());
+        dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ? asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
+        dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN) : inboundDetails.getLess());
+        dto.setShortage(shortage.get());
         return dto;
     }
 
@@ -537,8 +570,25 @@ public class BaseService {
         return inventoryRequestResponseDTO;
     }
 
+    @SneakyThrows
     public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
-        return modelMapper.map(inventory, InventoryDTO.class);
+        String millsJson;
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of()));
+        } else {
+            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        }
+
+        InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
+        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
+        BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+
+        response.setStockQuantity(closingStock);
+        if (Objects.isNull(response.getMake()))
+            response.setMake(new ArrayList<>());
+        return response;
     }
 
     public MillDTO mapFromMillEntity(Mill mill) {
@@ -1175,10 +1225,10 @@ public class BaseService {
                         .plasticBagsMarginPrice(BigDecimal.ZERO)
                         .build());
 
-        List<QCAmount> suggestedAmount = getQcAmounts(unloadingReport, weightAndBagMarginPrice);
+//        List<QCAmount> suggestedAmount = getQcAmounts(unloadingReport, weightAndBagMarginPrice);
 
         UnloadingReportDTO response = modelMapper.map(unloadingReport, UnloadingReportDTO.class);
-        response.setSuggestedAmounts(suggestedAmount);
+//        response.setSuggestedAmounts(suggestedAmount);
         if (Objects.requireNonNullElse(unloadingReport.getReza(), 0L) > 0L ||
                 Objects.requireNonNullElse(unloadingReport.getMixedBags(), 0L) > 0L ||
                 Objects.requireNonNullElse(unloadingReport.getPlasticBags(), 0L) > 0L ||
@@ -1197,12 +1247,38 @@ public class BaseService {
         return userDTO;
     }
 
+    protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
+//        inventoryStockReportRepo.findLastInventoryStock()
+        InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
+        inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
+        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        return inventoryStockReportDTO;
+    }
+
     public List<String> collectRoleBase(User user) {
         return userRolesRepo.findAllByUserId(user.getId()).stream().map(
                 userRoles -> roleRepo.findById(userRoles.getRoleId()).map(
                         role -> role.getRoleName().name()
                 ).orElse(null)
         ).toList();
+    }
+
+    public SchedulerPropertiesDTO mapFromSchedulerPropertiesEntity(SchedulerProperties schedulerProperties) {
+        if (schedulerProperties == null) {
+            return null;
+        }
+        return modelMapper.map(schedulerProperties, SchedulerPropertiesDTO.class);
+    }
+
+    protected Long collectFromRequirementId(String requirementId) {
+        return Long.parseLong(
+                requirementId.substring(9).replaceAll("\\s*", ""));
+    }
+
+    protected String generateRequirementId(Long id, LocalDateTime createDateTime) {
+        String idString = String.valueOf(id);
+        String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
+        return "REQ" + dateString + idString;
     }
 
 }

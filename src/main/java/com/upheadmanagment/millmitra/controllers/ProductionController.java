@@ -30,7 +30,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/production")
-@Tag(name = "Production APIs")
 public class ProductionController {
     @Autowired
     private ProductionService productionService;

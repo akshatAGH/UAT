@@ -35,8 +35,6 @@ public class NotificationServiceSales {
     @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
-    private SalesSMSRecordRepo salesSMSRecordRepo;
-    @Autowired
     private SegmentationRepo segmentationRepo;
     @Autowired
     private CustomerRepo customerRepo;

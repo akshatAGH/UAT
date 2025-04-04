@@ -128,7 +128,7 @@ public class QualityCheckService extends BaseService {
     }
 
     public Map<String, Object> getQCResult(Long id) throws EntityNotFoundException {
-        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException("QualityCheckReport not found"));
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.report.notFound", null)));
         return Map.of(
                 "timeInterval", calculateTimeInterval(qualityCheckReport.getStateAt(), qualityCheckReport.getCreatedAt()),
                 "result", formDataService.collectQCAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId())
@@ -168,7 +168,7 @@ public class QualityCheckService extends BaseService {
         qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
         qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
 
-        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException("InboundDetails not found"));
+        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
@@ -556,7 +556,7 @@ public class QualityCheckService extends BaseService {
                                         "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
                                         "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
                                         "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--")),
-                                        "netWeight", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getInwardWeight().getNetWeight(), 0.0)),
+                                        "netWeight", String.valueOf(Objects.requireNonNullElse(Objects.requireNonNullElse(inboundingDTO.getInwardWeight(),InwardWeightDTO.builder().build()).getNetWeight(), 0.0)),
                                         "brokerOrPartyPic", Objects.nonNull(inboundingDTO.getSauda().getBrokerId()) ?
                                                 Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getSauda().getBrokerId()).orElse(Broker.builder().build()).getProfileImage(), "") :
                                                 Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getSauda().getPartyId()).orElse(Party.builder().build()).getProfileImage(), ""),

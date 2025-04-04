@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
@@ -15,6 +16,7 @@ import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -37,6 +39,11 @@ public class InboundDetails extends BaseEntity {
     public Long inwardWeightId;
     public BigDecimal paymentAmount;
     public BigDecimal deductedPaymentAmount;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListSerializerLong.class)
+    private List<Long> millIds;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -47,4 +54,10 @@ public class InboundDetails extends BaseEntity {
 
     @Builder.Default
     private int totalClaimCount = 0;
+
+    private BigDecimal unloadingCharge;
+    private BigDecimal finalWeight;
+    private BigDecimal finalGrossWeight;
+    private BigDecimal less;
+    private BigDecimal additionalDeduction;
 }

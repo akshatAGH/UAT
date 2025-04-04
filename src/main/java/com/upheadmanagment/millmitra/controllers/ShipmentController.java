@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/shipment")
-@Tag(name = "Shipment APIs")
 public class ShipmentController {
 
     @Autowired

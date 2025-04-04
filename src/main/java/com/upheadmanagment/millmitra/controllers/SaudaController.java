@@ -121,16 +121,9 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-//    @DeleteMapping("/delete/{id}")
-//    public ResponseEntity<Object> deleteSauda(@RequestParam(name = "id",required = true) Long id) throws AppException, EntityNotFoundException, InvalidArgumentException {
-//        GlobalResponse<Object> response = new GlobalResponse<>();
-//        response.setStatus(HttpStatus.OK.value());
-//        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-//        response.setData(saudaService.deleteBhaav(id));
-//        return new ResponseEntity<>(response, HttpStatus.OK);
-//    }
-
-    /* CallBack URL ( WEBHOOK) */
+    /**
+     * CallBack URL ( WEBHOOK)
+     */
     @PostMapping("/make-a-request")
     @LogApiRequest(type = "PURCHASE_REQUEST_FROM_WHATSAPP")
     public ResponseEntity<Object> makeARequest(@RequestBody PurchaseCallBackRequest bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
@@ -293,5 +286,16 @@ public class SaudaController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(saudaService.getAllSaudaWithoutDateAndTime());
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/get-negotiation/whatsapp")
+    public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {
+        return new ResponseEntity<>(saudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number()), HttpStatus.OK);
+    }
+
+    public record NegotiationInfoItem(
+            String requirement_id,
+            String mobile_number
+    ) {
     }
 }

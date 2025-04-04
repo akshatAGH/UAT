@@ -27,27 +27,6 @@ public class FirebaseService {
     @Autowired
     private UserRepo userRepo;
 
-//    public Object sendNotification() throws FirebaseMessagingException {
-//        GenericBodyWithToken requestBody = GenericBodyWithToken.of(
-//                "dK7sXl5lToKcsh-e1K_p-f:APA91bFVN9eXVWMW04r417wITwZm44_p63OZHYjiKAXk58lWVbNn5bPUHcTpnYhlVSLSguixfKN7rDWnfXlukCK903BlBB_6C1bZULfKaEMgKQa9_01r0jo",
-//                new GenericBodyWithToken.Notification("Approve Request", "Test Body"),
-//                new GenericBodyWithToken.AndroidBody("dashboard", 1, Map.of("name", "suni", "age", "23"))
-//        );
-
-//        HttpHeaders headers = new HttpHeaders();
-//        headers.setContentType(MediaType.APPLICATION_JSON);
-//        HttpEntity<GenericBodyWithToken> requestEntity = new HttpEntity<>(requestBody, headers);
-//        log.info("Sending request to Firebase API");
-//        log.info("Request Body: {}", requestBody);
-//        ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(sendUrl, HttpMethod.POST, requestEntity,
-//                JsonNode.class);
-//        log.info(responseEntity.getBody().asText());
-//
-//
-//        return responseEntity.getBody();
-//        return requestEntity.getBody();
-//    }
-
     public Object sendIndividualNotification(String title, String description, Roles role, String rootName, String fcmToken, Map<String, String> requestBody) {
         try {
             requestBody = new HashMap<>(requestBody);

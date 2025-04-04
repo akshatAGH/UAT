@@ -27,7 +27,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra")
-@Tag(name = "Authentication APIs")
 public class AuthenticationController {
 
     @Autowired

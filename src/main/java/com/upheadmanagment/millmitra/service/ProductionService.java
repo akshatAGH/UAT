@@ -191,11 +191,11 @@ public class ProductionService {
                     () -> new InvalidArgumentException(massagesUtil.languageProcess("global.production.line.not.found", null))
             );
             Mill mill = millRepo.findById(productionLine.getMillId()).orElseThrow(
-                    () -> new InvalidArgumentException(massagesUtil.languageProcess("exMillPriceBook.mill.notFound", null))
+                    () -> new InvalidArgumentException(massagesUtil.languageProcess("global.mill.notFound.message", null))
             );
 
             ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
-                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("exMillPriceBook.productBagMapping.notFound", null)));
+                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null)));
 
             if (productBagMapping.getProduct().isInternalBrand()) {
                 SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(
@@ -372,10 +372,6 @@ public class ProductionService {
             productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
         }
 
-        /**
-         *  1. check is request past information or not
-         **/
-
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
         if (isPastInformation(localDateTime)) {
@@ -499,9 +495,11 @@ public class ProductionService {
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<BigDecimal> total = new ArrayList<>();
-            productionLines.forEach(mill -> {
-                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
+            List<Long> productionLineIds = new ArrayList<>();
+            productionLines.forEach(productionLine -> {
+                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
+                productionLineIds.add(productionLine.getId());
                 if (type.equalsIgnoreCase("kgs")) {
                     total.add(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
                 } else if (type.equalsIgnoreCase("PERCENTAGE")) {
@@ -516,6 +514,8 @@ public class ProductionService {
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
+                    .productionLines(productionLineIds)
+                    .productId(productBagMapping.getId())
                     .totalAmounts(total.isEmpty() ? List.of(BigDecimal.ZERO) : total)
                     .build();
             footerInformation.add(productDetailsDTO);

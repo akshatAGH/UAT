@@ -27,7 +27,6 @@ import java.util.Objects;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/dispatchDeliveryService")
-@Tag(name = "Dispatch Service APIs")
 public class DispatchServiceController {
 
     private static final String successMessage = "global.success.message";
@@ -80,12 +79,12 @@ public class DispatchServiceController {
             @RequestParam(value = "date", required = false) LocalDateTime date,
             @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
             @RequestParam(value = "to-date", required = false) LocalDateTime toDate
-    ) throws InvalidArgumentException {
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (Objects.nonNull(date)) {
             response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date));
         } else {
-            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate));
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate,false,null));
         }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
@@ -96,7 +95,7 @@ public class DispatchServiceController {
      * Fetch DispatchDelivery by id.
      */
     @GetMapping("/get/{id}")
-    public ResponseEntity<Object> getDispatchDeliveryById(@PathVariable Long id) throws InvalidArgumentException {
+    public ResponseEntity<Object> getDispatchDeliveryById(@PathVariable Long id) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.getDispatchDeliveryById(id));
         response.setStatus(HttpStatus.OK.value());

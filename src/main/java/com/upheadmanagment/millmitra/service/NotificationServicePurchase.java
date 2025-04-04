@@ -37,8 +37,6 @@ import java.util.Objects;
 @Service
 public class NotificationServicePurchase {
     @Autowired
-    private BrokerRepo brokerRepo;
-    @Autowired
     private SegmentationRepo segmentationRepo;
     @Autowired
     private FirebaseService firebaseService;
@@ -47,7 +45,7 @@ public class NotificationServicePurchase {
     @Autowired
     private SaudaBookRepo saudaBookRepo;
 
-    @Async // TODO: PENDING
+    @Async
     public void sendNetworkMessage(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook, boolean isNotificationRequired, PurchaseSupplier purchaseSupplier) {
         List<Long> brokerIds = Objects.requireNonNullElse(purchaseSupplier.brokerIds(), List.of());
         List<Long> partyIds = Objects.requireNonNullElse(purchaseSupplier.PartyIds(), List.of());

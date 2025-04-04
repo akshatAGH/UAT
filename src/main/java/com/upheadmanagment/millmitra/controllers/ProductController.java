@@ -24,7 +24,6 @@
     @Slf4j
     @RestController
     @RequestMapping("/api/v1/mill-mitra/product")
-    @Tag(name = "Product APIs")
     public class ProductController {
         @Autowired
         private ProductService productService;

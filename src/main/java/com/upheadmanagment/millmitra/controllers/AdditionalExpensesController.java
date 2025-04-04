@@ -23,7 +23,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/additional-expenses")
-@Tag(name = "Additional Expenses APIs")
 public class AdditionalExpensesController {
 
     @Autowired

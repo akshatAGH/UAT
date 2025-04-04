@@ -20,4 +20,8 @@ public interface UserMillRepo extends JpaRepository<UserMill, Long> {
     boolean existsByUserIdAndMillId(Long userId, Long millId);
 
     List<UserMill> findAllByMillIdInAndDeletedFalse(Collection<Long> millIds);
+
+    List<UserMill> findAllByDeletedFalse();
+
+    List<UserMill> findAllByUserIdInAndDeletedFalse(List<Long> list);
 }

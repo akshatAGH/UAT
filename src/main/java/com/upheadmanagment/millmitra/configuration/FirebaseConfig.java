@@ -10,7 +10,6 @@ import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
-import com.upheadmanagment.millmitra.exception.AppException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,11 +22,12 @@ import java.util.Collections;
 
 @Slf4j
 @Configuration
+@Lazy(value = false)
 public class FirebaseConfig {
 
     @Bean
     @Lazy
-    public GoogleCredentials googleCredentials() throws IOException, AppException {
+    public GoogleCredentials googleCredentials() throws IOException {
         // Load the service account file using ClassPathResource
         String resource = System.getenv("GOOGLE_APPLICATION_CREDENTIALS");
         if (resource == null) {
@@ -42,17 +42,22 @@ public class FirebaseConfig {
     }
 
     @Bean
+    @Lazy(value = false)
     public FirebaseApp firebaseApp(GoogleCredentials googleCredentials) {
-        if (FirebaseApp.getApps().isEmpty()) {
-            FirebaseOptions options = FirebaseOptions.builder()
-                    .setCredentials(googleCredentials)
-                    .build();
-            return FirebaseApp.initializeApp(options);
+        synchronized (FirebaseConfig.class) {
+            if (FirebaseApp.getApps().isEmpty()) {
+                FirebaseOptions options = FirebaseOptions.builder()
+                        .setCredentials(googleCredentials)
+                        .build();
+                log.info("Initializing FirebaseApp...");
+                return FirebaseApp.initializeApp(options);
+            }
         }
         return FirebaseApp.getInstance();
     }
 
     @Bean
+    @Lazy(value = false)
     FirebaseMessaging firebaseMessaging(FirebaseApp firebaseApp) {
         return FirebaseMessaging.getInstance(firebaseApp);
     }

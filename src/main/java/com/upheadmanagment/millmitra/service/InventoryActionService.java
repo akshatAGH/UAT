@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.BaseDTO;
 import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
@@ -61,6 +62,8 @@ public class InventoryActionService extends BaseService {
     private FirebaseService firebaseService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private InventoryStockReportRepo inventoryStockReportRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -125,7 +128,11 @@ public class InventoryActionService extends BaseService {
             request.setEmployeeName(employeeName);
             request.setDepartment(department);
             e.setDeliveryQuantity(e.getQuantity());
-            storeLog(request, e);
+            try {
+                storeLog(request, e);
+            } catch (JsonProcessingException ex) {
+                throw new RuntimeException(ex);
+            }
             return request;
         }).toList();
 
@@ -233,14 +240,8 @@ public class InventoryActionService extends BaseService {
     }
 
     public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate) {
-        if (requestDate == null) {
-            requestDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
-            toDate = LocalDate.now().atTime(23, 59, 59);
-        } else {
-            requestDate = requestDate.withHour(0).withMinute(0).withSecond(0);
-            toDate = toDate.withHour(23).withMinute(59).withSecond(59);
-        }
-
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, requestDate.toLocalDate().atTime(23, 59, 59));
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
                 InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
         ));
@@ -405,7 +406,11 @@ public class InventoryActionService extends BaseService {
                     inventoryRequest.setForWhom(e.getForWhom());
                     inventoryRequest.setPurpose(e.getPurpose());
                     inventoryRequest.setPurpose(inventoryRequestResponseDTO.getPurpose());
-                    storeLog(inventoryRequest, e);
+                    try {
+                        storeLog(inventoryRequest, e);
+                    } catch (JsonProcessingException ex) {
+                        throw new RuntimeException(ex);
+                    }
                     return inventoryRequest;
                 }).toList();
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);
@@ -532,7 +537,7 @@ public class InventoryActionService extends BaseService {
 
 
     @Transactional
-    protected void storeLog(InventoryRequest inventoryRequest, InventoryRequestDTO inventoryRequestDTO) {
+    protected void storeLog(InventoryRequest inventoryRequest, InventoryRequestDTO inventoryRequestDTO) throws JsonProcessingException {
         Inventory inventory = inventoryRequest.getInventory();
         InventoryLog inventoryLog = InventoryLog.builder()
                 .inventoryRequest(inventoryRequest)
@@ -540,14 +545,32 @@ public class InventoryActionService extends BaseService {
                 .quantityType(inventoryRequestDTO.getQuantityType())
                 .build();
         inventoryLogRepo.saveAndFlush(inventoryLog);
-        BigDecimal updatedQuantity = BigDecimal.ZERO;
-        if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED))
-            updatedQuantity = Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO).subtract(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
-        else
-            updatedQuantity = Objects.requireNonNullElse(inventory.getStockQuantity(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
-
-        inventoryRepo.updateQuantity(inventory.getId(), updatedQuantity);
-        inventoryRequest.setInventory(inventory);
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(inventoryRequest.getMillIds(), List.of()));
+        inventoryStockReportRepo.findByInventoryAndMillIdsContainsAndCreatedAtBetweenAndDeletedFalse(inventory.getId(), millsJson, LocalDate.now().atStartOfDay(), LocalDate.now().atTime(23, 59, 59)).ifPresentOrElse(
+                inventoryStockReport -> {
+                    BigDecimal updatedQuantity = BigDecimal.ZERO;
+                    if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED)) {
+                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        inventoryStockReport.setIssuedStock(updatedQuantity);
+                    } else {
+                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        inventoryStockReport.setReceivedStock(updatedQuantity);
+                    }
+                    inventoryStockReportRepo.save(inventoryStockReport);
+                },
+                () -> {
+                    InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
+                    BigDecimal openingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                            .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                            .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+                    InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
+                            .inventory(inventory)
+                            .millIds(inventoryRequest.getMillIds())
+                            .openingStock(openingStock)
+                            .build();
+                    inventoryStockReportRepo.save(inventoryStockReport);
+                }
+        );
     }
 
     private String generateRequisitionID(List<String> ids) {

@@ -6,21 +6,29 @@
 
 package com.upheadmanagment.millmitra.configuration;
 
+import com.upheadmanagment.millmitra.security.BasicAuthenticationEntryPoint;
 import com.upheadmanagment.millmitra.security.JwtAuthFilter;
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.security.UserAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -31,6 +39,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import java.util.Arrays;
 import java.util.concurrent.Executor;
 
+@Slf4j
 @RequiredArgsConstructor
 @Configuration
 @EnableWebMvc
@@ -39,16 +48,17 @@ import java.util.concurrent.Executor;
 public class SecurityConfig {
     private static final Long MAX_AGE = 3600L;
     private final UserAuthenticationEntryPoint userAuthenticationEntryPoint;
-    private final UserAuthProvider userAuthProvider;
+    private final BasicAuthenticationEntryPoint basicAuthenticationEntryPoint;
     private final JwtAuthFilter jwtAuthFilter;
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
+    @Order(2)
+    SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .addFilterBefore(jwtAuthFilter, BasicAuthenticationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .sessionManagement(
-                        sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests((auths) -> auths
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/img/**").permitAll()
@@ -56,17 +66,28 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/sauda/make-a-request").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/transport-request/sauda/network/callback").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/process").permitAll()
-                        .requestMatchers(
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/webjars/**"
-                        ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/mill-mitra/test/test").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/dispatch/get-init/whatsapp").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp").permitAll()
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));
         return http.build();
     }
+
+    @Bean
+    @Order(1)
+    SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher("/actuator/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .httpBasic(Customizer.withDefaults())
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(basicAuthenticationEntryPoint))
+                .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        return http.build();
+    }
+
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -104,4 +125,17 @@ public class SecurityConfig {
         executor.initialize();
         return executor;
     }
+
+    @Bean
+    public UserDetailsService userDetailsService() {
+        log.info("Creating in-memory user details service");
+        String encodedPassword = passwordEncoder().encode("admin");
+        UserDetails user = User.withUsername("admin")
+                .password(encodedPassword)
+                .roles("DEVELOPER")
+                .build();
+        log.info("BasicAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
+        return new InMemoryUserDetailsManager(user);
+    }
+
 }

@@ -24,7 +24,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/price-book")
-@Tag(name = "Price-Book APIs")
 public class PriceBookController {
     @Autowired
     private PriceBookService priceBookService;
@@ -50,7 +49,7 @@ public class PriceBookController {
     }
 
     @PutMapping("/batch-update")
-    public ResponseEntity<Object> batchUpdatePriceBook(@RequestBody List<PriceBookDTO> priceBookDTO) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> batchUpdatePriceBook(@RequestBody List<PriceBookDTO> priceBookDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -59,7 +58,7 @@ public class PriceBookController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<Object> getAllPriceBooks() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllPriceBooks() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -86,7 +85,7 @@ public class PriceBookController {
     }
 
     @PutMapping("/revert")
-    public ResponseEntity<Object> revertPriceBook(@RequestParam Long id) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> revertPriceBook(@RequestParam Long id) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

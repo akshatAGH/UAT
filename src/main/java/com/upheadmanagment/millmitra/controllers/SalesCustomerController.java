@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sales-customer")
-@Tag(name = "Sales Customer APIs")
 public class SalesCustomerController {
 
     @Autowired

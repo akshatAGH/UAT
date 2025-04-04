@@ -7,6 +7,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -32,6 +33,11 @@ public class PdfGeneratorService {
     private static final float COLUMN_WIDTH = TABLE_WIDTH / 3;
     private static final float BOTTOM_MARGIN = 50;
     private static final Logger log = LoggerFactory.getLogger(PdfGeneratorService.class);
+    private final MassagesUtil massagesUtil;
+
+    public PdfGeneratorService(MassagesUtil massagesUtil) {
+        this.massagesUtil = massagesUtil;
+    }
 
     public byte[] convertJsonToPdf(JsonNode jsonData) throws AppException {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
@@ -86,7 +92,7 @@ public class PdfGeneratorService {
             return outputStream.toByteArray();
         } catch (Exception e) {
             log.error("Error generating PDF", e);
-            throw new AppException("Error generating PDF");
+            throw new AppException(massagesUtil.languageProcess("global.pdf.error",null));
         }
     }
 

@@ -21,7 +21,18 @@
     <description>Mill Mitra</description>
     <developers>
         <developer>
-            <name>SUNIT MAL</name>
+            <name>Sunit Mal</name>
+            <roles>
+                <role>Backend Developer</role>
+            </roles>
+            <url>https://www.linkedin.com/in/sunit-mal/</url>
+        </developer>
+        <developer>
+            <name>Priyansu Chowdhury</name>
+            <roles>
+                <role>Backend Developer</role>
+            </roles>
+            <url>https://www.linkedin.com/in/priyansu-chowdhury</url>
         </developer>
     </developers>
     <properties>
@@ -159,10 +170,6 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
 
@@ -185,6 +192,22 @@
             <groupId>com.google.firebase</groupId>
             <artifactId>firebase-admin</artifactId>
             <version>9.4.3</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Mockito for Mocking Dependencies -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- https://mvnrepository.com/artifact/com.github.vladimir-bukhtoyarov/bucket4j-core -->
+        <dependency>
+            <groupId>com.github.vladimir-bukhtoyarov</groupId>
+            <artifactId>bucket4j-core</artifactId>
+            <version>7.5.0</version>
         </dependency>
 
     </dependencies>

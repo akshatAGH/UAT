@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.mychanges;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.service.FirebaseService;
@@ -15,12 +14,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.concurrent.ScheduledFuture;
 
 @Slf4j
 @RestController
@@ -30,6 +30,8 @@ public class Testing {
 
     @Autowired
     private FirebaseService firebaseService;
+    @Autowired
+    private TestingService testingService;
 
     @GetMapping
     public ResponseEntity<Object> Test(
@@ -42,13 +44,10 @@ public class Testing {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PostMapping("/test")
-    public ResponseEntity<Object> Test2(@RequestBody JsonNode request) {
-        log.info(request.toString());
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-//        response.setData(timeFormatRepo.test());
-        return new ResponseEntity<>(response, HttpStatus.OK);
+    @PostMapping("/updateCron")
+    public String updateCron(@RequestParam String newCron) {
+        testingService.scheduleTask(newCron);
+        return "Cron expression updated to: " + newCron;
     }
 
     public record testRecord(
@@ -61,21 +60,36 @@ public class Testing {
 @Service
 class TestingService {
 
-    public Object test() {
-//        String input = "07 am - 08 am";
-        String input = null;
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("hh a");
 
-        String[] array = input.split("\\s*-\\s*");
-        String fromHour = array[0].trim();
-        String toHour = array[1].trim();
+    @Autowired
+    private TaskScheduler taskScheduler;
 
-        LocalTime fromTime = LocalTime.parse(fromHour, formatter).withMinute(0).withSecond(0);
-        LocalTime toTime = LocalTime.parse(toHour, formatter).withMinute(0).withSecond(0);
+    private ScheduledFuture<?> scheduledFuture;
 
-        return Map.of(
-                "fromTime", String.valueOf(fromTime),
-                "toTime", String.valueOf(toTime)
-        );
+    //    @PostConstruct
+    public void startScheduledTask() {
+        String cron = getCronExpression();
+        scheduleTask(cron);
     }
+
+    public void scheduleTask(String cron) {
+        if (scheduledFuture != null) {
+            scheduledFuture.cancel(false);
+        }
+        scheduledFuture = taskScheduler.schedule(this::sendProductionEntryNotification, new CronTrigger(cron));
+    }
+
+    //    @DynamicScheduler(SchedulerPropertyEnum.REPORT_SENDING_CRON)
+    public void sendProductionEntryNotification() {
+        try {
+            System.out.println("Notification sent at: " + System.currentTimeMillis());
+        } catch (Exception e) {
+            e.fillInStackTrace();
+        }
+    }
+
+    public String getCronExpression() {
+        return "0 0/1 * * * ?"; // Make a response in every minute
+    }
+
 }

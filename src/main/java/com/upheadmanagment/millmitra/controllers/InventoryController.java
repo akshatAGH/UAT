@@ -6,8 +6,10 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InventoryDTO;
+import com.upheadmanagment.millmitra.dto.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.InventoryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -17,11 +19,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/inventory")
-@Tag(name = "Inventory APIs")
 public class InventoryController {
 
     private static final String successMessage = "global.success.message";
@@ -29,9 +32,9 @@ public class InventoryController {
     private InventoryService inventoryService;
     @Autowired
     private MassagesUtil massagesUtil;
-    
+
     @PostMapping("/create")
-    public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(inventoryService.createInventory(inventoryDTO));
@@ -58,15 +61,16 @@ public class InventoryController {
     }
 
     @GetMapping("/product/info")
-    public ResponseEntity<Object> getProductInfo() throws InvalidArgumentException {
+    public ResponseEntity<Object> getProductInfo() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.getProductInfo());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
     @GetMapping("/info")
-    public ResponseEntity<Object> getInventoryInfo() throws InvalidArgumentException {
+    public ResponseEntity<Object> getInventoryInfo() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.getInventoryInformation());
@@ -77,7 +81,7 @@ public class InventoryController {
     @PutMapping("/update")
     public ResponseEntity<Object> updateInventory(
             @RequestBody InventoryDTO inventoryDTO
-    ) throws InvalidArgumentException {
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.updateInventory(inventoryDTO));
@@ -86,10 +90,34 @@ public class InventoryController {
     }
 
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteInventory(@RequestParam Long id) throws InvalidArgumentException {
+    public ResponseEntity<Object> deleteInventory(@RequestParam Long id) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.deleteInventory(id));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get/inventory/stock/report")
+    public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date, @RequestParam(value = "from-date", required = false) LocalDateTime fromDate, @RequestParam(value = "to-date", required = false) LocalDateTime toDate) throws InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        if (date != null) {
+            fromDate = Objects.requireNonNullElse(date.withHour(0).withMinute(0).withSecond(0), LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
+            toDate = Objects.requireNonNullElse(date.withHour(23).withMinute(59).withSecond(59), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
+            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate));
+        } else {
+            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate));
+        }
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/update/stock")
+    public ResponseEntity<Object> updateInventoryStock(@RequestBody InventoryStockReportDTO inventoryStockReportDTO) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.updateInventoryStockReport(inventoryStockReportDTO));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

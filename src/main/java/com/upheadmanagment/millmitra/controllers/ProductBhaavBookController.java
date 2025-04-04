@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.records.SalesCallbackRequest;
 import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -26,11 +27,11 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/dispatch")
-@Tag(name = "Dispatch APIs")
 public class ProductBhaavBookController {
 
     @Autowired
@@ -68,7 +69,7 @@ public class ProductBhaavBookController {
     }
 
     @PostMapping("/product-bhaav/direct-dispatch")
-    public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.directDispatch(purchaseOrderInformationDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -77,7 +78,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-bhaav/get-po-form")
-    public ResponseEntity<Object> createDirectDispatch(@RequestParam(name = "request-id") Long requestId) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> createDirectDispatch(@RequestParam(name = "request-id") Long requestId) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getPurchaseOrderInformation(requestId));
         response.setStatus(HttpStatus.OK.value());
@@ -87,7 +88,7 @@ public class ProductBhaavBookController {
 
     @GetMapping("/sauda-status/report")
     public ResponseEntity<Object> getAllSaudaStatusReport(@RequestParam(name = "fromDate") LocalDateTime fromDate,
-                                                          @RequestParam(name = "toDate") LocalDateTime toDate) throws InvalidArgumentException {
+                                                          @RequestParam(name = "toDate") LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.saudaStatusReport(fromDate, toDate));
         response.setStatus(HttpStatus.OK.value());
@@ -119,7 +120,7 @@ public class ProductBhaavBookController {
     }
 
     @PostMapping("/process")
-    public ResponseEntity<Object> callBackUrl(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> callBackUrl(@RequestBody SalesCallbackRequest productBhaavBookDTO) throws EntityNotFoundException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.requestFromSupplier(productBhaavBookDTO));
         response.setStatus(HttpStatus.CREATED.value());
@@ -128,7 +129,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/product-request/get-all")
-    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws InvalidArgumentException, JsonProcessingException {
+    public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllRequest(requestDate));
         response.setStatus(HttpStatus.OK.value());
@@ -174,11 +175,39 @@ public class ProductBhaavBookController {
 
     @GetMapping("/commit-sauda/get-commit-sauda")
     public ResponseEntity<Object> getAllCommitSauda(@RequestParam(name = "brokerId", required = false) Long brokerId,
-                                                    @RequestParam(name = "customerId", required = false) Long customerId)  {
+                                                    @RequestParam(name = "customerId", required = false) Long customerId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllCommitedSauda(new SuppliersId(brokerId, customerId)));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+
+    @PostMapping("/get-negotiation/whatsapp")
+    public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {
+        return new ResponseEntity<>(productSaudaService.getWhatsAppNegotiationInformation(negotiationInfoItem.requirement_id(), negotiationInfoItem.mobile_number()), HttpStatus.OK);
+    }
+
+    @GetMapping("/get-init/whatsapp")
+    public ResponseEntity<Object> initialInformationForWhatsApp(@RequestParam(name = "requirementId") String requirementId) throws InvalidArgumentException, EntityNotFoundException {
+        return new ResponseEntity<>(productSaudaService.getWhatsAppInitialInformation(requirementId), HttpStatus.OK);
+    }
+
+    @PostMapping("/get-product-info/whatsapp")
+    public ResponseEntity<Object> productInformationForWhatsApp(@RequestBody ProductInformationItem productInformationItem) {
+        return new ResponseEntity<>(productSaudaService.getWhatsAppProductInformation(productInformationItem.product_ids()), HttpStatus.OK);
+    }
+
+    public record NegotiationInfoItem(
+            String requirement_id,
+            String mobile_number
+    ) {
+    }
+
+    public record ProductInformationItem(
+            String requirement_id,
+            List<Long> product_ids
+    ) {
     }
 }
