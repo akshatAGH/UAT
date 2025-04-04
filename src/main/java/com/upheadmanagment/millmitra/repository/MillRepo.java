@@ -35,4 +35,7 @@ public interface MillRepo extends JpaRepository<Mill, Long> {
     boolean existsByIdAndDeletedFalse(Long id);
 
     Optional<Mill> findByIdAndDeletedFalse(Long millId);
+
+    @Query("SELECT m.id FROM Mill m WHERE m.deleted = false")
+    List<Long> findAllMillIds();
 }
