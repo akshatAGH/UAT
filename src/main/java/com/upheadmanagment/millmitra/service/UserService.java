@@ -229,12 +229,15 @@ public class UserService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getLastName(), user::setLastName);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getProfilePic(), user::setProfilePic);
 
+        List<Long> updatedRolesId = new ArrayList<>();
+
         // Role validation and update
         for (String role : signUpDTO.getRole()) {
             if (StringUtils.hasLength(role)) {
                 Roles newRole = Roles.valueOf(role);
                 Optional<Role> userRole = roleRepo.findByRoleName(newRole);
                 if (userRole.isPresent()) {
+                    updatedRolesId.add(userRole.get().getId());
                     Optional<UserRoles> existingUserRole = userRolesRepo.findByUserIdAndRoleId(user.getId(), userRole.get().getId());
                     if (existingUserRole.isEmpty()) {
                         // Save new Role if user doesn't have it otherwise skip
@@ -245,6 +248,11 @@ public class UserService extends BaseService {
                     }
                 }
             }
+        }
+
+        List<UserRoles> removeRoles = userRolesRepo.findAllById(updatedRolesId).stream().filter(userRoles -> !updatedRolesId.contains(userRoles.getRoleId())).toList();
+        if (!removeRoles.isEmpty()) {
+            userRolesRepo.deleteAll(removeRoles);
         }
 
         User updatedUser = userRepository.save(user);
@@ -337,5 +345,5 @@ public class UserService extends BaseService {
         }
         return username;
     }
-    
+
 }
