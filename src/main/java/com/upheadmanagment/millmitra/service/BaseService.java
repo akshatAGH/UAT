@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
@@ -18,6 +19,7 @@ import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.StateInformationFromCache;
+import lombok.SneakyThrows;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -165,6 +167,10 @@ public class BaseService {
     protected SchedulerPropertiesRepo schedulerPropertiesRepo;
     @Autowired
     private SchedulerRepository schedulerRepository;
+    @Autowired
+    private InventoryStockReportRepo inventoryStockReportRepo;
+    @Autowired
+    private ObjectMapper objectMapper;
 
 //    protected static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
 //        List<QCAmount> suggestedAmount = new ArrayList<>();
@@ -564,8 +570,22 @@ public class BaseService {
         return inventoryRequestResponseDTO;
     }
 
+    @SneakyThrows
     public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
+        String millsJson;
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of()));
+        } else {
+            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        }
+
+        InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
         InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
+        BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+
+        response.setStockQuantity(closingStock);
         if (Objects.isNull(response.getMake()))
             response.setMake(new ArrayList<>());
         return response;
@@ -1228,6 +1248,7 @@ public class BaseService {
     }
 
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
+//        inventoryStockReportRepo.findLastInventoryStock()
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
         inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
