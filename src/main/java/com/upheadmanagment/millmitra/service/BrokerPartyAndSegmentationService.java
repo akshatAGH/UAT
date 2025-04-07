@@ -500,18 +500,30 @@ public class BrokerPartyAndSegmentationService extends BaseService {
 
     @Transactional
     public SegmentationDTO deleteSegmentation(Long id) throws EntityNotFoundException {
+        Segmentation segmentation = segmentationRepo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
 
-        Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
         segmentation.setDeleted(true);
         segmentationRepo.save(segmentation);
 
-        if (segmentation.isPartyId()) {
-            partyRepo.saveAll(partyRepo.findAllByIdAndPurchaseSupplierTrue(segmentation.getIds()).stream().peek(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId()))).toList());
-        } else if (segmentation.isBrokerId()) {
-            brokerRepo.saveAll(brokerRepo.findAllByIdAndPurchaseSupplierTrue(segmentation.getIds()).stream().peek(e -> e.setSegmentIds(removeList(e.getSegmentIds(), segmentation.getId()))).toList());
+        if (segmentation.isPartyId() && segmentation.getIds() != null && !segmentation.getIds().isEmpty()) {
+            List<Party> parties = partyRepo.findAllByIdAndPurchaseSupplierTrue(segmentation.getIds());
+            for (Party party : parties) {
+                party.setSegmentIds(removeList(party.getSegmentIds(), segmentation.getId()));
+            }
+            partyRepo.saveAll(parties);
+        } else if (segmentation.isBrokerId() && segmentation.getIds() != null && !segmentation.getIds().isEmpty()) {
+            List<Broker> brokers = brokerRepo.findAllByIdAndPurchaseSupplierTrue(segmentation.getIds());
+            for (Broker broker : brokers) {
+                broker.setSegmentIds(removeList(broker.getSegmentIds(), segmentation.getId()));
+            }
+            brokerRepo.saveAll(brokers);
         }
+
         return mapFromSegmentEntityForPurchase(segmentation);
     }
+
 
     public ContainWithPageInformation getSegmentation(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
