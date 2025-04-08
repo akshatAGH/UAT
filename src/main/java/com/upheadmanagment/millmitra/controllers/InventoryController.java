@@ -13,7 +13,6 @@ import com.upheadmanagment.millmitra.dto.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.InventoryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -99,7 +98,9 @@ public class InventoryController {
     }
 
     @GetMapping("/get/inventory/stock/report")
-    public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date, @RequestParam(value = "from-date", required = false) LocalDateTime fromDate, @RequestParam(value = "to-date", required = false) LocalDateTime toDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date,
+                                                          @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
+                                                          @RequestParam(value = "to-date", required = false) LocalDateTime toDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         if (date != null) {

@@ -6,7 +6,9 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToDoubleSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -27,6 +29,7 @@ public class InventoryDTO extends BaseDTO {
     private List<String> make;
     private List<String> makeHindi;
     private String stockKeepingUnit;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal stockQuantity;
     private InventoryEnums.QuantityType quantityType;
 }

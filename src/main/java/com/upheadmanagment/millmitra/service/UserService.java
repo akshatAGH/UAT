@@ -32,10 +32,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.nio.CharBuffer;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -220,38 +218,58 @@ public class UserService extends BaseService {
     }
 
     public UserDTO editUserDetails(SignUpDTO signUpDTO) throws EntityNotFoundException {
-        User user = userRepository.findById(signUpDTO.id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
+        User user = userRepository.findById(signUpDTO.id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
 
-        // Update basic user details
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getPhoneNo(), user::setPhoneNo);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getEmail(), user::setEmail);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getFirstName(), user::setFirstName);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getLastName(), user::setLastName);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getProfilePic(), user::setProfilePic);
 
-        // Role validation and update
-        for (String role : signUpDTO.getRole()) {
-            if (StringUtils.hasLength(role)) {
-                Roles newRole = Roles.valueOf(role);
-                Optional<Role> userRole = roleRepo.findByRoleName(newRole);
-                if (userRole.isPresent()) {
-                    Optional<UserRoles> existingUserRole = userRolesRepo.findByUserIdAndRoleId(user.getId(), userRole.get().getId());
-                    if (existingUserRole.isEmpty()) {
-                        // Save new Role if user doesn't have it otherwise skip
-                        userRolesRepo.save(UserRoles.builder()
-                                .userId(user.getId())
-                                .roleId(userRole.get().getId())
-                                .build());
+        List<UserRoles> existingUserRoles = userRolesRepo.findAllByUserId(user.getId());
+        Set<Long> existingRoleIds = existingUserRoles.stream()
+                .map(UserRoles::getRoleId)
+                .collect(Collectors.toSet());
+
+        Set<Long> newRoleIds = new HashSet<>();
+
+        if (signUpDTO.getRole() != null) {
+            for (String role : signUpDTO.getRole()) {
+                if (StringUtils.hasLength(role)) {
+                    Roles newRole = Roles.valueOf(role);
+                    Optional<Role> userRole = roleRepo.findByRoleName(newRole);
+                    if (userRole.isPresent()) {
+                        Long roleId = userRole.get().getId();
+                        newRoleIds.add(roleId);
+
+                        if (!existingRoleIds.contains(roleId)) {
+                            userRolesRepo.save(UserRoles.builder()
+                                    .userId(user.getId())
+                                    .roleId(roleId)
+                                    .build());
+                        }
                     }
                 }
             }
         }
 
-        User updatedUser = userRepository.save(user);
-        Objects.requireNonNull(cacheManager.getCache("userCache")).put(updatedUser.getUsername(), updatedUser);
+        List<UserRoles> rolesToRemove = existingUserRoles.stream()
+                .filter(userRole -> !newRoleIds.contains(userRole.getRoleId()))
+                .toList();
 
-        // Mill association logic
-        if (!signUpDTO.getMillId().isEmpty()) {
+        if (!rolesToRemove.isEmpty()) {
+            userRolesRepo.deleteAll(rolesToRemove);
+        }
+
+        // Save updated user
+        User updatedUser = userRepository.save(user);
+        Objects.requireNonNull(cacheManager.getCache("userCache"))
+                .put(updatedUser.getUsername(), updatedUser);
+
+        // --- Mill association logic ---
+        if (signUpDTO.getMillId() != null && !signUpDTO.getMillId().isEmpty()) {
             for (Long millId : signUpDTO.getMillId()) {
                 if (millRepo.existsById(millId)) {
                     if (!userMillRepo.existsByUserIdAndMillId(user.getId(), millId)) {
@@ -266,14 +284,19 @@ public class UserService extends BaseService {
 
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
 
-        responseDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
-                millService::mapFromMillEntity
-        ).toList());
+        responseDTO.setMill(
+                millRepo.findAllById(
+                        userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream()
+                                .map(UserMill::getMillId)
+                                .toList()
+                ).stream().map(millService::mapFromMillEntity).toList()
+        );
 
         responseDTO.setRole(collectRoleBase(updatedUser));
 
         return responseDTO;
     }
+
 
     public UserDTO blockUser(Long userId) throws EntityNotFoundException {
         User user = userRepository.findById(userId).orElseThrow(
@@ -337,5 +360,5 @@ public class UserService extends BaseService {
         }
         return username;
     }
-    
+
 }
