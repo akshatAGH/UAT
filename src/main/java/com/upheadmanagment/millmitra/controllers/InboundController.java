@@ -82,7 +82,7 @@ public class InboundController {
     }
 
     @GetMapping("/get-inward-summary")
-    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date") LocalDateTime date,@RequestParam(name = "from-date") LocalDateTime fromDate, @RequestParam(name = "to-date") LocalDateTime toDate) throws JsonProcessingException {
+    public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date",required = false) LocalDateTime date,@RequestParam(name = "from-date",required = false) LocalDateTime fromDate, @RequestParam(name = "to-date",required = false) LocalDateTime toDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (date != null) {
              fromDate = Objects.requireNonNullElse(date.withHour(0).withMinute(0).withSecond(0).withNano(0),LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
