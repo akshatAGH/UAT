@@ -515,7 +515,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
 
     public ContainWithPageInformation getSegmentation(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Segmentation> segmentationPage = segmentationRepo.findAllAndPurchaseSupplierTrue(pageable);
+        Page<Segmentation> segmentationPage = segmentationRepo.findAllAndPurchaseSupplierTrueAndDeletedFalse(pageable);
 
         List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream()
                 .map(this::mapFromSegmentEntityForPurchase)
@@ -528,7 +528,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     }
     
     public SegmentationDTO segmentGetById(Long id) throws EntityNotFoundException {
-        Segmentation segmentation = segmentationRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
+        Segmentation segmentation = segmentationRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
         return mapFromSegmentEntityForPurchase(segmentation);
     }
 
