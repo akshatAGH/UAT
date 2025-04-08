@@ -527,7 +527,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
 
     public ContainWithPageInformation getSegmentation(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Segmentation> segmentationPage = segmentationRepo.findAllAndPurchaseSupplierTrueAndDeletedFalse(pageable);
+        Page<Segmentation> segmentationPage = segmentationRepo.findAllByPurchaseSupplierTrueAndDeletedFalse(pageable);
 
         List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream()
                 .map(this::mapFromSegmentEntityForPurchase)
