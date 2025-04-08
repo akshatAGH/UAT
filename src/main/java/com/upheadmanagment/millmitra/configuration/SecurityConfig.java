@@ -98,9 +98,9 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://74.225.148.84");
-        config.addAllowedOrigin("http://74.225.148.84:3000");
+        config.addAllowedOrigin("http://74.225.148.84:3001");
+        config.addAllowedOrigin("http://localhost:4001");
         config.addAllowedOrigin("https://console.botpe.in");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
