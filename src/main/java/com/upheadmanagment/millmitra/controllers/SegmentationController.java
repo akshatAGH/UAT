@@ -38,7 +38,7 @@ public class SegmentationController {
     // 1. Get All Segmentations
     @GetMapping("/getAll")
     public ResponseEntity<Object> getAllSegmentations(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
-                                                      @RequestParam(name = "size", defaultValue = "0", required = false) int size) throws InvalidArgumentException {
+                                                      @RequestParam(name = "size", defaultValue = "0", required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (size == 0)
             response.setData(brokerPartyAndSegmentationService.getAllSegmentation());
@@ -50,7 +50,7 @@ public class SegmentationController {
     }
 
     @GetMapping("/get-by-id")
-    public ResponseEntity<Object> getSegmentationById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> getSegmentationById(@RequestParam(name = "id") Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.segmentGetById(id));
         response.setStatus(HttpStatus.OK.value());
@@ -59,7 +59,7 @@ public class SegmentationController {
     }
 
     @PostMapping("/createSegmentation")
-    public ResponseEntity<GlobalResponse<Object>> createSegmentation(@RequestBody @Valid SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
+    public ResponseEntity<GlobalResponse<Object>> createSegmentation(@RequestBody @Valid SegmentationDTO segmentationDTO) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.createSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.CREATED.value());
@@ -68,7 +68,7 @@ public class SegmentationController {
     }
 
     @DeleteMapping("/deleteSegmentation")
-    public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.deleteSegmentation(id));
         response.setStatus(HttpStatus.OK.value());
@@ -78,7 +78,7 @@ public class SegmentationController {
 
     // 4. Edit Segmentation
     @PutMapping("/editSegmentation")
-    public ResponseEntity<GlobalResponse<Object>> editSegmentationById(@RequestBody SegmentationDTO segmentationDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<Object>> editSegmentationById(@RequestBody SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.updateSegmentation(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -87,7 +87,7 @@ public class SegmentationController {
     }
 
     @PutMapping("/add-brokers-parties")
-    public ResponseEntity<GlobalResponse<Object>> addBrokersAndParties(@RequestBody @Valid SegmentationDTO segmentationDTO) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<GlobalResponse<Object>> addBrokersAndParties(@RequestBody @Valid SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.addIdsInSegment(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
@@ -96,7 +96,7 @@ public class SegmentationController {
     }
 
     @PutMapping("/remove-broker-party")
-    public ResponseEntity<GlobalResponse<Object>> removeBrokerAndParty(@RequestBody @Valid SegmentationDTO segmentationDTO) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<GlobalResponse<Object>> removeBrokerAndParty(@RequestBody @Valid SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.removeIdFromSegment(segmentationDTO));
         response.setStatus(HttpStatus.OK.value());
