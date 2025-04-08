@@ -54,5 +54,5 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
 
     Optional<Segmentation> findByIdAndDeletedFalse(Long id);
 
-    Page<Segmentation> findAllAndPurchaseSupplierTrueAndDeletedFalse(Pageable pageable);
+    Page<Segmentation> findAllByPurchaseSupplierTrueAndDeletedFalse(Pageable pageable);
 }
