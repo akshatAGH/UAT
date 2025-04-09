@@ -104,7 +104,7 @@ public class InventoryService extends BaseService {
             String productSku
     ) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
-        toDate = Objects.requireNonNullElse(toDate, LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
+        toDate = Objects.requireNonNullElse(toDate.withHour(23).withMinute(59).withSecond(59), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
 
         List<InventoryStockReport> reports;
         List<Map<String,InventoryStockReportDTO>> inventoryStockReportMap;
