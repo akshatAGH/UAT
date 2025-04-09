@@ -120,7 +120,7 @@ public class InventoryService extends BaseService {
         inventoryStockReportMap = reports.stream()
                 .map(report -> {
                     InventoryStockReportDTO inventoryStockReportDTO = super.mapFromInventoryStockReportEntity(report);
-                    return Map.of(report.getInventory().getStockKeepingUnit(), inventoryStockReportDTO);
+                    return Map.of("inventory", inventoryStockReportDTO);
                 })
                 .toList();
 
