@@ -100,7 +100,8 @@ public class InventoryController {
     @GetMapping("/get/inventory/stock/report")
     public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date,
                                                           @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
-                                                          @RequestParam(value = "to-date", required = false) LocalDateTime toDate, String productSku) {
+                                                          @RequestParam(value = "to-date", required = false) LocalDateTime toDate,
+                                                          @RequestParam(value = "productSku", required = false) String productSku) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         if (date != null) {
