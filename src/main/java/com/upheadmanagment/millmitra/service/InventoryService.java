@@ -116,7 +116,7 @@ public class InventoryService extends BaseService {
      */
     public InventoryStockReportDTO updateInventoryStockReport(InventoryStockReportDTO inventoryStockReportDTO) {
         InventoryStockReport inventoryStockReport = inventoryStockReportRepo.findById(inventoryStockReportDTO.getId()).orElseThrow(
-                () -> new RuntimeException("Inventory stock report not found")
+                () -> new RuntimeException(massagesUtil.languageProcess("inventory.not.found", null))
         );
 
         PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getPaltiStock(), inventoryStockReport::setPaltiStock);
@@ -243,7 +243,7 @@ public class InventoryService extends BaseService {
      */
     public InventoryDTO updateInventory(InventoryDTO inventoryDTO) {
         Inventory inventory = inventoryRepo.findById(inventoryDTO.getId()).orElseThrow(
-                () -> new RuntimeException("Inventory not found")
+                () -> new RuntimeException(massagesUtil.languageProcess("inventory.not.found", null))
         );
 
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getCategory(), inventory::setCategory);
@@ -263,7 +263,7 @@ public class InventoryService extends BaseService {
      */
     public InventoryDTO deleteInventory(Long id) {
         Inventory inventory = inventoryRepo.findByIdAndDeletedFalse(id).orElseThrow(
-                () -> new RuntimeException("Inventory not found")
+                () -> new RuntimeException(massagesUtil.languageProcess("inventory.not.found", null))
         );
         inventory.setDeleted(true);
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
