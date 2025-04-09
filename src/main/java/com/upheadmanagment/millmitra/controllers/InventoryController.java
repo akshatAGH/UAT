@@ -100,15 +100,15 @@ public class InventoryController {
     @GetMapping("/get/inventory/stock/report")
     public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date,
                                                           @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
-                                                          @RequestParam(value = "to-date", required = false) LocalDateTime toDate) throws InvalidArgumentException {
+                                                          @RequestParam(value = "to-date", required = false) LocalDateTime toDate, String productSku) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         if (date != null) {
             fromDate = Objects.requireNonNullElse(date.withHour(0).withMinute(0).withSecond(0), LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
             toDate = Objects.requireNonNullElse(date.withHour(23).withMinute(59).withSecond(59), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
-            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate));
+            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate, productSku));
         } else {
-            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate));
+            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate, productSku));
         }
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);

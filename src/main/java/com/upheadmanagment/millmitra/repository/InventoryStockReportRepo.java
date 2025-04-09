@@ -29,5 +29,12 @@ public interface InventoryStockReportRepo extends JpaRepository<InventoryStockRe
     @Query(value = "SELECT * FROM inventory_stock_report i WHERE  JSON_OVERLAPS(i.mill_ids, CAST(:millIds AS JSON)) AND i.inventory_id=:inventoryId ORDER BY i.created_at desc limit 1", nativeQuery = true)
     Optional<InventoryStockReport> findLastInventoryStock(@Param("inventoryId") Long inventoryId, @Param("millIds") String millIds);
 
+    List<InventoryStockReport> findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(
+            LocalDateTime createdAtAfter,
+            LocalDateTime createdAtBefore,
+            String stockKeepingUnit
+    );
+
+
     List<InventoryStockReport>  findAllByDeletedFalseAndCreatedAtBetween(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 }

@@ -99,14 +99,27 @@ public class InventoryService extends BaseService {
      */
     public List<InventoryStockReportDTO> getInventoryStockReport(
             LocalDateTime fromDate,
-            LocalDateTime toDate
+            LocalDateTime toDate,
+            String productSku
     ) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
         toDate = Objects.requireNonNullElse(toDate, LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
-        return inventoryStockReportRepo.findAllByDeletedFalseAndCreatedAtBetween(fromDate,toDate).stream()
+
+        List<InventoryStockReport> reports;
+
+        if (productSku != null && !productSku.isBlank()) {
+            reports = inventoryStockReportRepo
+                    .findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(fromDate, toDate, productSku);
+        } else {
+            reports = inventoryStockReportRepo
+                    .findAllByDeletedFalseAndCreatedAtBetween(fromDate, toDate);
+        }
+
+        return reports.stream()
                 .map(this::mapFromInventoryStockReportEntity)
                 .collect(Collectors.toList());
     }
+
 
     /**
      * Maps an InventoryStockReport entity to its corresponding DTO.
