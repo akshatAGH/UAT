@@ -24,6 +24,7 @@ import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -97,7 +98,7 @@ public class InventoryService extends BaseService {
      *
      * @return List of inventory stock report DTOs.
      */
-    public List<InventoryStockReportDTO> getInventoryStockReport(
+    public List<Map<String,InventoryStockReportDTO>> getInventoryStockReport(
             LocalDateTime fromDate,
             LocalDateTime toDate,
             String productSku
@@ -106,8 +107,9 @@ public class InventoryService extends BaseService {
         toDate = Objects.requireNonNullElse(toDate, LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
 
         List<InventoryStockReport> reports;
+        List<Map<String,InventoryStockReportDTO>> inventoryStockReportMap;
 
-        if (productSku != null && !productSku.isBlank()) {
+        if (StringUtils.hasLength(productSku)) {
             reports = inventoryStockReportRepo
                     .findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(fromDate, toDate, productSku);
         } else {
@@ -115,9 +117,15 @@ public class InventoryService extends BaseService {
                     .findAllByDeletedFalseAndCreatedAtBetween(fromDate, toDate);
         }
 
-        return reports.stream()
-                .map(this::mapFromInventoryStockReportEntity)
-                .collect(Collectors.toList());
+        inventoryStockReportMap = reports.stream()
+                .map(report -> {
+                    InventoryStockReportDTO inventoryStockReportDTO = super.mapFromInventoryStockReportEntity(report);
+                    return Map.of(report.getInventory().getStockKeepingUnit(), inventoryStockReportDTO);
+                })
+                .toList();
+
+        return inventoryStockReportMap;
+
     }
 
 
