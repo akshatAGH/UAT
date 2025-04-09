@@ -35,6 +35,5 @@ public interface InventoryStockReportRepo extends JpaRepository<InventoryStockRe
             String stockKeepingUnit
     );
 
-
     List<InventoryStockReport>  findAllByDeletedFalseAndCreatedAtBetween(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 }
