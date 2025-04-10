@@ -59,7 +59,7 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/production/info")
+    @GetMapping("/product/info")
     public ResponseEntity<Object> getProductInfo() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -77,7 +77,7 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/product/info")
+    @GetMapping("/production/info")
     public ResponseEntity<Object> getInventoryInfoForProduction() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
