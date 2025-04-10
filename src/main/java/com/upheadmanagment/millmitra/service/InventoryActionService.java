@@ -33,10 +33,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -250,11 +247,14 @@ public class InventoryActionService extends BaseService {
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
 
         return groupedRequests.entrySet().stream().map(entry -> {
-            List<InventoryRequest> requests = entry.getValue();
-            InventoryEnums.StockType type = requests.get(0).getType();
-            InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
-            return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
-        }).collect(Collectors.toList());
+                    List<InventoryRequest> requests = entry.getValue();
+                    InventoryEnums.StockType type = requests.get(0).getType();
+                    InventoryEnums.ApprovalStatus status = requests.get(0).getRequestStatus();
+                    return mapInInventoryGroupRequest(requests, entry.getKey(), type, status);
+                }).toList()
+                .stream()
+                .sorted(Comparator.comparing(InventoryRequestResponseDTO::getLatestTimeStamp).reversed())
+                .collect(Collectors.toList());
     }
 
     // get all request base on date
