@@ -77,6 +77,15 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @GetMapping("/product/info")
+    public ResponseEntity<Object> getInventoryInfoForProduction() {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.getInventoryInformationForProduction());
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     @PutMapping("/update")
     public ResponseEntity<Object> updateInventory(
             @RequestBody InventoryDTO inventoryDTO
