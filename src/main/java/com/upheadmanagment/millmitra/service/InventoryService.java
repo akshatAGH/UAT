@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.repository.InventoryStockReportRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
+import lombok.SneakyThrows;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -46,6 +47,54 @@ public class InventoryService extends BaseService {
     private ObjectMapper objectMapper;
     @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
+
+    /**
+     * Retrieves inventory information grouped by category and product name.
+     * Supports multi-language retrieval of category and product names.
+     *
+     * @return List of categories with products and their specifications.
+     */
+    @SneakyThrows
+    public List<Category> getInventoryInformationForProduction() {
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        List<Inventory> inventories = inventoryRepo.findAllByDeletedFalse();
+
+        Map<String, Map<String, List<Inventory>>> groupedData = inventories.stream().filter(inventory -> inventory.getCategory().trim().equalsIgnoreCase("Bag"))
+                .collect(Collectors.groupingBy(Inventory::getCategory, Collectors.groupingBy(Inventory::getName)));
+
+        return groupedData.values().stream().map(stringListMap -> {
+            Inventory sampleInventory = stringListMap.values().stream().flatMap(List::stream).findFirst().orElse(null);
+            if (sampleInventory == null) return null;
+
+            String categoryName = LanguageDetect.getFieldValue(sampleInventory, "category");
+
+            List<InventoryProduct> products = stringListMap.values().stream().map(inventoryList -> {
+                Inventory sampleProduct = inventoryList.get(0);
+                String productName = LanguageDetect.getFieldValue(sampleProduct, "name");
+
+                List<InventoryProductSpec> productSpecs = inventoryList.stream()
+                        .map(inventory -> {
+                            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millJson).orElse(InventoryStockReport.builder().build());
+                            BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+
+                            return new InventoryProductSpec(
+                                    LanguageDetect.getFieldValue(inventory, "productSpecs"),
+                                    inventory.getStockKeepingUnit(),
+                                    inventory.getQuantityType(),
+                                    Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()),
+                                    closingStock
+                            );
+                        })
+                        .collect(Collectors.toList());
+
+                return new InventoryProduct(productName, productSpecs);
+            }).collect(Collectors.toList());
+
+            return new Category(categoryName, products);
+        }).collect(Collectors.toList());
+    }
 
     /**
      * Retrieves inventory information grouped by category and product name.
@@ -128,7 +177,6 @@ public class InventoryService extends BaseService {
         return inventoryStockReportMap;
 
     }
-
 
     /**
      * Updates inventory stock report information.
