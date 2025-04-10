@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -98,7 +99,7 @@ public class InventoryService extends BaseService {
      *
      * @return List of inventory stock report DTOs.
      */
-    public List<Map<String,InventoryStockReportDTO>> getInventoryStockReport(
+    public List<Map<String, InventoryStockReportDTO>> getInventoryStockReport(
             LocalDateTime fromDate,
             LocalDateTime toDate,
             String productSku
@@ -107,7 +108,7 @@ public class InventoryService extends BaseService {
         toDate = Objects.requireNonNullElse(toDate.withHour(23).withMinute(59).withSecond(59), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
 
         List<InventoryStockReport> reports;
-        List<Map<String,InventoryStockReportDTO>> inventoryStockReportMap;
+        List<Map<String, InventoryStockReportDTO>> inventoryStockReportMap;
 
         if (StringUtils.hasLength(productSku)) {
             reports = inventoryStockReportRepo
@@ -130,24 +131,54 @@ public class InventoryService extends BaseService {
 
 
     /**
-     * Maps an InventoryStockReport entity to its corresponding DTO.
+     * Updates inventory stock report information.
      *
-     * @param inventoryStockReportDTO The inventory stock report entity.
-     * @return The mapped inventory stock report DTO.
+     * @param inventoryStockReports List of inventory stock report DTOs.
+     * @return List of updated inventory stock report DTOs.
      */
-    public InventoryStockReportDTO updateInventoryStockReport(InventoryStockReportDTO inventoryStockReportDTO) {
-        InventoryStockReport inventoryStockReport = inventoryStockReportRepo.findById(inventoryStockReportDTO.getId()).orElseThrow(
-                () -> new RuntimeException(massagesUtil.languageProcess("inventory.not.found", null))
-        );
+    public List<InventoryStockReportDTO> updateInventoryStockReport(List<InventoryStockReportDTO> inventoryStockReports) {
+        List<InventoryStockReportDTO> response = new ArrayList<>();
 
-        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getPaltiStock(), inventoryStockReport::setPaltiStock);
-        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getProductionStock(), inventoryStockReport::setProductionStock);
-        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getUnusedStock(), inventoryStockReport::setUnusedStock);
-        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getShortageStock(), inventoryStockReport::setShortageStock);
-        PartialUpdateUtil.updateIfNotNull(inventoryStockReportDTO.getExcessStock(), inventoryStockReport::setExcessStock);
+        List<Long> ids = inventoryStockReports.stream()
+                .map(InventoryStockReportDTO::getId)
+                .collect(Collectors.toList());
 
-        return mapFromInventoryStockReportEntity(inventoryStockReportRepo.save(inventoryStockReport));
+        Map<Long, InventoryStockReport> existingReports = inventoryStockReportRepo.findAllById(ids).stream()
+                .collect(Collectors.toMap(InventoryStockReport::getId, Function.identity()));
+
+        List<InventoryStockReport> toSave = new ArrayList<>();
+        for (InventoryStockReportDTO dto : inventoryStockReports) {
+            InventoryStockReport entity = existingReports.get(dto.getId());
+            if (entity != null) {
+                applyUpdates(dto, entity);
+                toSave.add(entity);
+            } else {
+                System.out.println("InventoryStockReport not found for ID: " + dto.getId());
+            }
+        }
+
+        if (!toSave.isEmpty()) {
+            inventoryStockReportRepo.saveAll(toSave);
+            toSave.forEach(entity -> response.add(mapFromInventoryStockReportEntity(entity)));
+        }
+
+        return response;
     }
+
+    /**
+     * Applies updates from the DTO to the entity.
+     *
+     * @param dto    The inventory stock report DTO.
+     * @param entity The inventory stock report entity.
+     */
+    private void applyUpdates(InventoryStockReportDTO dto, InventoryStockReport entity) {
+        PartialUpdateUtil.updateIfNotNull(dto.getPaltiStock(), entity::setPaltiStock);
+        PartialUpdateUtil.updateIfNotNull(dto.getProductionStock(), entity::setProductionStock);
+        PartialUpdateUtil.updateIfNotNull(dto.getUnusedStock(), entity::setUnusedStock);
+        PartialUpdateUtil.updateIfNotNull(dto.getShortageStock(), entity::setShortageStock);
+        PartialUpdateUtil.updateIfNotNull(dto.getExcessStock(), entity::setExcessStock);
+    }
+
 
     /**
      * Retrieves inventory information for a specific category.

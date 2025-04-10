@@ -116,7 +116,7 @@ public class InventoryController {
     }
 
     @PutMapping("/update/stock")
-    public ResponseEntity<Object> updateInventoryStock(@RequestBody InventoryStockReportDTO inventoryStockReportDTO) {
+    public ResponseEntity<Object> updateInventoryStock(@RequestBody List<InventoryStockReportDTO> inventoryStockReportDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.updateInventoryStockReport(inventoryStockReportDTO));

@@ -14,7 +14,6 @@ import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.InventoryActionService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -44,7 +43,7 @@ public class InventoryActionController {
     public ResponseEntity<Object> inventoryConsumptionRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryActionService.inventoryConsumptionRequest(requestBody.inventoryRequestDTO(),requestBody.purpose(),requestBody.employeeName(),requestBody.department()));
+        response.setData(inventoryActionService.inventoryConsumptionRequest(requestBody.inventoryRequestDTO(), requestBody.purpose(), requestBody.employeeName(), requestBody.department()));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -78,12 +77,12 @@ public class InventoryActionController {
     }
 
     @GetMapping("/get-all-from-end-date")
-    public ResponseEntity<Object> getLogsGroupedByDateEnd(  @RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
-                                                            @RequestParam(name = "toDate", required = false) LocalDateTime toDate) throws InvalidArgumentException {
+    public ResponseEntity<Object> getLogsGroupedByDateEnd(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
+                                                          @RequestParam(name = "toDate", required = false) LocalDateTime toDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate,toDate));
+        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate, toDate));
         return ResponseEntity.ok(response);
     }
 
