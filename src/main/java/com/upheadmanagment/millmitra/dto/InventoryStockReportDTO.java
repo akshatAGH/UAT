@@ -6,14 +6,6 @@
 
 package com.upheadmanagment.millmitra.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.upheadmanagment.millmitra.annotation.RequireField;
-import com.upheadmanagment.millmitra.entity.Inventory;
-import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
-import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -24,6 +16,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+// if any null value replace with 0
 public class InventoryStockReportDTO extends BaseDTO {
     private InventoryDTO inventory;
     private List<Long> millIds;

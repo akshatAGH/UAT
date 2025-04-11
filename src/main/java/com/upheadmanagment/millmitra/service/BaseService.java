@@ -1248,7 +1248,6 @@ public class BaseService {
     }
 
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
-//        inventoryStockReportRepo.findLastInventoryStock()
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
         inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());

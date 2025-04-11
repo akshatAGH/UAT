@@ -39,15 +39,19 @@ public class MassagesUtil {
 //    }
 
     public String languageProcess(String key, Object[] params) {
-        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-        assert attributes != null;
-        HttpServletRequest request = attributes.getRequest();
-        String processLanguage = request.getHeader("Process_language");
-        if (processLanguage.equalsIgnoreCase("en")) {
-            return messageSource.getMessage(key, params, Language.ENGLISH.getLocale());
-        } else if (processLanguage.equalsIgnoreCase("hi")) {
-            return messageSource.getMessage(key, params, Language.HINDI.getLocale());
-        } else {
+        try {
+            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            assert attributes != null;
+            HttpServletRequest request = attributes.getRequest();
+            String processLanguage = request.getHeader("Process_language");
+            if (processLanguage.equalsIgnoreCase("en")) {
+                return messageSource.getMessage(key, params, Language.ENGLISH.getLocale());
+            } else if (processLanguage.equalsIgnoreCase("hi")) {
+                return messageSource.getMessage(key, params, Language.HINDI.getLocale());
+            } else {
+                return messageSource.getMessage(key, params, Language.ENGLISH.getLocale());
+            }
+        } catch (Exception e) {
             return messageSource.getMessage(key, params, Language.ENGLISH.getLocale());
         }
     }

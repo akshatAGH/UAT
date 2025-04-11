@@ -20,5 +20,14 @@ public enum Roles {
     DEPT_HEAD,
     PRODUCTION_EXECUTIVE,
     PRODUCTION_STOCK_MANAGER,
-    TRANSPORT_SUPERVISOR,
+    TRANSPORT_SUPERVISOR;
+
+    public static boolean isRoleContains(String role) {
+        for (Roles r : Roles.values()) {
+            if (r.name().equalsIgnoreCase(role)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

@@ -8,10 +8,11 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.User;
 import com.upheadmanagment.millmitra.enums.Roles;
+import com.upheadmanagment.millmitra.repository.helper.UserDetailsWithRoles;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,4 +27,8 @@ public interface UserRepo extends JpaRepository<User, Long> {
     List<User> findAllByActiveRoleAndDeletedFalse(Roles activeRole);
 
     List<User> findByIdInAndDeletedFalse(List<Long> ids);
+
+    @Query("SELECT new com.upheadmanagment.millmitra.repository.helper.UserDetailsWithRoles(u.id, u.email, u.firstName, u.lastName,u.username, CAST(GROUP_CONCAT(r.roleName) AS string) ) " +
+            "FROM User u JOIN UserRoles ur ON u.id = ur.userId AND ur.deleted = false LEFT JOIN Role r ON ur.roleId = r.id AND r.deleted= false WHERE u.deleted = false GROUP BY u.id")
+    List<UserDetailsWithRoles> findAllUsers();
 }
