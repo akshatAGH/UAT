@@ -22,7 +22,7 @@ mvn clean package
 
 # Run the application if the JAR file exists
 if [ -f "$JAR_FILE" ]; then
-  nohup java -jar $JAR_FILE > nohup.out 2>&1 &
+  nohup java -jar $JAR_FILE --spring.profiles.active=prod > nohup.out 2>&1 &
   echo "Process ID: $!"
 else
   exit 1
