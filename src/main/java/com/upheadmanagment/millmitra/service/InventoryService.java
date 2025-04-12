@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.ConsumptionReport;
 import com.upheadmanagment.millmitra.dto.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.dto.records.Category;
@@ -28,7 +29,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -176,6 +180,52 @@ public class InventoryService extends BaseService {
 
         return inventoryStockReportMap;
 
+    }
+
+    /**
+     * Retrieves inventory stock report information in Monthly bases.
+     *
+     * @return List of Map with month and inventory stock report DTOs.
+     */
+    public List<Map<String, Object>> getInventoryMonthlyConsumetionReport(
+            LocalDate fromDate,
+            LocalDate toDate,
+            String productSku
+    ) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDate.now()).with(TemporalAdjusters.firstDayOfMonth());
+        toDate = Objects.requireNonNullElse(toDate, LocalDate.now()).with(TemporalAdjusters.lastDayOfMonth());
+
+        List<Map<String, Object>> monthlyReports = new ArrayList<>();
+
+        LocalDate start = fromDate.with(TemporalAdjusters.firstDayOfMonth());
+        LocalDate end = toDate.with(TemporalAdjusters.lastDayOfMonth());
+
+        while (!start.isAfter(end)) {
+            LocalDateTime startDateTime = start.atStartOfDay();
+            LocalDateTime endDateTime = start.with(TemporalAdjusters.lastDayOfMonth()).atTime(LocalTime.MAX);
+
+            Inventory inventory = inventoryRepo.findByStockKeepingUnit(productSku)
+                    .orElse(null);
+            List<InventoryStockReport> reports = inventoryStockReportRepo.findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(
+                    startDateTime, endDateTime, productSku
+            );
+
+            ConsumptionReport monthlyTotal = reports.stream()
+                    .map(super::mapFromInventoryStockReportEntityToConsumptionReport)
+                    .reduce(new ConsumptionReport(), (acc, item) -> {
+                        acc.add(item);
+                        return acc;
+                    });
+
+            if (Objects.isNull(monthlyTotal.getInventory()))
+                monthlyTotal.setInventory(super.mapFromInventoryEntity(inventory));
+
+            String monthKey = start.getMonth().toString() + "-" + start.getYear();
+            monthlyReports.add(Map.of("month", monthKey, "information", monthlyTotal));
+
+            start = start.plusMonths(1).with(TemporalAdjusters.firstDayOfMonth());
+        }
+        return monthlyReports;
     }
 
     /**

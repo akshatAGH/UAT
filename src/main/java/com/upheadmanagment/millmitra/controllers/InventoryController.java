@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -121,6 +122,17 @@ public class InventoryController {
             response.setData(inventoryService.getInventoryStockReport(fromDate, toDate, productSku));
         }
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/get/inventory/stock/monthly-report")
+    public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "from-date", required = false) LocalDate fromDate,
+                                                          @RequestParam(value = "to-date", required = false) LocalDate toDate,
+                                                          @RequestParam(value = "productSku") String productSku) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.getInventoryMonthlyConsumetionReport(fromDate, toDate, productSku));
+        response.setMessage(massagesUtil.languageProcess(successMessage));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

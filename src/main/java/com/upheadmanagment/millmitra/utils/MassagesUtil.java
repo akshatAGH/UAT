@@ -19,25 +19,7 @@ public class MassagesUtil {
 
     @Autowired
     private MessageSource messageSource;
-
-//    public String languageProcess(String key, Object[] params) throws InvalidArgumentException {
-//        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-//        assert attributes != null;
-//        HttpServletRequest request = attributes.getRequest();
-//        String processLanguage = request.getHeader("Process_language");
-//        try {
-//            if (processLanguage.equalsIgnoreCase("en")) {
-//                return messageSource.getMessage(key, params, Language.ENGLISH.getLocale());
-//            } else if (processLanguage.equalsIgnoreCase("hi")) {
-//                return messageSource.getMessage(key, params, Language.HINDI.getLocale());
-//            } else {
-//                throw new InvalidArgumentException("unsupported language model");
-//            }
-//        } catch (Exception e) {
-//            return "";
-//        }
-//    }
-
+    
     public String languageProcess(String key, Object[] params) {
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
@@ -53,6 +35,24 @@ public class MassagesUtil {
             }
         } catch (Exception e) {
             return messageSource.getMessage(key, params, Language.ENGLISH.getLocale());
+        }
+    }
+
+    public String languageProcess(String key) {
+        try {
+            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            assert attributes != null;
+            HttpServletRequest request = attributes.getRequest();
+            String processLanguage = request.getHeader("Process_language");
+            if (processLanguage.equalsIgnoreCase("en")) {
+                return messageSource.getMessage(key, null, Language.ENGLISH.getLocale());
+            } else if (processLanguage.equalsIgnoreCase("hi")) {
+                return messageSource.getMessage(key, null, Language.HINDI.getLocale());
+            } else {
+                return messageSource.getMessage(key, null, Language.ENGLISH.getLocale());
+            }
+        } catch (Exception e) {
+            return messageSource.getMessage(key, null, Language.ENGLISH.getLocale());
         }
     }
 }
