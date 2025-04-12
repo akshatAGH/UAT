@@ -572,13 +572,15 @@ public class BaseService {
 
     @SneakyThrows
     public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
+        if (inventory == null) {
+            return null;
+        }
         String millsJson;
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of()));
         } else {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         }
-
         InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
         InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
         BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
@@ -1249,6 +1251,13 @@ public class BaseService {
 
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
+        inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
+        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        return inventoryStockReportDTO;
+    }
+
+    protected ConsumptionReport mapFromInventoryStockReportEntityToConsumptionReport(InventoryStockReport inventoryStockReport) {
+        ConsumptionReport inventoryStockReportDTO = modelMapper.map(inventoryStockReport, ConsumptionReport.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
         inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
         return inventoryStockReportDTO;

@@ -24,4 +24,6 @@ public interface InventoryRepo extends JpaRepository<Inventory, Long> {
     Optional<Inventory> findByIdAndDeletedFalse(Long id);
 
     List<Inventory> findAllByCategoryAndDeletedFalse(String category);
+
+    Optional<Inventory> findByStockKeepingUnit(String productSku);
 }

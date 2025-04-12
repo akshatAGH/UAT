@@ -28,5 +28,4 @@ public class InventoryStockReportDTO extends BaseDTO {
     private BigDecimal unusedStock;
     private BigDecimal shortageStock;
     private BigDecimal excessStock;
-
 }
