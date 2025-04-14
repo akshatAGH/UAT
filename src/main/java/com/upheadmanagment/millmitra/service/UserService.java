@@ -98,7 +98,6 @@ public class UserService extends BaseService {
         User user = userRepository.findByUsernameAndDeletedFalse(credentialsDto.getUsername())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
-
             PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
             user.setUpdated(false);
             userRepository.save(user);
