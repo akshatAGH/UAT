@@ -187,7 +187,7 @@ public class InventoryService extends BaseService {
      *
      * @return List of Map with month and inventory stock report DTOs.
      */
-    public List<Map<String, Object>> getInventoryMonthlyConsumetionReport(
+    public List<Map<String, Object>> getInventoryMonthlyConsumptionReport(
             LocalDate fromDate,
             LocalDate toDate,
             String productSku
