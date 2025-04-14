@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -62,6 +63,8 @@ public class UserService extends BaseService {
     private MillService millService;
     @Autowired
     private CacheManager cacheManager;
+    @Autowired
+    private UserInformationFromCache userInformationFromCache;
 
     public List<UserDTO> findAllUser() {
         return userRepository.findAllByDeletedFalse().stream().map(user -> {
@@ -98,10 +101,11 @@ public class UserService extends BaseService {
         User user = userRepository.findByUsernameAndDeletedFalse(credentialsDto.getUsername())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
-
             PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
             user.setUpdated(false);
-            userRepository.save(user);
+            User updatedUser = userRepository.save(user);
+            Objects.requireNonNull(cacheManager.getCache("userCache"))
+                    .put(updatedUser.getUsername(), updatedUser);
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Set access token
             userDTO.setAccessToken(userAuthProvider.createToken(user.getUsername()));
