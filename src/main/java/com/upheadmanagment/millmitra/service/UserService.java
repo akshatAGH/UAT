@@ -295,6 +295,7 @@ public class UserService extends BaseService {
             userMillRepo.deleteAll(millAssociationRemove);
         }
 
+        user.setUpdated(true);
         User updatedUser = userRepository.save(user);
         Objects.requireNonNull(cacheManager.getCache("userCache"))
                 .put(updatedUser.getUsername(), updatedUser);
