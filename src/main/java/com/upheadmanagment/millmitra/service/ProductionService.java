@@ -1080,7 +1080,6 @@ public class ProductionService {
     }
 
     protected ShiftProperties findShiftProperties(int requestHour) {
-        // TODO: Edge cases Day Shift -> 7 - 18 & Night Shift -> 19 - 6
         List<ShiftProperties> shiftProperties = shiftPropertiesRepo.findAllByDeletedFalse();
         for (ShiftProperties shiftProperty : shiftProperties) {
             if (shiftProperty.getFromHour().getHour() == requestHour) {
@@ -1107,7 +1106,6 @@ public class ProductionService {
             else
                 return requestTime.minusDays(1).toLocalDate().atTime(shiftProperties.getFromHour());
         else {
-//            requestTime = requestTime.minusDays(1); // TODO: DEBUG REQUIRED
             ShiftProperties otherShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(shiftProperties.getShift()).orElse(new ShiftProperties());
             if (otherShift.getFromHour().getHour() <= requestTime.getHour())
                 return requestTime.toLocalDate().atTime(otherShift.getFromHour());

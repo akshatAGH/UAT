@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import jakarta.mail.MessagingException;
+import com.upheadmanagment.millmitra.dto.records.Attachment;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.util.ByteArrayDataSource;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +25,15 @@ public class MailSender {
     @Autowired
     private JavaMailSender mailSender;
 
+    /**
+     * Sends a report to multiple email addresses.
+     *
+     * @param csvData    The CSV data to be sent as an attachment.
+     * @param filename   The name of the file to be attached.
+     * @param receivers  The list of email addresses to send the report to.
+     * @param subject    The subject of the email.
+     * @param reportName The name of the report.
+     */
     public void sendReportToMail(byte[] csvData, String filename, List<String> receivers, String subject, String reportName) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
         String date = LocalDateTime.now().format(formatter);
@@ -48,4 +57,40 @@ public class MailSender {
         }
     }
 
+    /**
+     * Sends a report with multiple attachments to multiple email addresses.
+     *
+     * @param attachments The list of attachments to be sent.
+     * @param receivers   The list of email addresses to send the report to.
+     * @param subject     The subject of the email.
+     * @param reportName  The name of the report.
+     */
+    public void sendReportToMail(List<Attachment> attachments, List<String> receivers, String subject, String reportName) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+        String date = LocalDateTime.now().format(formatter);
+
+        for (String email : receivers) {
+            try {
+                MimeMessage message = mailSender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(message, true);
+
+                helper.setTo(email);
+                helper.setSubject(subject + " " + date);
+                helper.setText(String.format(
+                        "Good Day,<br>Please find the attached Daily %s Report(s).<br><br>Best Regards", reportName), true);
+
+                for (Attachment attachment : attachments) {
+                    helper.addAttachment(
+                            attachment.fileName(),
+                            new ByteArrayDataSource(attachment.data(), attachment.contentType())
+                    );
+                }
+
+                log.info("With Multiple file Sending email to: {}", email);
+                mailSender.send(message);
+            } catch (Exception e) {
+                log.error("Error sending email to {}: {}", email, e.getMessage(), e);
+            }
+        }
+    }
 }

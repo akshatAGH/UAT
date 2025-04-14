@@ -550,7 +550,7 @@ public class SaudaService extends BaseService {
             }
         }
 
-        if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) { // TODO: Negotiation process
+        if (bhaavResponse.getApproveStatus().equals(ResponseStatus.NEGOTIATE)) {
             bhaavResponse.setOfficerNegotiatedPrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setLatestResponsePrice(bhaavResponseDTO.getOfficerNegotiatedPrice());
             bhaavResponse.setOfficerNegotiatedTruck(bhaavResponseDTO.getOfficerNegotiatedTruck());
@@ -1267,7 +1267,7 @@ public class SaudaService extends BaseService {
                 "from", ResponseStatus.COMMIT.toString()
         );
         firebaseService.sendNotification(
-                "New Sauda Committed", //TODO: Title check
+                "New Sauda Committed",
                 userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName() + " has committed a sauda with " + supplierName + " for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getLatestResponsePrice()) + "/quintal from " + Objects.requireNonNullElse(dto.getStateName().getStateName(), ""),
                 "committedSaudaList",
                 Roles.PURCHASE_HEAD,

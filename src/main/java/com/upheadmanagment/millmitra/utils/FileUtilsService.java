@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.ImageLogRepo;
 import com.upheadmanagment.millmitra.repository.OtherFileLogRepo;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,14 +22,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import jakarta.transaction.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
@@ -50,9 +49,17 @@ public class FileUtilsService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    private static HttpHeaders getHttpHeaders(UrlResource jpgResource) throws AppException {
+    public static String getExtension(String fileName) {
+        String extension = "";
+        if (fileName.contains(".")) {
+            extension = fileName.substring(fileName.lastIndexOf(".") + 1);
+        }
+        return extension.toLowerCase();
+    }
+
+    private HttpHeaders getHttpHeaders(UrlResource jpgResource) throws AppException {
         if (jpgResource == null) {
-            throw new AppException("Error occurred while fetching the file.");
+            throw new AppException(massagesUtil.languageProcess("file.fetch.error"));
         }
         String extension = Objects.requireNonNull(jpgResource.getFilename()).substring(jpgResource.getFilename().lastIndexOf("."));
         HttpHeaders headers = new HttpHeaders();
@@ -64,17 +71,9 @@ public class FileUtilsService {
         return headers;
     }
 
-    public static String getExtension(String fileName) {
-        String extension = "";
-        if (fileName.contains(".")) {
-            extension = fileName.substring(fileName.lastIndexOf(".") + 1);
-        }
-        return extension.toLowerCase();
-    }
-
     public String uploadFile(MultipartFile file) throws AppException, InvalidArgumentException {
         if (file.isEmpty() || !ALLOWED_FILE_UPLOAD_EXTENSIONS.contains(getExtension(Objects.requireNonNull(file.getOriginalFilename())))) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("file.upload.invalid",null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("file.upload.invalid", null));
         }
         try {
             LocalDate localDate = LocalDate.now();
@@ -101,11 +100,11 @@ public class FileUtilsService {
             imageLogRepo.save(uploadImageLog);
             return imageURLGenerator(newFileName);
         } catch (Exception e) {
-            throw new AppException("Error occurred while uploading the file " + file.getOriginalFilename() + ". Please try again later.");
+            throw new AppException(massagesUtil.languageProcess("file.upload.failed", new Object[]{file.getOriginalFilename()}));
         }
     }
 
-    public ResponseEntity<Object> getFile(String fileName) throws AppException { // TODO:
+    public ResponseEntity<Object> getFile(String fileName) throws AppException {
         try {
             String dir = imageLogRepo.findFieldNameByModifyName(fileName);
             String fullPath = String.format("%s/%s", dir, fileName);
@@ -119,7 +118,7 @@ public class FileUtilsService {
             }
         } catch (Exception e) {
             log.error("Error occurred while fetching the file: ", e);
-            throw new AppException("Error occurred while fetching the file: " + fileName);
+            throw new AppException(massagesUtil.languageProcess("file.fetch.error"));
         }
     }
 
@@ -137,53 +136,17 @@ public class FileUtilsService {
             }
         } catch (Exception e) {
             log.error("Error occurred while fetching the file: ", e);
-            throw new AppException("Error occurred while fetching the file: " + fileName);
+            throw new AppException(massagesUtil.languageProcess("file.fetch.error"));
         }
     }
-
-    public String updateFile(String fileName, MultipartFile newFile) throws AppException, InvalidArgumentException {
-        if (newFile.isEmpty() ||
-                !(Objects.requireNonNull(newFile.getOriginalFilename()).toLowerCase().endsWith(".png") ||
-                        newFile.getOriginalFilename().toLowerCase().endsWith(".jpg") ||
-                        newFile.getOriginalFilename().toLowerCase().endsWith(".jpeg"))) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("file.upload.invalid",null));
-        }
-        try {
-            // Fetch existing file information
-            String dir = imageLogRepo.findFieldNameByModifyName(fileName);
-            String fullPath = String.format("%s/%s", dir, fileName);
-            Path FilePath = Paths.get(fullPath);
-
-            // Delete the old file
-            Files.deleteIfExists(FilePath);
-
-            // Save the new file
-            String extension = Objects.requireNonNull(newFile.getOriginalFilename()).substring(newFile.getOriginalFilename().lastIndexOf("."));
-            File updatedFile = new File(fullPath);
-            FileOutputStream fileOutputStream = new FileOutputStream(updatedFile);
-            fileOutputStream.write(newFile.getBytes());
-            fileOutputStream.close();
-
-            // Update the log
-            ImageLog uploadImageLog = imageLogRepo.findByModifyName(fileName);
-            if (uploadImageLog != null) {
-                uploadImageLog.setImageName(newFile.getOriginalFilename());
-                imageLogRepo.save(uploadImageLog);
-            }
-            return fileName;
-        } catch (Exception e) {
-            log.error("Error occurred while updating the file: {}", e.getMessage());
-            throw new AppException("Error occurred while updating the file: " + fileName);
-        }
-    }
-
+    
     @Transactional
     public String uploadMultipleFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
         List<File> savedFiles = new ArrayList<>();
         String fullPath = String.format("%s/%s/%s", uploadDir + File.separator + "Docs", dirName, subDirName);
         File directory = new File(fullPath);
         if (!directory.exists() && !directory.mkdirs()) {
-            throw new AppException(massagesUtil.languageProcess("directory.create.error",null));
+            throw new AppException(massagesUtil.languageProcess("directory.create.error", null));
         }
 
         try {
@@ -199,7 +162,8 @@ public class FileUtilsService {
                 try (FileOutputStream fos = new FileOutputStream(newFile)) {
                     fos.write(file.getBytes());
                 } catch (IOException ioe) {
-                    throw new AppException("Error writing file to disk: " + newFileName);
+                    log.error("Error occurred while uploading the file: ", ioe);
+                    throw new AppException(massagesUtil.languageProcess("file.upload.failed", new Object[]{originalFileName}));
                 }
 
                 // Save file log in the database
@@ -215,13 +179,13 @@ public class FileUtilsService {
                 // Validate database operation: if not stored properly, delete the file
                 if (savedRecord == null || savedRecord.getId() == null) {
                     newFile.delete();
-                    throw new AppException("Failed to store file metadata in database for file: " + newFileName);
+                    throw new AppException(massagesUtil.languageProcess("file.metadata.store.error"));
                 }
 
                 // Keep track of successfully saved files
                 savedFiles.add(newFile);
             }
-            return "Files uploaded successfully";
+            return massagesUtil.languageProcess("file.success");
         } catch (Exception e) {
             // In case of any error, delete any files that were already saved
             for (File f : savedFiles) {
@@ -230,7 +194,7 @@ public class FileUtilsService {
                 }
             }
             log.error("Error occurred while uploading the file: {}", e.getMessage());
-            throw new AppException("Error occurred while uploading the file. Please try again later.");
+            throw new AppException(massagesUtil.languageProcess("file.upload.invalid"));
         }
     }
 
@@ -280,7 +244,7 @@ public class FileUtilsService {
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             log.error("Error fetching documents for saudaId {}: {}", saudaId, e.getMessage());
-            throw new AppException("Error occurred while fetching the documents.");
+            throw new AppException(massagesUtil.languageProcess("file.doc.fetch.error"));
         }
     }
 

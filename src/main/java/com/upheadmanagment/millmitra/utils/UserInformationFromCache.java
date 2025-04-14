@@ -23,6 +23,8 @@ import java.util.List;
 public class UserInformationFromCache {
     @Autowired
     private UserRepo userRepository;
+    @Autowired
+    private MassagesUtil massagesUtil;
 
     @PostConstruct
     public void loadUsersIntoCache() {
@@ -40,6 +42,6 @@ public class UserInformationFromCache {
 
     @Cacheable(value = "userCache", key = "#username")
     public User getUserFromCache(String username) {
-        return userRepository.findByUsernameAndDeletedFalse(username).orElseThrow(() -> new EntityNotFoundException("User not found"));
+        return userRepository.findByUsernameAndDeletedFalse(username).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message")));
     }
 }

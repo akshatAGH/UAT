@@ -19,7 +19,7 @@ public class MassagesUtil {
 
     @Autowired
     private MessageSource messageSource;
-    
+
     public String languageProcess(String key, Object[] params) {
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();

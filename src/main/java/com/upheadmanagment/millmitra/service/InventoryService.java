@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class InventoryService extends BaseService {
 
@@ -187,7 +189,7 @@ public class InventoryService extends BaseService {
      *
      * @return List of Map with month and inventory stock report DTOs.
      */
-    public List<Map<String, Object>> getInventoryMonthlyConsumetionReport(
+    public List<Map<String, Object>> getInventoryMonthlyConsumptionReport(
             LocalDate fromDate,
             LocalDate toDate,
             String productSku
@@ -251,7 +253,7 @@ public class InventoryService extends BaseService {
                 applyUpdates(dto, entity);
                 toSave.add(entity);
             } else {
-                System.out.println("InventoryStockReport not found for ID: " + dto.getId());
+                log.info("InventoryStockReport not found for ID: {}", dto.getId());
             }
         }
 
@@ -397,9 +399,13 @@ public class InventoryService extends BaseService {
         );
 
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getCategory(), inventory::setCategory);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getCategoryHindi(), inventory::setCategoryHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getName(), inventory::setName);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getNameHindi(), inventory::setNameHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getProductSpecs(), inventory::setProductSpecs);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getProductSpecsHindi(), inventory::setProductSpecsHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMake(), inventory::setMake);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMakeHindi(), inventory::setMakeHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getQuantityType(), inventory::setQuantityType);
 
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
@@ -428,6 +434,5 @@ public class InventoryService extends BaseService {
     private String createSKUKey(Inventory inventory) {
         return inventory.getName() + inventory.getProductSpecs() + inventory.getId();
     }
-
 
 }

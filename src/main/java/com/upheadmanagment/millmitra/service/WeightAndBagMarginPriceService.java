@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-// TODO: Check if anythingmore is needed
 @Service
 public class WeightAndBagMarginPriceService {
     @Autowired
@@ -48,7 +47,6 @@ public class WeightAndBagMarginPriceService {
     public WeightAndBagMarginPriceDTO mapFromEntity(WeightAndBagMarginPrice weightAndBagMarginPrice) {
         return modelMapper.map(weightAndBagMarginPrice, WeightAndBagMarginPriceDTO.class);
     }
-
 
 
 }
