@@ -63,7 +63,7 @@ public class AuthenticationController {
     @PostMapping("/user/splash-screen")
     public ResponseEntity<Object> userLogin(@RequestBody SplashScreenRequest splashScreenRequest) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        userService.fcmTokenCollect(splashScreenRequest.username, splashScreenRequest.fcmToken, splashScreenRequest.activeRole);
+        userService.fcmTokenCollect(splashScreenRequest.fcmToken, splashScreenRequest.activeRole);
         response.setData(Map.of());
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

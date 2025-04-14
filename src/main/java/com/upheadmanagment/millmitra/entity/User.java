@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.Roles;
+import com.upheadmanagment.millmitra.serializer.BooleanSerializerToString;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -35,4 +36,8 @@ public class User extends BaseEntity {
     private String fcmToken;
     @Enumerated(EnumType.STRING)
     private Roles activeRole;
+
+    @Column(columnDefinition = "text DEFAULT false")
+    @Convert(converter = BooleanSerializerToString.class)
+    private boolean updated;
 }
