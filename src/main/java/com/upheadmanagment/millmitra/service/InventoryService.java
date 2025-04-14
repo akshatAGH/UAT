@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class InventoryService extends BaseService {
 
@@ -251,7 +253,7 @@ public class InventoryService extends BaseService {
                 applyUpdates(dto, entity);
                 toSave.add(entity);
             } else {
-                System.out.println("InventoryStockReport not found for ID: " + dto.getId());
+                log.info("InventoryStockReport not found for ID: {}", dto.getId());
             }
         }
 

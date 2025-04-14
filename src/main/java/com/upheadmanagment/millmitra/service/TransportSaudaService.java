@@ -12,7 +12,6 @@ import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
 import com.upheadmanagment.millmitra.dto.TransporterRegisterDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
-import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -21,6 +20,7 @@ import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,13 +61,14 @@ public class TransportSaudaService extends BaseService {
     private MassagesUtil massagesUtil;
 
     // Update Transport Request For Network
+    @SneakyThrows
     @Transactional
     public TransportRequestDTO updateTransportRequest(TransportRequestDTO transportRequestDTO, Long transportId) {
         TransportRequest transportRequest = transportRequestRepo.findById(transportId).orElseThrow(
-                () -> new RuntimeException("Transport request not found")
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("global.transport.request.not.found"))
         );
         Mill mill = millRepo.findById(transportRequestDTO.getMillId()).orElseThrow(
-                () -> new RuntimeException("Mill not found")
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("global.mill.notFound.message"))
         );
         List<Long> productsIds = productBagMappingRepo.findAllById(transportRequestDTO.getProductIds()).stream().map(
                 ProductBagMapping::getId
@@ -274,7 +275,7 @@ public class TransportSaudaService extends BaseService {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        if (cron){
+        if (cron) {
             userIds = userIDS;
         }
         List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndCreatedByInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT, userIds);

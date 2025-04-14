@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.enums;
 public enum SchedulerPropertyEnum {
     NONE,
     REPORT_SENDING_CRON,
+    PRODUCTION_REPORT_SENDING_CRON,
     PRODUCTION_INSERT_NOTIFICATION_CRON,
     SHIFT_END_NOTIFICATION_CRON,
 }
