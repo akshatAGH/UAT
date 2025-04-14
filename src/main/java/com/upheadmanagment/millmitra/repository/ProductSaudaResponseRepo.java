@@ -31,10 +31,11 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
                                                   @Param("endDate") LocalDateTime endDate,
                                                   @Param("millIds") String millIds);
 
-    @Query("SELECT b FROM ProductSaudaResponse b " +
-            "WHERE b.officerStatus IN :officerStatusList AND b.deleted = false AND b.createdAt BETWEEN :startDate AND :endDate")
+    @Query(value = "SELECT * FROM product_sauda_response b " +
+            "WHERE b.officer_status IN :officerStatusList AND b.deleted = false AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON))", nativeQuery = true)
     List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List<ProductResponse> officerStatusList, @Param("startDate") LocalDateTime startDate,
-                                                                                        @Param("endDate") LocalDateTime endDate);
+                                                                                        @Param("endDate") LocalDateTime endDate, @Param("millIds") String millIds);
 
     List<ProductSaudaResponse> findAllByNegotiationProcessTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
                                                                                   @Param("endDate") LocalDateTime endDate);

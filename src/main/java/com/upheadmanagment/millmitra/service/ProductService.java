@@ -14,15 +14,12 @@ import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.Products;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.ExMillPriceRepo;
 import com.upheadmanagment.millmitra.repository.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.ProductQuantityLogRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -111,75 +108,33 @@ public class ProductService extends BaseService {
         return mapFromProductEntity(updatedProducts);
     }
 
-//    @Transactional // TODO: Change it in Ex Mill Price
-//    public ProductDTO revertToPreviousVersion(Long productId) throws AppException {
-//        AuditReader auditReader = AuditReaderFactory.get(entityManager);
-//        List<Number> revisions = auditReader.getRevisions(Products.class, productId);
-//        List<Number> productLogRevisions = auditReader.getRevisions(ProductQuantityLog.class, productId);
-//
-//        if (revisions == null || revisions.size() < 2) {
-//            throw new AppException("No previous version found.");
-//        }
-//
-//        if (productLogRevisions == null || productLogRevisions.size() < 2) {
-//            throw new AppException("No previous version found.");
-//        }
-//
-//        Number previousRevision = revisions.get(revisions.size() - 2);
-//        Number previousProductLogRevision = productLogRevisions.get(productLogRevisions.size() - 2);
-//        Products previousVersion = auditReader.find(Products.class, productId, previousRevision);
-//        ProductQuantityLog previousProductLog = auditReader.find(ProductQuantityLog.class, productId, previousProductLogRevision);
-//
-//        if (previousVersion == null) {
-//            throw new AppException("Could not find the previous version.");
-//        }
-//
-//        if (previousProductLog == null) {
-//            throw new AppException("Could not find the previous version.");
-//        }
-//
-//        Products updatedProduct = productsRepo.save(previousVersion);
-//
-//        productQuantityLogRepo.save(previousProductLog);
-//
-//        return mapFromProductEntity(updatedProduct);
-//    }
-
     public List<LogsWithDate> getLogsGroupedByDate() {
         List<ProductQuantityLog> logs = productQuantityLogRepo.findAllByDeletedFalse();
 
         List<LogsWithDate> result = new ArrayList<>();
 
-        // Iterate through all logs and group them by date
         List<ProductQuantityLogDTO> currentLogGroup = new ArrayList<>();
         String currentDate = "";
 
         for (ProductQuantityLog log : logs) {
             String logDate = log.getUpdatedAt().toLocalDate().toString();
 
-            // Check if the date has changed, meaning a new group needs to be started
             if (!logDate.equals(currentDate)) {
-                // If there was a previous group, add it to the result
                 if (!currentLogGroup.isEmpty()) {
                     result.add(new LogsWithDate(currentDate, currentLogGroup));
                 }
 
-                // Start a new group for the current date
                 currentDate = logDate;
                 currentLogGroup = new ArrayList<>();
             }
-
-            // Add the current log to the current group (sorted by updatedAt)
             ProductQuantityLogDTO logDTO = modelMapper.map(log, ProductQuantityLogDTO.class);
             currentLogGroup.add(logDTO);
         }
 
-        // Add the last group after the loop ends
         if (!currentLogGroup.isEmpty()) {
             result.add(new LogsWithDate(currentDate, currentLogGroup));
         }
 
-        // Return the final result in the required structure
         return result;
     }
 

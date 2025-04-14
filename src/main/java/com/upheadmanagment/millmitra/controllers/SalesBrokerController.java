@@ -13,7 +13,6 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SalesBrokerCustomerAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -22,7 +21,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sales-broker")
-@Tag(name = "Sales Broker APIs")
 public class SalesBrokerController {
 
     @Autowired

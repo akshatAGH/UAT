@@ -19,7 +19,6 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SaudaListActionForPartyAndBroker;
 import com.upheadmanagment.millmitra.service.SaudaService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +28,6 @@ import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/sauda")
-@Tag(name = "Sauda APIs")
 public class SaudaController {
     @Autowired
     private SaudaService saudaService;

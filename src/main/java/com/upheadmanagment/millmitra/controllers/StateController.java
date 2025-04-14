@@ -13,20 +13,15 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.StateService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
-
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/mill-mitra/state")
-@Tag(name = "State APIs")
 public class StateController {
 
     @Autowired
@@ -46,7 +41,6 @@ public class StateController {
     }
 
 
-
     @PostMapping("/createState")
     public ResponseEntity<GlobalResponse<Object>> createState(@RequestBody StateDTO stateDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -58,7 +52,7 @@ public class StateController {
     }
 
     @DeleteMapping("/deleteState")
-    public ResponseEntity<GlobalResponse<Object>> deleteState(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<GlobalResponse<Object>> deleteState(@RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stateService.deleteState(id));
         response.setStatus(HttpStatus.OK.value());
@@ -68,7 +62,7 @@ public class StateController {
 
     // 4. Edit State
     @PutMapping("/editState")
-    public ResponseEntity<GlobalResponse<Object>> editStateById(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException{
+    public ResponseEntity<GlobalResponse<Object>> editStateById(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stateService.editState(stateDTO));
         response.setStatus(HttpStatus.OK.value());

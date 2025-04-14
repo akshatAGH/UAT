@@ -13,7 +13,6 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SalesBrokerCustomerAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -31,8 +30,8 @@ public class SalesCustomerController {
 
     @GetMapping("/get")
     public ResponseEntity<Object> getCustomer(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
-                                            @RequestParam(name = "size", defaultValue = "0", required = false) int size,
-                                            @RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+                                              @RequestParam(name = "size", defaultValue = "0", required = false) int size,
+                                              @RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

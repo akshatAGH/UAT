@@ -27,18 +27,14 @@ public interface BhaavBookRepo extends JpaRepository<BhaavBook, Long> {
 
     @Query("SELECT trucks FROM BhaavBook WHERE id = :id")
     int collectTargetTruckById(@PathVariable(name = "id") Long id);
-//
-//    @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON)) AND b.created_at BETWEEN :startDate AND :endDate", nativeQuery = true)
-//    List<BhaavBook> findAllByMillIdAndCreatedAtBetween(@Param("millId") Long millId, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
 
     @Query(value = "SELECT * FROM bhaav_book b " +
             "WHERE JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON)) " +
             "AND b.created_at BETWEEN :startDate AND :endDate",
             nativeQuery = true)
-    List<BhaavBook> findAllByMillIdAndCreatedAtBetween(@Param("millIds") String millIds, //@Param("millIds") List<Long> millIds,
+    List<BhaavBook> findAllByMillIdAndCreatedAtBetween(@Param("millIds") String millIds,
                                                        @Param("startDate") LocalDateTime startDate,
                                                        @Param("endDate") LocalDateTime endDate);
-
 
     @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
     Page<BhaavBook> findAllByMillId(@Param("millId") Long millId, Pageable pageable);

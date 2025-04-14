@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -857,8 +858,7 @@ public class SaudaService extends BaseService {
             }
         }).toList();
     }
-
-    // Get all commited sauda reports // TODO MILL Mapping required
+    
     public List<DeliveryTrackingDTO> getAllSaudaByPartyOrBroker(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
                 .stream()
@@ -1478,8 +1478,13 @@ public class SaudaService extends BaseService {
                 daysDifference <= warningDays ? TrafficColor.YELLOW : TrafficColor.RED;
     }
 
+    @SneakyThrows
     public List<BhaavResponseDTO> getAllSaudaListByStatus(ResponseStatus status, LocalDateTime dateTime) {
-        return bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetween(status, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay()).stream().map(s -> {
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        List<Long> allowBhaavIds = bhaavBookRepo.findAllByMillIdAndCreatedAtBetween(millJson, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream()
+                .map(BhaavBook::getId)
+                .toList();
+        return bhaavResponseRepo.findAllByApproveStatusAndCreatedAtBetween(status, dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().plusDays(1).atStartOfDay()).stream().filter(f -> allowBhaavIds.contains(f.getBhaavBookId())).map(s -> {
             BhaavResponseDTO dto = modelMapper.map(s, BhaavResponseDTO.class);
             dto.setBasePrice(bhaavBookRepo.collectBasePrice(s.getBhaavBookId()));
             dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(s.getBhaavBookId()));
