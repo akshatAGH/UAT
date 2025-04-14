@@ -18,10 +18,12 @@ import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.exception.UserNotAllowException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -98,6 +100,7 @@ public class UserService extends BaseService {
         if (passwordEncoder.matches(CharBuffer.wrap(credentialsDto.getPassword()), user.getPassword())) {
 
             PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
+            user.setUpdated(false);
             userRepository.save(user);
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Set access token
@@ -114,15 +117,15 @@ public class UserService extends BaseService {
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
     }
 
-    public void fcmTokenCollect(String userName, String fcmToken, Roles activeRole) {
-        User user = userRepository.findByUsernameAndDeletedFalse(userName).orElse(null);
-        if (Objects.nonNull(user)) {
-            PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
-            PartialUpdateUtil.updateIfNotNull(activeRole, user::setActiveRole);
-            userRepository.save(user);
-        } else {
-            log.error("User not found with username: {}", userName);
-        }
+    @SneakyThrows
+    public void fcmTokenCollect(String fcmToken, Roles activeRole) {
+        User user = userRepository.findByUsernameAndDeletedFalse(userAuthProvider.getUser().getUsername()).orElseThrow(() -> new UserNotAllowException(massagesUtil.languageProcess("global.not.allowed.message")));
+        PartialUpdateUtil.updateIfNotNull(fcmToken, user::setFcmToken);
+        PartialUpdateUtil.updateIfNotNull(activeRole, user::setActiveRole);
+        if (user.isUpdated())
+            throw new UserNotAllowException(massagesUtil.languageProcess("global.re-login.message"));
+        user.setUpdated(false);
+        userRepository.save(user);
     }
 
     public UserDTO register(SignUpDTO signUpDto) {

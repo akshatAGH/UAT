@@ -44,6 +44,16 @@ public class RestExceptionHandler {
                 .body(response);
     }
 
+    @ExceptionHandler(value = {UserNotAllowException.class})
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public GlobalResponse<Object> handlerUserNotAllowException(UserNotAllowException ex) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setData(Map.of());
+        return response;
+    }
+
     @ExceptionHandler(value = {InvalidArgumentException.class})
     @ResponseBody
     public ResponseEntity<GlobalResponse<Object>> handlerInvalidArgumentException(InvalidArgumentException ex) {
