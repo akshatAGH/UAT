@@ -12,15 +12,11 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.RoleService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @RestController
@@ -36,7 +32,7 @@ public class RoleController {
     @PostMapping("/create-role")
     public ResponseEntity<Object> createRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException, AppException {
         RoleDTO createdRole = roleService.createRole(roleDTO);
-        GlobalResponse<Object> response =new GlobalResponse<>();
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(createdRole);
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -56,8 +52,8 @@ public class RoleController {
 
     @PutMapping("/update-role")
     public ResponseEntity<Object> UpdateRole(@RequestBody RoleDTO roleDTO) throws InvalidArgumentException {
-        RoleDTO updatedRole=roleService.updateRole(roleDTO);
-        GlobalResponse<RoleDTO> response=new GlobalResponse<>();
+        RoleDTO updatedRole = roleService.updateRole(roleDTO);
+        GlobalResponse<RoleDTO> response = new GlobalResponse<>();
         response.setData(updatedRole);
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

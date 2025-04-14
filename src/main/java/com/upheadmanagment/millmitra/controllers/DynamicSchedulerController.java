@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.controllers;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.enums.SchedulerPropertyEnum;
 import com.upheadmanagment.millmitra.service.DynamicSchedulerService;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -36,7 +35,7 @@ public class DynamicSchedulerController {
         response.setData(schedulerService.getAllSchedulerStatus());
         return ResponseEntity.ok(response);
     }
-    
+
     /**
      * Update Dynamic Scheduler Status
      */

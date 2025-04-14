@@ -13,7 +13,6 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.BrokerPartyAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +21,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @RestController
@@ -68,7 +66,7 @@ public class SegmentationController {
     }
 
     @DeleteMapping("/deleteSegmentation")
-    public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException {
+    public ResponseEntity<GlobalResponse<Object>> deleteSegmentation(@RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(brokerPartyAndSegmentationService.deleteSegmentation(id));
         response.setStatus(HttpStatus.OK.value());
@@ -103,7 +101,6 @@ public class SegmentationController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
-
 
 
     @GetMapping("/getAll-Segmentention-With-Povided-Id-status")

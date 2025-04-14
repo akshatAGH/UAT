@@ -8,20 +8,16 @@ package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.SaudaIdParameterDTO;
-import com.upheadmanagment.millmitra.entity.SaudaIdParameter;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.SaudaIdParameterService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/mill-mitra/saudaIdParameter")
@@ -52,7 +48,7 @@ public class SaudaIdParameterController {
     }
 
     @PutMapping("/update")
-    public ResponseEntity<Object> updateSaudaIdParameter( @RequestBody @Valid SaudaIdParameterDTO saudaIdParameterDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
+    public ResponseEntity<Object> updateSaudaIdParameter(@RequestBody @Valid SaudaIdParameterDTO saudaIdParameterDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(saudaIdParameterService.updateSaudaIdParameter(saudaIdParameterDTO));
@@ -61,7 +57,7 @@ public class SaudaIdParameterController {
     }
 
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteSaudaIdParameter(@Valid @RequestParam(name = "id",required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> deleteSaudaIdParameter(@Valid @RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
         saudaIdParameterService.deleteSaudaIdParameter(id);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

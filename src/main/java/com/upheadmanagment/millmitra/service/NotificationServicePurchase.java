@@ -17,7 +17,6 @@ import com.upheadmanagment.millmitra.event.WhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppNegotiationMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppNetworkMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
-import com.upheadmanagment.millmitra.repository.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.SegmentationRepo;
 import lombok.extern.slf4j.Slf4j;
@@ -83,15 +82,7 @@ public class NotificationServicePurchase {
         WhatsAppApproveMessageEvent event = new WhatsAppApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook, truckNumber, price, deliveryDate);
         applicationEventPublisher.publishEvent(event);
     }
-
-//    @Async // TODO: PENDING
-//    public void sendNonActiveMassage(Long brokerId) {
-//        log.info("Sending non active message to broker: {}", brokerId);
-//        brokerRepo.findById(brokerId).ifPresent(broker -> {
-//            log.info("Sending notification to broker: {}, Name : {}, Your Request Bhaav is not active any more", broker.getId(), broker.getName());
-//        });
-//    }
-
+    
     private void convertSegmentToEntity(List<Long> brokerIds, List<Long> partyIds, BhaavBookDTO bhaavBookDTO) {
         segmentationRepo.findAllById(bhaavBookDTO.getSegmentIds()).forEach(segmentation -> {
             if (segmentation.isBrokerId()) {

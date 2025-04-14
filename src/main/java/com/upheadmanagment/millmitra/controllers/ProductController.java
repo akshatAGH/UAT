@@ -12,7 +12,6 @@
     import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
     import com.upheadmanagment.millmitra.service.ProductService;
     import com.upheadmanagment.millmitra.utils.MassagesUtil;
-    import io.swagger.v3.oas.annotations.tags.Tag;
     import lombok.extern.slf4j.Slf4j;
     import org.springframework.beans.factory.annotation.Autowired;
     import org.springframework.http.HttpStatus;
@@ -93,17 +92,6 @@
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
-
-
-//        @PutMapping("/revert-doc")
-//        public ResponseEntity<Object> revertDoc(@RequestParam Long productId)
-//                throws InvalidArgumentException, AppException {
-//            GlobalResponse<Object> response = new GlobalResponse<>();
-//            response.setData(productService.revertToPreviousVersion(productId));
-//            response.setStatus(HttpStatus.OK.value());
-//            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-//            return new ResponseEntity<>(response, HttpStatus.OK);
-//        }
 
         @GetMapping("/get-logs-grouped-by-date")
         public ResponseEntity<Object> getLogsGroupedByDate() throws InvalidArgumentException {
