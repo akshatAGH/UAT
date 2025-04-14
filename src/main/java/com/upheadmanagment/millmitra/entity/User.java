@@ -37,7 +37,7 @@ public class User extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private Roles activeRole;
 
-    @Column(columnDefinition = "text DEFAULT false")
+    @Column(columnDefinition = "text")
     @Convert(converter = BooleanSerializerToString.class)
     private boolean updated;
 }
