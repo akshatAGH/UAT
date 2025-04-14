@@ -263,25 +263,34 @@ public class UserService extends BaseService {
             userRolesRepo.deleteAll(rolesToRemove);
         }
 
-        // Save updated user
-        User updatedUser = userRepository.save(user);
-        Objects.requireNonNull(cacheManager.getCache("userCache"))
-                .put(updatedUser.getUsername(), updatedUser);
-
-        // --- Mill association logic ---
+        Set<Long> existingMillAssociationIds = new HashSet<>();
         if (signUpDTO.getMillId() != null && !signUpDTO.getMillId().isEmpty()) {
             for (Long millId : signUpDTO.getMillId()) {
                 if (millRepo.existsById(millId)) {
                     if (!userMillRepo.existsByUserIdAndMillId(user.getId(), millId)) {
-                        userMillRepo.save(UserMill.builder()
+                        UserMill userMill = userMillRepo.save(UserMill.builder()
                                 .userId(user.getId())
                                 .millId(millId)
                                 .build());
+                        existingMillAssociationIds.add(userMill.getId());
+                    } else {
+                        userMillRepo.findByUserIdAndMillIdAndDeletedFalse(user.getId(), millId).ifPresent(userMill -> existingMillAssociationIds.add(userMill.getId()));
                     }
                 }
             }
         }
 
+        List<UserMill> millAssociationRemove = userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream()
+                .filter(userMill -> !existingMillAssociationIds.contains(userMill.getId()))
+                .toList();
+
+        if (!millAssociationRemove.isEmpty()) {
+            userMillRepo.deleteAll(millAssociationRemove);
+        }
+
+        User updatedUser = userRepository.save(user);
+        Objects.requireNonNull(cacheManager.getCache("userCache"))
+                .put(updatedUser.getUsername(), updatedUser);
         UserDTO responseDTO = modelMapper.map(updatedUser, UserDTO.class);
 
         responseDTO.setMill(
@@ -296,7 +305,6 @@ public class UserService extends BaseService {
 
         return responseDTO;
     }
-
 
     public UserDTO blockUser(Long userId) throws EntityNotFoundException {
         User user = userRepository.findById(userId).orElseThrow(
