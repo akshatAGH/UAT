@@ -397,9 +397,13 @@ public class InventoryService extends BaseService {
         );
 
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getCategory(), inventory::setCategory);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getCategoryHindi(), inventory::setCategoryHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getName(), inventory::setName);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getNameHindi(), inventory::setNameHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getProductSpecs(), inventory::setProductSpecs);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getProductSpecsHindi(), inventory::setProductSpecsHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMake(), inventory::setMake);
+        PartialUpdateUtil.updateIfNotNull(inventoryDTO.getMakeHindi(), inventory::setMakeHindi);
         PartialUpdateUtil.updateIfNotNull(inventoryDTO.getQuantityType(), inventory::setQuantityType);
 
         return mapFromInventoryEntity(inventoryRepo.save(inventory));
@@ -428,6 +432,5 @@ public class InventoryService extends BaseService {
     private String createSKUKey(Inventory inventory) {
         return inventory.getName() + inventory.getProductSpecs() + inventory.getId();
     }
-
 
 }
