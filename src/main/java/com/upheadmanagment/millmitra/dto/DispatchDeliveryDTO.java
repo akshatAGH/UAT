@@ -25,7 +25,6 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-@JsonInclude(JsonInclude.Include.NON_NULL)
 public class DispatchDeliveryDTO extends BaseDTO {
     private Long productSaudaResponseId;
 
