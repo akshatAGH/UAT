@@ -10,6 +10,7 @@ package com.upheadmanagment.millmitra.controllers;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.DispatchDeliveryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -102,4 +103,19 @@ public class DispatchServiceController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Update Dispatch information. Those are basically kathaWeight and billWeight.
+     *
+     * @param dispatchDeliveryDTO where required fields are id, billWeight, kathaWeight.
+     * @return ResponseEntity with status success and updated DispatchDeliveryDTO
+     * @throws EntityNotFoundException when requested dispatch record is not found
+     */
+    @PutMapping("/update")
+    public ResponseEntity<Object> updateDispatchDelivery(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.updateDispatchReport(dispatchDeliveryDTO));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

@@ -14,10 +14,12 @@ import com.upheadmanagment.millmitra.dto.DispatchProductsRecordDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -222,6 +224,14 @@ public class DispatchDeliveryService extends BaseService {
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
+    }
+
+    public DispatchDeliveryDTO updateDispatchReport(DispatchDeliveryDTO dispatchDeliveryDTO) throws EntityNotFoundException {
+        DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findById(dispatchDeliveryDTO.getId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DispatchDelivery.Invalid.message")));
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBillWeight(), dispatchDelivery::setBillWeight);
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
+        return mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
     }
 
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {

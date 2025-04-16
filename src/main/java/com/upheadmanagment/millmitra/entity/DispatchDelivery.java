@@ -44,4 +44,7 @@ public class DispatchDelivery extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private DispatchStatus status;
+
+    private BigDecimal billWeight;
+    private BigDecimal kathaWeight;
 }
