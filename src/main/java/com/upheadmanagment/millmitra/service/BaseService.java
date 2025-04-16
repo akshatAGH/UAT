@@ -36,6 +36,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * BaseService class provides common functionalities and mappings for various entities and DTOs.
+ * It uses ModelMapper for object mapping and interacts with multiple repositories to fetch related data.
+ */
 @Lazy
 @Component
 public class BaseService {
@@ -172,71 +176,13 @@ public class BaseService {
     @Autowired
     private ObjectMapper objectMapper;
 
-//    protected static List<QCAmount> getQcAmounts(UnloadingReport unloadingReport, WeightAndBagMarginPrice weightAndBagMarginPrice) {
-//        List<QCAmount> suggestedAmount = new ArrayList<>();
-//        if (unloadingReport.getDankiDamage() != null)
-//            suggestedAmount.add(new QCAmount(
-//                    "dankiDamage",
-//                    true,
-//                    weightAndBagMarginPrice.getDankiDamageMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getDankiDamage())),
-//                    unloadingReport.getDankiDamageAcceptedAmount()));
-//        else
-//            suggestedAmount.add(new QCAmount(
-//                    "dankiDamage",
-//                    false,
-//                    weightAndBagMarginPrice.getDankiDamageMarginPrice(),
-//                    unloadingReport.getDankiDamageAcceptedAmount()));
-//        if (unloadingReport.getReza() != null)
-//            suggestedAmount.add(new QCAmount(
-//                    "reza",
-//                    true,
-//                    weightAndBagMarginPrice.getRezaMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getReza())),
-//                    unloadingReport.getRezaAcceptedAmount()));
-//        else
-//            suggestedAmount.add(new QCAmount(
-//                    "reza",
-//                    false,
-//                    weightAndBagMarginPrice.getRezaMarginPrice(),
-//                    unloadingReport.getRezaAcceptedAmount()));
-//        if (unloadingReport.getMixedBags() != null)
-//            suggestedAmount.add(new QCAmount(
-//                    "mixedBags",
-//                    true,
-//                    weightAndBagMarginPrice.getMixedBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getMixedBags())),
-//                    unloadingReport.getMixedBagsAcceptedAmount()));
-//        else
-//            suggestedAmount.add(new QCAmount(
-//                    "mixedBags",
-//                    false,
-//                    weightAndBagMarginPrice.getMixedBagsMarginPrice(),
-//                    unloadingReport.getMixedBagsAcceptedAmount()));
-//        if (unloadingReport.getPlasticBags() != null)
-//            suggestedAmount.add(new QCAmount(
-//                    "plasticBags",
-//                    true,
-//                    weightAndBagMarginPrice.getPlasticBagsMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getPlasticBags())),
-//                    unloadingReport.getPlasticBagsAcceptedAmount()));
-//        else
-//            suggestedAmount.add(new QCAmount(
-//                    "plasticBags",
-//                    false,
-//                    weightAndBagMarginPrice.getPlasticBagsMarginPrice(),
-//                    unloadingReport.getPlasticBagsAcceptedAmount()));
-//        if (unloadingReport.getWetBags() != null)
-//            suggestedAmount.add(new QCAmount(
-//                    "wetBags",
-//                    true,
-//                    weightAndBagMarginPrice.getWeightMarginPrice().multiply(BigDecimal.valueOf(unloadingReport.getWetBags())),
-//                    unloadingReport.getWetBagsAcceptedAmount()));
-//        else
-//            suggestedAmount.add(new QCAmount(
-//                    "wetBags",
-//                    false,
-//                    weightAndBagMarginPrice.getWetBagsMarginPrice(),
-//                    unloadingReport.getWetBagsAcceptedAmount()));
-//        return suggestedAmount;
-//    }
-
+    /**
+     * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.
+     * Collects information from region, ProductBagMapping, and Mill repositories then map them to DTO as well.
+     *
+     * @param additionalExpenses The `AdditionalExpenses` entity to map.
+     * @return The mapped `AdditionalExpensesDTO` object.
+     */
     public AdditionalExpensesDTO mapFromAdditionalExpensesEntity(AdditionalExpenses additionalExpenses) {
         AdditionalExpensesDTO response = modelMapper.map(additionalExpenses, AdditionalExpensesDTO.class);
 
@@ -252,6 +198,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps an `Adjustment` entity to an `AdjustmentDTO`.
+     * Collects information from ProductBagMapping and Mill repositories then map them to DTO as well.
+     *
+     * @param adjustmentList The `Adjustment` entity List to map.
+     * @return The mapped `AdjustmentDTO` List.
+     */
     protected List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
         if (adjustmentList.isEmpty()) {
             return new ArrayList<>();
@@ -301,6 +254,14 @@ public class BaseService {
         return adjustmentReports;
     }
 
+    /**
+     * Maps a `Party` entity to a `PartyDto` for purchase-related operations.
+     * This method retrieves and maps additional details such as state information,
+     * Sauda summary, and localized field values for the `Party` entity.
+     *
+     * @param party The `Party` entity to map.
+     * @return The mapped `PartyDto` object with additional purchase-related details.
+     */
     public PartyDto mapFromPartyEntityForPurchase(Party party) {
         PartyDto response = modelMapper.map(party, PartyDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
@@ -312,6 +273,14 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `Broker` entity to a `BrokerDTO` for purchase-related operations.
+     * This method retrieves and maps additional details such as state information,
+     * Sauda summary, and localized field values for the `Broker` entity.
+     *
+     * @param broker The `Broker` entity to map.
+     * @return The mapped `BrokerDTO` object with additional purchase-related details.
+     */
     public BrokerDTO mapFromBrokerEntityForPurchase(Broker broker) {
         BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
@@ -323,6 +292,15 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Retrieves a summary of Sauda (trade agreements) for purchase operations.
+     * This method fetches SaudaBook entities based on the merchant type (broker or party),
+     * calculates the total amount and count of Sauda agreements, and returns a summary.
+     *
+     * @param merchantId The ID of the merchant (broker or party) for whom the Sauda summary is retrieved.
+     * @param isBroker   A boolean indicating whether the merchant is a broker (true) or a party (false).
+     * @return A `SaudaSummery` object containing the total count and total number of Sauda agreements.
+     */
     protected SaudaSummery getSaudaReportForPurchase(Long merchantId, boolean isBroker) {
         List<SaudaBook> saudaBooks;
         if (isBroker) {
@@ -342,6 +320,14 @@ public class BaseService {
         return new SaudaSummery(saudaBooks.size(), totalAmount);
     }
 
+    /**
+     * Maps a `Segmentation` entity to a `SegmentationDTO` for purchase-related operations.
+     * This method retrieves and maps additional details such as party and broker information,
+     * and localized field values for the `Segmentation` entity.
+     *
+     * @param segmentation The `Segmentation` entity to map.
+     * @return The mapped `SegmentationDTO` object with additional purchase-related details.
+     */
     public SegmentationDTO mapFromSegmentEntityForPurchase(Segmentation segmentation) {
         SegmentationDTO segmentationDTO = modelMapper.map(segmentation, SegmentationDTO.class);
         segmentationDTO.setGroupName(LanguageDetect.getFieldValue(segmentationDTO, "groupName"));
@@ -364,6 +350,13 @@ public class BaseService {
         return segmentationDTO;
     }
 
+    /**
+     * Maps an `InwardWeight` entity to an `InwardWeightDTO`.
+     * This method retrieves additional information from the shipment and weight and bag margin price repositories.
+     *
+     * @param inwardWeight The `InwardWeight` entity to map.
+     * @return The mapped `InwardWeightDTO` object with additional details.
+     */
     public InwardWeightDTO mapToInwardEntity(InwardWeight inwardWeight) {
         Shipment shipment = inwardWeight.getShipmentId() != null
                 ? shipmentRepo.findById(inwardWeight.getShipmentId()).orElse(Shipment.builder().weight(BigDecimal.ZERO).build())
@@ -388,6 +381,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `DispatchDelivery` entity to a `DispatchDeliveryDTO`.
+     * This method retrieves additional information from the delivery log and dispatch products record repositories.
+     *
+     * @param dispatchDelivery The `DispatchDelivery` entity to map.
+     * @return The mapped `DispatchDeliveryDTO` object with additional details.
+     */
     public DispatchDeliveryDTO mapFromDispatchDeliveryEntity(DispatchDelivery dispatchDelivery) {
         List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId());
         List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(
@@ -431,6 +431,13 @@ public class BaseService {
         return dto;
     }
 
+    /**
+     * Maps an `ExMillPrice` entity to an `ExMillPriceBookDTO`.
+     * This method retrieves additional information from the mill and product bag mapping repositories.
+     *
+     * @param exMillPrice The `ExMillPrice` entity to map.
+     * @return The mapped `ExMillPriceBookDTO` object with additional details.
+     */
     public ExMillPriceBookDTO mapFromExMillPriceEntity(ExMillPrice exMillPrice) {
         Mill mill = millRepo.findById(exMillPrice.getMillId()).orElse(null);
         ProductBagMapping productBagMapping = productBagMappingRepo.findById(exMillPrice.getProductBagMappingId()).orElse(null);
@@ -440,6 +447,13 @@ public class BaseService {
         return exMillPriceBookDTO;
     }
 
+    /**
+     * Maps an `InboundDetails` entity to an `InboundDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param inboundDetails The `InboundDetails` entity to map.
+     * @return The mapped `InboundDTO` object with additional details.
+     */
     public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
         if (Objects.isNull(inboundDetails))
             return null;
@@ -539,6 +553,13 @@ public class BaseService {
         return dto;
     }
 
+    /**
+     * Maps an `InventoryRequest` entity to an `InventoryRequestDTO`.
+     * This method retrieves additional information from the inventory log repository and sets the appropriate fields in the DTO.
+     *
+     * @param inventoryRequest The `InventoryRequest` entity to map.
+     * @return The mapped `InventoryRequestDTO` object with additional details.
+     */
     public InventoryRequestDTO mapFromInventoryRequest(InventoryRequest inventoryRequest) {
         InventoryRequestDTO inventoryRequestDTO = modelMapper.map(inventoryRequest, InventoryRequestDTO.class);
         inventoryRequestDTO.setInventory(this.mapFromInventoryEntity(inventoryRequest.getInventory()));
@@ -548,6 +569,16 @@ public class BaseService {
         return inventoryRequestDTO;
     }
 
+    /**
+     * Maps a list of `InventoryRequest` entities to an `InventoryRequestResponseDTO`.
+     * This method retrieves additional information from the inventory request repository and sets the appropriate fields in the DTO.
+     *
+     * @param inventoryRequests The list of `InventoryRequest` entities to map.
+     * @param requisitionID     The requisition ID associated with the inventory requests.
+     * @param type              The stock type of the inventory requests.
+     * @param status            The approval status of the inventory requests.
+     * @return The mapped `InventoryRequestResponseDTO` object with additional details.
+     */
     public InventoryRequestResponseDTO mapInInventoryGroupRequest(List<InventoryRequest> inventoryRequests,
                                                                   String requisitionID,
                                                                   InventoryEnums.StockType type,
@@ -572,6 +603,13 @@ public class BaseService {
         return inventoryRequestResponseDTO;
     }
 
+    /**
+     * Maps an `Inventory` entity to an `InventoryDTO`.
+     * This method retrieves additional information from the inventory stock report repository and sets the appropriate fields in the DTO.
+     *
+     * @param inventory The `Inventory` entity to map.
+     * @return The mapped `InventoryDTO` object with additional details.
+     */
     @SneakyThrows
     public InventoryDTO mapFromInventoryEntity(Inventory inventory) {
         if (inventory == null) {
@@ -595,6 +633,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `Mill` entity to a `MillDTO`.
+     * This method retrieves additional information from the state information cache and production line repository.
+     *
+     * @param mill The `Mill` entity to map.
+     * @return The mapped `MillDTO` object with additional details.
+     */
     public MillDTO mapFromMillEntity(Mill mill) {
         if (mill == null) {
             return null;
@@ -609,6 +654,13 @@ public class BaseService {
         return responseMill;
     }
 
+    /**
+     * Maps a `Mill` entity to a `MillDTO` for specific backend operations.
+     * This method retrieves additional information from the state information cache and production line repository.
+     *
+     * @param mill The `Mill` entity to map.
+     * @return The mapped `MillDTO` object with additional details.
+     */
     public MillDTO mapFromMillEntitySpecificBackend(Mill mill) {
         if (mill == null) {
             return null;
@@ -622,6 +674,13 @@ public class BaseService {
         return responseMill;
     }
 
+    /**
+     * Maps a `ProductionLine` entity to a `ProductionLineDTO`.
+     * This method retrieves additional information from the mill repository and sets the appropriate fields in the DTO.
+     *
+     * @param productionLine The `ProductionLine` entity to map.
+     * @return The mapped `ProductionLineDTO` object with additional details.
+     */
     public ProductionLineDTO mapFromProductionLineEntity(ProductionLine productionLine) {
         if (productionLine == null) return null;
         Mill mill = millRepo.findById(productionLine.getMillId()).orElse(null);
@@ -631,6 +690,13 @@ public class BaseService {
         return productionLineDTO;
     }
 
+    /**
+     * Maps a `ProductBhaavBook` entity to a `ProductBhaavBookDTO`.
+     * This method retrieves additional information from the product bag mapping and mill repositories.
+     *
+     * @param productBhaavBook The `ProductBhaavBook` entity to map.
+     * @return The mapped `ProductBhaavBookDTO` object with additional details.
+     */
     public ProductBhaavBookDTO mapFromProductBookEntity(ProductBhaavBook productBhaavBook) {
         ProductBhaavBookDTO productBhaavBookDTO = modelMapper.map(productBhaavBook, ProductBhaavBookDTO.class);
         productBhaavBookDTO.setProducts(productBagMappingRepo.findAllById(productBhaavBook.getProductIds()).stream().map(this::mapFromProductBagMapping).toList());
@@ -638,6 +704,13 @@ public class BaseService {
         return productBhaavBookDTO;
     }
 
+    /**
+     * Maps a `ProductSaudaResponse` entity to a `ProductSaudaResponseDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param productSaudaResponse The `ProductSaudaResponse` entity to map.
+     * @return The mapped `ProductSaudaResponseDTO` object with additional details.
+     */
     public ProductSaudaResponseDTO mapFromProductSaudaResponseEntity(ProductSaudaResponse productSaudaResponse) {
         if (productSaudaResponse == null) {
             return null;
@@ -721,6 +794,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `PurchaseOrderInformation` entity to a `PurchaseOrderInformationDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param purchaseOrderInformation The `PurchaseOrderInformation` entity to map.
+     * @return The mapped `PurchaseOrderInformationDTO` object with additional details.
+     */
     public PurchaseOrderInformationDTO mapFromDirectDispatchEntity(PurchaseOrderInformation purchaseOrderInformation) {
         List<ProductBagMappingDTO> products = new ArrayList<>();
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).orElse(ProductSaudaResponse.builder().build());
@@ -769,10 +849,28 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Retrieves a `ProductSaudaTermDTO` based on the provided product sauda response ID.
+     *
+     * @param productSaudaResponseId The ID of the product sauda response.
+     * @return The mapped `ProductSaudaTermDTO` object, or null if not found.
+     */
     public ProductSaudaTermDTO getProductSaudaTerm(Long productSaudaResponseId) {
         return mapFromProductSaudaTermEntity(productSaudaTermRepo.findByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseId).orElse(null));
     }
 
+    /**
+     * Calculates the FOR price based on various parameters.
+     *
+     * @param regionId                 The ID of the region.
+     * @param productId                The ID of the product.
+     * @param exMillPrice              The ex-mill price.
+     * @param freightPriceRecord       A map of freight prices.
+     * @param additionalExpensesRecord A map of additional expenses.
+     * @param isBag                    Indicates if the product is in bag form.
+     * @param millIds                  A list of mill IDs.
+     * @return The calculated FOR price.
+     */
     public BigDecimal getFORPrice(Long regionId,
                                   Long productId,
                                   BigDecimal exMillPrice,
@@ -800,6 +898,13 @@ public class BaseService {
                 .add(Objects.requireNonNullElse(additionalExpensesAmount, BigDecimal.ZERO));
     }
 
+    /**
+     * Calculates the total price based on the provided purchase order information and response.
+     *
+     * @param purchaseOrderInformation The purchase order information.
+     * @param response                 The purchase order information response.
+     * @return The calculated total price.
+     */
     public BigDecimal getTotalPrice(PurchaseOrderInformation purchaseOrderInformation, PurchaseOrderInformationDTO response) {
         BigDecimal billingPrice = getSafeValue(response.getBillingAmount());
         BigDecimal discount = getSafeValue(response.getDiscount());
@@ -816,16 +921,36 @@ public class BaseService {
         return applyDiscountAndGST(totalPrice, discount, GST);
     }
 
+    /**
+     * Applies discount and GST to the total price.
+     *
+     * @param totalPrice The total price before applying discount and GST.
+     * @param discount   The discount percentage to apply.
+     * @param GST        The GST percentage to apply.
+     * @return The final price after applying discount and GST.
+     */
     protected BigDecimal applyDiscountAndGST(BigDecimal totalPrice, BigDecimal discount, BigDecimal GST) {
         BigDecimal discountAmount = totalPrice.multiply(discount.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
         BigDecimal GSTAmount = totalPrice.multiply(GST.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
         return totalPrice.subtract(discountAmount).add(GSTAmount);
     }
 
+    /**
+     * Returns a safe value for the given BigDecimal. If the value is null, it returns BigDecimal.ZERO.
+     *
+     * @param value The BigDecimal value to check.
+     * @return The safe value (either the original value or BigDecimal.ZERO).
+     */
     protected BigDecimal getSafeValue(BigDecimal value) {
         return value != null ? value : BigDecimal.ZERO;
     }
 
+    /**
+     * Maps a `ProductSaudaTerm` entity to a `ProductSaudaTermDTO`.
+     *
+     * @param productSaudaTerm The `ProductSaudaTerm` entity to map.
+     * @return The mapped `ProductSaudaTermDTO` object.
+     */
     public ProductSaudaTermDTO mapFromProductSaudaTermEntity(ProductSaudaTerm productSaudaTerm) {
         if (productSaudaTerm == null) {
             return null;
@@ -833,6 +958,13 @@ public class BaseService {
         return modelMapper.map(productSaudaTerm, ProductSaudaTermDTO.class);
     }
 
+    /**
+     * Maps a `Products` entity to a `ProductDTO`.
+     * This method retrieves additional information from the product bag mapping repository and sets the appropriate fields in the DTO.
+     *
+     * @param products The `Products` entity to map.
+     * @return The mapped `ProductDTO` object with additional details.
+     */
     public ProductDTO mapFromProductEntity(Products products) {
         if (products == null) {
             return null;
@@ -843,6 +975,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `ProductBagMapping` entity to a `ProductBagMappingDTO`.
+     * This method retrieves additional information from the product and ex-mill price repositories and sets the appropriate fields in the DTO.
+     *
+     * @param productBagMapping The `ProductBagMapping` entity to map.
+     * @return The mapped `ProductBagMappingDTO` object with additional details.
+     */
     public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
@@ -854,6 +993,14 @@ public class BaseService {
         return productBagMappingDTO;
     }
 
+    /**
+     * Maps a `Products` entity to a list of `ProductDTO` objects.
+     * This method retrieves additional information from the product bag mapping repository and sets the appropriate fields in each DTO.
+     *
+     * @param products The `Products` entity to map.
+     * @param mills    A list of mill IDs to filter the ex-mill prices.
+     * @return A list of mapped `ProductDTO` objects with additional details.
+     */
     public List<ProductDTO> mapProductEntityExplicitly(Products products, List<Long> mills) {
         if (products == null) {
             return List.of();
@@ -881,6 +1028,12 @@ public class BaseService {
         }).toList();
     }
 
+    /**
+     * Collects the ex-mill price for a given product ID.
+     *
+     * @param productId The ID of the product.
+     * @return The collected `ExMillPrice` object with average unit prices.
+     */
     protected ExMillPrice collectExMillPrice(Long productId) {
         List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productId, userAuthProvider.getUserDetails().getMills());
         return ExMillPrice.builder()
@@ -889,6 +1042,14 @@ public class BaseService {
                 .build();
     }
 
+    /**
+     * Maps a `QualityCheckReport` entity to a `QualityCheckReportDTO`.
+     * This method retrieves additional information from the QC claim repository and sets the appropriate fields in the DTO.
+     *
+     * @param qualityCheckReport The `QualityCheckReport` entity to map.
+     * @param inProcess          Indicates if the report is in process.
+     * @return The mapped `QualityCheckReportDTO` object with additional details.
+     */
     public QualityCheckReportDTO mapFromQualityCheckReportEntity(QualityCheckReport qualityCheckReport, boolean inProcess) {
         QualityCheckReportDTO response;
         if (qualityCheckReport != null) {
@@ -930,6 +1091,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Returns the limit for a specific field based on the QC claim.
+     *
+     * @param qcClaim   The QC claim object.
+     * @param fieldName The name of the field to check.
+     * @return The limit string if applicable, otherwise null.
+     */
     protected String limitReturnIfTrigger(QCClaim qcClaim, String fieldName) {
         if (qcClaim != null) {
             switch (fieldName) {
@@ -953,6 +1121,12 @@ public class BaseService {
         return null;
     }
 
+    /**
+     * Collects the limit for a specific access key.
+     *
+     * @param accessKey The access key to check.
+     * @return The limit string if applicable, otherwise null.
+     */
     protected String collectLimit(String accessKey) {
         return qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
                 .map(entity -> {
@@ -970,6 +1144,13 @@ public class BaseService {
                 .orElse(null);
     }
 
+    /**
+     * Maps a `Region` entity to a `RegionDTO`.
+     * This method retrieves additional information from the state information cache and sets the appropriate fields in the DTO.
+     *
+     * @param region The `Region` entity to map.
+     * @return The mapped `RegionDTO` object with additional details.
+     */
     public RegionDTO mapFromRegionEntity(Region region) {
         if (region == null) {
             return null;
@@ -979,6 +1160,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `Customer` entity to a `CustomerDTO`.
+     * This method retrieves additional information from the state information cache and sets the appropriate fields in the DTO.
+     *
+     * @param Customer The `Customer` entity to map.
+     * @return The mapped `CustomerDTO` object with additional details.
+     */
     public CustomerDto mapFromCustomerEntityForSales(Customer Customer) {
         CustomerDto response = modelMapper.map(Customer, CustomerDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
@@ -990,6 +1178,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `Broker` entity to a `BrokerDTO` for Sales.
+     * This method retrieves additional information from the state information cache and sets the appropriate fields in the DTO.
+     *
+     * @param broker The `Broker` entity to map.
+     * @return The mapped `BrokerDTO` object with additional details.
+     */
     public BrokerDTO mapFromBrokerEntityForSales(Broker broker) {
         BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
@@ -1001,6 +1196,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `Segmentation` entity to a `SegmentationDTO` for Sales.
+     * This method retrieves additional information from the customer and broker repositories and sets the appropriate fields in the DTO.
+     *
+     * @param segmentation The `Segmentation` entity to map.
+     * @return The mapped `SegmentationDTO` object with additional details.
+     */
     public SegmentationDTO mapFromSegmentEntityForSales(Segmentation segmentation) {
         SegmentationDTO segmentationDTO = modelMapper.map(segmentation, SegmentationDTO.class);
         segmentationDTO.setGroupName(LanguageDetect.getFieldValue(segmentationDTO, "groupName"));
@@ -1017,6 +1219,13 @@ public class BaseService {
         return segmentationDTO;
     }
 
+    /**
+     * Retrieves a summary of sauda reports for sales based on the merchant ID and broker status.
+     *
+     * @param merchantId The ID of the merchant.
+     * @param isBroker   Indicates if the report is for a broker.
+     * @return A `SaudaSummery` object containing the sauda count and total amount.
+     */
     public SaudaSummery getSaudaReportForSales(Long merchantId, boolean isBroker) {
         List<ProductSaudaResponse> saudaBooks;
         if (isBroker) {
@@ -1038,6 +1247,13 @@ public class BaseService {
         return new SaudaSummery(saudaBooks.size(), totalAmount);
     }
 
+    /**
+     * Maps a `SaudaBook` entity to a `SaudaBookDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param saudaBook The `SaudaBook` entity to map.
+     * @return The mapped `SaudaBookDTO` object with additional details.
+     */
     public SaudaBookDTO mapToSaudaEntity(SaudaBook saudaBook) {
         SaudaBookDTO dto = modelMapper.map(saudaBook, SaudaBookDTO.class);
         if (saudaBook.getValidateBy() != null)
@@ -1054,6 +1270,13 @@ public class BaseService {
         return dto;
     }
 
+    /**
+     * Maps a `BhaavBook` entity to a `BhaavBookDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param bhaavBook The `BhaavBook` entity to map.
+     * @return The mapped `BhaavBookDTO` object with additional details.
+     */
     public BhaavBookDTO mapToBhaavEntity(BhaavBook bhaavBook) {
         if (bhaavBook == null)
             return null;
@@ -1063,6 +1286,13 @@ public class BaseService {
         return bhaavBookDTO;
     }
 
+    /**
+     * Maps a `BhaavResponse` entity to a `BhaavResponseDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param bhaavResponse The `BhaavResponse` entity to map.
+     * @return The mapped `BhaavResponseDTO` object with additional details.
+     */
     public BhaavResponseDTO mapToBhaavResponse(BhaavResponse bhaavResponse) {
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
 
@@ -1082,11 +1312,25 @@ public class BaseService {
         return dto;
     }
 
+    /**
+     * Maps a `Shipment` entity to a `ShipmentDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param shipment The `Shipment` entity to map.
+     * @return The mapped `ShipmentDTO` object with additional details.
+     */
     public ShipmentDTO mapFromShipmentEntity(Shipment shipment) {
 
         return modelMapper.map(shipment, ShipmentDTO.class);
     }
 
+    /**
+     * Maps a `Shooting` entity to a `ShootingDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param shooting The `Shooting` entity to map.
+     * @return The mapped `ShootingDTO` object with additional details.
+     */
     public ShootingDTO mapFromShootingReport(Shooting shooting) {
         List<ProductionLine> productionLines = productionLineRepo.findAll();
         ShootingDTO shootingResponse = modelMapper.map(shooting, ShootingDTO.class);
@@ -1117,6 +1361,13 @@ public class BaseService {
         return shootingResponse;
     }
 
+    /**
+     * Maps a `SmallPacking` entity to a `SmallPackingRecord`.
+     * This method retrieves additional information from the product bag mapping repository and sets the appropriate fields in the record.
+     *
+     * @param smallPacking The `SmallPacking` entity to map.
+     * @return The mapped `SmallPackingRecord` object with additional details.
+     */
     public SmallPackingRecord mapFromSmallPackingEntity(SmallPacking smallPacking) {
         ProductBagMappingDTO productBagMappingDTO = this.mapFromProductBagMapping(smallPacking.getProduct());
         return new SmallPackingRecord(
@@ -1132,12 +1383,26 @@ public class BaseService {
         );
     }
 
+    /**
+     * Maps a `State` entity to a `StateDTO`.
+     * This method retrieves additional information from the state information cache and sets the appropriate fields in the DTO.
+     *
+     * @param state The `State` entity to map.
+     * @return The mapped `StateDTO` object with additional details.
+     */
     public StateDTO mapFromStateEntity(State state) {
         StateDTO response = modelMapper.map(state, StateDTO.class);
         response.setStateName(LanguageDetect.getFieldValue(response, "stateName"));
         return response;
     }
 
+    /**
+     * Maps a `TransportRequest` entity to a `TransportRequestDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param transportRequest The `TransportRequest` entity to map.
+     * @return The mapped `TransportRequestDTO` object with additional details.
+     */
     public TransportRequestDTO mapFromTransportRequestEntity(TransportRequest transportRequest) {
         if (transportRequest == null) {
             return null;
@@ -1174,6 +1439,13 @@ public class BaseService {
         return transportRequestDTO;
     }
 
+    /**
+     * Maps a `TransporterSauda` entity to a `TransportSaudaDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param transporterSauda The `TransporterSauda` entity to map.
+     * @return The mapped `TransportSaudaDTO` object with additional details.
+     */
     public TransportSaudaDTO mapFromTransporterSaudaEntity(TransporterSauda transporterSauda) {
         if (transporterSauda == null) {
             return null;
@@ -1188,6 +1460,13 @@ public class BaseService {
         return transportSaudaDTO;
     }
 
+    /**
+     * Maps a `Segmentation` entity to a `SegmentationDTO` for Transport.
+     * This method retrieves additional information from the transporter repository and sets the appropriate fields in the DTO.
+     *
+     * @param segmentation The `Segmentation` entity to map.
+     * @return The mapped `SegmentationDTO` object with additional details.
+     */
     public SegmentationDTO mapFromSegmentEntityForTransport(Segmentation segmentation) {
         SegmentationDTO segmentationDTO = modelMapper.map(segmentation, SegmentationDTO.class);
         segmentationDTO.setGroupName(LanguageDetect.getFieldValue(segmentationDTO, "groupName"));
@@ -1200,6 +1479,13 @@ public class BaseService {
         return segmentationDTO;
     }
 
+    /**
+     * Maps a `Transporter` entity to a `TransporterDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param transporter The `Transporter` entity to map.
+     * @return The mapped `TransporterDTO` object with additional details.
+     */
     public TransporterDTO mapFromTransportEntity(Transporter transporter) {
         if (transporter == null) return null;
         TransporterDTO response = modelMapper.map(transporter, TransporterDTO.class);
@@ -1217,6 +1503,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `UnloadingReport` entity to a `UnloadingReportDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param unloadingReport The `UnloadingReport` entity to map.
+     * @return The mapped `UnloadingReportDTO` object with additional details.
+     */
     public UnloadingReportDTO mapToUnloadingReportEntity(UnloadingReport unloadingReport) {
         Shipment shipment = unloadingReport.getShipmentId() != null
                 ? shipmentRepo.findById(unloadingReport.getShipmentId()).orElse(Shipment.builder().bags(0).build())
@@ -1242,6 +1535,13 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Maps a `User` entity to a `UserDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param user The `User` entity to map.
+     * @return The mapped `UserDTO` object with additional details.
+     */
     public UserDTO mapFromUserEntity(User user) {
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
         userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
@@ -1251,6 +1551,13 @@ public class BaseService {
         return userDTO;
     }
 
+    /**
+     * Maps an `InventoryStockReport` entity to an `InventoryStockReportDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param inventoryStockReport The `InventoryStockReport` entity to map.
+     * @return The mapped `InventoryStockReportDTO` object with additional details.
+     */
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
@@ -1258,6 +1565,13 @@ public class BaseService {
         return inventoryStockReportDTO;
     }
 
+    /**
+     * Maps an `InventoryStockReport` entity to a `ConsumptionReport`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param inventoryStockReport The `InventoryStockReport` entity to map.
+     * @return The mapped `ConsumptionReport` object with additional details.
+     */
     protected ConsumptionReport mapFromInventoryStockReportEntityToConsumptionReport(InventoryStockReport inventoryStockReport) {
         ConsumptionReport inventoryStockReportDTO = modelMapper.map(inventoryStockReport, ConsumptionReport.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
@@ -1265,6 +1579,13 @@ public class BaseService {
         return inventoryStockReportDTO;
     }
 
+    /**
+     * Collects the role base for a given user.
+     * This method retrieves the roles associated with the user and maps them to a list of role names.
+     *
+     * @param user The `User` entity to collect roles for.
+     * @return A list of role names associated with the user.
+     */
     public List<String> collectRoleBase(User user) {
         return userRolesRepo.findAllByUserId(user.getId()).stream().map(
                 userRoles -> roleRepo.findById(userRoles.getRoleId()).map(
@@ -1273,6 +1594,12 @@ public class BaseService {
         ).toList();
     }
 
+    /**
+     * Maps a `SchedulerProperties` entity to a `SchedulerPropertiesDTO`.
+     *
+     * @param schedulerProperties The `SchedulerProperties` entity to map.
+     * @return The mapped `SchedulerPropertiesDTO` object.
+     */
     public SchedulerPropertiesDTO mapFromSchedulerPropertiesEntity(SchedulerProperties schedulerProperties) {
         if (schedulerProperties == null) {
             return null;
@@ -1280,11 +1607,26 @@ public class BaseService {
         return modelMapper.map(schedulerProperties, SchedulerPropertiesDTO.class);
     }
 
+    /**
+     * Collects the requirement ID from a given string.
+     * This method extracts the numeric part of the requirement ID and converts it to a Long.
+     *
+     * @param requirementId The requirement ID string to extract from.
+     * @return The extracted Long value from the requirement ID.
+     */
     protected Long collectFromRequirementId(String requirementId) {
         return Long.parseLong(
                 requirementId.substring(9).replaceAll("\\s*", ""));
     }
 
+    /**
+     * Generates a requirement ID based on the given ID and creation date.
+     * This method formats the creation date to a specific pattern and concatenates it with the ID.
+     *
+     * @param id             The ID to include in the requirement ID.
+     * @param createDateTime The creation date to format and include in the requirement ID.
+     * @return The generated requirement ID string.
+     */
     protected String generateRequirementId(Long id, LocalDateTime createDateTime) {
         String idString = String.valueOf(id);
         String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
