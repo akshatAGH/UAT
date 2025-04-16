@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.DeliveryType;
 import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.DispatchType;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToDoubleSerializer;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -52,5 +53,9 @@ public class DispatchDeliveryDTO extends BaseDTO {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<DeliveryLogDTO> deliveryLog;
 
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal billWeight;
 
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+    private BigDecimal kathaWeight;
 }

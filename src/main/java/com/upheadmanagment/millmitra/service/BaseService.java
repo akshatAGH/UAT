@@ -426,6 +426,8 @@ public class BaseService {
                     this.mapFromProductSaudaResponseEntity(productSaudaResponse)
             );
         }
+        dto.setBillWeight(dispatchDelivery.getBillWeight());
+        dto.setKathaWeight(dispatchDelivery.getKathaWeight());
         return dto;
     }
 
