@@ -28,6 +28,7 @@ public class ShipmentDTO extends BaseDTO {
     private String driverName;
     private String driverImage;
     private String invoiceNumber;
+
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime invoiceDate;
     private String invoiceImage;
@@ -40,4 +41,7 @@ public class ShipmentDTO extends BaseDTO {
     private Long saudaId;
     private Long brokerId;
     private Long partyId;
+
+    private String arrivalFrom;
+    private String parkingStation;
 }
