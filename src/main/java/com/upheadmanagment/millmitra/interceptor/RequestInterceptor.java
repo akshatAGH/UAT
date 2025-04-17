@@ -31,8 +31,6 @@ public class RequestInterceptor implements HandlerInterceptor {
     private final UserInformationFromCache userInformationFromCache;
     List<String> excludeUrl = List.of(
             "/api/v1/mill-mitra/auth",
-            "/img/",
-            "/media/",
             "/api/v1/mill-mitra/sauda/make-a-request",
             "/api/v1/mill-mitra/transport-request/sauda/network/callback",
             "/api/v1/mill-mitra/dispatch/process",
@@ -51,14 +49,15 @@ public class RequestInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
 
-        for (String url : excludeUrl) {
-            if (request.getRequestURI().contains(url)) {
-                return true;
-            }
-        }
+
 
 //        log.info(request.getRequestURI());
         if (!request.getRequestURI().contains("/api/v1/mill-mitra/")) {
+            for (String url : excludeUrl) {
+                if (request.getRequestURI().contains(url)) {
+                    return true;
+                }
+            }
             return true;
         } else {
             if (StringUtils.hasLength(request.getHeader("Process_language"))) {
