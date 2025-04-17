@@ -53,14 +53,15 @@ public class RequestInterceptor implements HandlerInterceptor {
 
 //        log.info(request.getRequestURI());
         if (!request.getRequestURI().contains("/api/v1/mill-mitra/")) {
-            for (String url : excludeUrl) {
-                if (request.getRequestURI().contains(url)) {
-                    return true;
-                }
-            }
+
             return true;
         } else {
             if (StringUtils.hasLength(request.getHeader("Process_language"))) {
+                for (String url : excludeUrl) {
+                    if (request.getRequestURI().contains(url)) {
+                        return true;
+                    }
+                }
                 if (userInformationFromCache.getUserFromCache(userAuthProvider.getUser().getUsername()).isUpdated()) {
                     throw new UserNotAllowException(massagesUtil.languageProcess("global.re-login.message"));
                 }
