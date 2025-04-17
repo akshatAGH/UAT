@@ -19,6 +19,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.util.List;
+
 @Slf4j
 @Component
 public class RequestInterceptor implements HandlerInterceptor {
@@ -26,6 +28,11 @@ public class RequestInterceptor implements HandlerInterceptor {
     private final UserAuthProvider userAuthProvider;
     private final MassagesUtil massagesUtil;
     private final UserInformationFromCache userInformationFromCache;
+    List<String> excludeUrl = List.of(
+            "/api/v1/mill-mitra/dispatch/get-init/whatsapp",
+            "/api/v1/mill-mitra/auth",
+            "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp"
+    );
 
     public RequestInterceptor(UserRepo userRepo, UserAuthProvider userAuthProvider, MassagesUtil massagesUtil, UserInformationFromCache userInformationFromCache) {
         this.userRepo = userRepo;
