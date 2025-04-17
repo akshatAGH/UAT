@@ -44,12 +44,19 @@ public class RequestInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
+
+        for (String url : excludeUrl) {
+            if (request.getRequestURI().contains(url)) {
+                return true;
+            }
+        }
+
 //        log.info(request.getRequestURI());
         if (!request.getRequestURI().contains("/api/v1/mill-mitra/")) {
             return true;
         } else {
             if (StringUtils.hasLength(request.getHeader("Process_language"))) {
-                if (!request.getRequestURI().contains("/api/v1/mill-mitra/auth") && userInformationFromCache.getUserFromCache(userAuthProvider.getUser().getUsername()).isUpdated()) {
+                if (userInformationFromCache.getUserFromCache(userAuthProvider.getUser().getUsername()).isUpdated()) {
                     throw new UserNotAllowException(massagesUtil.languageProcess("global.re-login.message"));
                 }
                 return true;
