@@ -15,7 +15,6 @@ import java.util.List;
 
 @Repository
 public interface ShipmentRepo extends JpaRepository<Shipment, Long> {
-
     @Query("SELECT sh FROM Shipment sh WHERE sh.saudaId IN :saudaIds")
     List<Shipment> findAllBySaudaBookIds(List<Long> saudaIds);
 

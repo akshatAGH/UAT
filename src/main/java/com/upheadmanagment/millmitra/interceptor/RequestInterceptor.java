@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -29,8 +30,11 @@ public class RequestInterceptor implements HandlerInterceptor {
     private final MassagesUtil massagesUtil;
     private final UserInformationFromCache userInformationFromCache;
     List<String> excludeUrl = List.of(
-            "/api/v1/mill-mitra/dispatch/get-init/whatsapp",
             "/api/v1/mill-mitra/auth",
+            "/api/v1/mill-mitra/sauda/make-a-request",
+            "/api/v1/mill-mitra/transport-request/sauda/network/callback",
+            "/api/v1/mill-mitra/dispatch/process",
+            "/api/v1/mill-mitra/dispatch/get-init/whatsapp",
             "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp"
     );
 
@@ -45,17 +49,19 @@ public class RequestInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
 
-        for (String url : excludeUrl) {
-            if (request.getRequestURI().contains(url)) {
-                return true;
-            }
-        }
+
 
 //        log.info(request.getRequestURI());
         if (!request.getRequestURI().contains("/api/v1/mill-mitra/")) {
+
             return true;
         } else {
             if (StringUtils.hasLength(request.getHeader("Process_language"))) {
+                for (String url : excludeUrl) {
+                    if (request.getRequestURI().contains(url)) {
+                        return true;
+                    }
+                }
                 if (userInformationFromCache.getUserFromCache(userAuthProvider.getUser().getUsername()).isUpdated()) {
                     throw new UserNotAllowException(massagesUtil.languageProcess("global.re-login.message"));
                 }

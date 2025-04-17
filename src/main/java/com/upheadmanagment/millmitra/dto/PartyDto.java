@@ -61,5 +61,8 @@ public class PartyDto extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal totalPrice;
 
+    private String tallyPartyLedger;
+    private String tallyPartyState;
+
     private boolean block;
 }
