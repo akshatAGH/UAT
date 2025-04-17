@@ -48,4 +48,7 @@ public class Shipment extends BaseEntity {
     private Long brokerId;
     private Long partyId;
 
+    private String arrivalFrom;
+    private String parkingStation;
+
 }
