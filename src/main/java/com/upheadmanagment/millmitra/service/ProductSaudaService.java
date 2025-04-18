@@ -213,7 +213,8 @@ public class ProductSaudaService extends BaseService {
     @Transactional // CallBack URL
     public Object requestFromSupplier(SalesCallbackRequest productSaudaResponseDTO) throws EntityNotFoundException, AppException {
         LocalDate today = LocalDate.now();
-        Long regionId = regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.regionName()).orElseThrow(() -> new AppException("Region name require")).getId();
+        Long regionId = regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.regionName()).orElse(Region.builder().build()).getId();
+//        Long regionId = regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.regionName()).orElseThrow(() -> new AppException("Region name require")).getId();
         Set<ProductBhaavBookDTO> response = new HashSet<>();
         for (SalesCallbackRequest.products e : productSaudaResponseDTO.products()) {
             ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByProductIdAndCreatedAtBetween(e.id(), today.atStartOfDay(), today.atTime(23, 59, 59))
@@ -230,6 +231,7 @@ public class ProductSaudaService extends BaseService {
                                 .productId(e.id())
                                 .productBhaavBookId(productBhaavBook.getId())
                                 .brokerId(broker.getId())
+                                .regionId(regionId)
                                 .negotiationProcess(false)
                                 .build());
             } else if (customerRepo.existsByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber())) {
@@ -239,13 +241,19 @@ public class ProductSaudaService extends BaseService {
                                 .productId(e.id())
                                 .productBhaavBookId(productBhaavBook.getId())
                                 .customerId(customer.getId())
+                                .regionId(regionId)
                                 .negotiationProcess(false)
                                 .build());
             } else {
                 continue;
             }
+            if (Objects.isNull(regionId)) {
+                regionId = Optional.ofNullable(productSaudaResponse.getRegionId())
+                        .orElseThrow(() -> new AppException("Region name required"));
+            }
             productSaudaResponse.setSupplierRequestPrice(e.price());
-            PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.expectedDeliveryDate().atTime(23, 59, 59), productSaudaResponse::setExpectedDeliveryDate);
+            if (Objects.nonNull(productSaudaResponseDTO.expectedDeliveryDate()))
+                PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.expectedDeliveryDate().atTime(23, 59, 59), productSaudaResponse::setExpectedDeliveryDate);
             PartialUpdateUtil.updateIfNotNull(e.id(), productSaudaResponse::setProductId);
             PartialUpdateUtil.updateIfNotNull(e.quantity(), productSaudaResponse::setQuantityPerQuintal);
             PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.deliveryType(), productSaudaResponse::setDeliveryType);
