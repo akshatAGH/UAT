@@ -7,6 +7,8 @@
 package com.upheadmanagment.millmitra.listener;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.SalesSMSRecord;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppApproveMessageEvent;
 import com.upheadmanagment.millmitra.event.SalesWhatsAppNegotiationMessageEvent;
@@ -24,7 +26,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -53,30 +54,28 @@ public class SalesWhatsAppEventListener extends BaseService {
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
             salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), broker.getId()));
             log.info("Sending Individual notification to broker: {}, Name : {}", broker.getId(), broker.getName());
-            event.getProductBhaavBookDTO().getProducts().forEach(product -> {
-                record WpRequestBody(
-                        String date,
-                        String requirementId,
-                        String name,
-                        String number,
-                        String mill
-                ) {
-                }
-                String endPoint = "https://webhooks.botpe.in/webhook/67ffd54b2c2a72e79a71a3cb";
-                HttpHeaders headers = new HttpHeaders();
-                headers.setContentType(MediaType.APPLICATION_JSON);
-                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        LocalDate.now().toString(),
-                        generateRequirementId(product.getId(), product.getCreatedAt()),
-                        broker.getName(),
-                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        (long) event.getProductBhaavBookDTO().getMill().size() == 0 ? "--" : event.getProductBhaavBookDTO().getMill().get(0).getMillName() + " " + event.getProductBhaavBookDTO().getMill().get(0).getMillCity()
-                ), headers);
+            record WpRequestBody(
+                    String date,
+                    String requirementId,
+                    String name,
+                    String number,
+                    String mill
+            ) {
+            }
+            String endPoint = "https://webhooks.botpe.in/webhook/67ffd54b2c2a72e79a71a3cb";
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                    LocalDate.now().toString(),
+                    requirementId,
+                    broker.getName(),
+                    broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+                    (long) event.getProductBhaavBookDTO().getMill().size() == 0 ? "--" : event.getProductBhaavBookDTO().getMill().get(0).getMillName()
+            ), headers);
 
-                log.info(requestEntity.toString());
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
-            });
+            log.info(requestEntity.toString());
+            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
+            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
         });
         customerRepo.findAllById(event.getCustomerIds()).forEach(customer -> {
             salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
@@ -89,24 +88,27 @@ public class SalesWhatsAppEventListener extends BaseService {
     @Async
     @EventListener
     public void handleSalesWhatsAppNegotiationMessageEvent(SalesWhatsAppNegotiationMessageEvent event) {
-//        ProductBagMappingDTO productBagMappingDTO = productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId())
-//                .orElse(ProductBagMapping.builder());
+        ProductBagMappingDTO productBagMappingDTO = super.mapFromProductBagMapping(productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId()).orElse(ProductBagMapping.builder().build()));
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing negotiate massage for broker: {}, Name: {}, with price : {} ", broker.getWhatsappNumber(), broker.getName(), event.getProductSaudaResponse().getOfficerNegotiatedPrice());
                 record WpRequestBody(
-                        String reson,
-                        BigDecimal price,
-                        String number
+                        String name,
+                        String number,
+                        Long id,
+                        String productName,
+                        String prices
                 ) {
                 }
-                String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
+                String endPoint = "https://webhooks.botpe.in/webhook/680265dc5e36e1bf94c73d46";
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        "negotiation",
-                        event.getProductSaudaResponse().getOfficerNegotiatedPrice(),
-                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber()
+                        broker.getName(),
+                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+                        event.getProductSaudaResponse().getProductId(),
+                        productBagMappingDTO.getProductSKU(),
+                        BigDecimalFormat.format(event.getProductSaudaResponse().getOfficerNegotiatedPrice())
                 ), headers);
 
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
