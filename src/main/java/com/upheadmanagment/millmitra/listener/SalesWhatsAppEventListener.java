@@ -55,26 +55,22 @@ public class SalesWhatsAppEventListener extends BaseService {
             log.info("Sending Individual notification to broker: {}, Name : {}", broker.getId(), broker.getName());
             event.getProductBhaavBookDTO().getProducts().forEach(product -> {
                 record WpRequestBody(
-                        String reson,
                         String date,
-                        String productName,
                         String requirementId,
                         String name,
                         String number,
-                        String bhaav
+                        String mill
                 ) {
                 }
-                String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
+                String endPoint = "https://webhooks.botpe.in/webhook/67ffd54b2c2a72e79a71a3cb";
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        "initial",
                         LocalDate.now().toString(),
-                        product.getProductSKU(),
                         generateRequirementId(product.getId(), product.getCreatedAt()),
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        BigDecimalFormat.format(event.getProductBhaavBook().getProductPriceListPerQuintal().get(product.getId()))
+                        (long) event.getProductBhaavBookDTO().getMill().size() == 0 ? "--" : event.getProductBhaavBookDTO().getMill().get(0).getMillName() + " " + event.getProductBhaavBookDTO().getMill().get(0).getMillCity()
                 ), headers);
 
                 log.info(requestEntity.toString());
