@@ -25,7 +25,7 @@ public class ConsumptionController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get-report")
-    public ResponseEntity<Object> getReport() throws InvalidArgumentException {
+    public ResponseEntity<Object> getReport() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(consumptionServe.getConsumptionReport());
         response.setStatus(HttpStatus.OK.value());

@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.ConsumptionReport;
 import com.upheadmanagment.millmitra.dto.InventoryDTO;
@@ -34,10 +35,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -189,7 +187,8 @@ public class InventoryService extends BaseService {
      *
      * @return List of Map with month and inventory stock report DTOs.
      */
-    public List<Map<String, Object>> getInventoryMonthlyConsumptionReport(
+    @SneakyThrows
+    public List<Map<String, JsonNode>> getInventoryMonthlyConsumptionReport(
             LocalDate fromDate,
             LocalDate toDate,
             String productSku
@@ -197,7 +196,7 @@ public class InventoryService extends BaseService {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDate.now()).with(TemporalAdjusters.firstDayOfMonth());
         toDate = Objects.requireNonNullElse(toDate, LocalDate.now()).with(TemporalAdjusters.lastDayOfMonth());
 
-        List<Map<String, Object>> monthlyReports = new ArrayList<>();
+        List<Map<String, JsonNode>> monthlyReports = new ArrayList<>();
 
         LocalDate start = fromDate.with(TemporalAdjusters.firstDayOfMonth());
         LocalDate end = toDate.with(TemporalAdjusters.lastDayOfMonth());
@@ -223,8 +222,11 @@ public class InventoryService extends BaseService {
                 monthlyTotal.setInventory(super.mapFromInventoryEntity(inventory));
 
             String monthKey = start.getMonth().toString() + "-" + start.getYear();
-            monthlyReports.add(Map.of("month", monthKey, "information", monthlyTotal));
-
+            Map<String, JsonNode> response = new HashMap<>();
+            response.put("month", objectMapper.valueToTree(monthKey));
+            response.put("information", objectMapper.valueToTree(monthlyTotal));
+//            monthlyReports.add(Map.of("month", monthKey, "information", monthlyTotal));
+            monthlyReports.add(response);
             start = start.plusMonths(1).with(TemporalAdjusters.firstDayOfMonth());
         }
         return monthlyReports;
@@ -346,9 +348,9 @@ public class InventoryService extends BaseService {
      * @return The created inventory DTO.
      */
     @Transactional
-    public InventoryDTO createInventory(InventoryDTO inventoryDTO) throws JsonProcessingException {
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+    public InventoryDTO createInventory(InventoryDTO inventoryDTO) {
         Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
+        inventory.setCategory(StringUtils.capitalize(inventory.getCategory()).trim());
         Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
         InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
                 .inventory(inventory)
