@@ -34,6 +34,7 @@ public class ConsumptionReport {
     private BigDecimal unusedStock;
     private BigDecimal shortageStock;
     private BigDecimal excessStock;
+    private BigDecimal closingStock;
 
 
     public void add(ConsumptionReport item) {
@@ -57,10 +58,17 @@ public class ConsumptionReport {
         this.unusedStock = safeAdd(this.unusedStock, item.getUnusedStock());
         this.shortageStock = safeAdd(this.shortageStock, item.getShortageStock());
         this.excessStock = safeAdd(this.excessStock, item.getExcessStock());
+        this.closingStock = safeAdd(this.closingStock, this.calculateClosingStock(item));
     }
 
     private BigDecimal safeAdd(BigDecimal a, BigDecimal b) {
         return Objects.requireNonNullElse(a, BigDecimal.ZERO)
                 .add(Objects.requireNonNullElse(b, BigDecimal.ZERO));
+    }
+
+    private BigDecimal calculateClosingStock(ConsumptionReport item) {
+        return Objects.requireNonNullElse(item.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(item.getReceivedStock(), BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(item.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(item.getPaltiStock(), BigDecimal.ZERO))
+                .add(Objects.requireNonNullElse(item.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(item.getExcessStock(), BigDecimal.ZERO));
     }
 }

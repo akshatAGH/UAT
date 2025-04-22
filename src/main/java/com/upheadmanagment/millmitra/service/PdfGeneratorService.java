@@ -96,7 +96,6 @@ public class PdfGeneratorService {
         }
     }
 
-
     private float addNewPage(PDDocument document, PDPageContentStream contentStream) throws Exception {
         contentStream.close();
         PDPage newPage = new PDPage();
