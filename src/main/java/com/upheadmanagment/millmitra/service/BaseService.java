@@ -283,6 +283,7 @@ public class BaseService {
      */
     public BrokerDTO mapFromBrokerEntityForPurchase(Broker broker) {
         BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
+        response.setTallyBrokerCode(broker.getTallyBrokerCodePurchase());
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getState())));
