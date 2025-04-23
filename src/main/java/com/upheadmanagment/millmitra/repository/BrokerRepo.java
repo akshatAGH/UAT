@@ -36,7 +36,7 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByFavouriteAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite);
 
-    List<Broker> findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
+    List<Broker> findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
 
     List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(Long state);
 
@@ -64,9 +64,9 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse();
 
-    List<Broker> findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite);
+    List<Broker> findAllByFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite);
 
-    List<Broker> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
+    List<Broker> findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
 
     List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(Long state);
 

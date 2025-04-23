@@ -144,7 +144,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 
     private List<BrokerDTO> getAllFavoriteBroker(Long stateId) {
         if (stateId != null) {
-            return brokerRepo.findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true, stateId).stream().map(
+            return brokerRepo.findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true, stateId).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntityForSales(m);
                         if (m.getSegmentIds() != null)
@@ -153,7 +153,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
                     }
             ).toList();
         } else {
-            return brokerRepo.findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true).stream().map(
+            return brokerRepo.findAllByFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntityForSales(m);
                         if (m.getSegmentIds() != null)
