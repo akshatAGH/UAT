@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,17 +32,17 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     boolean existsByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
 
-    List<Customer> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
+    List<Customer> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
 
-    List<Customer> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids);
+    List<Customer> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids);
 
-    List<Customer> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
+    List<Customer> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
 
     List<Customer> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
 
-    List<Customer> findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite);
+    List<Customer> findAllByFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite);
 
-    List<Customer> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
+    List<Customer> findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
 
     List<Customer> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(Long state);
 
