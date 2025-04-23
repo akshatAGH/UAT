@@ -55,7 +55,7 @@ public class DispatchServiceController {
             @RequestParam(value = "date", required = false) LocalDateTime date
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date));
+        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date,null));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -82,7 +82,7 @@ public class DispatchServiceController {
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (Objects.nonNull(date)) {
-            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date));
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date,null));
         } else {
             response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate, false, null));
         }
