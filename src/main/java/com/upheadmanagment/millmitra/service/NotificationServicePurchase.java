@@ -19,6 +19,7 @@ import com.upheadmanagment.millmitra.event.WhatsAppNetworkMessageEvent;
 import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
 import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.SegmentationRepo;
+import com.upheadmanagment.millmitra.utils.ListUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,7 +28,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -82,7 +82,7 @@ public class NotificationServicePurchase {
         WhatsAppApproveMessageEvent event = new WhatsAppApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook, truckNumber, price, deliveryDate);
         applicationEventPublisher.publishEvent(event);
     }
-    
+
     private void convertSegmentToEntity(List<Long> brokerIds, List<Long> partyIds, BhaavBookDTO bhaavBookDTO) {
         segmentationRepo.findAllById(bhaavBookDTO.getSegmentIds()).forEach(segmentation -> {
             if (segmentation.isBrokerId()) {
@@ -94,15 +94,6 @@ public class NotificationServicePurchase {
     }
 
     private void updateList(List<Long> originalIds, List<Long> newIds) {
-        if (newIds == null && originalIds == null) {
-        } else if (newIds == null) {
-        } else if (originalIds == null) {
-            throw new IllegalArgumentException("Original list cannot be null when new list is provided.");
-        } else {
-            HashSet<Long> idSet = new HashSet<>(originalIds);
-            idSet.addAll(newIds);
-            originalIds.clear();
-            originalIds.addAll(idSet);
-        }
+        ListUtils.updateList(originalIds, newIds);
     }
 }

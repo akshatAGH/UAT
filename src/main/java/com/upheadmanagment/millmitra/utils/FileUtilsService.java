@@ -139,7 +139,7 @@ public class FileUtilsService {
             throw new AppException(massagesUtil.languageProcess("file.fetch.error"));
         }
     }
-    
+
     @Transactional
     public String uploadMultipleFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
         List<File> savedFiles = new ArrayList<>();
@@ -175,12 +175,6 @@ public class FileUtilsService {
                         .child(subDirName)
                         .build();
                 OtherFileLog savedRecord = otherFileLogRepo.save(fileLog);
-
-                // Validate database operation: if not stored properly, delete the file
-                if (savedRecord == null || savedRecord.getId() == null) {
-                    newFile.delete();
-                    throw new AppException(massagesUtil.languageProcess("file.metadata.store.error"));
-                }
 
                 // Keep track of successfully saved files
                 savedFiles.add(newFile);

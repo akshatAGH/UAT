@@ -53,5 +53,5 @@ public class TransporterDTO extends BaseDTO {
 
     private Long totalSauda;
 
-    private BigDecimal totalPrice = BigDecimal.valueOf(1782.24);
+    private BigDecimal totalPrice;
 }
