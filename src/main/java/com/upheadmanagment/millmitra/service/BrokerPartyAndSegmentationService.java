@@ -165,7 +165,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                     }
             ).toList();
         } else {
-            return brokerRepo.findAllByIsFavouriteAndBlockFalseAndPurchaseSupplierTrue(true).stream().map(
+            return brokerRepo.findAllByFavouriteAndBlockFalseAndPurchaseSupplierTrue(true).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntityForPurchase(m);
                         if (m.getSegmentIds() != null)

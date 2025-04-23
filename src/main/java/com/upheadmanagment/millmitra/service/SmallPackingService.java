@@ -261,7 +261,6 @@ public class SmallPackingService extends BaseService {
         headerInformation.add(header);
 
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
-        List<DownTimeInformation> downTimeInformations = new ArrayList<>();
 
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + bagWeight;
@@ -286,13 +285,6 @@ public class SmallPackingService extends BaseService {
                 productionLines.forEach(productionLine -> {
                     productLineIds.add(productionLine.getId());
                     SmallPackingShiftReport report = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(SmallPackingShiftReport.builder().build());
-                    if (StringUtils.hasLength(report.getRemarks())) {
-                        downTimeInformations.add(new DownTimeInformation(
-                                shiftReport.getFirstColumnInfo(),
-                                shiftReport.getTimeFormat(),
-                                report.getRemarks()
-                        ));
-                    }
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
                             reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));

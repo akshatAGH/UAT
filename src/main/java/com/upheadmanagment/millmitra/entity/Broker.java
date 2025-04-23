@@ -35,7 +35,8 @@ public class Broker extends BaseEntity {
     @Column(unique = true)
     private String whatsappNumber;
     private Long state;
-    private boolean isFavourite;
+    @Column(name = "is_favourite")
+    private boolean favourite;
     private String profileImage;
     @Column(columnDefinition = "json")
     @Convert(converter = ListSerializerLong.class)

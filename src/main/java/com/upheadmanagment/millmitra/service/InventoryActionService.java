@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.Separator;
 import com.upheadmanagment.millmitra.enums.SuffixFiledType;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import jakarta.transaction.Transactional;
@@ -149,6 +150,7 @@ public class InventoryActionService extends BaseService {
     }
 
     // Create Draft
+    @Transactional
     public InventoryRequestResponseDTO createInventoryDraft(List<InventoryRequestDTO> inventoryRequestDTO,
                                                             String requisitionID,
                                                             List<Long> millIds,
@@ -166,7 +168,14 @@ public class InventoryActionService extends BaseService {
                         e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
                 ).map(e -> {
                     InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
-                    Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
+                    Inventory inventory = null;
+                    try {
+                        inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).orElseThrow(
+                                () -> new InvalidArgumentException(massagesUtil.languageProcess("inventory.not.found"))
+                        );
+                    } catch (InvalidArgumentException ex) {
+                        throw new RuntimeException(ex);
+                    }
                     request.setInventory(inventory);
                     request.setRequisitionID(finalRequisitionID);
                     request.setRequestStatus(InventoryEnums.ApprovalStatus.DRAFT);
@@ -180,6 +189,7 @@ public class InventoryActionService extends BaseService {
     }
 
     // process draft
+    @Transactional
     public void processDraft(List<InventoryRequestDTO> inventoryRequestDTO, String requisitionID,
                              List<Long> millIds,
                              boolean urgent,
@@ -189,7 +199,13 @@ public class InventoryActionService extends BaseService {
                                 e -> inventoryRepo.existsByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()))
                         .map(e -> {
                             InventoryRequest request = modelMapper.map(e, InventoryRequest.class);
-                            Inventory inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit()).get();
+                            Inventory inventory = null;
+                            try {
+                                inventory = inventoryRepo.findByStockKeepingUnitAndDeletedFalse(e.getStockKeepingUnit())
+                                        .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("inventory.not.found")));
+                            } catch (InvalidArgumentException ex) {
+                                throw new RuntimeException(ex);
+                            }
                             Optional<InventoryRequest> inventoryRequest = inventoryRequestRepo.findByInventoryAndRequisitionID(inventory, requisitionID);
                             if (inventoryRequest.isEmpty()) {
                                 request.setInventory(inventory);
