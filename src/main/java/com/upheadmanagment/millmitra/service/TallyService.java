@@ -1,0 +1,91 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.dto.TallyPurchaseVoucher;
+import com.upheadmanagment.millmitra.exception.AppException;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.*;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Service class for Tally operations.
+ * This class contains methods to interact with Tally software.
+ * It is responsible for sending requests to Tally and processing responses.
+ */
+@Slf4j
+@Service
+public class TallyService {
+
+    @Autowired
+    private RestTemplate restTemplate;
+
+    /**
+     * Method to check the handshake with Tally.
+     * This method sends a request to Tally and returns the response.
+     *
+     * @return boolean indicating the success of the handshake check.
+     */
+    public boolean handShakingCheck() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+        String handShakeUrl = "http://4.213.183.184:52454/api/v1/tally-system/handshake/run";
+        try {
+            ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(handShakeUrl, HttpMethod.GET, requestEntity, JsonNode.class);
+            if (responseEntity.getStatusCode().is2xxSuccessful()) {
+                return true;
+            } else {
+                log.error("Tally handshake failed with status code: {}", responseEntity.getStatusCode());
+                return false;
+            }
+        } catch (Exception e) {
+            log.error("Error during Tally handshake: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Method to send purchase vouchers to Tally.
+     * This method sends a list of purchase vouchers to Tally and returns the response.
+     *
+     * @param tallyPurchaseVouchers List of purchase vouchers to be sent to Tally.
+     * @return String indicating the result of the operation.
+     */
+    @SneakyThrows
+    public String tallyPurchaseVoucherUp(List<TallyPurchaseVoucher> tallyPurchaseVouchers) {
+        if (!handShakingCheck()) {
+            throw new AppException("Tally Handshake failed");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<List<TallyPurchaseVoucher>> requestEntity = new HttpEntity<>(tallyPurchaseVouchers, headers);
+        String purchaseVoucherUpUrl = "http://4.213.183.184:52454/api/v1/tally-system/send-tally-request-purchase";
+        try {
+            ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(purchaseVoucherUpUrl, HttpMethod.POST, requestEntity, JsonNode.class);
+            log.info(Objects.isNull(responseEntity.getBody())
+                    ? responseEntity.getStatusCode().toString()
+                    : Objects.requireNonNullElse(responseEntity.getBody().asText(), "No response body"));
+
+            if (responseEntity.getStatusCode().is2xxSuccessful()) {
+                return "Tally purchase voucher sent successfully";
+            } else {
+                return "Failed to send Tally purchase voucher";
+            }
+        } catch (Exception e) {
+            log.error("Error during sending Tally purchase voucher: {}", e.getMessage());
+            return "Failed to send Tally purchase voucher";
+        }
+    }
+}

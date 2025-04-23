@@ -6,11 +6,25 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
+@AllArgsConstructor
+@NoArgsConstructor
 @Data
+@Builder
 public class GlobalResponse<T> {
     int status;
     T data;
     String message;
+
+    public static <T> GlobalResponse<T> of(
+            int status,
+            T response,
+            String message
+    ) {
+        return new GlobalResponse<>(status, response, message);
+    }
 }
