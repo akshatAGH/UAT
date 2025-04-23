@@ -148,7 +148,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 }
 
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        "Reject",
+                        "reject",
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber()
                 ), headers);
@@ -219,7 +219,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 log.info("Preparing Commit message for broker: {}, Name: {}, with sauda id : {}", broker.getWhatsappNumber(), broker.getName(), event.getProductSaudaResponse().getProductSaudaId());
 
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        "Commit",
+                        "commit",
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                         event.getProductSaudaResponse().getQuantityPerBag().toString(),
