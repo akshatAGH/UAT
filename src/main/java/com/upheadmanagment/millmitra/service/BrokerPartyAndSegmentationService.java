@@ -17,7 +17,10 @@ import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.PartyRepo;
+import com.upheadmanagment.millmitra.repository.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -57,6 +60,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
         }
         Broker broker = brokerRepo.findByWhatsappNumber(brokerDTO.getWhatsappNumber()).orElse(modelMapper.map(brokerDTO, Broker.class));
+        broker.setTallyBrokerCodePurchase(brokerDTO.getTallyBrokerCode());
         broker.setPurchaseSupplier(true);
         try {
             if (!StringUtils.hasLength(broker.getProfileImage())) {
@@ -88,6 +92,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getProfileImage(), existingBroker::setProfileImage);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isBlock(), existingBroker::setBlock);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getTallyBrokerCode(), existingBroker::setTallyBrokerCodePurchase);
 
         if (!StringUtils.hasLength(existingBroker.getProfileImage())) {
             existingBroker.setProfileImage(baseUrl + "/media/broker.jpeg");
@@ -243,6 +248,8 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(partyDTO.getProfileImage(), existingParty::setProfileImage);
         PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
         PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isBlock(), existingParty::setBlock);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getTallyPartyLedger(), existingParty::setTallyPartyLedger);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getTallyPartyState(), existingParty::setTallyPartyState);
 
         try {
             if (!StringUtils.hasLength(existingParty.getProfileImage())) {
@@ -538,7 +545,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                 new Pagination(segmentationPage.getNumber(), segmentationPage.getTotalElements(), segmentationPage.getTotalPages())
         );
     }
-    
+
     public SegmentationDTO segmentGetById(Long id) throws EntityNotFoundException {
         Segmentation segmentation = segmentationRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
         return mapFromSegmentEntityForPurchase(segmentation);

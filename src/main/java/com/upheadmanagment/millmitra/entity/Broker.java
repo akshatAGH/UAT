@@ -47,5 +47,6 @@ public class Broker extends BaseEntity {
     @Column(name = "sales_supplier")
     private boolean salesSupplier;
 
-    private String tallyBrokerCode;
+    private String tallyBrokerCodePurchase;
+    private String tallyBrokerCodeSales;
 }
