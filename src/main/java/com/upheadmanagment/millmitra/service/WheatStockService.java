@@ -6,6 +6,8 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.repository.*;
@@ -39,6 +41,8 @@ public class WheatStockService {
     private UnloadingReportRepo unloadingReportRepo;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     public BigDecimal getOpeningStock() {
         List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByOrderByCreatedAtDesc();
@@ -50,14 +54,21 @@ public class WheatStockService {
         }
     }
 
-    public WheatStockSummeryDTO getWheatStockSummery(LocalDateTime requestDate, List<Long> millIds) {
+    public WheatStockSummeryDTO getWheatStockSummery(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        Long juteBag = collectAllJuteBag(LocalDate.now().atStartOfDay());
-        Long plasticBag = collectAllPlasticBag(LocalDate.now().atStartOfDay());
+        List<UnloadingReport> unloadingReports;
+        if (Objects.isNull(millIds)) {
+            unloadingReports = unloadingReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate, requestDate.withHour(23).withMinute(59).withSecond(59));
+        } else {
+            String millJson = objectMapper.writeValueAsString(millIds);
+            unloadingReports = unloadingReportRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(requestDate, requestDate.withHour(23).withMinute(59).withSecond(59), millJson);
+        }
+        Long juteBag = collectAllJuteBag(unloadingReports);
+        Long plasticBag = collectAllPlasticBag(unloadingReports);
         return WheatStockSummeryDTO.builder()
-                .wheatStock(getWheatStock(requestDate))
-                .productStocks(getStockStatement(requestDate))
-                .reprocessing(getReprocessing(requestDate))
+                .wheatStock(getWheatStock(requestDate, millIds))
+                .productStocks(getStockStatement(requestDate, millIds))
+                .reprocessing(getReprocessing(requestDate, millIds))
                 .hessianBag(juteBag)
                 .hdpeBag(plasticBag)
                 .build();
@@ -70,8 +81,14 @@ public class WheatStockService {
         return mapFromEntity(reprocessing);
     }
 
-    private WheatStockEntityDTO getWheatStock(LocalDateTime requestDate) {
-        List<WheatStockEntity> wheatStockEntity = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.toLocalDate().atStartOfDay(), requestDate.withHour(23).withMinute(59).withSecond(59));
+    private WheatStockEntityDTO getWheatStock(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
+        List<WheatStockEntity> wheatStockEntity;
+        if (Objects.nonNull(millIds)) {
+            String millJson = objectMapper.writeValueAsString(millIds);
+            wheatStockEntity = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalseAndMillIdIn(requestDate.toLocalDate().atStartOfDay(), requestDate.withHour(23).withMinute(59).withSecond(59), millJson);
+        } else {
+            wheatStockEntity = wheatStockRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.toLocalDate().atStartOfDay(), requestDate.withHour(23).withMinute(59).withSecond(59));
+        }
         WheatStockEntityDTO wheatStockEntityDTO = new WheatStockEntityDTO();
         if (wheatStockEntity.isEmpty()) {
             return wheatStockEntityDTO;
@@ -88,9 +105,14 @@ public class WheatStockService {
         return wheatStockEntityDTO;
     }
 
-    private List<StockStatementDTO> getStockStatement(LocalDateTime requestDate) {
-        List<StockStatement> stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
-
+    private List<StockStatementDTO> getStockStatement(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
+        List<StockStatement> stockStatement;
+        if (Objects.nonNull(millIds)) {
+            String millJson = objectMapper.writeValueAsString(millIds);
+            stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59), millJson);
+        }else {
+            stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
+        }
         return stockStatement.stream().map(stock -> {
             StockStatementDTO stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
             stockStatementDTO.setProductBagMappingId(stock.getProductBagMappingId());
@@ -107,8 +129,14 @@ public class WheatStockService {
         }).toList();
     }
 
-    public List<ReprocessingDTO> getReprocessing(LocalDateTime requestDate) {
-        List<Reprocessing> reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
+    public List<ReprocessingDTO> getReprocessing(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
+        List<Reprocessing> reprocessing ;
+        if (Objects.nonNull(millIds)) {
+            String millJson = objectMapper.writeValueAsString(millIds);
+            reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59), millJson);
+        }else {
+            reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
+        }
         return reprocessing.stream().map(this::mapFromEntity)
                 .toList();
     }
@@ -129,13 +157,11 @@ public class WheatStockService {
         return mapFromEntity(reprocessing);
     }
 
-    private Long collectAllJuteBag(LocalDateTime requestTime) {
-        List<UnloadingReport> unloadingReports = unloadingReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestTime, requestTime.withHour(23).withMinute(59).withSecond(59));
+    private Long collectAllJuteBag(List<UnloadingReport> unloadingReports) {
         return unloadingReports.stream().map(e -> (e.getJuteQuality1() == null ? 0L : e.getJuteQuality1()) + (e.getJuteQuality2() == null ? 0L : e.getJuteQuality2()) + (e.getJuteQuality3() == null ? 0L : e.getJuteQuality3())).reduce(0L, Long::sum);
     }
 
-    private Long collectAllPlasticBag(LocalDateTime requestTime) {
-        List<UnloadingReport> unloadingReports = unloadingReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestTime, requestTime.withHour(23).withMinute(59).withSecond(59));
+    private Long collectAllPlasticBag(List<UnloadingReport> unloadingReports) {
         return unloadingReports.stream().map(e -> (e.getPlasticBags() == null ? 0L : e.getPlasticBags())).reduce(0L, Long::sum);
     }
 

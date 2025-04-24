@@ -82,7 +82,7 @@ public class InventoryActionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate, toDate));
+        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate, toDate,null));
         return ResponseEntity.ok(response);
     }
 
