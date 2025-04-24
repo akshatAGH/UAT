@@ -32,7 +32,7 @@ public class TallyController {
     private TallyService tallyService;
 
     /**
-     * Endpoint sends purchase voucher to tally.
+     * Endpoint sends a purchase voucher to tally.
      * This endpoint returns a GlobalResponse indicating the success of sending tally voucher information.
      *
      * @return GlobalResponse indicating the success of sending tally voucher information.

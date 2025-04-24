@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.AdjustmentRequestDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.ProductionDetailsDTO;
@@ -169,7 +170,7 @@ public class ProductionController {
     }
 
     @GetMapping("/get-wheat-stock-summary")
-    public ResponseEntity<Object> getWheatStockSummary(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) {
+    public ResponseEntity<Object> getWheatStockSummary(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -211,11 +212,11 @@ public class ProductionController {
     }
 
     @GetMapping("/get-reprocessing-list")
-    public ResponseEntity<Object> getReprocessingList() {
+    public ResponseEntity<Object> getReprocessingList() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(wheatStockService.getReprocessing(LocalDateTime.now()));
+        response.setData(wheatStockService.getReprocessing(LocalDateTime.now(),null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
