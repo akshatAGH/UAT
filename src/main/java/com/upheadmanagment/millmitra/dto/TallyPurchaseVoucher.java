@@ -16,7 +16,6 @@ import java.util.List;
 public class TallyPurchaseVoucher {
     @RequireField(message = "Party Name is required")
     private String partyName;
-    @RequireField(message = "Party State is required")
     private String partyState;
     @RequireField(message = "Reference is required")
     private String reference;
