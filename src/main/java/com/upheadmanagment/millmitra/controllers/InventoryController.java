@@ -131,7 +131,7 @@ public class InventoryController {
                                                           @RequestParam(value = "productSku") String productSku) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getInventoryMonthlyConsumptionReport(fromDate, toDate, productSku));
+        response.setData(inventoryService.getInventoryMonthlyConsumptionReport(fromDate, toDate, productSku,null));
         response.setMessage(massagesUtil.languageProcess(successMessage));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

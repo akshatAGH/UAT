@@ -191,7 +191,8 @@ public class InventoryService extends BaseService {
     public List<Map<String, JsonNode>> getInventoryMonthlyConsumptionReport(
             LocalDate fromDate,
             LocalDate toDate,
-            String productSku
+            String productSku,
+            List<Long> millIds
     ) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDate.now()).with(TemporalAdjusters.firstDayOfMonth());
         toDate = Objects.requireNonNullElse(toDate, LocalDate.now()).with(TemporalAdjusters.lastDayOfMonth());
@@ -207,9 +208,18 @@ public class InventoryService extends BaseService {
 
             Inventory inventory = inventoryRepo.findByStockKeepingUnit(productSku)
                     .orElse(null);
-            List<InventoryStockReport> reports = inventoryStockReportRepo.findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(
-                    startDateTime, endDateTime, productSku
-            );
+            List<InventoryStockReport> reports;
+
+            if (Objects.nonNull(millIds)){
+                String millJson = objectMapper.writeValueAsString(millIds);
+                reports = inventoryStockReportRepo.findAllByMillIdsAndDeletedFalseAndCreatedAtBetweenAndStockKeepingUnit(
+                        startDateTime, endDateTime, productSku, millJson
+                );
+            } else {
+                reports  = inventoryStockReportRepo.findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(
+                        startDateTime, endDateTime, productSku
+                );
+            }
 
             ConsumptionReport monthlyTotal = reports.stream()
                     .map(super::mapFromInventoryStockReportEntityToConsumptionReport)
