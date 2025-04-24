@@ -194,13 +194,17 @@ public class InboundService extends BaseService {
                         .saudaBookDetails(saudaService.mapToSaudaEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
 
-    public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate) throws JsonProcessingException {
-//        LocalDate dateOnly = requestDate.toLocalDate();
+    public List<InboundResponseDTO> getInwardSummery(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
         List<String> saudaStatuses = List.of(
                 SaudaStatus.PAYMENT_COMPLETED.name(),
                 SaudaStatus.UNLOADING_COMPLETE.name());
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        String millsJson;
+        if (Objects.isNull(millIds)) {
+           millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        }else {
+            millsJson = objectMapper.writeValueAsString(millIds);
+        }
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         if (isAdmin) {
             groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1))

@@ -173,7 +173,7 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(wheatStockService.getWheatStockSummery(requestDate));
+        response.setData(wheatStockService.getWheatStockSummery(requestDate,null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

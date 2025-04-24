@@ -13,6 +13,7 @@ import lombok.Data;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -26,4 +27,5 @@ public class BaseDTO implements Serializable {
     public LocalDateTime updatedAt;
     public Long createdBy;
     public Long updatedBy;
+    public List<Long> associatedMillIds;
 }

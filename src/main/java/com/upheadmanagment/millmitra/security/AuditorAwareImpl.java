@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.security;
 
+import com.upheadmanagment.millmitra.dto.AuthUserDetails;
 import com.upheadmanagment.millmitra.entity.User;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -32,7 +34,9 @@ public class AuditorAwareImpl implements AuditorAware<Long> {
         } else {
             try {
                 User user = (User) authentication.getPrincipal();
-                return Optional.of(user.getId()); // Return the user's ID
+                AuthUserDetails userDetails = (AuthUserDetails) authentication.getDetails();
+                List<Long> millIds = userDetails.getMills();
+                return Optional.of(user.getId());
             } catch (Exception e) {
                 log.error("Error while getting current user", e);
                 return Optional.empty();

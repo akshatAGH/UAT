@@ -22,4 +22,5 @@ public class PersistenceConfiguration {
     AuditorAware<Long> auditorAware() {
         return new AuditorAwareImpl();
     }
+
 }

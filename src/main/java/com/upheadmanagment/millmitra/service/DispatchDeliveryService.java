@@ -183,8 +183,7 @@ public class DispatchDeliveryService extends BaseService {
                 }
             }
             saveDispatchProductsRecords(dispatchProductsRecords);
-            DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
-            return deliveryDTO;
+            return mapFromDispatchDeliveryEntity(dispatchDelivery);
         }
 
     }
@@ -210,13 +209,15 @@ public class DispatchDeliveryService extends BaseService {
                 .orElse(null);
     }
 
-    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today) {
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today, List<Long> millIds) {
         LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(23).withMinute(59).withSecond(59);
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
         List<Long> userIds;
         if (isAdmin) {
             userIds = userMillRepo.findAllByDeletedFalse().stream().map(UserMill::getUserId).toList();
+        } else if (Objects.nonNull(millIds)) {
+            userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(UserMill::getUserId).toList();
         } else {
             userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         }
@@ -283,7 +284,7 @@ public class DispatchDeliveryService extends BaseService {
                     )
             ));
         } catch (Exception e) {
-            log.error("Error in sending order dispatch notification: {}", e.getMessage());
+            log.error("Error in sending order dispatch notification to sales head: {}", e.getMessage());
         }
     }
 
@@ -316,7 +317,7 @@ public class DispatchDeliveryService extends BaseService {
                     )
             ));
         } catch (Exception e) {
-            log.error("Error in sending order dispatch notification: {}", e.getMessage());
+            log.error("Error in sending order dispatch notification sales executive: {}", e.getMessage());
         }
     }
 
