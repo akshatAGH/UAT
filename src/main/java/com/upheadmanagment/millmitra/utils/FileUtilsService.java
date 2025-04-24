@@ -215,7 +215,7 @@ public class FileUtilsService {
 
                 // Save file log in the database
                 OtherFileLog fileLog = OtherFileLog.builder().fileName(originalFileName).modifyName(newFileName).directory(fullPath).parent(dirName).child(subDirName).build();
-                OtherFileLog savedRecord = otherFileLogRepo.save(fileLog);
+                otherFileLogRepo.save(fileLog);
 
                 // Keep track of successfully saved files
                 savedFiles.add(newFile);
