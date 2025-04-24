@@ -7,7 +7,9 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.RecordStatus;
+import com.upheadmanagment.millmitra.security.AssociatedMillsEntityListener;
 import com.upheadmanagment.millmitra.serializer.BooleanSerializerToString;
+import com.upheadmanagment.millmitra.serializer.ListSerializerString;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.EntityListeners;
@@ -22,10 +24,11 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @MappedSuperclass
 @Data
-@EntityListeners(AuditingEntityListener.class)
+@EntityListeners({AuditingEntityListener.class, AssociatedMillsEntityListener.class})
 @Audited
 public abstract class BaseEntity implements Serializable {
 
@@ -43,6 +46,10 @@ public abstract class BaseEntity implements Serializable {
     @CreatedBy
     @Column(name = "created_by")
     private Long createdBy;
+
+    @Column(columnDefinition = "json")
+    @Convert(converter = ListSerializerString.class)
+    private List<Long> associatedMillIds;
 
     @LastModifiedBy
     @Column(name = "updated_by")

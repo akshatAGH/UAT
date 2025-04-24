@@ -183,7 +183,7 @@ public class SaudaController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSauda(fromDate, toDate));
+        response.setData(saudaService.getAllSauda(fromDate, toDate, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

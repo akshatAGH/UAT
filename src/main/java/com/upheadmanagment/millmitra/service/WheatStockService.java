@@ -50,7 +50,7 @@ public class WheatStockService {
         }
     }
 
-    public WheatStockSummeryDTO getWheatStockSummery(LocalDateTime requestDate) {
+    public WheatStockSummeryDTO getWheatStockSummery(LocalDateTime requestDate, List<Long> millIds) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         Long juteBag = collectAllJuteBag(LocalDate.now().atStartOfDay());
         Long plasticBag = collectAllPlasticBag(LocalDate.now().atStartOfDay());

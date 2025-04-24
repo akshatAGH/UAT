@@ -833,12 +833,17 @@ public class SaudaService extends BaseService {
     }
 
     // Get all commited sauda reports
-    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate, LocalDateTime toDate) throws AppException, InvalidArgumentException {
-        Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
-                .stream()
-                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
-                .map(BhaavBook::getId)
-                .collect(Collectors.toSet());
+    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws AppException, InvalidArgumentException {
+        Set<Long> allowBhaavIds;
+        if (Objects.isNull(millIds)) {
+            allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
+                    .stream()
+                    .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
+                    .map(BhaavBook::getId)
+                    .collect(Collectors.toSet());
+        }else {
+            allowBhaavIds = millIds.stream().map(millId -> bhaavBookRepo.findAllByMillId(millId).stream().map(BhaavBook::getId)).flatMap(s -> s).collect(Collectors.toSet());
+        }
 
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
