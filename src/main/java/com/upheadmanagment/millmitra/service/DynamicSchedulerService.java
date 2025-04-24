@@ -71,11 +71,17 @@ public class DynamicSchedulerService {
             for (Method method : bean.getClass().getDeclaredMethods()) {
                 if (method.isAnnotationPresent(DynamicScheduler.class)) {
                     DynamicScheduler annotation = method.getAnnotation(DynamicScheduler.class);
-
+                    if (Objects.isNull(annotation)) {
+                        log.warn("DynamicScheduler annotation not found on method: {}", method.getName());
+                        continue;
+                    }
                     if (Arrays.asList(annotation.value()).contains(schedulerName)) {
                         ScheduledFuture<?> future = taskScheduler.schedule(() -> invokeMethod(bean, method),
                                 new CronTrigger(cron));
-
+                        if (Objects.isNull(future)) {
+                            log.error("Failed to schedule task for {} with cron: {}", schedulerName, cron);
+                            return;
+                        }
                         schedulerTasks.put(schedulerName, future);
                         schedulerStatuses.put(schedulerName, true);
 //                        log.info("Started scheduler: {} with cron: {}", schedulerName, cron);

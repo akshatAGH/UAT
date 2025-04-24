@@ -62,7 +62,7 @@ public class DispatchDeliveryService extends BaseService {
 
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
-        if (dispatchDeliveryDTO.getDeliveryType().equals(DispatchType.CREDIT)) {
+        if (dispatchDeliveryDTO.getDeliveryType().name().equalsIgnoreCase(DispatchType.CREDIT.name())) {
             if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
                 throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message", null));
             }
