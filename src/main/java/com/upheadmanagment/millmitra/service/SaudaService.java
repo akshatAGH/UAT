@@ -841,7 +841,7 @@ public class SaudaService extends BaseService {
                     .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
                     .map(BhaavBook::getId)
                     .collect(Collectors.toSet());
-        }else {
+        } else {
             allowBhaavIds = millIds.stream().map(millId -> bhaavBookRepo.findAllByMillId(millId).stream().map(BhaavBook::getId)).flatMap(s -> s).collect(Collectors.toSet());
         }
 
@@ -854,16 +854,16 @@ public class SaudaService extends BaseService {
         ).map(s -> {
             try {
                 return DeliveryTrackingDTO.builder()
-                        .saudaBookDTO(this.mapToSaudaEntity(s))
+                        .saudaBookDTO(this.mapToSaudaBookEntity(s))
                         .trafficColor(this.getTrafficColor(s, deliveryDate))
                         .build();
             } catch (JsonProcessingException e) {
                 log.error("Error occur while processing sauda book", e);
-                return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaEntity(s)).trafficColor(TrafficColor.GREEN).build();
+                return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
             }
         }).toList();
     }
-    
+
     public List<DeliveryTrackingDTO> getAllSaudaByPartyOrBroker(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
                 .stream()
@@ -879,12 +879,12 @@ public class SaudaService extends BaseService {
             ).map(s -> {
                 try {
                     return DeliveryTrackingDTO.builder()
-                            .saudaBookDTO(this.mapToSaudaEntity(s))
+                            .saudaBookDTO(this.mapToSaudaBookEntity(s))
                             .trafficColor(this.getTrafficColor(s, deliveryDate))
                             .build();
                 } catch (JsonProcessingException e) {
                     log.error("Error occur while processing sauda book", e);
-                    return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaEntity(s)).trafficColor(TrafficColor.GREEN).build();
+                    return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
                 }
             }).toList();
         } else if (bhaavResponseDTO.getPartyId() != null) {
@@ -893,12 +893,12 @@ public class SaudaService extends BaseService {
             ).map(s -> {
                 try {
                     return DeliveryTrackingDTO.builder()
-                            .saudaBookDTO(this.mapToSaudaEntity(s))
+                            .saudaBookDTO(this.mapToSaudaBookEntity(s))
                             .trafficColor(this.getTrafficColor(s, deliveryDate))
                             .build();
                 } catch (JsonProcessingException e) {
                     log.error("Error occur while processing sauda book", e);
-                    return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaEntity(s)).trafficColor(TrafficColor.GREEN).build();
+                    return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
                 }
             }).toList();
         } else {
@@ -1145,12 +1145,12 @@ public class SaudaService extends BaseService {
         ).map(s -> {
             try {
                 return DeliveryTrackingDTO.builder()
-                        .saudaBookDTO(this.mapToSaudaEntity(s))
+                        .saudaBookDTO(this.mapToSaudaBookEntity(s))
                         .trafficColor(this.getTrafficColor(s, deliveryDate))
                         .build();
             } catch (JsonProcessingException e) {
                 log.error("Error occur while processing sauda book", e);
-                return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaEntity(s)).trafficColor(TrafficColor.GREEN).build();
+                return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
             }
         }).toList();
     }

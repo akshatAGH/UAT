@@ -139,7 +139,7 @@ public class UnloadingReportService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
 
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))
@@ -181,7 +181,7 @@ public class UnloadingReportService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
 
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))

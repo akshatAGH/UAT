@@ -49,7 +49,7 @@ public class ReportingService extends BaseService {
         );
 
         List<SaudaBookDTO> saudaBookDTOs = saudaBooks.stream()
-                .map(saudaService::mapToSaudaEntity)
+                .map(saudaService::mapToSaudaBookEntity)
                 .toList();
 
         List<ShipmentDTO> shipmentDTOs = shipments.stream()

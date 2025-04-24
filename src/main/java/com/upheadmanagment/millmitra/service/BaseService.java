@@ -480,7 +480,7 @@ public class BaseService {
             display.set(false);
         }
         if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(this::mapToSaudaEntity).ifPresent(dto::setSauda);
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(this::mapToSaudaBookEntity).ifPresent(dto::setSauda);
         } else {
             display.set(false);
         }
@@ -1255,7 +1255,7 @@ public class BaseService {
      * @param saudaBook The `SaudaBook` entity to map.
      * @return The mapped `SaudaBookDTO` object with additional details.
      */
-    public SaudaBookDTO mapToSaudaEntity(SaudaBook saudaBook) {
+    public SaudaBookDTO mapToSaudaBookEntity(SaudaBook saudaBook) {
         SaudaBookDTO dto = modelMapper.map(saudaBook, SaudaBookDTO.class);
         if (saudaBook.getValidateBy() != null)
             dto.setValidateUser(this.mapFromUserEntity(userRepo.findById(saudaBook.getValidateBy()).orElse(User.builder().build())));
@@ -1268,6 +1268,8 @@ public class BaseService {
             dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().build())));
         if (saudaBook.getState() != null)
             dto.setState(this.mapFromStateEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
+        if (saudaBook.getBhaavResponseId() != null)
+            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findByBhaavResponseId(saudaBook.getBhaavResponseId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
         return dto;
     }
 
