@@ -248,12 +248,19 @@ public class InventoryActionService extends BaseService {
         }).collect(Collectors.toList());
     }
 
-    public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate) {
+    public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate, List<Long> millIds) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, requestDate.toLocalDate().atTime(23, 59, 59));
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
-                InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
-        ));
+        List<InventoryRequest> inventoryRequests;
+        if (Objects.nonNull(millIds)){
+             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
+                    InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+            ));
+        }else {
+             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
+                    InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+            ));
+        }
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
