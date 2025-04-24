@@ -149,7 +149,7 @@ public class SaudaService extends BaseService {
     public BhaavBookDTO editDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         DraftBhaav draftBhaav = draftBhaavRepo.findById(bhaavBookDTO.getId()).orElse(DraftBhaav.builder().build());
 
-        PartialUpdateUtil.updateIfNotNull(userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList(), draftBhaav::setMillIds);
+        PartialUpdateUtil.updateIfNotNull(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()), draftBhaav::setMillIds);
         PartialUpdateUtil.updateBooleanIfNotNull(bhaavBookDTO.getActive(), draftBhaav::setActive);
 //        if (bhaavBookDTO.getTrucks() >= 0)
 //            PartialUpdateUtil.updateIfNotNull(bhaavBookDTO.getTrucks(), draftBhaav::setTrucks);
@@ -525,8 +525,8 @@ public class SaudaService extends BaseService {
     @Transactional
     public BhaavResponseDTO purchaseExecutiveProcess(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException, EntityNotFoundException, JsonProcessingException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
-        Long millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
-        DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
+        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponse.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavBook.EntityNotFoundException.message", null)));
+        DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(bhaavBook.getMillIds().get(0)).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
         bhaavResponse.setApproveStatus(
                 bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
                         bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name()) ? ResponseStatus.COMMIT :
@@ -677,9 +677,9 @@ public class SaudaService extends BaseService {
 
     // Purchase Head sauda climes information
     public List<BhaavResponseDTO> getAllForwardRequest(LocalDateTime dateTime) throws AppException, InvalidArgumentException {
-        Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
+        Set<Long> allowBhaavIds = userAuthProvider.getUserDetails().getMills()
                 .stream()
-                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
+                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill).stream())
                 .map(BhaavBook::getId)
                 .collect(Collectors.toSet());
 
@@ -836,9 +836,9 @@ public class SaudaService extends BaseService {
     public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds;
         if (Objects.isNull(millIds)) {
-            allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
+            allowBhaavIds = userAuthProvider.getUserDetails().getMills()
                     .stream()
-                    .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
+                    .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill).stream())
                     .map(BhaavBook::getId)
                     .collect(Collectors.toSet());
         } else {
@@ -865,9 +865,9 @@ public class SaudaService extends BaseService {
     }
 
     public List<DeliveryTrackingDTO> getAllSaudaByPartyOrBroker(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
-        Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
+        Set<Long> allowBhaavIds = userAuthProvider.getUserDetails().getMills()
                 .stream()
-                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
+                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill).stream())
                 .map(BhaavBook::getId)
                 .collect(Collectors.toSet());
 
@@ -909,7 +909,7 @@ public class SaudaService extends BaseService {
 
     // Generate sauda request & commit via phone
     public BhaavResponseDTO requestWithCommit(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
-        Long millId = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId()).stream().map(UserMill::getMillId).toList().get(0);
+        Long millId = userAuthProvider.getUserDetails().getMills().get(0);
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(millId).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponseDTO.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         if (!bhaavBook.isActive()) {
@@ -1132,9 +1132,9 @@ public class SaudaService extends BaseService {
 
     // Get all commited sauda reports
     public List<DeliveryTrackingDTO> getAllSaudaWithoutDateAndTime() throws AppException, InvalidArgumentException {
-        Set<Long> allowBhaavIds = userMillRepo.findAllByUserIdAndDeletedFalse(userAuthProvider.getUser().getId())
+        Set<Long> allowBhaavIds = userAuthProvider.getUserDetails().getMills()
                 .stream()
-                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill.getMillId()).stream())
+                .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill).stream())
                 .map(BhaavBook::getId)
                 .collect(Collectors.toSet());
 

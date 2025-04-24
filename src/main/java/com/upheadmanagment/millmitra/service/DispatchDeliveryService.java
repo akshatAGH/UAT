@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
@@ -193,10 +194,11 @@ public class DispatchDeliveryService extends BaseService {
         dispatchProductsRecordRepo.saveAll(records);
     }
 
+    @SneakyThrows
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() {
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
 
-        return dispatchDeliveryRepo.findAllByCreatedByIn(userIds)
+        return dispatchDeliveryRepo.findAllByMillIds(millsJson)
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
@@ -209,19 +211,21 @@ public class DispatchDeliveryService extends BaseService {
                 .orElse(null);
     }
 
+    @SneakyThrows
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today, List<Long> millIds) {
         LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(23).withMinute(59).withSecond(59);
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        List<Long> userIds;
+        List<Long> millId;
         if (isAdmin) {
-            userIds = userMillRepo.findAllByDeletedFalse().stream().map(UserMill::getUserId).toList();
+            millId = millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList();
         } else if (Objects.nonNull(millIds)) {
-            userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(millIds).stream().map(UserMill::getUserId).toList();
+            millId = millIds;
         } else {
-            userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+            millId = userAuthProvider.getUserDetails().getMills();
         }
-        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(from, to, userIds)
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millId, List.of()));
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndMillIdsInAndDeletedFalse(from, to, millsJson)
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
                 .toList();
@@ -235,19 +239,22 @@ public class DispatchDeliveryService extends BaseService {
         return mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
     }
 
-    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
+    @SneakyThrows
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> millIds) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        List<Long> userIds;
+        List<Long> millId;
         if (isAdmin) {
-            userIds = userMillRepo.findAllByDeletedFalse().stream().map(UserMill::getUserId).toList();
+            millId = millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList();
         } else if (cron) {
-            userIds = userIDS;
+            millId = millIds;
         } else {
-            userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+            millId = userAuthProvider.getUserDetails().getMills();
         }
-        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(fromDate, toDate, userIds)
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millId, List.of()));
+
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndMillIdsInAndDeletedFalse(fromDate, toDate, millsJson)
                 .stream()
                 .map(this::mapFromDispatchDeliveryEntity)
                 .toList();

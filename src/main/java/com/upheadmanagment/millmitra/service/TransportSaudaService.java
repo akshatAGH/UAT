@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.DirectTransportSaudaDTO;
 import com.upheadmanagment.millmitra.dto.TransportRequestDTO;
 import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
@@ -59,6 +60,8 @@ public class TransportSaudaService extends BaseService {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     // Update Transport Request For Network
     @SneakyThrows
@@ -85,20 +88,20 @@ public class TransportSaudaService extends BaseService {
     }
 
     public TransportRequestDTO getTransportRequest(Long transportId) {
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
         return mapFromTransportRequestEntity(
-                transportRequestRepo.findByIdAndCreatedByInAndDeletedFalse(transportId, userIds).orElseThrow(
+                transportRequestRepo.findByIdAndDeletedFalse(transportId).orElseThrow(
                         () -> new RuntimeException(massagesUtil.languageProcess("global.transport.request.not.found", null))
                 )
         );
     }
 
     // Get All Transport Request
+    @SneakyThrows
     public List<TransportRequestDTO> getAllTransportRequests(LocalDateTime requestDate) {
         LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        return transportRequestRepo.findAllByCreatedAtBetweenAndCreatedByInAndDeletedFalse(startDate, endDate, userIds).stream().map(
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        return transportRequestRepo.findAllByCreatedAtBetweenAndMillsIdsInAndDeletedFalse(startDate, endDate, millsJson).stream().map(
                 this::mapFromTransportRequestEntity
         ).toList();
     }
@@ -148,23 +151,26 @@ public class TransportSaudaService extends BaseService {
         return mapFromTransporterSaudaEntity(transporterSauda);
     }
 
+    @SneakyThrows
     public List<TransportSaudaDTO> getAllTransportSauda(LocalDateTime requestDate) {
         LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndCreatedByInAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT, userIds)
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT, millsJson)
                 .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
 
+    @SneakyThrows
     public List<TransportSaudaDTO> getAllTransportSaudaById(Long transportRequestId) {
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        return transportSaudaRepo.findAllByTransportRequestIdAndCreatedByInAndDeletedFalse(transportRequestId, userIds)
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        return transportSaudaRepo.findAllByTransportRequestIdAndMillIdsInAndDeletedFalse(transportRequestId, millsJson)
                 .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
 
+    @SneakyThrows
     public TransportSaudaDTO getTransportSaudaById(Long transportRequestId) {
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        return this.mapFromTransporterSaudaEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatusAndCreatedByInAndDeletedFalse(transportRequestId, ResponseStatus.COMMIT, userIds).orElse(null));
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        return this.mapFromTransporterSaudaEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatusAndMillIdsInAndDeletedFalse(transportRequestId, ResponseStatus.COMMIT, millsJson).orElse(null));
     }
 
     public Map<String, Object> sendSMSToUnReceivedUser(TransportRequestDTO transportRequestDTO) throws EntityNotFoundException {
@@ -271,14 +277,15 @@ public class TransportSaudaService extends BaseService {
         return transportRequest == null || transportRequest.getStatus().equals(ResponseStatus.COMMIT);
     }
 
-    public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
+    @SneakyThrows
+    public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> mills) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         if (cron) {
-            userIds = userIDS;
+            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(mills, List.of()));
         }
-        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndCreatedByInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT, userIds);
+        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT, millsJson);
         List<TransporterRegisterDTO> transporterRegisterDTOS = new ArrayList<>();
         for (TransporterSauda transporterSauda : transporterSaudas) {
             StringBuilder stringBuilder = new StringBuilder();
@@ -317,9 +324,10 @@ public class TransportSaudaService extends BaseService {
         return mapFromTransporterSaudaEntity(transportSaudaRepo.save(transporterSauda));
     }
 
+    @SneakyThrows
     protected void makeOtherReject(TransporterSauda transporterSauda) {
-        List<Long> userIds = userMillRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(UserMill::getUserId).toList();
-        transportSaudaRepo.saveAllAndFlush(transportSaudaRepo.findAllByTransportRequestIdAndCreatedByInAndDeletedFalse(transporterSauda.getTransportRequestId(), userIds).stream().filter(
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        transportSaudaRepo.saveAllAndFlush(transportSaudaRepo.findAllByTransportRequestIdAndMillIdsInAndDeletedFalse(transporterSauda.getTransportRequestId(), millsJson).stream().filter(
                 e -> !e.getId().equals(transporterSauda.getId())
         ).peek(
                 e -> e.setOfficerStatus(ResponseStatus.REJECT)
