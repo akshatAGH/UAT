@@ -49,13 +49,13 @@ public class LanguageDetect {
 
                 return StringUtils.hasLength(value) ? value : engValue;
             } catch (Exception e) {
-                log.warn("Alternative field '{}' not found in {}", hindiField, obj.getClass().getName());
+                log.warn("Alternative field '{}' not found in {}, for getFieldValue()", hindiField, obj.getClass().getName());
                 return engValue;
             }
         } catch (NoSuchFieldException e) {
-            log.error("Primary field '{}' not found in {}", primaryField, obj.getClass().getName());
+            log.error("Primary field '{}' not found in {}, for getFieldValue()", primaryField, obj.getClass().getName());
         } catch (IllegalAccessException e) {
-            log.error("Unable to access field '{}' in {}", primaryField, obj.getClass().getName());
+            log.error("Unable to access field '{}' in {}, for getFieldValue()", primaryField, obj.getClass().getName());
         }
         return "";
     }
@@ -89,13 +89,13 @@ public class LanguageDetect {
 
                 return (value != null && !value.isEmpty()) ? value : engValue;
             } catch (Exception e) {
-                log.warn("Alternative field '{}' not found in {}", hindiField, obj.getClass().getName());
+                log.warn("Alternative field '{}' not found in {}, for getListFieldValue()", hindiField, obj.getClass().getName());
                 return engValue;
             }
         } catch (NoSuchFieldException e) {
-            log.error("Primary field '{}' not found in {}", primaryField, obj.getClass().getName());
+            log.error("Primary field '{}' not found in {}, for getListFieldValue()", primaryField, obj.getClass().getName());
         } catch (IllegalAccessException e) {
-            log.error("Unable to access field '{}' in {}", primaryField, obj.getClass().getName());
+            log.error("Unable to access field '{}' in {}, for getListFieldValue()", primaryField, obj.getClass().getName());
         }
         return Collections.emptyList();
     }
