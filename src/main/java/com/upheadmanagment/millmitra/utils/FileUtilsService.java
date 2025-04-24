@@ -70,6 +70,15 @@ public class FileUtilsService {
         return headers;
     }
 
+    /**
+     * Uploads a file to the server and saves its log in the database.
+     *
+     * @param file The file to be uploaded.
+     * @return The URL of the uploaded file.
+     * @throws AppException             If an error occurs during the upload process.
+     * @throws InvalidArgumentException If the file is invalid.
+     */
+    @Transactional
     public String uploadFile(MultipartFile file) throws AppException, InvalidArgumentException {
         if (file.isEmpty() || !ALLOWED_FILE_UPLOAD_EXTENSIONS.contains(FilenameUtils.getExtension(Objects.requireNonNull(file.getOriginalFilename())).toLowerCase())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("file.upload.invalid", null));
@@ -166,6 +175,15 @@ public class FileUtilsService {
         }
     }
 
+    /**
+     * Uploads multiple files to a specified directory and saves their logs in the database.
+     *
+     * @param files      The list of files to be uploaded.
+     * @param dirName    The name of the main directory.
+     * @param subDirName The name of the sub-directory.
+     * @return A success message.
+     * @throws AppException If an error occurs during the upload process.
+     */
     @Transactional
     public String uploadMultipleFiles(List<MultipartFile> files, String dirName, String subDirName) throws AppException {
         List<File> savedFiles = new ArrayList<>();
@@ -177,6 +195,9 @@ public class FileUtilsService {
 
         try {
             for (MultipartFile file : files) {
+                if (file.isEmpty() || !ALLOWED_FILE_UPLOAD_EXTENSIONS.contains(FilenameUtils.getExtension(Objects.requireNonNull(file.getOriginalFilename())).toLowerCase())) {
+                    continue;
+                }
                 String originalFileName = file.getOriginalFilename();
                 if (originalFileName == null || originalFileName.isEmpty()) {
                     continue;
