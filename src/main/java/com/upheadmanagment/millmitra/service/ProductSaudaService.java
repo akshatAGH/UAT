@@ -964,7 +964,7 @@ public class ProductSaudaService extends BaseService {
                     )
             );
         } catch (Exception e) {
-            log.error("Error sending notification: {}", e.getMessage());
+            log.error("Error sending notification when perform create a sales sauda: {}", e.getMessage());
         }
     }
 
@@ -1021,7 +1021,7 @@ public class ProductSaudaService extends BaseService {
                     )
             );
         } catch (Exception e) {
-            log.error("Error sending notification: {}", e.getMessage());
+            log.error("Error sending renegotiation notification to sales manager or head: {}", e.getMessage());
         }
     }
 
@@ -1070,7 +1070,7 @@ public class ProductSaudaService extends BaseService {
                 case REJECT -> "Sauda Rejected";
                 case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT -> "--";
             };
-            String message = String.format("%s has %s a sauda with %s for %s of %s (and N more)",
+            String message = String.format("%s has %s a sauda with %s for %s of %s (and ... more)",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
                     switch (productResponse) {
                         case COMMIT -> "committed";
@@ -1103,7 +1103,7 @@ public class ProductSaudaService extends BaseService {
                     )
             );
         } catch (Exception e) {
-            log.error("Error sending notification: {}", e.getMessage());
+            log.error("Error sending confirm sauda notification: {}", e.getMessage());
         }
     }
 

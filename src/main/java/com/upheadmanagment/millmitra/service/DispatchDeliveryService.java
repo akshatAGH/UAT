@@ -183,8 +183,7 @@ public class DispatchDeliveryService extends BaseService {
                 }
             }
             saveDispatchProductsRecords(dispatchProductsRecords);
-            DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
-            return deliveryDTO;
+            return mapFromDispatchDeliveryEntity(dispatchDelivery);
         }
 
     }
@@ -283,7 +282,7 @@ public class DispatchDeliveryService extends BaseService {
                     )
             ));
         } catch (Exception e) {
-            log.error("Error in sending order dispatch notification: {}", e.getMessage());
+            log.error("Error in sending order dispatch notification to sales head: {}", e.getMessage());
         }
     }
 
@@ -316,7 +315,7 @@ public class DispatchDeliveryService extends BaseService {
                     )
             ));
         } catch (Exception e) {
-            log.error("Error in sending order dispatch notification: {}", e.getMessage());
+            log.error("Error in sending order dispatch notification sales executive: {}", e.getMessage());
         }
     }
 

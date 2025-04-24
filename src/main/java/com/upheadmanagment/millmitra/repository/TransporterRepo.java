@@ -12,18 +12,19 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface TransporterRepo extends JpaRepository<Transporter, Long> {
-    List<Transporter> findAllByIsFavouriteTrueAndRegionIdAndBlockFalseAndDeletedFalse(Long regionId);
+    List<Transporter> findAllByFavouriteTrueAndRegionIdAndBlockFalseAndDeletedFalse(Long regionId);
 
-    List<Transporter> findAllByIdInAndRegionIdAndBlockFalse(Iterable<Long> ids, Long regionId);
+    List<Transporter> findAllByIdInAndRegionIdAndBlockFalse(Collection<Long> ids, Long regionId);
 
-    List<Transporter> findAllByIdNotInAndRegionIdAndBlockFalse(Iterable<Long> ids, Long regionId);
+    List<Transporter> findAllByIdNotInAndRegionIdAndBlockFalse(Collection<Long> ids, Long regionId);
 
-    List<Transporter> findAllByIdNotInAndBlockFalse(Iterable<Long> ids);
+    List<Transporter> findAllByIdNotInAndBlockFalse(Collection<Long> ids);
 
     List<Transporter> findAllByBlockFalseAndDeletedFalse();
 

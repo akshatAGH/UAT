@@ -1045,17 +1045,11 @@ public class ProductionService {
             if (isAfterTime) {
                 if (timeFrame.getFromHour().getHour() >= shiftProperties.getFromHour().getHour())
                     continue;
-                if (timeFrame.getFromHour().getHour() >= requestTime.getHour())
-                    remove = true;
-                if (remove) {
-                    removeContent.add(timeFrame);
-                }
-            } else {
-                if (timeFrame.getFromHour().getHour() >= requestTime.getHour())
-                    remove = true;
-                if (remove) {
-                    removeContent.add(timeFrame);
-                }
+            }
+            if (timeFrame.getFromHour().getHour() >= requestTime.getHour())
+                remove = true;
+            if (remove) {
+                removeContent.add(timeFrame);
             }
 
         }
