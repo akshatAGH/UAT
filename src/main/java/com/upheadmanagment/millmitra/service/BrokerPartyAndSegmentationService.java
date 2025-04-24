@@ -342,7 +342,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
 
     private List<PartyDto> getAllFavoriteParty(Long stateId) {
         if (stateId != null) {
-            return partyRepo.findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, stateId).stream().map(
+            return partyRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, stateId).stream().map(
                     m -> {
                         PartyDto dto = mapFromPartyEntityForPurchase(m);
                         dto.setBrokers(
@@ -358,7 +358,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                     }
             ).toList();
         } else {
-            return partyRepo.findAllByIsFavouriteAndBlockFalseAndPurchaseSupplierTrue(true).stream().map(
+            return partyRepo.findAllByFavouriteAndBlockFalseAndPurchaseSupplierTrue(true).stream().map(
                     m -> {
                         PartyDto dto = mapFromPartyEntityForPurchase(m);
                         dto.setBrokers(

@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,20 +23,19 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     //    For Purchase Part
     Optional<Party> findByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-
     boolean existsByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-    List<Party> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids, Long state);
+    List<Party> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, Long state);
 
-    List<Party> findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids);
+    List<Party> findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids);
 
-    List<Party> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Iterable<Long> ids, Long state);
+    List<Party> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, Long state);
 
     List<Party> findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse();
 
-    List<Party> findAllByIsFavouriteAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite);
+    List<Party> findAllByFavouriteAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite);
 
-    List<Party> findAllByIsFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
+    List<Party> findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
 
     List<Party> findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(Long state);
 
@@ -50,6 +50,7 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     // Global
     long count();
+
     Optional<Party> findByWhatsappNumber(String whatsappNumber);
 
     //    For Sales Part
@@ -57,17 +58,17 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     boolean existsByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
 
-    List<Party> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
+    List<Party> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
 
-    List<Party> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids);
+    List<Party> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids);
 
-    List<Party> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Iterable<Long> ids, Long state);
+    List<Party> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
 
     List<Party> findAllByBlockFalseAndSalesSupplierTrue();
 
-    List<Party> findAllByIsFavouriteAndBlockFalseAndSalesSupplierTrue(boolean isFavourite);
+    List<Party> findAllByFavouriteAndBlockFalseAndSalesSupplierTrue(boolean isFavourite);
 
-    List<Party> findAllByIsFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(boolean isFavourite, Long state);
+    List<Party> findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(boolean isFavourite, Long state);
 
     List<Party> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
 

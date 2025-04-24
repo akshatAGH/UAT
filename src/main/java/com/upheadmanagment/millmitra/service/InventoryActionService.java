@@ -230,11 +230,7 @@ public class InventoryActionService extends BaseService {
 
     // get all request base on date
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDate(LocalDateTime requestDate) {
-        if (requestDate == null) {
-            requestDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
-        } else {
-            requestDate = requestDate.withHour(0).withMinute(0).withSecond(0);
-        }
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
@@ -291,11 +287,7 @@ public class InventoryActionService extends BaseService {
 
     // get all requests that on accept or delivered
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDateAccept(LocalDateTime requestDate) {
-        if (requestDate == null) {
-            requestDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
-        } else {
-            requestDate = requestDate.withHour(0).withMinute(0).withSecond(0);
-        }
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
@@ -315,11 +307,7 @@ public class InventoryActionService extends BaseService {
 
     // get all requests for store head
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDatePending(LocalDateTime requestDate) {
-        if (requestDate == null) {
-            requestDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
-        } else {
-            requestDate = requestDate.withHour(0).withMinute(0).withSecond(0);
-        }
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING));
@@ -338,11 +326,7 @@ public class InventoryActionService extends BaseService {
 
     // get all requests for dept head
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDateSH_Approve(LocalDateTime requestDate) {
-        if (requestDate == null) {
-            requestDate = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0);
-        } else {
-            requestDate = requestDate.withHour(0).withMinute(0).withSecond(0);
-        }
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED));
@@ -470,7 +454,7 @@ public class InventoryActionService extends BaseService {
                     )
             );
         } catch (Exception e) {
-            log.error("Error sending notification to store head: {}", e.getMessage());
+            log.error("Error sending approval notification to store head: {}", e.getMessage());
         }
     }
 
@@ -513,7 +497,7 @@ public class InventoryActionService extends BaseService {
                     )
             );
         } catch (Exception e) {
-            log.error("Error sending notification to store head: {}", e.getMessage());
+            log.error("Error sending Approve notification to dept head: {}", e.getMessage());
         }
     }
 
@@ -532,7 +516,7 @@ public class InventoryActionService extends BaseService {
                     )
             );
         } catch (Exception e) {
-            log.error("Error sending notification to store head: {}", e.getMessage());
+            log.error("Error sending submit notification to dept head: {}", e.getMessage());
         }
     }
 

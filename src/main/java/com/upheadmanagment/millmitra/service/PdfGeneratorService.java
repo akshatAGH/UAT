@@ -71,7 +71,7 @@ public class PdfGeneratorService {
                                 }
 
                                 String questionText = questionNode.get("question").asText("");
-                                if (!StringUtils.hasLength(questionText)){
+                                if (!StringUtils.hasLength(questionText)) {
                                     questionText = questionNode.get("placeHolder").asText("");
                                 }
                                 String answerText = "";
@@ -92,7 +92,7 @@ public class PdfGeneratorService {
             return outputStream.toByteArray();
         } catch (Exception e) {
             log.error("Error generating PDF", e);
-            throw new AppException(massagesUtil.languageProcess("global.pdf.error",null));
+            throw new AppException(massagesUtil.languageProcess("global.pdf.error", null));
         }
     }
 
@@ -112,6 +112,7 @@ public class PdfGeneratorService {
     private float drawRow(PDDocument document, PDPageContentStream contentStream, String col1, String col2, float cursorY, PDType0Font unicodeFont, boolean isHeaderRow) throws Exception {
         float rowHeight;
 
+        // Right border of the table
         if (isHeaderRow) {
             // Draw header background
             contentStream.setNonStrokingColor(220, 220, 220); // Light gray color
@@ -140,11 +141,6 @@ public class PdfGeneratorService {
             // Draw left and right borders for the header
             contentStream.moveTo(MARGIN_LEFT, cursorY); // Left border
             contentStream.lineTo(MARGIN_LEFT, cursorY - rowHeight);
-            contentStream.stroke();
-
-            contentStream.moveTo(MARGIN_LEFT + TABLE_WIDTH, cursorY); // Right border
-            contentStream.lineTo(MARGIN_LEFT + TABLE_WIDTH, cursorY - rowHeight);
-            contentStream.stroke();
 
         } else {
             float col1Height = drawCell(contentStream, MARGIN_LEFT, cursorY, col1, unicodeFont);
@@ -173,12 +169,12 @@ public class PdfGeneratorService {
 
             contentStream.moveTo(MARGIN_LEFT + 2 * COLUMN_WIDTH, cursorY); // Column 2 divider
             contentStream.lineTo(MARGIN_LEFT + 2 * COLUMN_WIDTH, cursorY - rowHeight);
-            contentStream.stroke();
 
-            contentStream.moveTo(MARGIN_LEFT + TABLE_WIDTH, cursorY); // Right border of the table
-            contentStream.lineTo(MARGIN_LEFT + TABLE_WIDTH, cursorY - rowHeight);
-            contentStream.stroke();
         }
+        contentStream.stroke();
+        contentStream.moveTo(MARGIN_LEFT + TABLE_WIDTH, cursorY); // Right border
+        contentStream.lineTo(MARGIN_LEFT + TABLE_WIDTH, cursorY - rowHeight);
+        contentStream.stroke();
 
         return cursorY - rowHeight;
     }

@@ -80,7 +80,7 @@ public class SalesWhatsAppEventListener extends BaseService {
 
             log.info(requestEntity.toString());
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(initialTemplateCallUrl, HttpMethod.POST, requestEntity, JsonNode.class);
-            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+            log.error("Response from Whatsapp when initial template called : {}", responseEntity.getBody());
         });
         customerRepo.findAllById(event.getCustomerIds()).forEach(customer -> {
             salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), customer.getId()));
@@ -120,7 +120,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 ), headers);
 
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+                log.error("Response from WhatsApp when negotiation template called : {}", responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().customerId()))
             partyRepo.findById(event.getSendTo().customerId()).ifPresent(party -> {
@@ -154,7 +154,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 ), headers);
 
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+                log.error("Response from WhatsApp when reject template called : {}", responseEntity.getBody());
             });
 
 //        TODO: Add later to the API documentation
