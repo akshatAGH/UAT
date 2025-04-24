@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.repository.ImageLogRepo;
 import com.upheadmanagment.millmitra.repository.OtherFileLogRepo;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FilenameUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.UrlResource;
@@ -36,8 +37,7 @@ import java.util.*;
 @Slf4j
 @Component
 public class FileUtilsService {
-    public static Set<String> ALLOWED_FILE_UPLOAD_EXTENSIONS = new HashSet<>(
-            Arrays.asList("jpg", "jpeg", "png"));
+    public static Set<String> ALLOWED_FILE_UPLOAD_EXTENSIONS = new HashSet<>(Arrays.asList("jpg", "jpeg", "png"));
 
     @Value("${mill_mitra.image.upload-dir}")
     private String uploadDir;
@@ -49,14 +49,13 @@ public class FileUtilsService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    public static String getExtension(String fileName) {
-        String extension = "";
-        if (fileName.contains(".")) {
-            extension = fileName.substring(fileName.lastIndexOf(".") + 1);
-        }
-        return extension.toLowerCase();
-    }
-
+    /**
+     * Fetches the HTTP headers based on the file extension.
+     *
+     * @param jpgResource The UrlResource of the file.
+     * @return The HttpHeaders containing the content type.
+     * @throws AppException If an error occurs while fetching the headers.
+     */
     private HttpHeaders getHttpHeaders(UrlResource jpgResource) throws AppException {
         if (jpgResource == null) {
             throw new AppException(massagesUtil.languageProcess("file.fetch.error"));
@@ -72,31 +71,20 @@ public class FileUtilsService {
     }
 
     public String uploadFile(MultipartFile file) throws AppException, InvalidArgumentException {
-        if (file.isEmpty() || !ALLOWED_FILE_UPLOAD_EXTENSIONS.contains(getExtension(Objects.requireNonNull(file.getOriginalFilename())))) {
+        if (file.isEmpty() || !ALLOWED_FILE_UPLOAD_EXTENSIONS.contains(FilenameUtils.getExtension(Objects.requireNonNull(file.getOriginalFilename())).toLowerCase())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("file.upload.invalid", null));
         }
         try {
-            LocalDate localDate = LocalDate.now();
-            String year = String.valueOf(localDate.getYear());
-            String month = String.valueOf(localDate.getMonthValue());
-            if (month.length() == 1) {
-                month = "0" + month;
-            }
-            String fullPath = String.format("%s%s/%s", uploadDir, year, month);
-            File directory = new File(fullPath);
-            if (!directory.exists()) {
-                directory.mkdirs();
-            }
+            String docDir = getFullPath(LocalDate.now());
             ImageLog uploadImageLog = imageLogRepo.save(ImageLog.builder().build());
-            String originalFileName = file.getOriginalFilename();
-            String newFileName = generateFileName(originalFileName);
-            File newFile = new File(fullPath + "/" + newFileName);
-            FileOutputStream fileOutputStream = new FileOutputStream(newFile);
-            fileOutputStream.write(file.getBytes());
-            fileOutputStream.close();
-            uploadImageLog.setImageName(originalFileName);
+            String newFileName = generateFileName(FilenameUtils.getExtension(file.getOriginalFilename()));
+            File newFile = new File(docDir, newFileName);
+            try (FileOutputStream fileOutputStream = new FileOutputStream(newFile.getAbsoluteFile())) {
+                fileOutputStream.write(file.getBytes());
+            }
+            uploadImageLog.setImageName(newFileName);
             uploadImageLog.setModifyName(newFileName);
-            uploadImageLog.setDirectory(fullPath);
+            uploadImageLog.setDirectory(docDir);
             imageLogRepo.save(uploadImageLog);
             return imageURLGenerator(newFileName);
         } catch (Exception e) {
@@ -104,6 +92,37 @@ public class FileUtilsService {
         }
     }
 
+    /**
+     * Creates a directory structure based on the current date and returns the full path.
+     *
+     * @param localDate The date to be used for creating the directory structure.
+     * @return The full path of the created directory.
+     * @throws AppException If an error occurs while creating the directory.
+     */
+    private String getFullPath(LocalDate localDate) throws AppException {
+        String year = String.valueOf(localDate.getYear());
+        String month = String.valueOf(localDate.getMonthValue());
+        if (month.length() == 1) {
+            month = "0" + month;
+        }
+        String fullPath = String.format("%s%s/%s", uploadDir, year, month);
+        File directory = new File(fullPath);
+        if (!directory.exists()) {
+            boolean created = directory.mkdirs();
+            if (!created) {
+                throw new AppException("Failed to create directory: " + fullPath);
+            }
+        }
+        return directory.getAbsolutePath();
+    }
+
+    /**
+     * Fetches an image file based on the provided file name.
+     *
+     * @param fileName The name of the file to be fetched.
+     * @return A ResponseEntity containing the file resource or an error message.
+     * @throws AppException If an error occurs while fetching the file.
+     */
     public ResponseEntity<Object> getFile(String fileName) throws AppException {
         try {
             String dir = imageLogRepo.findFieldNameByModifyName(fileName);
@@ -122,6 +141,13 @@ public class FileUtilsService {
         }
     }
 
+    /**
+     * Fetches a document file based on the provided file name.
+     *
+     * @param fileName The name of the file to be fetched.
+     * @return A ResponseEntity containing the file resource or an error message.
+     * @throws AppException If an error occurs while fetching the file.
+     */
     public ResponseEntity<Object> getDocFile(String fileName) throws AppException {
         try {
             String dir = otherFileLogRepo.findFieldNameByModifyName(fileName);
@@ -155,11 +181,11 @@ public class FileUtilsService {
                 if (originalFileName == null || originalFileName.isEmpty()) {
                     continue;
                 }
-                String newFileName = generateFileName(originalFileName);
+                String newFileName = generateFileName(FilenameUtils.getExtension(originalFileName));
                 File newFile = new File(fullPath, newFileName);
 
                 // Write file to disk
-                try (FileOutputStream fos = new FileOutputStream(newFile)) {
+                try (FileOutputStream fos = new FileOutputStream(newFile.getAbsoluteFile())) {
                     fos.write(file.getBytes());
                 } catch (IOException ioe) {
                     log.error("Error occurred while uploading the file: ", ioe);
@@ -167,13 +193,7 @@ public class FileUtilsService {
                 }
 
                 // Save file log in the database
-                OtherFileLog fileLog = OtherFileLog.builder()
-                        .fileName(originalFileName)
-                        .modifyName(newFileName)
-                        .directory(fullPath)
-                        .parent(dirName)
-                        .child(subDirName)
-                        .build();
+                OtherFileLog fileLog = OtherFileLog.builder().fileName(originalFileName).modifyName(newFileName).directory(fullPath).parent(dirName).child(subDirName).build();
                 OtherFileLog savedRecord = otherFileLogRepo.save(fileLog);
 
                 // Keep track of successfully saved files
@@ -184,7 +204,10 @@ public class FileUtilsService {
             // In case of any error, delete any files that were already saved
             for (File f : savedFiles) {
                 if (f.exists()) {
-                    f.delete();
+                    if (f.delete())
+                        log.info("Deleted file: {}", f.getAbsolutePath());
+                    else
+                        log.error("Failed to delete file: {}", f.getAbsolutePath());
                 }
             }
             log.error("Error occurred while uploading the file: {}", e.getMessage());
@@ -192,6 +215,13 @@ public class FileUtilsService {
         }
     }
 
+    /**
+     * Fetches all documents related to a specific saudaId.
+     *
+     * @param saudaId The ID of the sauda.
+     * @return A ResponseEntity containing the list of documents.
+     * @throws AppException If an error occurs while fetching the documents.
+     */
     public ResponseEntity<Object> getDocsBySaudaId(String saudaId) throws AppException {
         try {
             // Fetch all logs related to the saudaId (assuming it is stored in `parent`)
@@ -212,10 +242,7 @@ public class FileUtilsService {
 
             for (OtherFileLog fileLog : fileLogs) {
                 String subFolder = fileLog.getChild();
-                String fileUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
-                        .path("/img/doc-img/get/")
-                        .path(fileLog.getModifyName())
-                        .toUriString();
+                String fileUrl = ServletUriComponentsBuilder.fromCurrentContextPath().path("/img/doc-img/get/").path(fileLog.getModifyName()).toUriString();
 
                 subFolders.computeIfAbsent(subFolder, k -> new ArrayList<>()).add(fileUrl);
             }
@@ -242,15 +269,25 @@ public class FileUtilsService {
         }
     }
 
-    private String generateFileName(String originalFileName) {
-        String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
+    /**
+     * Generates a unique file name using UUID and current timestamp.
+     *
+     * @param fileExtension The file extension to be used.
+     * @return A unique file name.
+     */
+    private String generateFileName(String fileExtension) {
+        String extension = String.format(".%s", fileExtension);
         String timestamp = String.valueOf(System.currentTimeMillis());
         return UUID.randomUUID() + "-" + timestamp + extension;
     }
 
+    /**
+     * Generates a URL for the uploaded image.
+     *
+     * @param fileName The name of the file.
+     * @return The generated URL.
+     */
     private String imageURLGenerator(String fileName) {
-        return ServletUriComponentsBuilder.fromCurrentContextPath()
-                .build()
-                .toUriString() + "/img/get/" + fileName;
+        return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString() + "/img/get/" + fileName;
     }
 }
