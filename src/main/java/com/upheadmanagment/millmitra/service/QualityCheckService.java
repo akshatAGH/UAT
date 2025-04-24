@@ -172,7 +172,7 @@ public class QualityCheckService extends BaseService {
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
-            sendInitialQCComplete(inboundDetails,  userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendInitialQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
             sendInitialQCCompleteToUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
             sendInitialQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
         } else {
@@ -274,7 +274,7 @@ public class QualityCheckService extends BaseService {
         }
         return null;
     }
-    
+
     private boolean isWithinLimit(String accessKey, BigDecimal value) {
         return !qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
                 .map(entity -> {
@@ -297,7 +297,7 @@ public class QualityCheckService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))
                 firebaseService.sendNotification(
@@ -328,6 +328,7 @@ public class QualityCheckService extends BaseService {
             log.error("Error while sending notification for initial QC completion", e);
         }
     }
+
     @Async
     protected void sendInitialQCCompleteToUnloadSupervisor(InboundDetails inboundDetails, String labTechName) {
         try {
@@ -336,7 +337,7 @@ public class QualityCheckService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))
                 firebaseService.sendNotification(
@@ -362,11 +363,12 @@ public class QualityCheckService extends BaseService {
                                         "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
                                 ))
                         )
-            );
+                );
         } catch (Exception e) {
             log.error("Error while sending notification for initial QC completion", e);
         }
     }
+
     @Async
     protected void sendInitialQCCompleteToPurchaseHead(InboundDetails inboundDetails, List<Long> mills, String labTechName) {
         try {
@@ -375,7 +377,7 @@ public class QualityCheckService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))
                 firebaseService.sendNotification(
@@ -415,7 +417,7 @@ public class QualityCheckService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))
                 firebaseService.sendNotification(
@@ -446,6 +448,7 @@ public class QualityCheckService extends BaseService {
             log.error("Error while sending intermediate QC completion", e);
         }
     }
+
     @Async
     protected void sendIntermediateQCCompleteUnloadSupervisor(InboundDetails inboundDetails, String labTechName) {
         try {
@@ -454,7 +457,7 @@ public class QualityCheckService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))
                 firebaseService.sendNotification(
@@ -485,6 +488,7 @@ public class QualityCheckService extends BaseService {
             log.error("Error while sending intermediate QC completion", e);
         }
     }
+
     @Async
     protected void sendIntermediateQCCompleteToPurchaseHead(InboundDetails inboundDetails, String labTechName) {
         try {
@@ -493,7 +497,7 @@ public class QualityCheckService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
             }
             if (Objects.nonNull(inboundingDTO.getShipment()))
                 firebaseService.sendNotification(
@@ -533,9 +537,9 @@ public class QualityCheckService extends BaseService {
                 shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
             }
             if (inboundDetails.getSaudaId() != null) {
-                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(inboundingDTO::setSauda);
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
             }
-           if (Objects.nonNull(inboundingDTO.getShipment()))
+            if (Objects.nonNull(inboundingDTO.getShipment()))
                 firebaseService.sendNotification(
                         "QC claim required",
                         String.format(
@@ -556,7 +560,7 @@ public class QualityCheckService extends BaseService {
                                         "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
                                         "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
                                         "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--")),
-                                        "netWeight", String.valueOf(Objects.requireNonNullElse(Objects.requireNonNullElse(inboundingDTO.getInwardWeight(),InwardWeightDTO.builder().build()).getNetWeight(), 0.0)),
+                                        "netWeight", String.valueOf(Objects.requireNonNullElse(Objects.requireNonNullElse(inboundingDTO.getInwardWeight(), InwardWeightDTO.builder().build()).getNetWeight(), 0.0)),
                                         "brokerOrPartyPic", Objects.nonNull(inboundingDTO.getSauda().getBrokerId()) ?
                                                 Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getSauda().getBrokerId()).orElse(Broker.builder().build()).getProfileImage(), "") :
                                                 Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getSauda().getPartyId()).orElse(Party.builder().build()).getProfileImage(), ""),

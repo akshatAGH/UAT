@@ -306,7 +306,7 @@ public class InwardWeightService extends BaseService {
             display.set(false);
         }
         if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaEntity).ifPresent(dto::setSauda);
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(dto::setSauda);
         } else {
             display.set(false);
         }
