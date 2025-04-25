@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.dto;
 
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Builder
@@ -17,7 +19,7 @@ public class ProductBagMappingDTO extends BaseDTO {
 
     private ProductDTO product;
 
-    private int bagWeight;
+    private BigDecimal bagWeight;
     private boolean internalBrand;
     private String productSKU;
 }

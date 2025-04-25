@@ -1080,7 +1080,7 @@ public class ProductSaudaService extends BaseService {
                     },
                     partyName,
                     data.getQuantityPerQuintal(),
-                    productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMappingDTO.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)
+                    productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(productBagMappingDTO.getBagWeight()) + " " + massagesUtil.languageProcess("global.weight.name", null)
             );
             firebaseService.sendNotification(
                     title,

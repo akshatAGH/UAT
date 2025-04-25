@@ -991,6 +991,7 @@ public class BaseService {
         ExMillPrice exMillPrice = collectExMillPrice(productBagMapping.getId());
         productBagMappingDTO.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
         productBagMappingDTO.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
+        productBagMappingDTO.setBagWeight(BigDecimal.valueOf(productBagMapping.getBagWeight()));
         return productBagMappingDTO;
     }
 
