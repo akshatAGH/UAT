@@ -3,6 +3,7 @@ package com.upheadmanagment.millmitra.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.ClaimInformation;
+import com.upheadmanagment.millmitra.dto.Claims;
 import com.upheadmanagment.millmitra.dto.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.records.DynamicRecord;
@@ -19,6 +20,7 @@ import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -209,7 +211,11 @@ public class InboundService extends BaseService {
         if (isAdmin) {
             groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1))
                     .stream()
-                    .map(this::mapFromInboundDetailsEntity)
+                    .map(e -> {
+                        InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
+                        inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+                        return inboundingDTO;
+                    })
                     .toList()
                     .stream()
                     .collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
@@ -1556,4 +1562,51 @@ public class InboundService extends BaseService {
         return records;
     }
 
+    @SneakyThrows
+    private List<Claims> claimsInformationForTally(InboundingDTO inboundingDTO) {
+        List<Claims> claims = new ArrayList<>();
+        ClaimInformation claimInformation = getClaimInformation(inboundingDTO.getId());
+        claimInformation.getWeightShortageClaim().forEach(claim -> {
+            claims.add(Claims.builder()
+                    .claimType(getName(claim.fieldName()))
+                    .claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .build());
+        });
+        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
+            claims.add(Claims.builder()
+                    .claimType(getName(claim.fieldName()))
+                    .claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .build());
+        });
+        claimInformation.getUnloadingReportClaim().forEach(claim -> {
+            claims.add(Claims.builder()
+                    .claimType(getName(claim.fieldName()))
+                    .claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .build());
+        });
+        if (Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
+            claims.add(Claims.builder()
+                    .claimType("Freight Change")
+                    .claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue())
+                    .build());
+        return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
+//        return claims;
+    }
+
+    private String getName(String key) {
+        return switch (key) {
+            case "hectorLiter" -> "Hector Liter";
+            case "moisture" -> "Moisture";
+            case "refraction" -> "Refraction";
+            case "gluten" -> "Gluten";
+            case "sedimentationValue" -> "Sedimentation Value";
+            case "netWeight" -> "Weight Shorage";
+            case "dankiDamage" -> "Danki Damage";
+            case "reza" -> "Reza";
+            case "mixedBags" -> "Mixed Bags";
+            case "wetBags" -> "Wet Bags";
+            case "plasticBags" -> "Plastic Bags";
+            default -> key;
+        };
+    }
 }
