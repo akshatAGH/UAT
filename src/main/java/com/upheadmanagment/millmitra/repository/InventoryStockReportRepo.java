@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.InventoryStockReport;
-import org.springframework.beans.PropertyValues;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -36,10 +35,11 @@ public interface InventoryStockReportRepo extends JpaRepository<InventoryStockRe
     );
 
     @Query(value = "SELECT * FROM inventory_stock_report i " +
+            "JOIN inventory inv ON i.inventory_id = inv.id " +
             "WHERE JSON_OVERLAPS(i.mill_ids, CAST(:millIds AS JSON)) " +
             "AND i.deleted = false " +
             "AND i.created_at BETWEEN :createdAtAfter AND :createdAtBefore " +
-            "AND i.stock_keeping_unit = :stockKeepingUnit", nativeQuery = true)
+            "AND inv.stock_keeping_unit = :stockKeepingUnit", nativeQuery = true)
     List<InventoryStockReport> findAllByMillIdsAndDeletedFalseAndCreatedAtBetweenAndStockKeepingUnit(
             @Param("createdAtAfter") LocalDateTime createdAtAfter,
             @Param("createdAtBefore") LocalDateTime createdAtBefore,
@@ -47,5 +47,5 @@ public interface InventoryStockReportRepo extends JpaRepository<InventoryStockRe
             @Param("millIds") String millIds
     );
 
-    List<InventoryStockReport>  findAllByDeletedFalseAndCreatedAtBetween(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+    List<InventoryStockReport> findAllByDeletedFalseAndCreatedAtBetween(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 }
