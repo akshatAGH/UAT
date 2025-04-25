@@ -9,12 +9,12 @@ package com.upheadmanagment.millmitra.repository;
 import com.upheadmanagment.millmitra.entity.Inventory;
 import com.upheadmanagment.millmitra.entity.InventoryRequest;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import jakarta.transaction.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -47,6 +47,18 @@ public interface InventoryRequestRepo extends JpaRepository<InventoryRequest, Lo
             @Param("requestStatus") List<InventoryEnums.ApprovalStatus> requestStatus
     );
 
+    @Query(value = "SELECT * FROM inventory_request ir " +
+            "WHERE ir.request_status IN (:requestStatus) " +
+            "AND ir.deleted = false " +
+            "AND ir.created_at BETWEEN :startDate AND :endDate " +
+            "AND JSON_OVERLAPS(ir.associated_mill_ids, CAST(:millIds AS JSON))", nativeQuery = true)
+    List<InventoryRequest> findAllByCreatedAtBetweenAndRequestStatusInWithMillIds(
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("millIds") String millIds,
+            @Param("requestStatus") List<String> requestStatus
+    );
+    
     @Query("SELECT ir FROM InventoryRequest ir " +
             "WHERE ir.requestStatus IN :requestStatus")
     List<InventoryRequest> findAllByRequestStatusIn(@Param("requestStatus") List<InventoryEnums.ApprovalStatus> requestStatus);
