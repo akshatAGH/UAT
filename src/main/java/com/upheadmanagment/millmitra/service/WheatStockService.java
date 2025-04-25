@@ -16,11 +16,13 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.persistence.EntityNotFoundException;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -106,12 +108,23 @@ public class WheatStockService {
     }
 
     private List<StockStatementDTO> getStockStatement(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
-        List<StockStatement> stockStatement;
-        if (Objects.nonNull(millIds)) {
-            String millJson = objectMapper.writeValueAsString(millIds);
-            stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59), millJson);
-        }else {
-            stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        List<Long> productBagMappingIds = productBagMappingRepo.findAllByDeletedFalse().stream().map(ProductBagMapping::getId).toList();
+        ArrayList<StockStatement> stockStatement = new ArrayList<>();
+        for (Long productBagMappingId:productBagMappingIds) {
+            if (Objects.nonNull(millIds)) {
+                String millJson = objectMapper.writeValueAsString(millIds);
+                stockStatement.add(stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59),productBagMappingId ,millJson).orElseGet(
+                        () -> StockStatement.builder()
+                                .build()
+                ));
+            }else {
+                stockStatement.add(stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(productBagMappingId,requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59)).orElseGet(
+                        () -> StockStatement.builder()
+                                .id(-1L)
+                                .build()
+                ));
+            }
         }
         return stockStatement.stream().map(stock -> {
             StockStatementDTO stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
@@ -120,11 +133,20 @@ public class WheatStockService {
             stockStatementDTO.setProductBagMapping(
                     modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
             );
-            stockStatementDTO.setClosing(
-                    Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO)
-                            .add(Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO))
-                            .subtract(Objects.requireNonNullElse(stock.getConsumption(), BigDecimal.ZERO))
-            );
+            if(stock.getId() == -1L) {
+                stockStatementDTO.setClosing(
+                        stockStatementRepo.findTop1ByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(stock.getProductBagMappingId()).orElseGet(
+                                () -> StockStatement.builder()
+                                        .build()
+                        ).getOpening()
+                );
+            }else {
+                stockStatementDTO.setClosing(
+                        Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO))
+                                .subtract(Objects.requireNonNullElse(stock.getConsumption(), BigDecimal.ZERO))
+                );
+            }
             return stockStatementDTO;
         }).toList();
     }
