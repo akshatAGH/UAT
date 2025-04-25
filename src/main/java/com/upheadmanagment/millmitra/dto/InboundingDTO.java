@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -67,4 +68,6 @@ public class InboundingDTO extends BaseDTO {
     public QualityCheckReportDTO intermediateQualityCheckReport;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public UnloadingReportDTO unloadingReport;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public List<Claims> claims;
 }
