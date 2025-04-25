@@ -46,7 +46,7 @@ public class MailSender {
                 helper.setTo(email);
                 helper.setSubject(subject + " " + date);
                 helper.setText(String.format(
-                        "Good Day,<br>Please find the attached Daily %s Report.<br><br>Best Regards", reportName), true);
+                        "Good Day,<br>Please find the attached %s Report.<br><br>Best Regards", reportName), true);
                 helper.addAttachment(filename, new ByteArrayDataSource(csvData, "text/csv"));
 
                 log.info("Sending email to: {}", email);
