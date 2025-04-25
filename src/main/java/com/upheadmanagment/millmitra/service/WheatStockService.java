@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -112,11 +111,12 @@ public class WheatStockService extends BaseService {
     private List<StockStatementDTO> getStockStatement(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         List<ProductBagMappingDTO> productBagMappingDTO = productBagMappingRepo.findAllByDeletedFalse().stream().map(super::mapFromProductBagMapping).toList();
+        LocalDateTime finalRequestDate = requestDate;
         return productBagMappingDTO.stream().map(
                 productBagMapping -> {
                     StockStatement stock;
                     StockStatementDTO stockStatementDTO;
-                    Optional<StockStatement> statementOptional = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(productBagMapping.getId(), LocalDate.now().atStartOfDay(), LocalDateTime.now());
+                    Optional<StockStatement> statementOptional = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(productBagMapping.getId(), finalRequestDate, finalRequestDate.withHour(23).withMinute(59).withSecond(59));
                     stock = statementOptional.orElseGet(() -> stockStatementRepo.findTop1ByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(productBagMapping.getId()).orElse(StockStatement.builder().build()));
                     if (statementOptional.isPresent()) {
                         stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
