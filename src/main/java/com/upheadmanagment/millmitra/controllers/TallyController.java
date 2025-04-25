@@ -6,16 +6,21 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.service.TallyService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Objects;
 
 
 /**
@@ -25,7 +30,7 @@ import java.util.List;
  */
 @RestController
 @Slf4j
-@RequestMapping("/api/v1/tally")
+@RequestMapping("/api/v1/mill-mitra/tally")
 public class TallyController {
 
     @Autowired
@@ -40,5 +45,15 @@ public class TallyController {
     @PostMapping("/voucher-up")
     public GlobalResponse<Object> purchaseVoucherUp(List<TallyPurchaseVoucher> vouchers) {
         return GlobalResponse.of(200, tallyService.tallyPurchaseVoucherUp(vouchers), "Tally Voucher up successfully");
+    }
+
+    @GetMapping("/ledger")
+    public ResponseEntity<Object> getTallyVouchers() {
+        JsonNode response = tallyService.tallyLedgerCollect();
+        if (Objects.nonNull(response)) {
+            return ResponseEntity.ok(response);
+        } else {
+            return new ResponseEntity<>(GlobalResponse.of(200, null, "Tally Voucher not fount"), HttpStatus.OK);
+        }
     }
 }
