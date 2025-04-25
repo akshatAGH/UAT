@@ -88,4 +88,26 @@ public class TallyService {
             return "Failed to send Tally purchase voucher";
         }
     }
+
+    @SneakyThrows
+    public JsonNode tallyLedgerCollect() {
+        if (!handShakingCheck()) {
+            throw new AppException("Tally Handshake failed");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<List<TallyPurchaseVoucher>> requestEntity = new HttpEntity<>(headers);
+        String purchaseVoucherUpUrl = "http://4.213.183.184:52454/api/v1/tally-system/ledger/fetch-all?parent-name=Sundry Creditors";
+        try {
+            ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(purchaseVoucherUpUrl, HttpMethod.GET, requestEntity, JsonNode.class);
+            if (responseEntity.getStatusCode().is2xxSuccessful()) {
+                return responseEntity.getBody();
+            } else {
+                return null;
+            }
+        } catch (Exception e) {
+            log.error("Error during sending Tally ledger collect: {}", e.getMessage());
+            return null;
+        }
+    }
 }
