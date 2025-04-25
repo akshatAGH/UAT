@@ -117,7 +117,7 @@ public class WheatStockService extends BaseService {
                     StockStatement stock;
                     StockStatementDTO stockStatementDTO;
                     Optional<StockStatement> statementOptional = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(productBagMapping.getId(), finalRequestDate, finalRequestDate.withHour(23).withMinute(59).withSecond(59));
-                    stock = statementOptional.orElseGet(() -> stockStatementRepo.findTop1ByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(productBagMapping.getId()).orElse(StockStatement.builder().build()));
+                    stock = statementOptional.orElseGet(() -> stockStatementRepo.findTop1ByProductBagMappingIdAndDeletedFalseAndCreatedAtLessThanEqualOrderByCreatedAtDesc(productBagMapping.getId(), finalRequestDate.withHour(23).withMinute(59).withSecond(59)).orElse(StockStatement.builder().build()));
                     if (statementOptional.isPresent()) {
                         stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
                     } else {
