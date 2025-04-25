@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import jakarta.transaction.Transactional;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -248,16 +249,18 @@ public class InventoryActionService extends BaseService {
         }).collect(Collectors.toList());
     }
 
+    @SneakyThrows
     public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate, List<Long> millIds) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, requestDate.toLocalDate().atTime(23, 59, 59));
         List<InventoryRequest> inventoryRequests;
-        if (Objects.nonNull(millIds)){
-             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
-                    InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+        if (Objects.nonNull(millIds)) {
+            String millJson = objectMapper.writeValueAsString(millIds);
+            inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusInWithMillIds(requestDate, toDate, millJson, List.of(
+                    InventoryEnums.ApprovalStatus.APPROVED.name(), InventoryEnums.ApprovalStatus.PENDING.name(), InventoryEnums.ApprovalStatus.SH_APPROVED.name(), InventoryEnums.ApprovalStatus.DH_APPROVED.name()
             ));
-        }else {
-             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
+        } else {
+            inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
                     InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
             ));
         }
