@@ -9,7 +9,10 @@ package com.upheadmanagment.millmitra.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.Reprocessing;
+import com.upheadmanagment.millmitra.entity.StockStatement;
+import com.upheadmanagment.millmitra.entity.UnloadingReport;
+import com.upheadmanagment.millmitra.entity.WheatStockEntity;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -23,9 +26,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
-public class WheatStockService {
+public class WheatStockService extends BaseService {
 
     @Autowired
     private WheatStockRepo wheatStockRepo;
@@ -106,35 +110,43 @@ public class WheatStockService {
     }
 
     private List<StockStatementDTO> getStockStatement(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
-        List<StockStatement> stockStatement;
-        if (Objects.nonNull(millIds)) {
-            String millJson = objectMapper.writeValueAsString(millIds);
-            stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59), millJson);
-        }else {
-            stockStatement = stockStatementRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
-        }
-        return stockStatement.stream().map(stock -> {
-            StockStatementDTO stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
-            stockStatementDTO.setProductBagMappingId(stock.getProductBagMappingId());
-            ProductBagMapping productBagMapping = productBagMappingRepo.findById(stock.getProductBagMappingId()).orElse(null);
-            stockStatementDTO.setProductBagMapping(
-                    modelMapper.map(productBagMapping, ProductBagMappingDTO.class)
-            );
-            stockStatementDTO.setClosing(
-                    Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO)
-                            .add(Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO))
-                            .subtract(Objects.requireNonNullElse(stock.getConsumption(), BigDecimal.ZERO))
-            );
-            return stockStatementDTO;
-        }).toList();
+        requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        List<ProductBagMappingDTO> productBagMappingDTO = productBagMappingRepo.findAllByDeletedFalse().stream().map(super::mapFromProductBagMapping).toList();
+        return productBagMappingDTO.stream().map(
+                productBagMapping -> {
+                    StockStatement stock;
+                    StockStatementDTO stockStatementDTO;
+                    Optional<StockStatement> statementOptional = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(productBagMapping.getId(), LocalDate.now().atStartOfDay(), LocalDateTime.now());
+                    stock = statementOptional.orElseGet(() -> stockStatementRepo.findTop1ByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(productBagMapping.getId()).orElse(StockStatement.builder().build()));
+                    if (statementOptional.isPresent()) {
+                        stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
+                    } else {
+                        stockStatementDTO = StockStatementDTO.builder()
+                                .opening(Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO)
+                                        .add(Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO))
+                                        .subtract(Objects.requireNonNullElse(stock.getConsumption(), BigDecimal.ZERO)))
+                                .production(BigDecimal.ZERO)
+                                .consumption(BigDecimal.ZERO)
+                                .build();
+                    }
+                    stockStatementDTO.setProductBagMappingId(productBagMapping.getId());
+                    stockStatementDTO.setProductBagMapping(productBagMapping);
+                    stockStatementDTO.setClosing(
+                            Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO)
+                                    .add(Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO))
+                                    .subtract(Objects.requireNonNullElse(stock.getConsumption(), BigDecimal.ZERO))
+                    );
+
+                    return stockStatementDTO;
+                }).toList();
     }
 
     public List<ReprocessingDTO> getReprocessing(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
-        List<Reprocessing> reprocessing ;
+        List<Reprocessing> reprocessing;
         if (Objects.nonNull(millIds)) {
             String millJson = objectMapper.writeValueAsString(millIds);
             reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59), millJson);
-        }else {
+        } else {
             reprocessing = reprocessingRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.withHour(0).withMinute(0).withSecond(0), requestDate.withHour(23).withMinute(59).withSecond(59));
         }
         return reprocessing.stream().map(this::mapFromEntity)
