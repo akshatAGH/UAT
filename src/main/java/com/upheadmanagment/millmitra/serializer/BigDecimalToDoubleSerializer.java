@@ -7,35 +7,37 @@
 package com.upheadmanagment.millmitra.serializer;
 
 import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Slf4j
-public class BigDecimalToDoubleSerializer extends StdSerializer<BigDecimal> {
+public class BigDecimalToDoubleSerializer extends JsonSerializer<BigDecimal> {
 
-    public BigDecimalToDoubleSerializer() {
-        super(BigDecimal.class);
-    }
-    
+//    public BigDecimalToDoubleSerializer() {
+//        super(BigDecimal.class);
+//    }
+
     @Override
     public void serialize(BigDecimal value,
                           JsonGenerator gen,
                           SerializerProvider serializers) throws IOException {
 
-        if (value == null) {
-            gen.writeNull();
-        } else {
-            BigDecimal stripped = value.stripTrailingZeros();
-            if (stripped.scale() < 1) {
-                log.info("Stripped {}", stripped.toPlainString());
-                gen.writeNumber(Double.parseDouble(stripped.toPlainString()));
-            } else {
-                gen.writeNumber(value.doubleValue());
-            }
-        }
+//        if (value == null) {
+//            gen.writeNull();
+//        } else {
+//            BigDecimal stripped = value.stripTrailingZeros();
+//            if (stripped.scale() < 1) {
+//                log.info("Stripped {}", stripped.toPlainString());
+//                gen.writeNumber(Double.parseDouble(stripped.toPlainString()));
+//            } else {
+//                gen.writeNumber(value.doubleValue());
+//            }
+//        }
+        gen.writeNumber(value.setScale(2, RoundingMode.HALF_UP));
     }
 }

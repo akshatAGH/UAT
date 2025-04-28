@@ -26,6 +26,7 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(callSuper = true)
 public class ProductSaudaResponseDTO extends BaseDTO {
+    private double test = 0.0;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
