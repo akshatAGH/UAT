@@ -21,6 +21,10 @@ public class BigDecimalToDoubleSerializer extends StdSerializer<BigDecimal> {
 
     @Override
     public void serialize(BigDecimal value, JsonGenerator gen, SerializerProvider provider) throws IOException {
-        gen.writeNumber(value.doubleValue());
+        if (value == null) {
+            gen.writeNull();  // Write JSON null
+        } else {
+            gen.writeNumber(value.doubleValue()); // Write the double value
+        }
     }
 }
