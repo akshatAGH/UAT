@@ -7,24 +7,18 @@
 package com.upheadmanagment.millmitra.serializer;
 
 import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 
-public class BigDecimalToDoubleSerializer extends StdSerializer<BigDecimal> {
-
-    public BigDecimalToDoubleSerializer() {
-        super(BigDecimal.class);
-    }
+@Slf4j
+public class BigDecimalToDoubleSerializer extends JsonSerializer<BigDecimal> {
 
     @Override
-    public void serialize(BigDecimal value, JsonGenerator gen, SerializerProvider provider) throws IOException {
-        if (value == null) {
-            gen.writeNull();  // Write JSON null
-        } else {
-            gen.writeNumber(value.doubleValue()); // Write the double value
-        }
+    public void serialize(BigDecimal value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        gen.writeString(value.toPlainString());
     }
 }
