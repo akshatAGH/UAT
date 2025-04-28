@@ -82,4 +82,6 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     Optional<Broker> findByIdAndDeletedFalse(Long id);
 
     List<Broker> findAllByDeletedFalse();
+
+    boolean existsByTallyBrokerCodePurchaseAndDeletedFalse(String tallyBrokerCodePurchase);
 }
