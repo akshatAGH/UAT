@@ -28,6 +28,8 @@ import java.util.Objects;
 @Service
 public class TallyService {
 
+    private final String baseUrl = "http://4.213.183.184:52454";
+
     @Autowired
     private RestTemplate restTemplate;
 
@@ -41,7 +43,7 @@ public class TallyService {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<String> requestEntity = new HttpEntity<>(headers);
-        String handShakeUrl = "http://4.213.183.184:52454/api/v1/tally-system/handshake/run";
+        String handShakeUrl = baseUrl + "/api/v1/tally-system/handshake/run";
         try {
             ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(handShakeUrl, HttpMethod.GET, requestEntity, JsonNode.class);
             if (responseEntity.getStatusCode().is2xxSuccessful()) {
@@ -71,8 +73,10 @@ public class TallyService {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<List<TallyPurchaseVoucher>> requestEntity = new HttpEntity<>(tallyPurchaseVouchers, headers);
-        String purchaseVoucherUpUrl = "http://4.213.183.184:52454/api/v1/tally-system/send-tally-request-purchase";
+        String purchaseVoucherUpUrl = baseUrl + "/api/v1/tally-system/send-tally-request-purchase";
         try {
+            log.info("Tally purchaseVoucherUpUrl: {}", purchaseVoucherUpUrl);
+            log.info("Tally purchaseVoucherUp request: {}", requestEntity.getBody().toString());
             ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(purchaseVoucherUpUrl, HttpMethod.POST, requestEntity, JsonNode.class);
             log.info(Objects.isNull(responseEntity.getBody())
                     ? responseEntity.getStatusCode().toString()
@@ -97,7 +101,7 @@ public class TallyService {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<List<TallyPurchaseVoucher>> requestEntity = new HttpEntity<>(headers);
-        String purchaseVoucherUpUrl = "http://4.213.183.184:52454/api/v1/tally-system/ledger/fetch-all?parent-name=Sundry Creditors";
+        String purchaseVoucherUpUrl = baseUrl + "/api/v1/tally-system/ledger/fetch-all?parent-name=Sundry Creditors";
         try {
             ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(purchaseVoucherUpUrl, HttpMethod.GET, requestEntity, JsonNode.class);
             if (responseEntity.getStatusCode().is2xxSuccessful()) {
