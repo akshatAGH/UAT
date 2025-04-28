@@ -9,9 +9,11 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.DeliveryType;
 import com.upheadmanagment.millmitra.enums.MassageStatus;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToDoubleSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -40,10 +42,15 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String regionName;
 
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal productUnitPrice;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal freightUnitPrice;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal additionalExpensivenessPrice;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal supplierRequestPrice;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal officerNegotiatedPrice;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
@@ -57,7 +64,9 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private ProductResponse officerStatus;
     private MassageStatus sendMassageStatus;
     private DeliveryType deliveryType;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal quantityPerQuintal;
+    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal quantityPerBag;
     private boolean negotiationProcess;
     private boolean negotiationCommit;
