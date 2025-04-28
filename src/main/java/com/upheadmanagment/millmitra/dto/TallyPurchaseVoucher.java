@@ -1,23 +1,28 @@
-/*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
- * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- * including photocopying, recording, or other electronic or mechanical methods.
- */
-
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.upheadmanagment.millmitra.annotation.RequireField;
+import com.upheadmanagment.millmitra.dto.Claims;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.util.List;
 
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class TallyPurchaseVoucher {
-    @RequireField(message = "Party Name is required")
+    @NotBlank(message = "Party Name is required")
     private String partyName;
+    @NotBlank(message = "Party State is required")
     private String partyState;
-    @RequireField(message = "Reference is required")
+    @NotBlank(message = "Reference is required")
     private String reference;
     private double rate;
     private double quantity;
@@ -27,13 +32,13 @@ public class TallyPurchaseVoucher {
     private double soudaRetention;
     private double unloadingCharges;
     private LocalDate date;
-    @RequireField(message = "Broker Code is required")
+    @NotBlank(message = "Broker Code is required")
     private String brokerCode;
-    @RequireField(message = "Truck Number is required")
+    @NotBlank(message = "Truck Number is required")
     private String truckNumber;
-    @RequireField(message = "Claims cannot be empty")
+    @NotEmpty(message = "Claims cannot be empty")
     private List<Claims> claims;
     @JsonProperty("godown-location")
-    @RequireField(message = "Godown Location is required")
+    @NotBlank(message = "Godown Location is required")
     private String godownLocation;
 }
