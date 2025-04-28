@@ -62,7 +62,7 @@ public class CustomerDto extends BaseDTO {
     private Long totalSauda = 56L;
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
-    private BigDecimal totalPrice = new BigDecimal(6142641);
+    private BigDecimal totalPrice = new BigDecimal(0);
 
     private boolean block;
 }
