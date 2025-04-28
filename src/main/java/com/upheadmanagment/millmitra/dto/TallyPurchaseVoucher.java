@@ -1,7 +1,6 @@
 package com.upheadmanagment.millmitra.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.upheadmanagment.millmitra.dto.Claims;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -20,7 +19,6 @@ import java.util.List;
 public class TallyPurchaseVoucher {
     @NotBlank(message = "Party Name is required")
     private String partyName;
-    @NotBlank(message = "Party State is required")
     private String partyState;
     @NotBlank(message = "Reference is required")
     private String reference;
