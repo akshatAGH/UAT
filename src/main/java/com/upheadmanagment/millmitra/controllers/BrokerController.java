@@ -52,7 +52,7 @@ public class BrokerController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<Object> createBroker(@RequestBody @Valid BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> createBroker(@RequestBody @Valid BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(brokerPartyAndSegmentationService.createBroker(brokerDTO));

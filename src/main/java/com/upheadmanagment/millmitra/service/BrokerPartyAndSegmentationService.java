@@ -88,7 +88,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
 
         if (StringUtils.hasLength(brokerDTO.getTallyBrokerCode()) && brokerRepo.existsByTallyBrokerCodePurchaseAndDeletedFalse(brokerDTO.getTallyBrokerCode())) {
-            throw new AppException(massagesUtil.languageProcess("BrokerService.createBroker.brokerCodeExists.message", null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerService.createBroker.brokerCodeExists.message"));
         }
 
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getName(), existingBroker::setName);
