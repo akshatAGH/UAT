@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.ShipmentDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.SaudaTermEnums;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -82,6 +83,8 @@ public class InwardWeightService extends BaseService {
     private UnloadingReportRepo unloadingReportRepo;
     @Autowired
     private UnloadingReportService unloadingReportService;
+    @Autowired
+    private SaudaTermRepo saudaTermRepo;
 
     // Create ShipmentWeight ---------------------------------------
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
@@ -130,11 +133,37 @@ public class InwardWeightService extends BaseService {
             wheatStockEntity.setReceived(inwardWeightDTO.getNetWeight());
         wheatStockRepo.save(wheatStockEntity);
 
-        if (shipmentRepo.findById(existingInwardWeight.getShipmentId()).isPresent()) {
-            Shipment shipment = shipmentRepo.findById(existingInwardWeight.getShipmentId()).get();
-            if (shipment.getWeight() != null) {
-                if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
-                    existingInwardWeight.setClaimTrigger(true);
+        Optional<Shipment> shipmentInfo = shipmentRepo.findById(existingInwardWeight.getShipmentId());
+        Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(existingInwardWeight.getSaudaId());
+
+        if (shipmentInfo.isPresent()) {
+            Shipment shipment = shipmentInfo.get();
+            if (saudaTermInfo.isPresent()) {
+                SaudaTerm saudaTerm = saudaTermInfo.get();
+                if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.GROSS)) {
+                    if (shipment.getWeight() != null) {
+                        if (shipment.getWeight().compareTo(existingInwardWeight.getGrossWeight()) > 0) { // Means shipment weight is greater than inward weight
+                            existingInwardWeight.setClaimTrigger(true);
+                        }
+                    }
+                } else if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.NET)) {
+                    if (shipment.getWeight() != null) {
+                        if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
+                            existingInwardWeight.setClaimTrigger(true);
+                        }
+                    }
+                } else {
+                    if (shipment.getWeight() != null) {
+                        if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
+                            existingInwardWeight.setClaimTrigger(true);
+                        }
+                    }
+                }
+            } else {
+                if (shipment.getWeight() != null) {
+                    if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
+                        existingInwardWeight.setClaimTrigger(true);
+                    }
                 }
             }
         }

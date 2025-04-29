@@ -24,7 +24,6 @@ import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,14 +80,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     }
 
     @Transactional
-    @SneakyThrows
-    public BrokerDTO updateBroker(BrokerDTO brokerDTO) {
+    public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException, AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Broker existingBroker = brokerRepo.findById(brokerDTO.id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
 
         if (StringUtils.hasLength(brokerDTO.getTallyBrokerCode()) && brokerRepo.existsByTallyBrokerCodePurchaseAndDeletedFalse(brokerDTO.getTallyBrokerCode())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerService.createBroker.brokerCodeExists.message"));
+            throw new AppException(massagesUtil.languageProcess("BrokerService.createBroker.brokerCodeExists.message"));
         }
 
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getName(), existingBroker::setName);
@@ -225,6 +223,9 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         if (!stateRepo.existsById(partyDto.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
         }
+        if (StringUtils.hasLength(partyDto.getTallyPartyLedger()) && partyRepo.existsByTallyPartyLedgerAndDeletedFalse(partyDto.getTallyPartyLedger())) {
+            throw new AppException(massagesUtil.languageProcess("PartyService.createParty.partyCodeExists.message"));
+        }
         Party party = partyRepo.findByWhatsappNumber(partyDto.getWhatsappNumber()).orElse(modelMapper.map(partyDto, Party.class));
         party.setPurchaseSupplier(true);
         try {
@@ -242,6 +243,10 @@ public class BrokerPartyAndSegmentationService extends BaseService {
 
     @Transactional
     public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException {
+        if (StringUtils.hasLength(partyDTO.getTallyPartyLedger()) && partyRepo.existsByTallyPartyLedgerAndDeletedFalse(partyDTO.getTallyPartyLedger())) {
+            throw new AppException(massagesUtil.languageProcess("PartyService.createParty.partyCodeExists.message"));
+        }
+
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
