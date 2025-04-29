@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import java.io.IOException;
+import java.lang.reflect.UndeclaredThrowableException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -37,6 +38,18 @@ public class RestExceptionHandler {
     @ResponseBody
     public ResponseEntity<GlobalResponse<Object>> handlerAppException(AppException ex) {
         GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        response.setData(Map.of());
+        return ResponseEntity.status(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
+                .body(response);
+    }
+
+    @ExceptionHandler(value = {UndeclaredThrowableException.class})
+    @ResponseBody
+    public ResponseEntity<GlobalResponse<Object>> handlerUndeclaredThrowableException(UndeclaredThrowableException ex) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        log.error("UndeclaredThrowableException", ex);
         response.setMessage(ex.getMessage());
         response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         response.setData(Map.of());
