@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -51,6 +52,7 @@ public class InboundingDTO extends BaseDTO {
     public BigDecimal less;
     public BigDecimal additionalDeduction;
     public BigDecimal shortage;
+    public TallyStatus tallyStatus;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public BrokerDTO broker;

@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.entity;
 
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
@@ -60,4 +61,7 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal finalGrossWeight;
     private BigDecimal less;
     private BigDecimal additionalDeduction;
+
+    @Enumerated(EnumType.STRING)
+    private TallyStatus tallyStatus;
 }

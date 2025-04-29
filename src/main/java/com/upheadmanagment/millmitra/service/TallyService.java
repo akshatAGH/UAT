@@ -8,7 +8,9 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.TallyPurchaseVoucher;
+import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +34,8 @@ public class TallyService {
 
     @Autowired
     private RestTemplate restTemplate;
+    @Autowired
+    private InboundDetailsRepo inboundDetailsRepo;
 
     /**
      * Method to check the handshake with Tally.
@@ -113,5 +117,12 @@ public class TallyService {
             log.error("Error during sending Tally ledger collect: {}", e.getMessage());
             return null;
         }
+    }
+
+    public void tallyPurchaseFeedbackCollect(Long id, boolean feedback) {
+        inboundDetailsRepo.findById(id).ifPresent(details -> {
+            details.setTallyStatus(feedback ? TallyStatus.UPLOAD_SUCCESSFUL : TallyStatus.UPLOAD_FAILED);
+            inboundDetailsRepo.save(details);
+        });
     }
 }

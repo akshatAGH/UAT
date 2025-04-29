@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.annotation.LogApiRequest;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.service.TallyService;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -53,4 +55,14 @@ public class TallyController {
             return new ResponseEntity<>(GlobalResponse.of(200, null, "Tally Voucher not fount"), HttpStatus.OK);
         }
     }
+
+    @LogApiRequest(type = "Get Tally feedback")
+    @GetMapping("/feedBack")
+    public GlobalResponse<Object> purchaseFeedbackCollect(@RequestParam("status") boolean status, @RequestParam(name = "inboundId") Long inboundId) {
+        if (Objects.nonNull(inboundId)) {
+            tallyService.tallyPurchaseFeedbackCollect(inboundId, status);
+        }
+        return GlobalResponse.of(200, Collections.emptyMap(), "Tally Voucher up successfully");
+    }
+
 }
