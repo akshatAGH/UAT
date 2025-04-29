@@ -17,6 +17,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class TallyPurchaseVoucher {
+    private Long inboundId;
     @NotBlank(message = "Party Name is required")
     private String partyName;
     private String partyState;
