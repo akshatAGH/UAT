@@ -15,7 +15,6 @@ import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -35,7 +34,8 @@ public class RequestInterceptor implements HandlerInterceptor {
             "/api/v1/mill-mitra/transport-request/sauda/network/callback",
             "/api/v1/mill-mitra/dispatch/process",
             "/api/v1/mill-mitra/dispatch/get-init/whatsapp",
-            "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp"
+            "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp",
+            "/api/v1/mill-mitra/tally/feedBack"
     );
 
     public RequestInterceptor(UserRepo userRepo, UserAuthProvider userAuthProvider, MassagesUtil massagesUtil, UserInformationFromCache userInformationFromCache) {
@@ -48,7 +48,6 @@ public class RequestInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
-
 
 
 //        log.info(request.getRequestURI());
