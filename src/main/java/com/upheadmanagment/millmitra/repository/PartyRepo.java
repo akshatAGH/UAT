@@ -53,33 +53,11 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     Optional<Party> findByWhatsappNumber(String whatsappNumber);
 
-    //    For Sales Part
-    Optional<Party> findByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
-
-    boolean existsByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
-
-    List<Party> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
-
-    List<Party> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids);
-
-    List<Party> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
-
     List<Party> findAllByBlockFalseAndSalesSupplierTrue();
 
-    List<Party> findAllByFavouriteAndBlockFalseAndSalesSupplierTrue(boolean isFavourite);
-
-    List<Party> findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrue(boolean isFavourite, Long state);
-
-    List<Party> findAllByStateAndBlockFalseAndSalesSupplierTrue(Long state);
-
-    @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchase_supplier = true", nativeQuery = true)
-    List<Party> findAllByBrokerIdAndSalesSupplierTrue(@Param("brokerId") Long brokerId);
-
-    @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.salesSupplier = true")
-    List<Party> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
-
-    @Query("SELECT b FROM Party b WHERE b.salesSupplier = true")
-    Page<Party> findAllAndSalesSupplierTrue(Pageable pageable);
-
     Optional<Party> findByIdAndDeletedFalse(Long id);
+
+    Optional<Party> findByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
+
+    boolean existsByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
 }

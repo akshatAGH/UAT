@@ -372,7 +372,21 @@ public class BaseService {
         } else {
             if (shipment.getWeight().compareTo(inwardWeight.getNetWeight()) > 0) {
                 response.setIsClaimed(true);
-                response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
+                if (Objects.nonNull(inwardWeight.getSaudaId())) {
+                    Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(inwardWeight.getSaudaId());
+                    if (saudaTermInfo.isPresent()) {
+                        SaudaTerm saudaTerm = saudaTermInfo.get();
+                        if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.GROSS)) {
+                            response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getGrossWeight()));
+                        } else {
+                            response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
+                        }
+                    } else {
+                        response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
+                    }
+                } else {
+                    response.setWeightDifference(shipment.getWeight().subtract(inwardWeight.getNetWeight()));
+                }
                 response.setSuggestedAmount(response.getWeightDifference().multiply(weightAndBagMarginPrice.getWeightMarginPrice()));
             } else {
                 response.setIsClaimed(false);

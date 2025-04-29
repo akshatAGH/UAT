@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.SaudaTerm;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -15,4 +17,8 @@ import java.util.Optional;
 @Repository
 public interface SaudaTermRepo extends JpaRepository<SaudaTerm, Long> {
     Optional<SaudaTerm> findByBhaavResponseId(Long bhaavResponseId);
+
+    @Query(value = "SELECT st FROM SaudaTerm st WHERE st.deleted = false AND st.bhaavResponseId = " +
+            "(SELECT sb.bhaavResponseId FROM SaudaBook sb WHERE sb.deleted = false AND sb.id = :saudaId)")
+    Optional<SaudaTerm> getSaudaTermBySaudaId(@Param("saudaId") Long saudaId);
 }
