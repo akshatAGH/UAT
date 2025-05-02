@@ -27,6 +27,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -241,7 +242,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                         event.getProductSaudaResponse().getQuantityPerBag().toString(),
-                        BigDecimalFormat.format(event.getProductSaudaResponse().getOfficerNegotiatedPrice()),
+                        String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
                         event.getProductSaudaResponse().getDeliveryType().name(),
                         LocalDate.now().toString(),
                         productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
