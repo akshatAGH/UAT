@@ -22,8 +22,14 @@ import java.math.BigDecimal;
 
 @Configuration
 public class JacksonConfig {
-
-
+//    TODO: Check this section
+    @Bean
+    public ObjectMapper objectMapper() {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        return mapper;
+    }
 
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer customBigDecimalSerializer() {
