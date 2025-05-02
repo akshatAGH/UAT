@@ -282,14 +282,11 @@ public class TransportSaudaService extends BaseService {
     public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> mills) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
-        String millsJson;
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         if (cron) {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(mills, List.of()));
         } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            List<Long> millIds = millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList();
-            millsJson = objectMapper.writeValueAsString(millIds);
-        } else {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+            millsJson = objectMapper.writeValueAsString(millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList());
         }
         List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT, millsJson);
         List<TransporterRegisterDTO> transporterRegisterDTOS = new ArrayList<>();
