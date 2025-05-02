@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.TransportSaudaDTO;
 import com.upheadmanagment.millmitra.dto.TransporterRegisterDTO;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -284,6 +285,8 @@ public class TransportSaudaService extends BaseService {
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         if (cron) {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(mills, List.of()));
+        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllByDeletedFalse(), List.of()));
         }
         List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT, millsJson);
         List<TransporterRegisterDTO> transporterRegisterDTOS = new ArrayList<>();
