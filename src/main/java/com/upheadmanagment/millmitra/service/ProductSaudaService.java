@@ -694,7 +694,7 @@ public class ProductSaudaService extends BaseService {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         LocalDate today = requestTime.toLocalDate();
         return Stream.concat(
-                productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REQUEST, ProductResponse.NEGOTIATE), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream(),
+                productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REQUEST.name(), ProductResponse.NEGOTIATE.name()), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream(),
                 productSaudaResponseRepo.findAllByNegotiationProcessTrueAndCreatedAtBetween(today.atStartOfDay(), today.atTime(23, 59, 59)).stream()
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
@@ -704,12 +704,12 @@ public class ProductSaudaService extends BaseService {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         LocalDate today = requestTime.toLocalDate();
         return Map.of(
-                "commitList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.SCHEDULED, ProductResponse.COMMIT), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
-                "negotiationList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.NEGOTIATE), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
-                "inApprovalList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REQUEST), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
-                "rejectedList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REJECT), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
-                "pendingList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.PENDING), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
-                "dispatchedList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.DISPATCHED), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList()
+                "commitList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.SCHEDULED.name(), ProductResponse.COMMIT.name()), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "negotiationList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.NEGOTIATE.name()), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "inApprovalList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REQUEST.name()), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "rejectedList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.REJECT.name()), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "pendingList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.PENDING.name()), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList(),
+                "dispatchedList", productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List.of(ProductResponse.DISPATCHED.name()), today.atStartOfDay(), today.atTime(23, 59, 59), millJson).stream().map(this::mapFromProductSaudaResponseEntity).toList()
         );
     }
 

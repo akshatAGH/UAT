@@ -25,7 +25,8 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
             "AND b.deleted = false",
             nativeQuery = true)
-    Optional<InboundDetails> findByIdAndMillIdsWithinAndDeletedFalse(Long id, String millIds);
+    Optional<InboundDetails> findByIdAndMillIdsWithinAndDeletedFalse(
+            @Param("id") Long id, @Param("millIds") String millIds);
 
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.sauda_status IN :saudaStatuses " +
@@ -51,7 +52,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                     "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
             nativeQuery = true
     )
-    List<InboundDetails> findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(LocalDateTime createdAt, LocalDateTime createdAt2, String millIds);
+    List<InboundDetails> findByCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(@Param("createdAt") LocalDateTime createdAt, @Param("createdAt2") LocalDateTime createdAt2, @Param("millIds") String millIds);
 
     Optional<InboundDetails> findByIdAndDeletedFalse(Long id);
 
@@ -82,7 +83,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
                     "WHERE JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
             nativeQuery = true
     )
-    List<InboundDetails> findAllByDeletedFalseAndMillIdsWithin(String millIds);
+    List<InboundDetails> findAllByDeletedFalseAndMillIdsWithin(@Param("millIds") String millIds);
 
     List<InboundDetails> findByCreatedAtBetweenAndDeletedFalse(LocalDateTime localDateTime, LocalDateTime localDateTime1);
 
