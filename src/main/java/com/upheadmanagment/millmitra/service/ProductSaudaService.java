@@ -369,7 +369,6 @@ public class ProductSaudaService extends BaseService {
             productSaudaResponse.setProductSaudaId(generateSaudaId(saudaIds));
             if (Objects.requireNonNullElse(productSaudaResponse.getMillIds(), new ArrayList<>()).isEmpty())
                 productSaudaResponse.setMillIds(userAuthProvider.getUserDetails().getMills());
-            productSaudaResponse.setOfficerNegotiatedPrice(productSaudaResponse.getSupplierRequestPrice());
             productSaudaResponseRepo.save(productSaudaResponse);
             generatePurchaseOrderInformation(productSaudaResponse);
 
