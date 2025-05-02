@@ -286,7 +286,7 @@ public class TransportSaudaService extends BaseService {
         if (cron) {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(mills, List.of()));
         } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllByDeletedFalse(), List.of()));
+            millsJson = objectMapper.writeValueAsString(millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList());
         }
         List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT, millsJson);
         List<TransporterRegisterDTO> transporterRegisterDTOS = new ArrayList<>();
