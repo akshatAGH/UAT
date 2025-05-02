@@ -825,24 +825,33 @@ public class ProductSaudaService extends BaseService {
     /**
      * Create a method for WhatsApp Initial process where WhatsApp bot fetch information
      */
-    public SalesProductInformation getWhatsAppInitialInformation(String requirementId) throws EntityNotFoundException, InvalidArgumentException {
-        if (!StringUtils.hasLength(requirementId))
-            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
-        Long productBhaavId = super.collectFromRequirementId(requirementId);
+    public SalesProductInformation getWhatsAppInitialInformation() throws EntityNotFoundException, InvalidArgumentException {
+        List<SalesProductInformation.SalesRequestProduct> products = new ArrayList<>();
 
-        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productBhaavId).orElseThrow(() -> new EntityNotFoundException(
-                massagesUtil.languageProcess("global.ProductBhaav.EntityNotFound.message", null)
-        ));
-        ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
+        productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDate.now().atStartOfDay(), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59))
+                .forEach(productBhaavBook -> {
+                    ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
 
-        List<SalesProductInformation.SalesRequestProduct> products = productBhaavBookDTO.getProducts().stream().map(
-                product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
-        ).toList();
+                    List<SalesProductInformation.SalesRequestProduct> tempProduct = productBhaavBookDTO.getProducts().stream().map(
+                            product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
+                    ).toList();
+                    products.addAll(tempProduct);
+
+                });
+
+//        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productBhaavId).orElseThrow(() -> new EntityNotFoundException(
+//                massagesUtil.languageProcess("global.ProductBhaav.EntityNotFound.message", null)
+//        ));
+//        ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
+//
+//        List<SalesProductInformation.SalesRequestProduct> products = productBhaavBookDTO.getProducts().stream().map(
+//                product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
+//        ).toList();
 
         return new SalesProductInformation(
                 products.size(),
-                productBhaavBook.getCreatedAt().toLocalDate(),
-                super.generateRequirementId(productBhaavBook.getId(), productBhaavBook.getCreatedAt()),
+                LocalDate.now(),
+                "--",
                 products
         );
     }
