@@ -157,7 +157,7 @@ public class TransportSaudaService extends BaseService {
         LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.withHour(23).withMinute(59).withSecond(59);
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT, millsJson)
+        return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT.name(), millsJson)
                 .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
 
@@ -281,14 +281,14 @@ public class TransportSaudaService extends BaseService {
     @SneakyThrows
     public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> mills) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
-        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        toDate = Objects.requireNonNullElse(toDate.toLocalDate(), fromDate.toLocalDate()).atTime(23, 59, 59);
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         if (cron) {
             millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(mills, List.of()));
         } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
             millsJson = objectMapper.writeValueAsString(millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList());
         }
-        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(fromDate, toDate, ResponseStatus.ACCEPT, millsJson);
+        List<TransporterSauda> transporterSaudas = transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(fromDate, toDate, ResponseStatus.COMMIT.name(), millsJson);
         List<TransporterRegisterDTO> transporterRegisterDTOS = new ArrayList<>();
         for (TransporterSauda transporterSauda : transporterSaudas) {
             StringBuilder stringBuilder = new StringBuilder();
