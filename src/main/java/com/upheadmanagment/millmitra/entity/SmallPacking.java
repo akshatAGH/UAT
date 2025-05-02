@@ -27,7 +27,7 @@ public class SmallPacking extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(cascade = CascadeType.PERSIST)
+    @ManyToOne
     @JoinColumn(name = "product_bag_mapping_id")
     private ProductBagMapping product;
 
