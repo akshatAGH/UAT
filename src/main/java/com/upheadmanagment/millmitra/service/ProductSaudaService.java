@@ -385,7 +385,7 @@ public class ProductSaudaService extends BaseService {
         SuppliersId supplier = new SuppliersId(productSaudaResponse.getBrokerId(), productSaudaResponse.getCustomerId());
         if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.SCHEDULED)) {
             notificationServiceSales.sendApproveNotification(supplier, productSaudaResponse); // Send success massage
-        } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
+        } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.REQUEST)) {
             notificationServiceSales.negotiationMassageSend(supplier, productSaudaResponse);
         } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT)) {
             notificationServiceSales.sendRejectNotification(supplier, productSaudaResponse); // Send reject massage
