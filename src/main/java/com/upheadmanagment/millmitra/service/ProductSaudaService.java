@@ -351,7 +351,7 @@ public class ProductSaudaService extends BaseService {
                 productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REJECT) ? ProductResponse.REJECT :
                         productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.COMMIT) ? ProductResponse.SCHEDULED :
                                 productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.REQUEST) ? ProductResponse.REQUEST :
-                                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.REQUEST : ProductResponse.PENDING);
+                                        productSaudaResponseDTO.getOfficerStatus().equals(ProductResponse.NEGOTIATE) ? ProductResponse.NEGOTIATE : ProductResponse.PENDING);
 
         productSaudaResponse.setResponseTimeStamps(LocalDateTime.now());
 //        productSaudaResponse.setResponseByUserId(userAuthProvider.getUser().getId());
@@ -385,7 +385,7 @@ public class ProductSaudaService extends BaseService {
         SuppliersId supplier = new SuppliersId(productSaudaResponse.getBrokerId(), productSaudaResponse.getCustomerId());
         if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.SCHEDULED)) {
             notificationServiceSales.sendApproveNotification(supplier, productSaudaResponse); // Send success massage
-        } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.REQUEST)) {
+        } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.NEGOTIATE)) {
             notificationServiceSales.negotiationMassageSend(supplier, productSaudaResponse);
         } else if (productSaudaResponse.getOfficerStatus().equals(ProductResponse.REJECT)) {
             notificationServiceSales.sendRejectNotification(supplier, productSaudaResponse); // Send reject massage
