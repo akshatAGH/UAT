@@ -25,14 +25,14 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
     List<ProductSaudaResponse> findAllByProductBhaavBookIds(@Param("productBhaavBookIds") List<Long> productBhaavBookIds);
 
     @Query(value = "SELECT * FROM product_sauda_response b " +
-            "WHERE b.product_bhaav_book_id IS NULL AND b.deleted = false AND b.created_at BETWEEN :startDate AND :endDate " +
+            "WHERE b.product_bhaav_book_id IS NULL AND b.deleted = 'false' AND b.created_at BETWEEN :startDate AND :endDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )", nativeQuery = true)
     List<ProductSaudaResponse> findAllDirectSauda(@Param("startDate") LocalDateTime startDate,
                                                   @Param("endDate") LocalDateTime endDate,
                                                   @Param("millIds") String millIds);
 
     @Query(value = "SELECT * FROM product_sauda_response b " +
-            "WHERE b.officer_status IN :officerStatusList AND b.deleted = false AND b.created_at BETWEEN :startDate AND :endDate " +
+            "WHERE b.officer_status IN :officerStatusList AND b.deleted = 'false' AND b.created_at BETWEEN :startDate AND :endDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON))", nativeQuery = true)
     List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List<String> officerStatusList, @Param("startDate") LocalDateTime startDate,
                                                                                         @Param("endDate") LocalDateTime endDate, @Param("millIds") String millIds);

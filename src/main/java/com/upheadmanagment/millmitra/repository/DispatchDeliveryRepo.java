@@ -19,7 +19,7 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
     @Query(value = "SELECT * FROM dispatch_delivery dd " +
             "WHERE dd.created_at between :startDate and :endDate " +
             "AND JSON_OVERLAPS( dd.associated_mill_ids, cast(:millIds as JSON) ) " +
-            "AND dd.deleted = false",
+            "AND dd.deleted = 'false'",
             nativeQuery = true
     )
     List<DispatchDelivery> findAllByCreatedAtBetweenAndMillIdsInAndDeletedFalse(
@@ -29,7 +29,7 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
 
     @Query(value = "SELECT * FROM dispatch_delivery dd " +
             "WHERE JSON_OVERLAPS( dd.associated_mill_ids, cast(:millIds as JSON) ) " +
-            "AND dd.deleted = false",
+            "AND dd.deleted = 'false'",
             nativeQuery = true
     )
     List<DispatchDelivery> findAllByMillIds(@Param("millIds") String millIds);
