@@ -52,6 +52,8 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     Optional<Broker> findByWhatsappNumber(String whatsappNumber);
 
+    Optional<Broker> findByWhatsappNumberAndIdNotAndDeletedFalse(String whatsappNumber, Long id);
+
     //    For Sales Part
     Optional<Broker> findByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
 

@@ -60,4 +60,6 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Party> findByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
 
     boolean existsByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
+
+    Optional<Party> findByWhatsappNumberAndIdNotAndDeletedFalse(String whatsappNumber, Long id);
 }

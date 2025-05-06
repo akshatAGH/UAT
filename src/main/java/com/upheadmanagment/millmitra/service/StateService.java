@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -38,6 +39,8 @@ public class StateService extends BaseService {
     private ModelMapper modelMapper;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private PriceBookRepo priceBookRepo;
 
     // Get all States with pagination
     public ContainWithPageInformation getAllStates(int page, int size) {
@@ -89,6 +92,10 @@ public class StateService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
         state.setDeleted(true);
         stateRepo.save(state);
+        priceBookRepo.findById(id).ifPresent(priceBook -> {
+            priceBook.setDeleted(true);
+            priceBookRepo.save(priceBook);
+        });
         return mapFromStateEntity(state);
     }
 
@@ -107,7 +114,7 @@ public class StateService extends BaseService {
         State updatedState = editAndStoreCatch(stateDTO);
         return mapFromStateEntity(updatedState);
     }
-    
+
 //    @Cacheable(value = "state", key = "#id") for getting
 //    @CachePut(value = "state", key = "#state.id") for updating
 }
