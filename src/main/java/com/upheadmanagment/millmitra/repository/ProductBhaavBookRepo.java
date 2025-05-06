@@ -19,7 +19,7 @@ public interface ProductBhaavBookRepo extends JpaRepository<ProductBhaavBook, Lo
 
     @Query(value = "SELECT * FROM product_bhaav_book b " +
             "WHERE JSON_CONTAINS(b.product_ids, CAST(:productId AS JSON)) " +
-            "AND b.active = true AND b.deleted = false AND b.created_at BETWEEN :startDate AND :endDate",
+            "AND b.active = true AND b.deleted = 'false' AND b.created_at BETWEEN :startDate AND :endDate",
             nativeQuery = true)
     Optional<ProductBhaavBook> findByProductIdAndCreatedAtBetween(@Param("productId") Long productId,
                                                                   @Param("startDate") LocalDateTime startDate,
@@ -38,7 +38,7 @@ public interface ProductBhaavBookRepo extends JpaRepository<ProductBhaavBook, Lo
             "FROM product_bhaav_book b " +
             "WHERE b.created_at BETWEEN :startDate AND :endDate " +
             "AND JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON)) " +
-            "AND b.deleted = false", nativeQuery = true)
+            "AND b.deleted = 'false'", nativeQuery = true)
     List<String> findAllProductIdsByCreatedAtBetweenAndDeletedFalse(@Param("startDate") LocalDateTime startDate,
                                                                     @Param("endDate") LocalDateTime endDate,
                                                                     @Param("millIds") String millIds);

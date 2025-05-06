@@ -23,7 +23,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.id = :id " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
-            "AND b.deleted = false",
+            "AND b.deleted = 'false'",
             nativeQuery = true)
     Optional<InboundDetails> findByIdAndMillIdsWithinAndDeletedFalse(
             @Param("id") Long id, @Param("millIds") String millIds);
@@ -104,7 +104,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.created_at BETWEEN :createdAt AND :createdAt2 " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
-            "AND b.deleted = false",
+            "AND b.deleted = 'false'",
             nativeQuery = true
     )
     List<InboundDetails> findAllByInitialQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
@@ -116,7 +116,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             "WHERE b.total_claim_count > :totalClaimCount " +
             "AND b.created_at BETWEEN :fromDate AND :toDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
-            "AND b.deleted = false",
+            "AND b.deleted = 'false'",
             nativeQuery = true)
     List<InboundDetails> findAllByTotalClaimCountGreaterThanAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
             @Param("totalClaimCount") int totalClaimCount,
@@ -128,7 +128,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             "WHERE b.intermediate_quality_check_report_id IS NOT NULL " +
             "AND b.created_at BETWEEN :fromDate AND :toDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
-            "AND b.deleted = false",
+            "AND b.deleted = 'false'",
             nativeQuery = true)
     List<InboundDetails> findAllByIntermediateQualityCheckReportIdIsNotNullAndCreatedAtBetweenAndDeletedFalseAndMillIdsWithin(
             @Param("fromDate") LocalDateTime fromDate,
@@ -139,7 +139,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             "WHERE b.unloading_report_id IN :unloadingReportIds " +
             "AND b.created_at BETWEEN :fromDate AND :toDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
-            "AND b.deleted = false",
+            "AND b.deleted = 'false'",
             nativeQuery = true)
     List<InboundDetails> findAllByUnloadingReportIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(
             @Param("unloadingReportIds") List<Long> unloadingReportIds,
@@ -151,7 +151,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             "WHERE b.inward_weight_id IN :inwardWeightIds " +
             "AND b.created_at BETWEEN :fromDate AND :toDate " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +
-            "AND b.deleted = false",
+            "AND b.deleted = 'false'",
             nativeQuery = true)
     List<InboundDetails> findAllByInwardWeightIdInAndDeletedFalseAndCreatedAtBetweenAndMillIdsWithin(
             @Param("inwardWeightIds") List<Long> inwardWeightIds,

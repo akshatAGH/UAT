@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -37,10 +36,10 @@ public interface BhaavBookRepo extends JpaRepository<BhaavBook, Long> {
                                                        @Param("startDate") LocalDateTime startDate,
                                                        @Param("endDate") LocalDateTime endDate);
 
-    @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
+    @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON)) AND deleted = 'false'", nativeQuery = true)
     Page<BhaavBook> findAllByMillId(@Param("millId") Long millId, Pageable pageable);
 
-    @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON))", nativeQuery = true)
+    @Query(value = "SELECT * FROM bhaav_book b WHERE JSON_CONTAINS(b.mill_ids, CAST(:millId AS JSON)) AND deleted = 'false'", nativeQuery = true)
     List<BhaavBook> findAllByMillId(@Param("millId") Long millId);
 
     Page<BhaavBook> findAllByDeletedFalse(Pageable pageable);

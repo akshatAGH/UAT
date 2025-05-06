@@ -9,7 +9,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -24,7 +23,7 @@ public interface UnloadingReportRepo extends JpaRepository<UnloadingReport, Long
 
 
     @Query(
-            value = "SELECT * FROM unloading_report i WHERE  JSON_OVERLAPS(i.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND i.created_at BETWEEN :createdAtAfter AND :createdAtBefore AND i.deleted = false",
+            value = "SELECT * FROM unloading_report i WHERE  JSON_OVERLAPS(i.associated_mill_ids, CAST(:associatedMillIds AS JSON)) AND i.created_at BETWEEN :createdAtAfter AND :createdAtBefore AND i.deleted = 'false'",
             nativeQuery = true
     )
     List<UnloadingReport> findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
