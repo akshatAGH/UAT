@@ -80,7 +80,7 @@ public class TallyService {
         String purchaseVoucherUpUrl = baseUrl + "/api/v1/tally-system/send-tally-request-purchase";
         try {
             log.info("Tally purchaseVoucherUpUrl: {}", purchaseVoucherUpUrl);
-            log.info("Tally purchaseVoucherUp request: {}", requestEntity.getBody().toString());
+            log.info("Tally purchaseVoucherUp request: {}", Objects.isNull(requestEntity.getBody()) ? "Object is null" : requestEntity.getBody().toString());
             ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(purchaseVoucherUpUrl, HttpMethod.POST, requestEntity, JsonNode.class);
             log.info(Objects.isNull(responseEntity.getBody())
                     ? responseEntity.getStatusCode().toString()
