@@ -65,17 +65,15 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         Broker broker = brokerRepo.findByWhatsappNumber(brokerDTO.getWhatsappNumber()).orElse(modelMapper.map(brokerDTO, Broker.class));
         broker.setTallyBrokerCodePurchase(brokerDTO.getTallyBrokerCode());
         broker.setPurchaseSupplier(true);
-        try {
-            if (!StringUtils.hasLength(broker.getProfileImage())) {
-                broker.setProfileImage(baseUrl + "/media/broker.jpeg");
+        if (!StringUtils.hasLength(broker.getProfileImage())) {
+            broker.setProfileImage(baseUrl + "/media/broker.jpeg");
 
-            }
-            broker.setState(brokerDTO.getStateId());
-            broker = brokerRepo.save(broker);
-        } catch (Exception e) {
-            log.error("Error while saving broker", e);
-            throw new AppException(massagesUtil.languageProcess("BrokerService.createBroker.AppException.message", null));
         }
+        broker.setState(brokerDTO.getStateId());
+        if (broker.isDeleted())
+            broker.setDeleted(false);
+        broker = brokerRepo.save(broker);
+
         return mapFromBrokerEntityForPurchase(broker);
     }
 
@@ -84,6 +82,19 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Broker existingBroker = brokerRepo.findById(brokerDTO.id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
+
+        brokerRepo.findByWhatsappNumberAndIdNotAndDeletedFalse(
+                brokerDTO.getWhatsappNumber(),
+                existingBroker.getId()
+        ).ifPresent(b -> {
+            try {
+                throw new InvalidArgumentException(
+                        massagesUtil.languageProcess("BrokerService.createBroker.brokerNumberExists.message")
+                );
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
 
         if (StringUtils.hasLength(brokerDTO.getTallyBrokerCode()) && brokerRepo.existsByTallyBrokerCodePurchaseAndDeletedFalse(brokerDTO.getTallyBrokerCode())) {
             throw new AppException(massagesUtil.languageProcess("BrokerService.createBroker.brokerCodeExists.message"));
@@ -228,16 +239,15 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         }
         Party party = partyRepo.findByWhatsappNumber(partyDto.getWhatsappNumber()).orElse(modelMapper.map(partyDto, Party.class));
         party.setPurchaseSupplier(true);
-        try {
-            if (!StringUtils.hasLength(party.getProfileImage())) {
-                party.setProfileImage(baseUrl + "/media/party.jpeg");
-            }
-            party.setState(partyDto.getStateId());
-            party = partyRepo.save(party);
-        } catch (Exception e) {
-            log.error("Error while saving broker", e);
-            throw new AppException(massagesUtil.languageProcess("PartyService.createBroker.AppException.message", null));
+
+        if (!StringUtils.hasLength(party.getProfileImage())) {
+            party.setProfileImage(baseUrl + "/media/party.jpeg");
         }
+        party.setState(partyDto.getStateId());
+        if (party.isDeleted())
+            party.setDeleted(false);
+        party = partyRepo.save(party);
+
         return mapFromPartyEntityForPurchase(party);
     }
 
@@ -250,6 +260,18 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
+        partyRepo.findByWhatsappNumberAndIdNotAndDeletedFalse(
+                partyDTO.getWhatsappNumber(),
+                existingParty.getId()
+        ).ifPresent(b -> {
+            try {
+                throw new InvalidArgumentException(
+                        massagesUtil.languageProcess("PartyService.createBroker.Invalid.message")
+                );
+            } catch (InvalidArgumentException e) {
+                throw new RuntimeException(e);
+            }
+        });
 
         PartialUpdateUtil.updateIfNotNull(partyDTO.getName(), existingParty::setName);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getNameHindi(), existingParty::setNameHindi);
