@@ -140,9 +140,10 @@ public class TransportSaudaService extends BaseService {
     @Transactional
     public TransportSaudaDTO networkCallBackURL(TransportSaudaDTO transportSaudaDTO) throws EntityNotFoundException {
         Transporter transporter = transporterRepo.findByWhatsappNumber(transportSaudaDTO.getWhatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.transporter.not.found", null)));
-        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(transportSaudaDTO.getTransportRequestId(), transporter.getId()).orElse(TransporterSauda.builder()
+        Long getTransportRequestId = super.collectFromRequirementId(transportSaudaDTO.getTransportRequirementId());
+        TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(getTransportRequestId, transporter.getId()).orElse(TransporterSauda.builder()
                 .transporterId(transporter.getId())
-                .transportRequestId(transportSaudaDTO.getTransportRequestId())
+                .transportRequestId(getTransportRequestId)
                 .build());
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTransporterRequestFreightRate(), transporterSauda::setTransporterRequestFreightRate);
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTruckCount(), transporterSauda::setTruckCount);
