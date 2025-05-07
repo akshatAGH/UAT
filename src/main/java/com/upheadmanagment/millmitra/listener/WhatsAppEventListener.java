@@ -65,10 +65,9 @@ public class WhatsAppEventListener extends BaseService {
 
         String requirementId = generateRequirementId(event.getBhaavBook().getId(), event.getBhaavBook().getCreatedAt());
 
+        String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
-//            log.info("Preparing individual massage for broker: {}, Name: {}", broker.getWhatsappNumber(), broker.getName());
-            String endPoint = "https://webhooks.botpe.in/webhook/67d5992d746dcfd84f62e346";
             String params = String.format("?name=%s&number=%s&bhavId=%s&bhaav=%s&location=%s&date=%s",
                     broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                     requirementId, BigDecimalFormat.format(event.getBhaavBook().getPrice()), Objects.nonNull(event.getBhaavBookDTO()) ? Objects.nonNull(event.getBhaavBookDTO().getStateName()) ? StringUtils.hasLength(event.getBhaavBookDTO().getStateName().getStateName()) ? event.getBhaavBookDTO().getStateName().getStateName() : "--" : "--" : "--", LocalDate.now()
@@ -78,11 +77,21 @@ public class WhatsAppEventListener extends BaseService {
             HttpEntity<String> requestEntity = new HttpEntity<>(headers);
             log.info("{}", endPoint + params);
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
-            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+            log.error("Response from WhatsApp API For Broker: {} Name: {}", responseEntity.getBody(), broker.getName());
         });
         partyRepo.findAllById(event.getPartyIds()).forEach(party -> {
             smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
-            log.info("Preparing individual massage for party: {}, Name: {}", party.getWhatsappNumber(), party.getName());
+//            log.info("Preparing individual massage for party: {}, Name: {}", party.getWhatsappNumber(), party.getName());
+            String params = String.format("?name=%s&number=%s&bhavId=%s&bhaav=%s&location=%s&date=%s",
+                    party.getName(), party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
+                    requirementId, BigDecimalFormat.format(event.getBhaavBook().getPrice()), Objects.nonNull(event.getBhaavBookDTO()) ? Objects.nonNull(event.getBhaavBookDTO().getStateName()) ? StringUtils.hasLength(event.getBhaavBookDTO().getStateName().getStateName()) ? event.getBhaavBookDTO().getStateName().getStateName() : "--" : "--" : "--", LocalDate.now()
+            );
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+            log.info("{}", endPoint + params);
+            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+            log.error("Response from WhatsApp API For Party: {}, Name: {}", responseEntity.getBody(), party.getName());
         });
         log.info("Handled WhatsAppNetworkMessageEvent");
 
@@ -92,10 +101,10 @@ public class WhatsAppEventListener extends BaseService {
     @Async
     @EventListener
     public void handleWhatsAppNegotiationMessageEvent(WhatsAppNegotiationMessageEvent event) {
+        String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing negotiate massage for broker: {}, Name: {}, with price : {} ", broker.getWhatsappNumber(), broker.getName(), event.getBhaavResponse().getOfficerNegotiatedPrice());
-                String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
                 String params = String.format("?reason=nego&name=%s&number=%s&bhavId=%d&millQuoteTruck=%d&millQuotePrice=%s",
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
@@ -110,11 +119,26 @@ public class WhatsAppEventListener extends BaseService {
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", endPoint + params);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API for Negotiate: {}", responseEntity.getBody());
+                log.error("Response from WhatsApp API for Negotiate for broker : {}, Name : {}", responseEntity.getBody(), broker.getName());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
                 log.info("Preparing negotiate massage for party: {}, Name: {}, with price : {}", party.getWhatsappNumber(), party.getName(), event.getBhaavResponse().getOfficerNegotiatedPrice());
+                String params = String.format("?reason=nego&name=%s&number=%s&bhavId=%d&millQuoteTruck=%d&millQuotePrice=%s",
+                        party.getName(),
+                        party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
+                        event.getBhaavResponse().getBhaavBookId(), event.getBhaavResponse().getOfficerNegotiatedTruck() == 0 ? event.getBhaavResponse().getBrokerRequestTruck() : event.getBhaavResponse().getOfficerNegotiatedTruck(),
+                        BigDecimalFormat.format(
+                                Objects.requireNonNullElse(event.getBhaavResponse().getOfficerNegotiatedPrice(),
+                                        Objects.requireNonNullElse(event.getBhaavResponse().getBrokerRequestPrice(),
+                                                Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO))))
+                );
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+                log.info("{}", endPoint + params);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+                log.error("Response from WhatsApp API for Negotiate: {}", responseEntity.getBody());
             });
         log.info("Handled WhatsAppNegotiationMessageEvent");
     }
@@ -158,10 +182,10 @@ public class WhatsAppEventListener extends BaseService {
             millName = "--";
             millAddress = "--";
         }
+        String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
         if (Objects.nonNull(mill) && Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing Commit massage for broker: {}, Name: {}, with sauda id : {}", broker.getWhatsappNumber(), broker.getName(), event.getSaudaBook().getSaudaId());
-                String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
                 String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
                         broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                         "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
@@ -172,7 +196,7 @@ public class WhatsAppEventListener extends BaseService {
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", endPoint + params);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.info("Response from WhatsApp API for Approve: {}", responseEntity.getBody());
+                log.info("Response from WhatsApp API for Approve with Broker {}: {}", broker.getName(), responseEntity.getBody());
 
                 if (!smsRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
                     smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), event.getSendTo().brokerId()));
@@ -182,6 +206,17 @@ public class WhatsAppEventListener extends BaseService {
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
                 log.info("Preparing Commit massage for party: {}, Name: {} with sauda id : {}", party.getWhatsappNumber(), party.getName(), event.getSaudaBook().getSaudaId());
+                String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
+                        party.getName(), party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
+                        "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
+                        millAddress, millName, event.getSaudaBook().getSaudaId(), event.getTruckNumber(), event.getPrice()
+                );
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+                log.info("{}", endPoint + params);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+                log.info("Response from WhatsApp API for Approve with name {} : {}", party.getName(), responseEntity.getBody());
                 if (!smsRecord.getPartiesIds().contains(event.getSendTo().partyId())) {
                     smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), event.getSendTo().partyId()));
                     smsRecordRepo.save(smsRecord);
