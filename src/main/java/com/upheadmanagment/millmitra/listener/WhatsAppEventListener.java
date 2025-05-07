@@ -104,17 +104,18 @@ public class WhatsAppEventListener extends BaseService {
     @EventListener
     public void handleWhatsAppNegotiationMessageEvent(WhatsAppNegotiationMessageEvent event) {
         String endPoint = "https://webhooks.botpe.in/webhook/67d71a80746dcfd84f6302f1";
+        String requirementId = generateRequirementId(event.getBhaavResponse().getBhaavBookId(), event.getBhaavResponse().getCreatedAt());
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing negotiate massage for broker: {}, Name: {}, with price : {} ", broker.getWhatsappNumber(), broker.getName(), event.getBhaavResponse().getOfficerNegotiatedPrice());
-                String params = String.format("?reason=nego&name=%s&number=%s&bhavId=%d&millQuoteTruck=%d&millQuotePrice=%s",
+                String params = String.format("?reason=nego&name=%s&number=%s&bhavId=%s&millQuoteTruck=%d&millQuotePrice=%s",
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        event.getBhaavResponse().getBhaavBookId(), event.getBhaavResponse().getOfficerNegotiatedTruck() == 0 ? event.getBhaavResponse().getBrokerRequestTruck() : event.getBhaavResponse().getOfficerNegotiatedTruck(),
+                        requirementId, event.getBhaavResponse().getOfficerNegotiatedTruck() == 0 ? event.getBhaavResponse().getBrokerRequestTruck() : event.getBhaavResponse().getOfficerNegotiatedTruck(),
                         BigDecimalFormat.format(
                                 Objects.requireNonNullElse(event.getBhaavResponse().getOfficerNegotiatedPrice(),
                                         Objects.requireNonNullElse(event.getBhaavResponse().getBrokerRequestPrice(),
-                                                Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO)))) + "/quintal"
+                                                Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO))))
                 );
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
@@ -126,14 +127,14 @@ public class WhatsAppEventListener extends BaseService {
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
                 log.info("Preparing negotiate massage for party: {}, Name: {}, with price : {}", party.getWhatsappNumber(), party.getName(), event.getBhaavResponse().getOfficerNegotiatedPrice());
-                String params = String.format("?reason=nego&name=%s&number=%s&bhavId=%d&millQuoteTruck=%d&millQuotePrice=%s",
+                String params = String.format("?reason=nego&name=%s&number=%s&bhavId=%s&millQuoteTruck=%d&millQuotePrice=%s",
                         party.getName(),
                         party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
-                        event.getBhaavResponse().getBhaavBookId(), event.getBhaavResponse().getOfficerNegotiatedTruck() == 0 ? event.getBhaavResponse().getBrokerRequestTruck() : event.getBhaavResponse().getOfficerNegotiatedTruck(),
+                        requirementId, event.getBhaavResponse().getOfficerNegotiatedTruck() == 0 ? event.getBhaavResponse().getBrokerRequestTruck() : event.getBhaavResponse().getOfficerNegotiatedTruck(),
                         BigDecimalFormat.format(
                                 Objects.requireNonNullElse(event.getBhaavResponse().getOfficerNegotiatedPrice(),
                                         Objects.requireNonNullElse(event.getBhaavResponse().getBrokerRequestPrice(),
-                                                Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO)))) + "/quintal"
+                                                Objects.requireNonNullElse(event.getBhaavResponse().getPriceBookBasePrice(), BigDecimal.ZERO))))
                 );
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
