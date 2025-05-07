@@ -6,6 +6,9 @@
 
 package com.upheadmanagment.millmitra.enums;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public enum ArithmeticOperation {
 
     NONE(""),
@@ -14,10 +17,23 @@ public enum ArithmeticOperation {
     MULTIPLICATION("*"),
     DIVISION("/");
 
+    private static final Map<String, ArithmeticOperation> OPERATION_MAP = new HashMap<>();
+
+    static {
+        for (ArithmeticOperation op : values()) {
+            OPERATION_MAP.put(op.operation, op);
+        }
+    }
+
     private final String operation;
 
     ArithmeticOperation(String operation) {
         this.operation = operation;
+    }
+
+    // Global static method to get enum by symbol
+    public static ArithmeticOperation fromSymbol(String symbol) {
+        return OPERATION_MAP.getOrDefault(symbol, NONE);
     }
 
     public String getValue() {
