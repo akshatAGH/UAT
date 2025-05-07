@@ -375,13 +375,14 @@ public class SaudaService extends BaseService {
         BhaavResponse bhaavResponse;
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavBook.getState(), bhaavBook.getPrice());
 
+        BigDecimal metricToneValue = Objects.requireNonNullElse(bhaavResponseDTO.quantity(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(0.1));
         if (brokerRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber())) {
             Broker broker = brokerRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
                             .brokerId(broker.getId())
-                            .quantity(bhaavResponseDTO.quantity())
+                            .quantity(metricToneValue)
                             .inNegotiationProcess(false)
                             .priceBookBasePrice(priceBookBasePrice)
                             .saudaTermId(null)
@@ -392,7 +393,7 @@ public class SaudaService extends BaseService {
                     BhaavResponse.builder()
                             .bhaavBookId(bhaavBook.getId())
                             .partyId(party.getId())
-                            .quantity(bhaavResponseDTO.quantity())
+                            .quantity(metricToneValue)
                             .inNegotiationProcess(false)
                             .priceBookBasePrice(priceBookBasePrice)
                             .saudaTermId(null)
@@ -403,7 +404,7 @@ public class SaudaService extends BaseService {
 //        bhaavResponse.setState(bhaavResponseDTO.getState());
         bhaavResponse.setState(bhaavBook.getState());
         bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.trucks());
-        bhaavResponse.setQuantity(bhaavResponseDTO.quantity());
+        bhaavResponse.setQuantity(metricToneValue);
         bhaavResponse.setBrokerStatus(bhaavResponseDTO.brokerStatus().equals(ResponseStatus.REJECT)
                 ? ResponseStatus.REJECT
                 : (
