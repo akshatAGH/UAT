@@ -96,10 +96,6 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             }
         });
 
-        if (StringUtils.hasLength(brokerDTO.getTallyBrokerCode()) && brokerRepo.existsByTallyBrokerCodePurchaseAndIdAndDeletedFalse(brokerDTO.getTallyBrokerCode(), existingBroker.getId())) {
-            throw new AppException(massagesUtil.languageProcess("BrokerService.createBroker.brokerCodeExists.message"));
-        }
-
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getName(), existingBroker::setName);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getNameHindi(), existingBroker::setNameHindi);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddress(), existingBroker::setAddress);
