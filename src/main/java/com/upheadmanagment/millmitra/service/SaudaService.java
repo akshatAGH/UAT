@@ -375,7 +375,8 @@ public class SaudaService extends BaseService {
         BhaavResponse bhaavResponse;
         BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavBook.getState(), bhaavBook.getPrice());
 
-        BigDecimal metricToneValue = Objects.requireNonNullElse(bhaavResponseDTO.quantity(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(0.1));
+//        BigDecimal metricToneValue = Objects.requireNonNullElse(bhaavResponseDTO.quantity(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(0.1));
+        BigDecimal metricToneValue = Objects.requireNonNullElse(bhaavResponseDTO.quantity(), BigDecimal.ZERO);
         if (brokerRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber())) {
             Broker broker = brokerRepo.findByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
             bhaavResponse = bhaavResponseRepo.findByBhaavBookIdAndBrokerId(bhaavBook.getId(), broker.getId()).orElse(
