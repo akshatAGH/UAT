@@ -444,7 +444,7 @@ public class SaudaService extends BaseService {
                 if (bhaavResponseDTO.brokerStatus().equals(ResponseStatus.ACCEPT)) {
                     firebaseService.sendNotification(
                             supplierName + " has responded.",
-                            supplierName + " has committed sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
+                            supplierName + " has responded sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
                             "saudaRespond",
                             Roles.PURCHASE_EXECUTIVE,
                             Map.of(
