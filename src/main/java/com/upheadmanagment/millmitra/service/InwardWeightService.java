@@ -282,7 +282,7 @@ public class InwardWeightService extends BaseService {
                 firebaseService.sendNotification(
                         "Shortage claim required",
                         String.format("Shortage of %s has been detected for %s from %s. Enter claims.",
-                                BigDecimalFormat.format(inbounding.getInwardWeight().getWeightDifference()), inbounding.getShipment().getTruckNumber(),
+                                BigDecimalFormat.format(Objects.requireNonNullElse(inbounding.getInwardWeight().getWeightDifference(), BigDecimal.ZERO)), inbounding.getShipment().getTruckNumber(),
                                 StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ?
                                         inbounding.getShipment().getSupplier() :
                                         Objects.nonNull(inbounding.getBroker()) ?
