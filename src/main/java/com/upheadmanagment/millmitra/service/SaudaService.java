@@ -444,7 +444,7 @@ public class SaudaService extends BaseService {
                 if (bhaavResponseDTO.brokerStatus().equals(ResponseStatus.ACCEPT)) {
                     firebaseService.sendNotification(
                             supplierName + " has responded.",
-                            supplierName + " has responded sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
+                            supplierName + " has responded sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getBrokerRequestPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
                             "saudaRespond",
                             Roles.PURCHASE_EXECUTIVE,
                             Map.of(
@@ -457,7 +457,7 @@ public class SaudaService extends BaseService {
                 } else {
                     firebaseService.sendNotification(
                             supplierName + " has responded.",
-                            supplierName + " has rejected sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(responseDTO.getPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
+                            supplierName + " has rejected sauda for " + bhaavResponse.getBrokerRequestTruck() + " trucks at " + BigDecimalFormat.format(bhaavResponse.getBrokerRequestPrice()) + "/quintal from " + responseDTO.getStateName().getStateName(),
                             "saudaRespond",
                             Roles.PURCHASE_EXECUTIVE,
                             Map.of(
