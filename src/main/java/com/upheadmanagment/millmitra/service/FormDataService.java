@@ -121,7 +121,8 @@ public class FormDataService {
                         .accessKey(Objects.requireNonNullElse(questionDTO.getAccessKey(), UUID.randomUUID().toString()))
                         .edit(questionDTO.isEdit())
                         .dynamicContentKey(questionDTO.getDynamicContentKey())
-                        .operation(ArithmeticOperation.valueOf(Objects.requireNonNullElse(questionDTO.getOperation(), ArithmeticOperation.NONE.name())))
+//                        .operation(ArithmeticOperation.valueOf(Objects.requireNonNullElse(questionDTO.getOperation(), ArithmeticOperation.NONE.name())))
+                        .operation(ArithmeticOperation.fromSymbol(Objects.requireNonNullElse(questionDTO.getOperation(), ArithmeticOperation.NONE.name())))
                         .accessKeys(Objects.requireNonNullElse(questionDTO.getAccessKeys(), List.of()))
                         .build());
 
