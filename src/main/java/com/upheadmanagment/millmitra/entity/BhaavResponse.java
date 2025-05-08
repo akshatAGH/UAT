@@ -63,4 +63,6 @@ public class BhaavResponse extends BaseEntity {
     private LocalDateTime expectedDeliveryDate;
 
     private Long saudaTermId;
+
+    private int negotiationCount;
 }
