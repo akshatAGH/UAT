@@ -64,4 +64,6 @@ public class BrokerDTO extends BaseDTO {
     private String tallyBrokerCode;
 
     private boolean block;
+//    "en" or "hi"
+    private String languagePreference;
 }

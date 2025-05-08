@@ -47,4 +47,6 @@ public class Customer extends BaseEntity {
     private boolean purchaseSupplier;
     @Column(name = "sales_supplier")
     private boolean salesSupplier;
+
+    private String languagePreference;
 }

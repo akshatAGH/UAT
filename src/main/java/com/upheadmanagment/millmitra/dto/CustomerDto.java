@@ -65,4 +65,5 @@ public class CustomerDto extends BaseDTO {
     private BigDecimal totalPrice = new BigDecimal(0);
 
     private boolean block;
+    private String languagePreference;
 }

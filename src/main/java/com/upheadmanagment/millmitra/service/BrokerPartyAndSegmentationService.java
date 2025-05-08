@@ -72,13 +72,14 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         broker.setState(brokerDTO.getStateId());
         if (broker.isDeleted())
             broker.setDeleted(false);
+        broker.setLanguagePreference("en");
         broker = brokerRepo.save(broker);
 
         return mapFromBrokerEntityForPurchase(broker);
     }
 
     @Transactional
-    public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException, AppException {
+    public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Broker existingBroker = brokerRepo.findById(brokerDTO.id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
@@ -107,6 +108,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getProfileImage(), existingBroker::setProfileImage);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isBlock(), existingBroker::setBlock);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getTallyBrokerCode(), existingBroker::setTallyBrokerCodePurchase);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getLanguagePreference(), existingBroker::setLanguagePreference);
 
         if (!StringUtils.hasLength(existingBroker.getProfileImage())) {
             existingBroker.setProfileImage(baseUrl + "/media/broker.jpeg");
