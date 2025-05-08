@@ -149,13 +149,34 @@ public class WhatsAppEventListener extends BaseService {
     @Async
     @EventListener
     public void handleWhatsAppRejectMessageEvent(WhatsAppRejectMessageEvent event) {
+        String endPoint = "https://webhooks.botpe.in/webhook/681b21881f9f7b05384366a7";
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing Reject massage for broker: {}, Name: {}", broker.getWhatsappNumber(), broker.getName());
+                String params = String.format("?reason=reject&number=%s&name=%s",
+                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+                        broker.getName()
+                );
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+                log.info("{}", endPoint + params);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+                log.info("Response from WhatsApp API for Reject with broker {}: {}", broker.getName(), responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
                 log.info("Preparing Reject massage for party: {}, Name: {}", party.getWhatsappNumber(), party.getName());
+                String params = String.format("?reason=reject&number=%s&name=%s",
+                        party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
+                        party.getName()
+                );
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<String> requestEntity = new HttpEntity<>(headers);
+                log.info("{}", endPoint + params);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint + params, HttpMethod.GET, requestEntity, JsonNode.class);
+                log.info("Response from WhatsApp API for Reject with party {}: {}", party.getName(), responseEntity.getBody());
             });
         log.info("Handled WhatsAppRejectMessageEvent");
     }

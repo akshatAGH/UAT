@@ -59,4 +59,6 @@ public class BhaavBookDTO extends BaseDTO {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private UserDTO createdUser;
+
+    private int negotiationCount;
 }
