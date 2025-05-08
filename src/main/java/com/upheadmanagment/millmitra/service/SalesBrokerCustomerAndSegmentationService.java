@@ -7,14 +7,12 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.CustomerDto;
-import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
-import com.upheadmanagment.millmitra.dto.SegmentationDTO;
+import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Customer;
+import com.upheadmanagment.millmitra.entity.Party;
 import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -53,6 +51,14 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
+
+    public CustomerDto updatePartyLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
+         Customer customer = customerRepo.findByWhatsappNumber(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
+        customer.setLanguagePreference(languagePreference);
+        customerRepo.save(customer);
+        return mapFromCustomerEntityForSales(customer);
+    }
+
 
     //    Broker Service
     @Transactional

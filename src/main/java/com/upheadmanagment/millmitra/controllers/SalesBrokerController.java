@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.CustomerDto;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -58,6 +59,15 @@ public class SalesBrokerController {
         response.setData(salesBrokerCustomerAndSegmentationService.createBroker(brokerDTO));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @PutMapping("/update/language-preference/customer")
+    public ResponseEntity<Object> updateCustomerLanguagePreference(@RequestBody String whatsappNumber,@RequestBody String languagePreference) throws AppException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(salesBrokerCustomerAndSegmentationService.updatePartyLanguagePreferenceByWhatsappNumber(whatsappNumber,languagePreference));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/delete")

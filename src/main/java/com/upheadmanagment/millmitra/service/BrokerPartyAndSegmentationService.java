@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.CustomerDto;
 import com.upheadmanagment.millmitra.dto.PartyDto;
 import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
@@ -51,6 +52,18 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     private PartyRepo partyRepo;
     @Autowired
     private SegmentationRepo segmentationRepo;
+
+    public BrokerDTO updateBrokerLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
+        Broker broker = brokerRepo.findByWhatsappNumberAndDeletedFalse(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
+        broker.setLanguagePreference(languagePreference);
+        return mapFromBrokerEntityForPurchase(brokerRepo.save(broker));
+    }
+
+    public PartyDto updatePartyLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
+        Party party = partyRepo.findByWhatsappNumberAndDeletedFalse(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
+        party.setLanguagePreference(languagePreference);
+        return mapFromPartyEntityForPurchase(partyRepo.save(party));
+    }
 
     //    Broker Service
     @Transactional
