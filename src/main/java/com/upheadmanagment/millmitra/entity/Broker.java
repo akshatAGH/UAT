@@ -50,4 +50,6 @@ public class Broker extends BaseEntity {
     
     private String tallyBrokerCodePurchase;
     private String tallyBrokerCodeSales;
+
+    private String languagePreference;
 }

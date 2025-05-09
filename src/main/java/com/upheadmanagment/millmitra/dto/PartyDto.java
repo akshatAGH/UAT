@@ -65,4 +65,5 @@ public class PartyDto extends BaseDTO {
     private String tallyPartyState;
 
     private boolean block;
+    private String languagePreference;
 }

@@ -7,14 +7,12 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.CustomerDto;
-import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
-import com.upheadmanagment.millmitra.dto.SegmentationDTO;
+import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Customer;
+import com.upheadmanagment.millmitra.entity.Party;
 import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -54,15 +52,24 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
 
+    public CustomerDto updatePartyLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
+         Customer customer = customerRepo.findByWhatsappNumber(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
+        customer.setLanguagePreference(languagePreference);
+        customerRepo.save(customer);
+        return mapFromCustomerEntityForSales(customer);
+    }
+
+
     //    Broker Service
     @Transactional
-    public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (!stateRepo.existsById(brokerDTO.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
         }
         Broker broker = brokerRepo.findByWhatsappNumber(brokerDTO.getWhatsappNumber()).orElse(modelMapper.map(brokerDTO, Broker.class));
         broker.setSalesSupplier(true);
+        broker.setLanguagePreference("en");
         try {
             if (!StringUtils.hasLength(broker.getProfileImage())) {
                 broker.setProfileImage(baseUrl + "/media/broker.jpeg");
@@ -92,6 +99,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getProfileImage(), existingBroker::setProfileImage);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isBlock(), existingBroker::setBlock);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getLanguagePreference(), existingBroker::setLanguagePreference);
 
         if (!StringUtils.hasLength(existingBroker.getProfileImage())) {
             existingBroker.setProfileImage(baseUrl + "/media/broker.jpeg");
@@ -192,7 +200,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 
     // Customer Service
     @Transactional
-    public CustomerDto createCustomer(CustomerDto CustomerDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public CustomerDto createCustomer(CustomerDto CustomerDto) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (!stateRepo.existsById(CustomerDto.getStateId())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
@@ -203,6 +211,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
             if (!StringUtils.hasLength(Customer.getProfileImage())) {
                 Customer.setProfileImage(baseUrl + "/media/customer.png");
             }
+            Customer.setLanguagePreference("en");
             Customer = customerRepo.save(Customer);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -212,7 +221,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     @Transactional
-    public CustomerDto updateCustomer(CustomerDto CustomerDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+    public CustomerDto updateCustomer(CustomerDto CustomerDTO) throws EntityNotFoundException, AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Customer existingCustomer = customerRepo.findById(CustomerDTO.id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
@@ -228,6 +237,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(CustomerDTO.getProfileImage(), existingCustomer::setProfileImage);
         PartialUpdateUtil.updateIfNotNull(updateList(existingCustomer.getSegmentIds(), CustomerDTO.getSegmentIds()), existingCustomer::setSegmentIds);
         PartialUpdateUtil.updateBooleanIfNotNull(CustomerDTO.isBlock(), existingCustomer::setBlock);
+        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getLanguagePreference(), existingCustomer::setLanguagePreference);
 
         try {
             if (!StringUtils.hasLength(existingCustomer.getProfileImage())) {

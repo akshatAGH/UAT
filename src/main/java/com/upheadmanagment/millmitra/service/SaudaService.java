@@ -385,6 +385,7 @@ public class SaudaService extends BaseService {
                             .brokerId(broker.getId())
                             .quantity(metricToneValue)
                             .inNegotiationProcess(false)
+                            .negotiationCount(-1)
                             .priceBookBasePrice(priceBookBasePrice)
                             .saudaTermId(null)
                             .build());
@@ -429,6 +430,7 @@ public class SaudaService extends BaseService {
             bhaavResponse.setSaudaTermId(saudaTerm.getId());
         }
 
+        bhaavResponse.setNegotiationCount(bhaavResponse.getNegotiationCount() + 1);
         bhaavResponseRepo.save(bhaavResponse);
         BhaavBookDTO responseDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
         responseDTO.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));

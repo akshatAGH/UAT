@@ -53,4 +53,6 @@ public class Party extends BaseEntity {
 
     private String tallyPartyLedger;
     private String tallyPartyState;
+
+    private String languagePreference;
 }

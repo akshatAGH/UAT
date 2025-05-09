@@ -88,4 +88,6 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     boolean existsByTallyBrokerCodePurchaseAndIdAndDeletedFalse(String tallyBrokerCodePurchase, Long id);
 
     boolean existsByTallyBrokerCodePurchaseAndDeletedFalse(String tallyBrokerCodePurchase);
+
+    Optional<Broker> findByWhatsappNumberAndDeletedFalse(String whatsappNumber);
 }

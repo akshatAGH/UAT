@@ -60,6 +60,24 @@ public class BrokerController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @PutMapping("/update/language-preference/party")
+    public ResponseEntity<Object> updatePartyLanguagePreference(@RequestBody String whatsappNumber,@RequestBody String languagePreference) throws AppException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(brokerPartyAndSegmentationService.updatePartyLanguagePreferenceByWhatsappNumber(whatsappNumber,languagePreference));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/update/language-preference/broker")
+    public ResponseEntity<Object> updateBrokerLanguagePreference(@RequestBody String whatsappNumber,@RequestBody String languagePreference) throws AppException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(brokerPartyAndSegmentationService.updateBrokerLanguagePreferenceByWhatsappNumber(whatsappNumber,languagePreference));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
     @PutMapping("/update")
     public ResponseEntity<Object> updateBroker(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
