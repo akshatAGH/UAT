@@ -39,7 +39,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(token)) {
             try {
                 SecurityContextHolder.getContext().setAuthentication(userAuthProvider.validateToken(token));
-            } catch (RuntimeException e) {
+            } catch (Exception e) {
                 SecurityContextHolder.clearContext();
                 log.error("Error occurred while validating token: ", e);
                 throw e;

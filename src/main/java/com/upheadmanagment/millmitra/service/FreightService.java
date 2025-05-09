@@ -1,7 +1,6 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.AuthUserDetails;
-import com.upheadmanagment.millmitra.dto.ExMillPriceBookDTO;
 import com.upheadmanagment.millmitra.dto.FreightDTO;
 import com.upheadmanagment.millmitra.dto.records.FreightResponse;
 import com.upheadmanagment.millmitra.dto.records.FreightResponseFormat;
@@ -223,7 +222,7 @@ public class FreightService {
                 .toList();
         firebaseService.sendNotification(
                 "Freight prices updated",
-                String.format("Freight prices have been updated for %s",  StringUtils.hasLength(String.join(", ", millNames))? String.join(", ", millNames) : "--"),
+                String.format("Freight prices have been updated for %s", StringUtils.hasLength(String.join(", ", millNames)) ? String.join(", ", millNames) : "--"),
                 "dashboard",
                 Roles.SALE_MANAGER,
                 Map.of(
