@@ -9,8 +9,11 @@ package com.upheadmanagment.millmitra.exception;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
@@ -27,11 +30,13 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 
 import java.io.IOException;
 import java.lang.reflect.UndeclaredThrowableException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class RestExceptionHandler {
 
     @ExceptionHandler(value = {AppException.class})
@@ -191,14 +196,13 @@ public class RestExceptionHandler {
     }
 
     @ExceptionHandler(NullPointerException.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public GlobalResponse<Object> handleNullPointerException(NullPointerException ex) {
+    public ResponseEntity<GlobalResponse<Object>> handleNullPointerException(NullPointerException ex) {
         log.error("NullPointerException occurred: ", ex);
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
-        globalResponse.setMessage("A server error occurred. Please contact support.");
-        globalResponse.setData(Map.of("details", ex.getMessage()));
-        return globalResponse;
+        globalResponse.setMessage("A server error occurred due to some null value. Please contact support.");
+        globalResponse.setData(Collections.emptyMap());
+        return new ResponseEntity<>(globalResponse, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
@@ -235,6 +239,17 @@ public class RestExceptionHandler {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public GlobalResponse<Object> handleGenericException(Exception ex) {
+        log.error("An unexpected error occurred: ", ex);
+        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+        globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        globalResponse.setMessage("An unexpected error occurred.");
+        globalResponse.setData(Map.of("details", ex.getMessage()));
+        return globalResponse;
+    }
+
+    @ExceptionHandler(ServletException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public GlobalResponse<Object> handleServletException(ServletException ex) {
         log.error("An unexpected error occurred: ", ex);
         GlobalResponse<Object> globalResponse = new GlobalResponse<>();
         globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
