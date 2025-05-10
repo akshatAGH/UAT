@@ -127,15 +127,12 @@ public class AdditionalExpensesService extends BaseService {
 
         Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(additionalExpenses.getProductId());
         if (productBagMapping.isPresent()) {
-            if (additionalExpenses.getPricePerQuintal().compareTo(additionalExpensesDTO.getPricePerQuintal()) == 0) {
-                additionalExpenses.setPricePerQuintal(BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight())));
-                additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
-                        BigDecimal.valueOf(super.calculatePerBagPrice(additionalExpenses.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight()))));
-            } else {
-                additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
-                        BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
-                additionalExpenses.setPricePerBag(BigDecimal.valueOf(super.calculatePerBagPrice(additionalExpenses.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight())));
-            }
+            
+            additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
+                    BigDecimal.valueOf(super.calculatePerBagPrice(additionalExpenses.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight()))));
+            additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
+                    BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
+
 
             ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getId()).orElse(ExMillPrice.builder().build());
             additionalExpenses.setPercentage(calculatePercentage(additionalExpenses.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
