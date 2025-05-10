@@ -853,15 +853,13 @@ public class BaseService {
                     product.getProduct().setType(directSaudaProduct.getType());
                     if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
                         product.getProduct().setTotalAmount(
-                                Objects.requireNonNullElse(product.getProduct().getQuantityPerUnit(), BigDecimal.ZERO)
-                                        .multiply(Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO))
+                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
                                         .add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO))
                                         .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
                         );
                     } else {
                         product.getProduct().setTotalAmount(
-                                Objects.requireNonNullElse(product.getProduct().getQuantityPerUnit(), BigDecimal.ZERO)
-                                        .multiply(Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO))
+                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
                         );
                     }
                     products.add(product);
