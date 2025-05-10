@@ -68,7 +68,8 @@ public class AdditionalExpensesService extends BaseService {
                         massagesUtil.languageProcess("global.mill.notFound.message", null)
                 ));
 
-        if (dto.getProductId() != null && !productBagMappingRepo.existsByIdAndDeletedFalse(dto.getProductId())) {
+        Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(dto.getProductId());
+        if (productBagMapping.isEmpty()) {
             throw new EntityNotFoundException(
                     massagesUtil.languageProcess("AdditionalExpensesService.createAdditionalExpenses.ProductNotFound.message", null)
             );
@@ -98,9 +99,9 @@ public class AdditionalExpensesService extends BaseService {
         }
 
         expense.setPricePerQuintal(Objects.requireNonNullElse(dto.getPricePerQuintal(),
-                Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+                BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
         expense.setPricePerBag(Objects.requireNonNullElse(dto.getPricePerBag(),
-                Objects.requireNonNullElse(dto.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
+                BigDecimal.valueOf(super.calculatePerBagPrice(expense.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight()))));
         if (dto.getPercentage() != null && dto.getPercentage().compareTo(BigDecimal.ZERO) > 0) { // If percentage is provided and greater than 0
             expense.setPercentage(dto.getPercentage());
         } else {
@@ -120,17 +121,31 @@ public class AdditionalExpensesService extends BaseService {
         } else {
             additionalExpenses = new AdditionalExpenses();
         }
-        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerQuintal(), additionalExpenses::setPricePerQuintal);
-        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
-        PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
         PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
 
-        additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
-                Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
-        additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
-                Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
+        Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(additionalExpenses.getProductId());
+        if (productBagMapping.isPresent()) {
+            if (additionalExpenses.getPricePerQuintal().compareTo(additionalExpensesDTO.getPricePerQuintal()) == 0) {
+                additionalExpenses.setPricePerQuintal(BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight())));
+                additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
+                        BigDecimal.valueOf(super.calculatePerBagPrice(additionalExpenses.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight()))));
+            } else {
+                additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
+                        BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
+                additionalExpenses.setPricePerBag(BigDecimal.valueOf(super.calculatePerBagPrice(additionalExpenses.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight())));
+            }
+
+            ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getId()).orElse(ExMillPrice.builder().build());
+            additionalExpenses.setPercentage(calculatePercentage(additionalExpenses.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
+
+        } else {
+            PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerQuintal(), additionalExpenses::setPricePerQuintal);
+            PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPricePerBag(), additionalExpenses::setPricePerBag);
+            PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getPercentage(), additionalExpenses::setPercentage);
+        }
+
         if (additionalExpensesDTO.getPercentage() != null) {
             additionalExpenses.setPercentage(additionalExpensesDTO.getPercentage());
         } else {
@@ -203,7 +218,7 @@ public class AdditionalExpensesService extends BaseService {
     public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpenses() throws InvalidArgumentException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         if (authUserDetails.getMills().isEmpty()) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.user.mill.not.associated.message",null));
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.user.mill.not.associated.message", null));
         }
         List<AdditionalExpenses> additionalExpenses = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
@@ -320,7 +335,7 @@ public class AdditionalExpensesService extends BaseService {
         firebaseService.sendNotification(
                 "Additional expenses updated",
                 String.format("Additional expenses prices have been updated for %s",
-                        StringUtils.hasLength(String.join(", ", millNames))? String.join(", ", millNames) : "--"),
+                        StringUtils.hasLength(String.join(", ", millNames)) ? String.join(", ", millNames) : "--"),
                 "dashboard",
                 Roles.SALE_MANAGER,
                 Map.of(

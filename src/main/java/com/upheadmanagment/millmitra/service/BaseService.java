@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
 import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.*;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
@@ -1664,6 +1665,38 @@ public class BaseService {
         String idString = String.valueOf(id);
         String dateString = createDateTime.format(DateTimeFormatter.ofPattern("yyMMdd"));
         return "REQ" + dateString + idString;
+    }
+
+    /**
+     * Calculates the price per bag based on quintal price and bag weight in kilograms.
+     *
+     * @param quintalPrice Price per quintal (100 kg)
+     * @param bagWeightKg  Weight of the bag in kilograms
+     * @return Price of a single bag
+     * @throws IllegalArgumentException if weight or price is negative
+     */
+    @SneakyThrows
+    public double calculatePerBagPrice(double quintalPrice, double bagWeightKg) {
+        if (quintalPrice < 0 || bagWeightKg < 0) {
+            throw new InvalidArgumentException("Price and weight must be non-negative");
+        }
+        return (bagWeightKg / 100.0) * quintalPrice;
+    }
+
+    /**
+     * Calculates the price per quintal (100 kg) based on a single bag price and its weight in kilograms.
+     *
+     * @param perBagPrice Price of a single bag
+     * @param bagWeightKg Weight of the bag in kilograms
+     * @return Price per quintal
+     * @throws IllegalArgumentException if weight is non-positive or price is negative
+     */
+    @SneakyThrows
+    public double calculatePerQuintalPrice(double perBagPrice, double bagWeightKg) {
+        if (perBagPrice < 0 || bagWeightKg <= 0) {
+            throw new InvalidArgumentException("Price must be non-negative and weight must be greater than zero");
+        }
+        return (perBagPrice / bagWeightKg) * 100.0;
     }
 
 }
