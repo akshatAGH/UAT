@@ -36,6 +36,7 @@ public class ProductDTO extends BaseDTO {
 
     private BigDecimal freightAmount;
     private BigDecimal additionalAmount;
+    private BigDecimal totalAmount;
 
     private Boolean internalBrand;
 

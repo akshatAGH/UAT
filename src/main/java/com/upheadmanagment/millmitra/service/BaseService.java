@@ -1007,6 +1007,12 @@ public class BaseService {
         productBagMappingDTO.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
         productBagMappingDTO.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
         productBagMappingDTO.setBagWeight(BigDecimal.valueOf(productBagMapping.getBagWeight()));
+        productBagMappingDTO.getProduct().setTotalAmount(
+                Objects.requireNonNullElse(productBagMappingDTO.getProduct().getQuantity(), BigDecimal.ZERO
+                        .multiply(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO))
+                        .add(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getFreightAmount(), BigDecimal.ZERO))
+                        .add(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getAdditionalAmount(), BigDecimal.ZERO)))
+        );
         return productBagMappingDTO;
     }
 
