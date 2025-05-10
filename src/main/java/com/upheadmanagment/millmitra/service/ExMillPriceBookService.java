@@ -26,7 +26,6 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
@@ -95,7 +94,7 @@ public class ExMillPriceBookService extends BaseService {
         ExMillPrice finalExistingExMillPrice = existingExMillPrice;
         productBagMappingRepo.findById(priceBookDTO.getProductBagMappingId()).ifPresent(
                 productBagMapping1 -> {
-                    finalExistingExMillPrice.setUnitPricePerBag(BigDecimal.valueOf(calculatePerBagPrice(
+                    finalExistingExMillPrice.setUnitPricePerBag(BigDecimal.valueOf(super.calculatePerBagPrice(
                             finalExistingExMillPrice.getUnitPricePerQuintal().doubleValue(),
                             productBagMapping1.getBagWeight()
                     )));
@@ -220,21 +219,4 @@ public class ExMillPriceBookService extends BaseService {
 
         );
     }
-
-    /**
-     * Calculates the price per bag based on quintal price and bag weight in kilograms.
-     *
-     * @param quintalPrice Price per quintal (100 kg)
-     * @param bagWeightKg  Weight of the bag in kilograms
-     * @return Price of a single bag
-     * @throws IllegalArgumentException if weight or price is negative
-     */
-    @SneakyThrows
-    public double calculatePerBagPrice(double quintalPrice, double bagWeightKg) {
-        if (quintalPrice < 0 || bagWeightKg < 0) {
-            throw new InvalidArgumentException("Price and weight must be non-negative");
-        }
-        return (bagWeightKg / 100.0) * quintalPrice;
-    }
-
 }
