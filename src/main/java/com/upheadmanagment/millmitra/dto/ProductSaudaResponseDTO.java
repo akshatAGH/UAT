@@ -66,10 +66,10 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private ProductResponse officerStatus;
     private MassageStatus sendMassageStatus;
     private DeliveryType deliveryType;
-    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
-    private BigDecimal quantityPerQuintal;
-    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
-    private BigDecimal quantityPerBag;
+    //    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+//    private BigDecimal quantityPerQuintal;
+//    @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
+//    private BigDecimal quantityPerBag;
     private boolean negotiationProcess;
     private boolean negotiationCommit;
     private boolean directDispatch;
