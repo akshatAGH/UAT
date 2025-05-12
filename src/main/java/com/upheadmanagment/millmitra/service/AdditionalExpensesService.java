@@ -37,6 +37,12 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
+/**
+ * Service class for managing additional expenses.
+ * <p>
+ * This class provides methods to create, update, retrieve, and delete additional expenses.
+ * It also includes methods for calculating percentages and amounts, as well as sending notifications.
+ */
 @Slf4j
 @Service
 public class AdditionalExpensesService extends BaseService {
@@ -60,6 +66,23 @@ public class AdditionalExpensesService extends BaseService {
     @Autowired
     private FirebaseService firebaseService;
 
+    /**
+     * Creates a new AdditionalExpenses entity or updates an existing one based on the provided DTO.
+     * <p>
+     * The method performs the following steps:
+     * 1. Validates the existence of the associated Mill and ProductBagMapping entities.
+     * 2. Checks if an AdditionalExpenses entity already exists for the given product, region, and mill.
+     * - If it exists and is marked as deleted, it reactivates the entity.
+     * - If it exists and is not deleted, it throws an exception.
+     * 3. Calculates the price per quintal and price per bag based on the provided values or defaults.
+     * 4. Calculates the percentage based on the price per quintal and the unit price from ExMillPrice.
+     * 5. Saves the entity to the database and maps it to an AdditionalExpensesDTO.
+     *
+     * @param dto the AdditionalExpensesDTO containing the data for the entity
+     * @return the mapped AdditionalExpensesDTO after saving the entity
+     * @throws EntityNotFoundException  if the associated Mill or ProductBagMapping is not found
+     * @throws InvalidArgumentException if the AdditionalExpenses entity already exists and is not deleted
+     */
     @Transactional
     public AdditionalExpensesDTO createAdditionalExpenses(AdditionalExpensesDTO dto)
             throws EntityNotFoundException, InvalidArgumentException {
@@ -112,6 +135,19 @@ public class AdditionalExpensesService extends BaseService {
         return mapFromAdditionalExpensesEntity(expense);
     }
 
+    /**
+     * Updates an existing AdditionalExpenses entity or creates a new one if it does not exist.
+     * <p>
+     * The method performs the following:
+     * - Retrieves the entity by ID if provided, or creates a new one.
+     * - Updates the entity fields with the provided DTO values.
+     * - Calculates price and percentage if necessary.
+     * - Saves the updated entity to the database.
+     *
+     * @param additionalExpensesDTO the DTO containing the data for the entity
+     * @return the updated or newly created AdditionalExpensesDTO
+     * @throws EntityNotFoundException if the entity is not found
+     */
     @Transactional
     public AdditionalExpensesDTO updateAdditionalExpenses(AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException {
         AdditionalExpenses additionalExpenses;
@@ -127,7 +163,7 @@ public class AdditionalExpensesService extends BaseService {
 
         Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(additionalExpenses.getProductId());
         if (productBagMapping.isPresent()) {
-            
+
             additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
                     BigDecimal.valueOf(super.calculatePerBagPrice(additionalExpenses.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight()))));
             additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
@@ -154,6 +190,20 @@ public class AdditionalExpensesService extends BaseService {
         return mapFromAdditionalExpensesEntity(updatedAdditionalExpenses);
     }
 
+    /**
+     * Updates a list of AdditionalExpenses entities in bulk.
+     * <p>
+     * The method performs the following:
+     * - Iterates through the provided list of DTOs.
+     * - Retrieves or creates entities for each DTO.
+     * - Updates entity fields with provided values.
+     * - Calculates price and percentage if necessary.
+     * - Saves the updated entities to the database.
+     * - Sends a notification after updating.
+     *
+     * @param additionalExpensesList the list of AdditionalExpensesDTOs to update
+     * @return the list of updated AdditionalExpensesDTOs
+     */
     @Transactional
     public List<AdditionalExpensesDTO> updateGroupAdditionalExpenses(List<AdditionalExpensesDTO> additionalExpensesList) {
         List<AdditionalExpensesDTO> updatedList = new ArrayList<>();
@@ -192,6 +242,14 @@ public class AdditionalExpensesService extends BaseService {
         return updatedList;
     }
 
+    /**
+     * Converts an AdditionalExpenses entity into an AdditionalExpensesDTO.
+     * <p>
+     * The method extracts relevant fields from the entity and maps them to the DTO.
+     * This includes fields such as region, product, mill, price details, and percentage.
+     *
+     * @return the mapped AdditionalExpensesDTO
+     */
     public ResponseWithLastUpdate<AdditionalExpensesDTO> getAdditionalExpenses() {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<AdditionalExpensesDTO> additionalExpensesDTOS = additionalExpensesRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
@@ -206,12 +264,30 @@ public class AdditionalExpensesService extends BaseService {
         );
     }
 
+    /**
+     * Retrieves additional expenses based on the provided region ID.
+     * <p>
+     * This method fetches all additional expenses associated with the given region ID
+     * and maps them to DTOs for further processing or response.
+     *
+     * @param regionId the ID of the region for which additional expenses are to be retrieved
+     * @return a list of AdditionalExpensesDTO objects representing the additional expenses
+     */
     public List<AdditionalExpensesDTO> getAdditionalExpensesBaseOnRegion(Long regionId) {
         return additionalExpensesRepo.findAllByRegionIdAndDeletedFalse(regionId).stream()
                 .map(this::mapFromAdditionalExpensesEntity)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Retrieves all additional expenses grouped by regions and products.
+     * <p>
+     * This method fetches additional expenses for all regions and maps them to a structured response
+     * containing region details, product details, and associated expense information.
+     *
+     * @return a ResponseWithLastUpdate object containing grouped additional expenses
+     * @throws InvalidArgumentException if the user is not associated with any mills
+     */
     public ResponseWithLastUpdate<AdditionalExpensesResponse> getAllAdditionalExpenses() throws InvalidArgumentException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         if (authUserDetails.getMills().isEmpty()) {
@@ -262,6 +338,14 @@ public class AdditionalExpensesService extends BaseService {
         ).toList(), additionalExpensesRepo.findLastUpdateTime());
     }
 
+    /**
+     * Retrieves all additional expenses in Hindi format grouped by mills and regions.
+     * <p>
+     * This method fetches additional expenses for all mills and regions, maps them to a structured response
+     * in Hindi, and includes details such as region, product, and expense information.
+     *
+     * @return a ResponseWithLastUpdate object containing grouped additional expenses in Hindi
+     */
     public ResponseWithLastUpdate<AdditionalExpensesFormatResponse> getAllAdditionalExpensesHindi() {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
@@ -303,6 +387,15 @@ public class AdditionalExpensesService extends BaseService {
                 additionalExpensesRepo.findLastUpdateTime());
     }
 
+    /**
+     * Deletes an AdditionalExpenses entity by marking it as deleted.
+     * <p>
+     * This method retrieves the entity by its ID, marks it as deleted, and saves the updated entity.
+     *
+     * @param id the ID of the AdditionalExpenses entity to delete
+     * @return the updated AdditionalExpensesDTO after marking the entity as deleted
+     * @throws EntityNotFoundException if the entity is not found
+     */
     @Transactional
     public AdditionalExpensesDTO deleteAdditionalExpenses(Long id) throws EntityNotFoundException {
         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(id)
@@ -313,6 +406,16 @@ public class AdditionalExpensesService extends BaseService {
         return mapFromAdditionalExpensesEntity(updatedAdditionalExpenses);
     }
 
+    /**
+     * Retrieves an AdditionalExpensesDTO by its ID.
+     * <p>
+     * This method fetches the AdditionalExpenses entity by its ID, ensuring it is not marked as deleted,
+     * and maps it to a DTO for further processing or response.
+     *
+     * @param id the ID of the AdditionalExpenses entity to retrieve
+     * @return the mapped AdditionalExpensesDTO
+     * @throws EntityNotFoundException if the entity is not found or marked as deleted
+     */
     public AdditionalExpensesDTO getById(Long id) throws EntityNotFoundException {
         AdditionalExpenses additionalExpenses = additionalExpensesRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("AdditionalExpensesService.getById.EntityNotFound.message", null)));
@@ -320,6 +423,14 @@ public class AdditionalExpensesService extends BaseService {
         return mapFromAdditionalExpensesEntity(additionalExpenses);
     }
 
+    /**
+     * Sends a notification about updated additional expenses.
+     * <p>
+     * This method collects mill IDs and names from the provided list of freight DTOs,
+     * and sends a notification to the relevant users about the updated additional expenses.
+     *
+     * @param freightDTOList the list of AdditionalExpensesDTOs containing updated expense details
+     */
     @Async
     protected void sendAdditionalExpenseUpdateMessage(List<AdditionalExpensesDTO> freightDTOList) {
         Set<Long> millIds = freightDTOList.stream()
@@ -342,12 +453,32 @@ public class AdditionalExpensesService extends BaseService {
         );
     }
 
+    /**
+     * Calculates the percentage based on the given amount and unit price.
+     * <p>
+     * This method divides the amount by the unit price and multiplies by 100 to get the percentage.
+     * If the unit price is zero, it defaults to 1 to avoid division by zero.
+     *
+     * @param amount    the amount to calculate the percentage for
+     * @param unitPrice the unit price to use in the calculation
+     * @return the calculated percentage
+     */
     private BigDecimal calculatePercentage(BigDecimal amount, BigDecimal unitPrice) {
         return Objects.requireNonNullElse(amount, BigDecimal.ZERO)
                 .divide(Objects.requireNonNullElse(Objects.equals(unitPrice, BigDecimal.ZERO) ? BigDecimal.ONE : unitPrice, BigDecimal.ONE), 3, RoundingMode.DOWN)
                 .multiply(BigDecimal.valueOf(100));
     }
 
+    /**
+     * Calculates the amount based on the given percentage and unit price.
+     * <p>
+     * This method multiplies the unit price by the percentage and divides by 100 to get the calculated amount.
+     * If the unit price or percentage is null, it defaults to zero.
+     *
+     * @param percentage the percentage to calculate the amount for
+     * @param unitPrice  the unit price to use in the calculation
+     * @return the calculated amount
+     */
     private BigDecimal calculateFromPercentage(BigDecimal percentage, BigDecimal unitPrice) {
         return Objects.requireNonNullElse(unitPrice, BigDecimal.ZERO).multiply(Objects.requireNonNullElse(percentage, BigDecimal.ZERO)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
     }

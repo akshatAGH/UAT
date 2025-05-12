@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 public record PaymentRequest(
         @RequireField(message = "id is required")
         Long id,
-        @RequireField(message = "amount is required")
         BigDecimal amount,
         BigDecimal deductedAmount
-) {}
+) {
+}
