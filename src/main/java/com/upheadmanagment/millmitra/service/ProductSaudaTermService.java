@@ -25,7 +25,17 @@ public class ProductSaudaTermService extends BaseService {
     private ProductSaudaResponseRepo productSaudaResponseRepo;
     @Autowired
     private MassagesUtil massagesUtil;
-
+/**
+ * createProductSaudaTerm - Creates a new Product Sauda Term.
+ *
+ * Logic:
+ * This method validates the existence of a Product Sauda Response by its ID.
+ * If found, it maps the provided DTO to an entity, sets the advance payment flag,
+ * and saves the entity to the repository.
+ *
+ * @param productSaudaTermDTO The DTO containing the details of the Product Sauda Term to be created.
+ * @throws RuntimeException If the Product Sauda Response ID is not found.
+ */
     @Transactional
     public void createProductSaudaTerm(ProductSaudaTermDTO productSaudaTermDTO) {
         productSaudaResponseRepo.findById(productSaudaTermDTO.getProductSaudaResponseId()).orElseThrow(() -> new RuntimeException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.NotFound.message", null)));
