@@ -16,9 +16,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.authentication.preauth.PreAuthenticatedCredentialsNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -35,18 +37,28 @@ public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException {
-        log.info("UserAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());
-        GlobalResponse<Object> globalResponse = new GlobalResponse<>();
-        globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        if (StringUtils.hasLength(request.getHeader("Process_language")) && request.getHeader("Process_language").equalsIgnoreCase("hi")) {
-            globalResponse.setMessage(messageSource.getMessage("global.unAuthorize.message", null, Language.HINDI.getLocale()));
+        if (authException instanceof BadCredentialsException || authException instanceof PreAuthenticatedCredentialsNotFoundException
+                || authException instanceof InsufficientAuthenticationException) {
+            GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+            globalResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            if (StringUtils.hasLength(request.getHeader("Process_language")) && request.getHeader("Process_language").equalsIgnoreCase("hi")) {
+                globalResponse.setMessage(messageSource.getMessage("global.unAuthorize.message", null, Language.HINDI.getLocale()));
+            } else {
+                globalResponse.setMessage(messageSource.getMessage("global.unAuthorize.message", null, Language.ENGLISH.getLocale()));
+            }
+            globalResponse.setData(Map.of());
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+            OBJECT_MAPPER.writeValue(response.getOutputStream(), globalResponse);
         } else {
-            globalResponse.setMessage(messageSource.getMessage("global.unAuthorize.message", null, Language.ENGLISH.getLocale()));
+            GlobalResponse<Object> globalResponse = new GlobalResponse<>();
+            globalResponse.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            globalResponse.setMessage(authException.getMessage());
+            globalResponse.setData(Map.of());
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            response.setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+            OBJECT_MAPPER.writeValue(response.getOutputStream(), globalResponse);
         }
-        globalResponse.setData(Map.of());
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-        OBJECT_MAPPER.writeValue(response.getOutputStream(), globalResponse);
     }
 
 }

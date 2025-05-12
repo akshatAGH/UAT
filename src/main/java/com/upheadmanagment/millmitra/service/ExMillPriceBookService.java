@@ -90,9 +90,18 @@ public class ExMillPriceBookService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getMillId(), existingExMillPrice::setMillId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getProductBagMappingId(), existingExMillPrice::setProductBagMappingId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerQuintal(), existingExMillPrice::setUnitPricePerQuintal);
-        existingExMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(existingExMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        existingExMillPrice.setUnitPricePerBag(BigDecimal.ZERO);
+        ExMillPrice finalExistingExMillPrice = existingExMillPrice;
+        productBagMappingRepo.findById(priceBookDTO.getProductBagMappingId()).ifPresent(
+                productBagMapping1 -> {
+                    finalExistingExMillPrice.setUnitPricePerBag(BigDecimal.valueOf(super.calculatePerBagPrice(
+                            finalExistingExMillPrice.getUnitPricePerQuintal().doubleValue(),
+                            productBagMapping1.getBagWeight()
+                    )));
+                }
+        );
 
-        existingExMillPrice = exMillPriceRepo.save(existingExMillPrice);
+        existingExMillPrice = exMillPriceRepo.save(finalExistingExMillPrice);
         return mapFromExMillPriceEntity(existingExMillPrice);
     }
 
@@ -210,5 +219,4 @@ public class ExMillPriceBookService extends BaseService {
 
         );
     }
-
 }
