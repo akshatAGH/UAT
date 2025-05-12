@@ -29,6 +29,18 @@ public class ReportingService extends BaseService {
     @Autowired
     private SaudaService saudaService;
 
+    /**
+     * generateGroupedSaudaReport - Generates a grouped Sauda report.
+     * <p>
+     * Logic:
+     * This method retrieves SaudaBooks based on the provided date range or all if no dates are provided.
+     * It filters out specific statuses, maps them to DTOs, and groups them by expected delivery date.
+     * It also retrieves related shipments and includes them in the report.
+     *
+     * @param startDate The start date for filtering SaudaBooks.
+     * @param endDate   The end date for filtering SaudaBooks.
+     * @return A list of grouped Sauda reports as GroupedReportDTOs.
+     */
     public List<GroupedReportDTO> generateGroupedSaudaReport(LocalDateTime startDate, LocalDateTime endDate) {
         List<SaudaBook> saudaBooks;
         if (startDate == null || endDate == null) {

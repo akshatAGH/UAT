@@ -45,11 +45,30 @@ public class SaudaListActionForPartyAndBroker {
     @Autowired
     private StateInformationFromCache stateInformationFromCache;
 
+    /**
+     * getPartyAndBrokerListWithAction - Retrieves the list of parties and brokers with their actions.
+     * <p>
+     * Logic:
+     * Fetches SMS records by Bhaav ID and retrieves brokers and parties based on the IDs in the record.
+     *
+     * @param bhaavId The ID of the Bhaav to fetch the list for.
+     * @return A map containing the list of brokers and parties with their actions.
+     */
     public Map<String, Object> getPartyAndBrokerListWithAction(Long bhaavId) {
         SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavId).orElse(SMSRecord.builder().partiesIds(new ArrayList<>()).brokerIds(new ArrayList<>()).build());
         return Map.of("brokers", getAllBrokers(smsRecord.getBrokerIds(), bhaavId), "parties", getAllParties(smsRecord.getPartiesIds(), bhaavId));
     }
 
+    /**
+     * getPartyAndBrokerListWithMassageStatus - Retrieves the list of parties and brokers with their message status.
+     * <p>
+     * Logic:
+     * Fetches SMS records by Bhaav ID and state ID, retrieves brokers and parties, and updates their message status.
+     *
+     * @param bhaavId The ID of the Bhaav to fetch the list for.
+     * @param stateId The ID of the state to filter brokers and parties.
+     * @return A map containing the list of brokers and parties with their message status.
+     */
     public Map<String, Object> getPartyAndBrokerListWithMassageStatus(Long bhaavId, Long stateId) {
         if (stateId != null) {
             SMSRecord smsRecord = smsRecordRepo.findByBhaavId(bhaavId).orElse(SMSRecord.builder().partiesIds(new ArrayList<>()).brokerIds(new ArrayList<>()).build());
@@ -83,6 +102,16 @@ public class SaudaListActionForPartyAndBroker {
         }
     }
 
+    /**
+     * brokerListSMSUpdate - Updates the SMS status for a list of brokers.
+     * <p>
+     * Logic:
+     * Maps broker entities to DTOs, updates their state and segment information, and sets the SMS status.
+     *
+     * @param brokers   The list of broker entities to update.
+     * @param smsStatus The SMS status to set for the brokers.
+     * @return A list of updated BrokerDTOs.
+     */
     private List<BrokerDTO> brokerListSMSUpdate(List<Broker> brokers, boolean smsStatus) {
         return brokers.stream().map(m -> {
             BrokerDTO dto = brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(m);
@@ -95,6 +124,16 @@ public class SaudaListActionForPartyAndBroker {
         }).toList();
     }
 
+    /**
+     * partyListSMSUpdate - Updates the SMS status for a list of parties.
+     * <p>
+     * Logic:
+     * Maps party entities to DTOs, updates their state, broker, and segment information, and sets the SMS status.
+     *
+     * @param parties   The list of party entities to update.
+     * @param smsStatus The SMS status to set for the parties.
+     * @return A list of updated PartyDTOs.
+     */
     private List<PartyDto> partyListSMSUpdate(List<Party> parties, boolean smsStatus) {
         return parties.stream().map(m -> {
             PartyDto dto = brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(m);
@@ -108,6 +147,16 @@ public class SaudaListActionForPartyAndBroker {
         }).toList();
     }
 
+    /**
+     * getAllBrokers - Retrieves all brokers for a given Bhaav ID.
+     * <p>
+     * Logic:
+     * Fetches broker entities by their IDs, maps them to DTOs, and retrieves their state, segment, and response information.
+     *
+     * @param brokerIds The list of broker IDs to fetch.
+     * @param bhaavId   The ID of the Bhaav to fetch responses for.
+     * @return A list of BrokerDTOs with their details.
+     */
     private List<BrokerDTO> getAllBrokers(List<Long> brokerIds, Long bhaavId) {
         return brokerRepo.findAllById(brokerIds).stream().map(m -> {
             BrokerDTO dto = brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(m);
@@ -122,6 +171,16 @@ public class SaudaListActionForPartyAndBroker {
         }).toList();
     }
 
+    /**
+     * getAllParties - Retrieves all parties for a given Bhaav ID.
+     * <p>
+     * Logic:
+     * Fetches party entities by their IDs, maps them to DTOs, and retrieves their broker, segment, and response information.
+     *
+     * @param partyIds The list of party IDs to fetch.
+     * @param bhaavId  The ID of the Bhaav to fetch responses for.
+     * @return A list of PartyDTOs with their details.
+     */
     private List<PartyDto> getAllParties(List<Long> partyIds, Long bhaavId) {
         return partyRepo.findAllById(partyIds).stream().map(m -> {
             PartyDto dto = brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(m);
@@ -137,6 +196,15 @@ public class SaudaListActionForPartyAndBroker {
         }).toList();
     }
 
+    /**
+     * mappingToDTO - Maps a BhaavResponse entity to a DTO.
+     * <p>
+     * Logic:
+     * Maps the entity to a DTO, retrieves additional details like base price, target truck, broker, party, state, and Sauda term.
+     *
+     * @param bhaavResponse The BhaavResponse entity to map.
+     * @return The mapped BhaavResponseDTO.
+     */
     private BhaavResponseDTO mappingToDTO(BhaavResponse bhaavResponse) {
         BhaavResponseDTO dto = modelMapper.map(bhaavResponse, BhaavResponseDTO.class);
 
@@ -157,6 +225,15 @@ public class SaudaListActionForPartyAndBroker {
         return dto;
     }
 
+    /**
+     * collectAllowActions - Collects the allowed actions for a given BhaavResponse.
+     * <p>
+     * Logic:
+     * Determines the allowed actions based on the response's approval and broker status.
+     *
+     * @param bhaavResponse The BhaavResponse entity to evaluate.
+     * @return A list of allowed actions as strings.
+     */
     private List<String> collectAllowActions(BhaavResponse bhaavResponse) {
         Map<String, List<String>> actions = Map.of(
                 "new", List.of("ADD_SAUDA"),
