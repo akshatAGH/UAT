@@ -164,7 +164,7 @@ public class AdditionalExpensesService extends BaseService {
         Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(additionalExpenses.getProductId());
         if (productBagMapping.isPresent()) {
             additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
-                    BigDecimal.valueOf(super.calculatePerBagPrice(additionalExpensesDTO.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight()))));
+                    BigDecimal.valueOf(super.calculatePerBagPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
             additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
                     BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
 
