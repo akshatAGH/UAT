@@ -66,6 +66,12 @@ public class UserService extends BaseService {
     @Autowired
     private UserInformationFromCache userInformationFromCache;
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param user The user entity.
+     * @return A list of role names.
+     */
     public List<UserDTO> findAllUser() {
         return userRepository.findAllByDeletedFalse().stream().map(user -> {
             // Map User to UserDTO
@@ -81,6 +87,12 @@ public class UserService extends BaseService {
         }).toList();
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param user The user entity.
+     * @return A list of role names.
+     */
     public UserDTO getUserProfile() throws InvalidArgumentException, EntityNotFoundException, AppException {
         return Optional.ofNullable(userAuthProvider.getUser())
                 .map(
@@ -97,6 +109,12 @@ public class UserService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param credentialsDto The user entity.
+     * @return A list of role names.
+     */
     public UserDTO userLogin(CredentialsDTO credentialsDto, String fcmToken) throws InvalidArgumentException, EntityNotFoundException {
         User user = userRepository.findByUsernameAndDeletedFalse(credentialsDto.getUsername())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
@@ -121,6 +139,11 @@ public class UserService extends BaseService {
         throw new InvalidArgumentException(massagesUtil.languageProcess("UserService.invalidPassword.InvalidArgumentException.message", null));
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param fcmToken and activeRole The user entity.
+     */
     @SneakyThrows
     public void fcmTokenCollect(String fcmToken, Roles activeRole) {
         User user = userRepository.findByUsernameAndDeletedFalse(userAuthProvider.getUser().getUsername()).orElseThrow(() -> new UserNotAllowException(massagesUtil.languageProcess("global.not.allowed.message")));
@@ -132,6 +155,12 @@ public class UserService extends BaseService {
         userRepository.save(user);
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param signUpDto The user entity.
+     * @return A list of role names.
+     */
     public UserDTO register(SignUpDTO signUpDto) {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         User user = modelMapper.map(signUpDto, User.class);
@@ -176,6 +205,12 @@ public class UserService extends BaseService {
         return userDTO;
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param passwordDto The user entity.
+     * @return A list of role names.
+     */
     public UserDTO changePassword(ChangePasswordDTO passwordDto) throws InvalidArgumentException, AppException {
 
         User user = userAuthProvider.getUser();
@@ -203,6 +238,12 @@ public class UserService extends BaseService {
         }
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param changePasswordDTO The user entity.
+     * @return A list of role names.
+     */
     public UserDTO resetPassword(ChangePasswordDTO changePasswordDTO) throws InvalidArgumentException, EntityNotFoundException, AppException {
         User checkUser = userRepository.findByUsernameAndDeletedFalse(changePasswordDTO.getUsername()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
 
@@ -224,6 +265,12 @@ public class UserService extends BaseService {
         }
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param signUpDTO The user entity.
+     * @return A list of role names.
+     */
     public UserDTO editUserDetails(SignUpDTO signUpDTO) throws EntityNotFoundException {
         User user = userRepository.findById(signUpDTO.id)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -314,6 +361,12 @@ public class UserService extends BaseService {
         return responseDTO;
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param userId The user entity.
+     * @return A list of role names.
+     */
     public UserDTO blockUser(Long userId) throws EntityNotFoundException {
         User user = userRepository.findById(userId).orElseThrow(
                 () -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null))
@@ -329,6 +382,11 @@ public class UserService extends BaseService {
         return responseDTO;
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @return A list of role names.
+     */
     public List<UserDTO> findAllBlockUser() {
         return userRepository.findAllByDeletedTrue().stream().map(user -> {
             // Map User to UserDTO
@@ -344,6 +402,12 @@ public class UserService extends BaseService {
         }).toList();
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param userId The user entity.
+     * @return A list of role names.
+     */
     public UserDTO unblockUser(Long userId) throws EntityNotFoundException {
         User user = userRepository.findById(userId).orElseThrow(
                 () -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null))
@@ -359,6 +423,11 @@ public class UserService extends BaseService {
         return responseDTO;
     }
 
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @return A list of role names.
+     */
     public UserDTO logoutFcmToken() throws AppException, InvalidArgumentException, EntityNotFoundException {
         User user = userAuthProvider.getUser();
         User existingUser = userRepository.findById(user.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message", null)));
@@ -367,7 +436,12 @@ public class UserService extends BaseService {
         return mapFromUserEntity(existingUser);
     }
 
-    //    helper methods
+    /**
+     * Collects roles from the user and maps them to a list of strings.
+     *
+     * @param signUpDto The user entity.
+     * @return A list of role names.
+     */
     private String usernameGenerator(SignUpDTO signUpDto) {
         int randomNum = (int) (Math.random() * 99999);
         String username = signUpDto.getFirstName().toLowerCase() + signUpDto.getLastName().toLowerCase() + randomNum;
