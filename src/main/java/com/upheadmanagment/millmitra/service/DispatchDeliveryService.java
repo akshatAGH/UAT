@@ -61,19 +61,19 @@ public class DispatchDeliveryService extends BaseService {
     @Autowired
     private ObjectMapper objectMapper;
 
-/**
- * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
- *
- * - Validates the input DTO.
- * - Handles logic for CREDIT and other delivery types.
- * - Saves DispatchDelivery and associated records.
- * - Sends notifications for the created DispatchDelivery.
- *
- * @param dispatchDeliveryDTO The DTO containing DispatchDelivery details.
- * @return The created DispatchDeliveryDTO.
- * @throws AppException If there is an application-specific error.
- * @throws InvalidArgumentException If the input DTO is invalid.
- * */
+    /**
+     * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
+     * <p>
+     * - Validates the input DTO.
+     * - Handles logic for CREDIT and other delivery types.
+     * - Saves DispatchDelivery and associated records.
+     * - Sends notifications for the created DispatchDelivery.
+     *
+     * @param dispatchDeliveryDTO The DTO containing DispatchDelivery details.
+     * @return The created DispatchDeliveryDTO.
+     * @throws AppException             If there is an application-specific error.
+     * @throws InvalidArgumentException If the input DTO is invalid.
+     */
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
         if (dispatchDeliveryDTO.getDeliveryType().name().equalsIgnoreCase(DispatchType.CREDIT.name())) {
@@ -284,9 +284,9 @@ public class DispatchDeliveryService extends BaseService {
      * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
      *
      * @param fromDate The DispatchDelivery entity to map.
-     * @param toDate The DispatchDelivery entity to map.
-     * @param cron The DispatchDelivery entity to map.
-     * @param millIds The DispatchDelivery entity to map.
+     * @param toDate   The DispatchDelivery entity to map.
+     * @param cron     The DispatchDelivery entity to map.
+     * @param millIds  The DispatchDelivery entity to map.
      * @return The mapped DispatchDeliveryDTO.
      */
     @SneakyThrows
