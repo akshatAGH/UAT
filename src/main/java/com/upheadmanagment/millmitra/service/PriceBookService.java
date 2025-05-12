@@ -55,6 +55,16 @@ public class PriceBookService {
     @Autowired
     private StateInformationFromCache stateInformationFromCache;
 
+    /**
+     * save - Saves a new or existing PriceBook.
+     * Logic: If the PriceBook exists, updates its details; otherwise, creates a new one.
+     *
+     * @param priceBookDTO The PriceBookDTO containing the details to save.
+     * @return The saved PriceBookDTO with updated state name.
+     * @throws InvalidArgumentException If the state ID is invalid.
+     * @throws AppException             If an error occurs during saving.
+     * @throws EntityNotFoundException  If the state is not found.
+     */
     @Transactional
     public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
@@ -72,6 +82,16 @@ public class PriceBookService {
 
     }
 
+    /**
+     * update - Updates an existing PriceBook.
+     * Logic: If the ID is null, calls save; otherwise, updates the existing PriceBook.
+     *
+     * @param priceBookDTO The PriceBookDTO containing the updated details.
+     * @return The updated PriceBookDTO with updated state name.
+     * @throws InvalidArgumentException If the PriceBook ID is invalid.
+     * @throws AppException             If an error occurs during updating.
+     * @throws EntityNotFoundException  If the state is not found.
+     */
     @Transactional
     public PriceBookDTO update(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         if (priceBookDTO.getId() == null) {
@@ -92,6 +112,13 @@ public class PriceBookService {
         }
     }
 
+    /**
+     * batchUpdate - Updates multiple PriceBooks in a batch.
+     * Logic: Iterates through the list of PriceBookDTOs, saving or updating each one.
+     *
+     * @param priceBookRequest The list of PriceBookDTOs to update.
+     * @return An empty map after processing all updates.
+     */
     @Transactional
     public Object batchUpdate(List<PriceBookDTO> priceBookRequest) {
         for (PriceBookDTO priceBookDTO : priceBookRequest) {
@@ -117,6 +144,12 @@ public class PriceBookService {
         return Map.of();
     }
 
+    /**
+     * getAll - Retrieves all PriceBooks.
+     * Logic: Fetches all non-deleted PriceBooks and their last update time.
+     *
+     * @return A map containing the last update time and a list of PriceBookDTOs.
+     */
     public Map<String, Object> getAll() {
         LocalDateTime lastUpdateTime;
         String formattedLastUpdateTime;
@@ -136,6 +169,12 @@ public class PriceBookService {
         }).toList());
     }
 
+    /**
+     * getAllInFormat - Retrieves all PriceBooks in a specific format.
+     * Logic: Maps states to PriceBooks, creating new PriceBookDTOs for states without PriceBooks.
+     *
+     * @return A map containing the last update time and a list of formatted PriceBookDTOs.
+     */
     public Map<String, Object> getAllInFormat() {
         LocalDateTime lastUpdateTime;
         String formattedLastUpdateTime;
@@ -170,6 +209,15 @@ public class PriceBookService {
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookList);
     }
 
+    /**
+     * delete - Marks a PriceBook as deleted.
+     * Logic: Fetches the PriceBook by ID, marks it as deleted, and saves it.
+     *
+     * @param id The ID of the PriceBook to delete.
+     * @return The deleted PriceBookDTO with updated state name.
+     * @throws InvalidArgumentException If the PriceBook ID is invalid.
+     * @throws AppException             If an error occurs during deletion.
+     */
     @Transactional
     public PriceBookDTO delete(Long id) throws InvalidArgumentException, AppException {
         PriceBook priceBook = priceBookRepo.findById(id).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess(
@@ -181,6 +229,14 @@ public class PriceBookService {
         return responseDTO;
     }
 
+    /**
+     * revertToPreviousVersion - Reverts a PriceBook to its previous version.
+     * Logic: Fetches the previous revision of the PriceBook and saves it as the current version.
+     *
+     * @param id The ID of the PriceBook to revert.
+     * @return The reverted PriceBookDTO with updated state name.
+     * @throws AppException If no previous revision is found or an error occurs during reversion.
+     */
     @Transactional
     public PriceBookDTO revertToPreviousVersion(Long id) throws AppException {
         AuditReader auditReader = AuditReaderFactory.get(entityManager);
