@@ -76,7 +76,23 @@ public class InventoryActionService extends BaseService {
         return stringBuilder.toString();
     }
 
-    // raise request
+    /**
+     * createInventoryRequest
+     * <p>
+     * Creates an inventory request with the provided details.
+     * <p>
+     * Logic:
+     * - Generates a unique requisition ID.
+     * - Maps the provided DTOs to InventoryRequest entities and saves them.
+     * - Sends a notification to the store head for approval.
+     *
+     * @param inventoryRequestDTO the list of inventory request DTOs
+     * @param status              the approval status of the request
+     * @param millIds             the list of mill IDs associated with the request
+     * @param urgent              whether the request is urgent
+     * @param purpose             the purpose of the request
+     * @return the response DTO containing the inventory request details
+     */
     public InventoryRequestResponseDTO createInventoryRequest(List<InventoryRequestDTO> inventoryRequestDTO,
                                                               InventoryEnums.ApprovalStatus status,
                                                               List<Long> millIds,
@@ -105,7 +121,22 @@ public class InventoryActionService extends BaseService {
         return responseDTO;
     }
 
-    // update request
+    /**
+     * inventoryConsumptionRequest
+     * <p>
+     * Creates an inventory consumption request.
+     * <p>
+     * Logic:
+     * - Generates a unique requisition ID.
+     * - Maps the provided DTOs to InventoryRequest entities and updates their status.
+     * - Sends a notification to the store head about the consumption.
+     *
+     * @param inventoryRequestDTO the list of inventory request DTOs
+     * @param purpose             the purpose of the request
+     * @param employeeName        the name of the employee making the request
+     * @param department          the department associated with the request
+     * @return the response DTO containing the inventory request details
+     */
     @Transactional
     public InventoryRequestResponseDTO inventoryConsumptionRequest(List<InventoryRequestDTO> inventoryRequestDTO, String purpose, String employeeName, String department) {
         List<String> allDistinctRequisitionID = inventoryRequestRepo.findAllDistinctRequisitionID();
@@ -150,7 +181,22 @@ public class InventoryActionService extends BaseService {
         return responseDTO;
     }
 
-    // Create Draft
+    /**
+     * createInventoryDraft
+     * <p>
+     * Creates a draft inventory request.
+     * <p>
+     * Logic:
+     * - Generates or reuses a requisition ID.
+     * - Maps the provided DTOs to InventoryRequest entities and saves them as drafts.
+     *
+     * @param inventoryRequestDTO the list of inventory request DTOs
+     * @param requisitionID       the requisition ID (optional)
+     * @param millIds             the list of mill IDs associated with the request
+     * @param urgent              whether the request is urgent
+     * @param purpose             the purpose of the request
+     * @return the response DTO containing the draft inventory request details
+     */
     @Transactional
     public InventoryRequestResponseDTO createInventoryDraft(List<InventoryRequestDTO> inventoryRequestDTO,
                                                             String requisitionID,
@@ -189,7 +235,21 @@ public class InventoryActionService extends BaseService {
         return this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
     }
 
-    // process draft
+    /**
+     * processDraft
+     * <p>
+     * Processes a draft inventory request.
+     * <p>
+     * Logic:
+     * - Updates or creates inventory requests based on the provided DTOs.
+     * - Deletes any requests not included in the updated list.
+     *
+     * @param inventoryRequestDTO the list of inventory request DTOs
+     * @param requisitionID       the requisition ID of the draft
+     * @param millIds             the list of mill IDs associated with the request
+     * @param urgent              whether the request is urgent
+     * @param purpose             the purpose of the request
+     */
     @Transactional
     public void processDraft(List<InventoryRequestDTO> inventoryRequestDTO, String requisitionID,
                              List<Long> millIds,
@@ -229,7 +289,18 @@ public class InventoryActionService extends BaseService {
         inventoryRequestRepo.deleteAll(inventoryRequestRepo.findAllByRequisitionIDAndIdsNotIn(requisitionID, keepIds));
     }
 
-    // get all request base on date
+    /**
+     * getAllInventoryRequestResponseByDate
+     * <p>
+     * Retrieves all inventory requests for a specific date.
+     * <p>
+     * Logic:
+     * - Fetches inventory requests created within the specified date range.
+     * - Groups the requests by requisition ID and maps them to response DTOs.
+     *
+     * @param requestDate the date to filter requests by
+     * @return a list of inventory request response DTOs
+     */
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDate(LocalDateTime requestDate) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
@@ -249,6 +320,20 @@ public class InventoryActionService extends BaseService {
         }).collect(Collectors.toList());
     }
 
+    /**
+     * getAllInventoryReportByDateAccept
+     * <p>
+     * Retrieves all accepted inventory reports within a date range.
+     * <p>
+     * Logic:
+     * - Fetches inventory requests based on the date range and mill IDs.
+     * - Groups the requests by requisition ID and maps them to response DTOs.
+     *
+     * @param requestDate the start date of the range
+     * @param toDate      the end date of the range
+     * @param millIds     the list of mill IDs to filter by
+     * @return a list of inventory request response DTOs
+     */
     @SneakyThrows
     public List<InventoryRequestResponseDTO> getAllInventoryReportByDateAccept(LocalDateTime requestDate, LocalDateTime toDate, List<Long> millIds) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
@@ -279,7 +364,17 @@ public class InventoryActionService extends BaseService {
                 .collect(Collectors.toList());
     }
 
-    // get all request base on date
+    /**
+     * getAllInventoryReceiveGoodsResponseByDate
+     * <p>
+     * Retrieves all inventory requests with received goods status.
+     * <p>
+     * Logic:
+     * - Fetches inventory requests with specific statuses.
+     * - Groups the requests by requisition ID and maps them to response DTOs.
+     *
+     * @return a list of inventory request response DTOs
+     */
     public List<InventoryRequestResponseDTO> getAllInventoryReceiveGoodsResponseByDate() {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequestStatusIn(List.of(
                 InventoryEnums.ApprovalStatus.DELIVERED, InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED, InventoryEnums.ApprovalStatus.FULL_DELIVERED, InventoryEnums.ApprovalStatus.DH_APPROVED));
@@ -295,7 +390,18 @@ public class InventoryActionService extends BaseService {
         }).collect(Collectors.toList());
     }
 
-    // get all requests that on accept or delivered
+    /**
+     * getAllInventoryRequestResponseByDateAccept
+     * <p>
+     * Retrieves all accepted or delivered inventory requests for a specific date.
+     * <p>
+     * Logic:
+     * - Fetches inventory requests created within the specified date range.
+     * - Groups the requests by requisition ID and maps them to response DTOs.
+     *
+     * @param requestDate the date to filter requests by
+     * @return a list of inventory request response DTOs
+     */
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDateAccept(LocalDateTime requestDate) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
@@ -315,7 +421,18 @@ public class InventoryActionService extends BaseService {
         }).collect(Collectors.toList());
     }
 
-    // get all requests for store head
+    /**
+     * getAllInventoryRequestResponseByDatePending
+     * <p>
+     * Retrieves all pending inventory requests for a specific date.
+     * <p>
+     * Logic:
+     * - Fetches inventory requests created within the specified date range.
+     * - Groups the requests by requisition ID and maps them to response DTOs.
+     *
+     * @param requestDate the date to filter requests by
+     * @return a list of inventory request response DTOs
+     */
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDatePending(LocalDateTime requestDate) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
@@ -334,7 +451,18 @@ public class InventoryActionService extends BaseService {
         }).collect(Collectors.toList());
     }
 
-    // get all requests for dept head
+    /**
+     * getAllInventoryRequestResponseByDateSH_Approve
+     * <p>
+     * Retrieves all store head-approved inventory requests for a specific date.
+     * <p>
+     * Logic:
+     * - Fetches inventory requests created within the specified date range.
+     * - Groups the requests by requisition ID and maps them to response DTOs.
+     *
+     * @param requestDate the date to filter requests by
+     * @return a list of inventory request response DTOs
+     */
     public List<InventoryRequestResponseDTO> getAllInventoryRequestResponseByDateSH_Approve(LocalDateTime requestDate) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
@@ -353,7 +481,18 @@ public class InventoryActionService extends BaseService {
         }).collect(Collectors.toList());
     }
 
-    // Approve by store head
+    /**
+     * approveByStoreHead
+     * <p>
+     * Approves an inventory request by the store head.
+     * <p>
+     * Logic:
+     * - Updates the status of all requests with the given requisition ID to store head-approved.
+     * - Sends a notification to the department head for further approval.
+     *
+     * @param requisitionID the requisition ID of the request to approve
+     * @return the response DTO containing the updated inventory request details
+     */
     @Transactional
     public InventoryRequestResponseDTO approveByStoreHead(String requisitionID) {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID).stream().peek(e -> {
@@ -366,7 +505,21 @@ public class InventoryActionService extends BaseService {
         return responseDTO;
     }
 
-    // edit request by store head & dept head
+    /**
+     * editByRequest
+     * <p>
+     * Edits an inventory request by updating its quantity and status.
+     * <p>
+     * Logic:
+     * - Updates the quantity of the requests based on the provided DTOs.
+     * - Updates the status of the requests to the specified status.
+     * - Sends notifications based on the updated status.
+     *
+     * @param inventoryRequestDTO the list of inventory request DTOs
+     * @param requisitionID       the requisition ID of the request to edit
+     * @param status              the new status of the request
+     * @return the response DTO containing the updated inventory request details
+     */
     @Transactional
     public InventoryRequestResponseDTO editByRequest(List<InventoryRequestDTO> inventoryRequestDTO, String requisitionID, InventoryEnums.ApprovalStatus status) {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllById(
@@ -393,7 +546,18 @@ public class InventoryActionService extends BaseService {
         return responseDTO;
     }
 
-    // Approve by Dept head
+    /**
+     * approveByDeptHead
+     * <p>
+     * Approves an inventory request by the department head.
+     * <p>
+     * Logic:
+     * - Updates the status of all requests with the given requisition ID to department head-approved.
+     * - Sends a notification to the storekeeper.
+     *
+     * @param requisitionID the requisition ID of the request to approve
+     * @return the response DTO containing the updated inventory request details
+     */
     @Transactional
     public InventoryRequestResponseDTO approveByDeptHead(String requisitionID) {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID);
@@ -406,7 +570,20 @@ public class InventoryActionService extends BaseService {
         return responseDTO;
     }
 
-    // partial delivery or full delivery
+    /**
+     * updateDelivery
+     * <p>
+     * Updates the delivery status of an inventory request.
+     * <p>
+     * Logic:
+     * - Updates the delivery details of the requests based on the provided DTO.
+     * - Updates the status of the requests to the specified status.
+     * - Sends a notification to the store head about the delivery.
+     *
+     * @param inventoryRequestResponseDTO the response DTO containing the delivery details
+     * @param status                      the new delivery status of the request
+     * @return the response DTO containing the updated inventory request details
+     */
     @Transactional
     public InventoryRequestResponseDTO updateDelivery(InventoryRequestResponseDTO inventoryRequestResponseDTO, InventoryEnums.ApprovalStatus status) {
         List<InventoryRequest> inventoryRequests = inventoryRequestResponseDTO.getInventoryList().stream().filter(e -> inventoryRequestRepo.existsById(e.getId())).map(
@@ -431,6 +608,17 @@ public class InventoryActionService extends BaseService {
         return responseDTO;
     }
 
+    /**
+     * getUserInformation
+     * <p>
+     * Retrieves user and department information.
+     * <p>
+     * Logic:
+     * - Fetches all non-deleted users and maps them to user records.
+     * - Returns a map containing user records and predefined department names.
+     *
+     * @return a map containing user records and department names
+     */
     public Map<String, Object> getUserInformation() {
         List<User> users = userRepo.findAllByDeletedFalse();
         List<UserRecord> userRecords = users.stream().map(e -> new UserRecord(e.getId(), e.getUsername(), e.getFirstName() + " " + e.getLastName())).toList();
@@ -545,7 +733,19 @@ public class InventoryActionService extends BaseService {
         }
     }
 
-
+    /**
+     * storeLog
+     * <p>
+     * Stores a log entry for an inventory request.
+     * <p>
+     * Logic:
+     * - Creates a log entry for the inventory request.
+     * - Updates the inventory stock report based on the request type and delivery quantity.
+     *
+     * @param inventoryRequest    the inventory request to log
+     * @param inventoryRequestDTO the DTO containing the delivery details
+     * @throws JsonProcessingException if an error occurs while processing JSON
+     */
     @Transactional
     protected void storeLog(InventoryRequest inventoryRequest, InventoryRequestDTO inventoryRequestDTO) throws JsonProcessingException {
         Inventory inventory = inventoryRequest.getInventory();
@@ -583,6 +783,18 @@ public class InventoryActionService extends BaseService {
         );
     }
 
+    /**
+     * generateRequisitionID
+     * <p>
+     * Generates a unique requisition ID.
+     * <p>
+     * Logic:
+     * - Combines a prefix, random value, and suffix to create a unique ID.
+     * - Ensures the generated ID is not already in use.
+     *
+     * @param ids the list of existing requisition IDs
+     * @return the generated requisition ID
+     */
     private String generateRequisitionID(List<String> ids) {
         List<RequisitionIdParameter> idParameterRepoAll = requisitionIdParameterRepo.findAll();
         RequisitionIdParameter idParameter;
@@ -636,6 +848,20 @@ public class InventoryActionService extends BaseService {
         }
     }
 
+    /**
+     * nextSequentialNumerical
+     * <p>
+     * Generates the next sequential numerical value.
+     * <p>
+     * Logic:
+     * - Increments the last sequence or starts from zero if not available.
+     * - Resets the sequence if the last update date is not today.
+     *
+     * @param lastSuffixSequence the last suffix sequence
+     * @param length             the length of the sequence
+     * @param lastUpdatedAt      the last update date
+     * @return the next sequential numerical value
+     */
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
         if (!lastUpdatedAt.toLocalDate().isEqual(LocalDate.now())) {
             lastSuffixSequence = null;
@@ -652,6 +878,20 @@ public class InventoryActionService extends BaseService {
         }
     }
 
+    /**
+     * nextSequentialAlphabetisation
+     * <p>
+     * Generates the next sequential alphabetic value.
+     * <p>
+     * Logic:
+     * - Increments the last sequence or starts from "A" if not available.
+     * - Resets the sequence if the last update date is not today.
+     *
+     * @param lastSuffixSequence the last suffix sequence
+     * @param length             the length of the sequence
+     * @param lastUpdatedAt      the last update date
+     * @return the next sequential alphabetic value
+     */
     private String nextSequentialAlphabetisation(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
         if (lastUpdatedAt == null) {
             lastUpdatedAt = LocalDateTime.now();

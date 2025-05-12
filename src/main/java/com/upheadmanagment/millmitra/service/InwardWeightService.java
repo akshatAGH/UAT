@@ -86,7 +86,17 @@ public class InwardWeightService extends BaseService {
     @Autowired
     private SaudaTermRepo saudaTermRepo;
 
-    // Create ShipmentWeight ---------------------------------------
+    /**
+     * createShipmentWeight
+     * Creates a new shipment weight record.
+     * <p>
+     * Logic: Maps the DTO to the entity, checks for duplicate shipment IDs, saves the entity, and returns the saved DTO.
+     *
+     * @param inwardWeightDTO The DTO containing shipment weight details.
+     * @return The created shipment weight DTO.
+     * @throws InvalidArgumentException If a shipment with the same ID already exists.
+     * @throws AppException             If an error occurs during saving.
+     */
     public InwardWeightDTO createShipmentWeight(InwardWeightDTO inwardWeightDTO) throws InvalidArgumentException, AppException {
         InwardWeight inwardWeight = modelMapper.map(inwardWeightDTO, InwardWeight.class);
 
@@ -102,7 +112,14 @@ public class InwardWeightService extends BaseService {
         }
     }
 
-    // Get All ShipmentWeights ---------------------------------------
+    /**
+     * getAllShipmentWeights
+     * Retrieves all shipment weight records.
+     * <p>
+     * Logic: Fetches all non-deleted shipment weights, maps them to DTOs, and returns the list.
+     *
+     * @return List of all shipment weight DTOs.
+     */
     public List<InwardWeightDTO> getAllShipmentWeights() {
         List<InwardWeight> inwardWeights = inwardWeightRepo.findAllByDeletedFalse();
         return inwardWeights.stream()
@@ -110,7 +127,16 @@ public class InwardWeightService extends BaseService {
                 .collect(Collectors.toList());
     }
 
-    // Update ShipmentWeight ---------------------------------------
+    /**
+     * updateShipmentWeight
+     * Updates an existing shipment weight record.
+     * <p>
+     * Logic: Fetches the existing record, updates fields, adjusts wheat stock, checks for claim triggers, and saves the updated record.
+     *
+     * @param inwardWeightDTO The DTO containing updated shipment weight details.
+     * @return The updated shipment weight DTO.
+     * @throws EntityNotFoundException If the shipment weight record is not found.
+     */
     public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException {
         InwardWeight existingInwardWeight = inwardWeightRepo.findById(inwardWeightDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{inwardWeightDTO.getId()})));
@@ -180,6 +206,16 @@ public class InwardWeightService extends BaseService {
         return response;
     }
 
+    /**
+     * deleteShipmentWeightData
+     * Soft deletes a shipment weight record.
+     * <p>
+     * Logic: Marks the shipment weight record as deleted and saves it.
+     *
+     * @param id The ID of the shipment weight record to delete.
+     * @return The deleted shipment weight DTO.
+     * @throws EntityNotFoundException If the shipment weight record is not found.
+     */
     public InwardWeightDTO deleteShipmentWeightData(Long id) throws EntityNotFoundException {
         InwardWeight inwardWeight = inwardWeightRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{id})));
         inwardWeight.setDeleted(true);
@@ -187,7 +223,15 @@ public class InwardWeightService extends BaseService {
         return modelMapper.map(inwardWeight, InwardWeightDTO.class);
     }
 
-
+    /**
+     * sendInwardWeightComplete
+     * Sends a notification for inward weight completion.
+     * <p>
+     * Logic: Fetches shipment and sauda details, prepares notification data, and sends a notification to the purchase head.
+     *
+     * @param inwardWeightDTO The DTO containing inward weight details.
+     * @param mills           List of mill IDs.
+     */
     @Async
     protected void sendInwardWeightComplete(InwardWeightDTO inwardWeightDTO, List<Long> mills) {
         try {
@@ -227,6 +271,15 @@ public class InwardWeightService extends BaseService {
         }
     }
 
+    /**
+     * sendInwardWeightCompletePURCHASEEXECUTIVE
+     * Sends a notification for inward weight completion to purchase executives.
+     * <p>
+     * Logic: Fetches shipment and sauda details, prepares notification data, and sends a notification to purchase executives.
+     *
+     * @param inwardWeightDTO The DTO containing inward weight details.
+     * @param mills           List of mill IDs.
+     */
     @Async
     protected void sendInwardWeightCompletePURCHASEEXECUTIVE(InwardWeightDTO inwardWeightDTO, List<Long> mills) {
         try {
@@ -266,6 +319,14 @@ public class InwardWeightService extends BaseService {
         }
     }
 
+    /**
+     * sendShortageClaimRequire
+     * Sends a notification for shortage claim requirement.
+     * <p>
+     * Logic: Fetches inbound details, prepares notification data, and sends a notification for claim approval.
+     *
+     * @param inwardWeight The ID of the inward weight record.
+     */
     @Async
     protected void sendShortageClaimRequire(Long inwardWeight) {
         try {
@@ -315,6 +376,16 @@ public class InwardWeightService extends BaseService {
         }
     }
 
+    /**
+     * mapFromInboundDetailsEntity
+     * Maps an inbound details entity to a DTO.
+     * <p>
+     * Logic: Maps the entity to a DTO,
+     * fetches related data (broker, party, shipment, sauda, etc.), and sets additional fields.
+     *
+     * @param inboundDetails The inbound details entity.
+     * @return The mapped inbounding DTO.
+     */
     public InboundingDTO mapFromInboundDetailsEntity(InboundDetails inboundDetails) {
         if (Objects.isNull(inboundDetails))
             return null;

@@ -14,7 +14,6 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.MillRepo;
-import com.upheadmanagment.millmitra.repository.ProductionLineRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -39,7 +38,15 @@ public class MillService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    // Create Mill data ---------------------------------------
+    /**
+     * createMill - Creates a new Mill entity.
+     * Logic: Maps the provided MillDTO to a Mill entity, checks for duplicates, and saves the entity to the database.
+     *
+     * @param millDTO The MillDTO object containing the details of the mill to be created.
+     * @return The created MillDTO object.
+     * @throws InvalidArgumentException If a mill with the same name and city already exists.
+     * @throws AppException             If an error occurs while saving the mill.
+     */
     @Transactional
     public MillDTO createMill(MillDTO millDTO) throws InvalidArgumentException, AppException {
         Mill mill = modelMapper.map(millDTO, Mill.class);
@@ -54,6 +61,12 @@ public class MillService extends BaseService {
         }
     }
 
+    /**
+     * getMill - Retrieves all Mill entities that are not marked as deleted.
+     * Logic: Fetches all non-deleted mills, maps them to MillDTO objects, and returns them with pagination information.
+     *
+     * @return A ContainWithPageInformation object containing the list of MillDTOs and pagination details.
+     */
     public ContainWithPageInformation getMill() {
         List<Mill> millPage = millRepo.findAllByDeletedFalse();
 
@@ -67,6 +80,14 @@ public class MillService extends BaseService {
         );
     }
 
+    /**
+     * getMillSpecificBackend - Retrieves a paginated list of Mill entities.
+     * Logic: Fetches non-deleted mills based on the provided page and size, maps them to MillDTO objects, and returns them with pagination information.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of records per page.
+     * @return A ContainWithPageInformation object containing the list of MillDTOs and pagination details.
+     */
     public ContainWithPageInformation getMillSpecificBackend(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Mill> millPage = millRepo.findAllByDeletedFalse(pageable);
@@ -81,7 +102,14 @@ public class MillService extends BaseService {
         );
     }
 
-    //    Update Mill -------------------------------
+    /**
+     * updateMill - Updates an existing Mill entity.
+     * Logic: Fetches the existing mill by ID, updates its fields with non-null values from the provided MillDTO, and saves the updated entity.
+     *
+     * @param millDTO The MillDTO object containing the updated details of the mill.
+     * @return The updated MillDTO object.
+     * @throws EntityNotFoundException If the mill with the given ID is not found.
+     */
     @Transactional
     public MillDTO updateMill(MillDTO millDTO) throws EntityNotFoundException {
         Mill oldMillData = millRepo.findById(millDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null)));
@@ -97,8 +125,14 @@ public class MillService extends BaseService {
         return mapFromMillEntity(updatedMill);
     }
 
-//    Delete Mill data---------------------------------------
-
+    /**
+     * deleteMill - Marks a Mill entity as deleted.
+     * Logic: Fetches the mill by ID, sets its deleted flag to true, and saves the updated entity.
+     *
+     * @param id The ID of the mill to be deleted.
+     * @return The MillDTO object of the deleted mill.
+     * @throws EntityNotFoundException If the mill with the given ID is not found.
+     */
     public MillDTO deleteMill(Long id) throws EntityNotFoundException {
 
         Mill mill = millRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null)));
