@@ -55,6 +55,14 @@ public class ShipmentService {
     @Autowired
     private MillRepo millRepo;
 
+    /**
+     * saveShipment - Saves a new shipment record.
+     * Saves the shipment details, sets the arrival date, and handles inbounding details.
+     *
+     * @param requestDTO The ShipmentDTO containing shipment details.
+     * @return ShipmentDTO containing the saved shipment details.
+     * @throws AppException If an error occurs while saving the shipment or inbounding details.
+     */
     @Transactional
     public ShipmentDTO saveShipment(ShipmentDTO requestDTO) throws AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -89,6 +97,17 @@ public class ShipmentService {
         return modelMapper.map(shipment, ShipmentDTO.class);
     }
 
+    /**
+     * updateShipment - Updates an existing shipment record.
+     * Updates the shipment details and sets the arrival date.
+     *
+     * @param shipmentId The ID of the shipment to update.
+     * @param requestDTO The ShipmentDTO containing updated shipment details.
+     * @return ShipmentDTO containing the updated shipment details.
+     * @throws EntityNotFoundException  If the shipment with the given ID is not found.
+     * @throws AppException             If an error occurs while updating the shipment.
+     * @throws InvalidArgumentException If invalid arguments are provided.
+     */
     @Transactional
     public ShipmentDTO updateShipment(Long shipmentId, ShipmentDTO requestDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -111,6 +130,13 @@ public class ShipmentService {
         }
     }
 
+    /**
+     * notificationSendToPurchaseHead - Sends a notification to the purchase head.
+     * Sends a notification about a new truck entering the mill to the purchase head.
+     *
+     * @param shipment The Shipment entity containing shipment details.
+     * @param millIds  The list of mill IDs associated with the shipment.
+     */
     @Async
     public void notificationSendToPurchaseHead(Shipment shipment, List<Long> millIds) {
         firebaseService.sendNotification(
@@ -133,6 +159,12 @@ public class ShipmentService {
         );
     }
 
+    /**
+     * notificationSendToPurchaseExecutive - Sends a notification to the purchase executive.
+     * Sends a notification about a new truck entering the mill to the purchase executive.
+     *
+     * @param shipment The Shipment entity containing shipment details.
+     */
     @Async
     public void notificationSendToPurchaseExecutive(Shipment shipment) {
         firebaseService.sendNotification(
@@ -152,6 +184,12 @@ public class ShipmentService {
         );
     }
 
+    /**
+     * notificationSendToLabTechnician - Sends a notification to the lab technician.
+     * Sends a notification about a new truck arriving for QC testing to the lab technician.
+     *
+     * @param shipment The Shipment entity containing shipment details.
+     */
     @Async
     public void notificationSendToLabTechnician(Shipment shipment) {
         firebaseService.sendNotification(
@@ -164,5 +202,5 @@ public class ShipmentService {
                 Map.of("index", "0")
         );
     }
-    
+
 }

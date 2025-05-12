@@ -49,6 +49,16 @@ public class ShootingService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * getShootingReport - Fetches shooting reports within a specified date range.
+     * Retrieves shooting reports based on the provided date range and user IDs.
+     *
+     * @param fromDate The start date for the report.
+     * @param toDate   The end date for the report.
+     * @param cron     Indicates if the method is triggered by a cron job.
+     * @param userIDS  List of user IDs to filter the report.
+     * @return List of ShootingDTO containing the shooting report details.
+     */
     public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
         shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
@@ -62,6 +72,14 @@ public class ShootingService extends BaseService {
         return shootingDTOS;
     }
 
+    /**
+     * createShootingInfo - Creates a new shooting record.
+     * Creates a shooting record with the provided details and updates the wheat stock consumption.
+     *
+     * @param shootingDTO The ShootingDTO containing shooting details.
+     * @return ShootingDTO containing the saved shooting details.
+     * @throws InvalidArgumentException If a shooting report already exists for the shift.
+     */
     @Transactional
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
@@ -100,6 +118,13 @@ public class ShootingService extends BaseService {
         return this.mapFromShootingReport(shooting);
     }
 
+    /**
+     * updateShootingInfo - Updates existing shooting records.
+     * Updates the provided list of shooting records with new details.
+     *
+     * @param shootings List of ShootingDTO containing updated shooting details.
+     * @return List of ShootingDTO containing the updated shooting records.
+     */
     @Transactional
     public List<ShootingDTO> updateShootingInfo(List<ShootingDTO> shootings) {
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
@@ -138,7 +163,15 @@ public class ShootingService extends BaseService {
         return shootingDTOS;
     }
 
-
+    /**
+     * getShooting - Maps shooting details to a Shooting entity.
+     * Maps the provided shooting details, mill consumption, and bag details to a Shooting entity.
+     *
+     * @param shootingDTO         The ShootingDTO containing shooting details.
+     * @param millIdToConsumption Map of mill IDs to their consumption values.
+     * @param bagDetailsMap       Map of bag sizes to their counts.
+     * @return Shooting entity containing the mapped details.
+     */
     private Shooting getShooting(ShootingDTO shootingDTO, Map<Long, BigDecimal> millIdToConsumption, Map<BigDecimal, BigDecimal> bagDetailsMap) {
         Shooting shooting = new Shooting();
         shooting.setMillBagsQuantity(millIdToConsumption);
@@ -153,6 +186,12 @@ public class ShootingService extends BaseService {
         return shooting;
     }
 
+    /**
+     * getShootingInformation - Retrieves shooting information.
+     * Fetches production line details and unique bag details from shooting records.
+     *
+     * @return ShootingInfo containing production line and bag details.
+     */
     public ShootingInfo getShootingInformation() {
         List<ProductionLineDTO> productionLineDTOS = productionLineRepo.findAllByDeletedFalse().stream().map(productionLineService::mapFromProductionLineEntity).toList();
         List<Shooting> shootings = shootingRepo.findAllByDeletedFalse();
@@ -160,6 +199,13 @@ public class ShootingService extends BaseService {
         return new ShootingInfo(productionLineDTOS, List.copyOf(bags));
     }
 
+    /**
+     * getShiftIdFromTime - Retrieves the shift ID based on the provided time.
+     * Determines the shift ID for the given time using shift properties and logs.
+     *
+     * @param localDateTime The time for which the shift ID is to be determined.
+     * @return String containing the shift ID, or null if not found.
+     */
     private String getShiftIdFromTime(LocalDateTime localDateTime) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
         if (shiftProperties == null) {

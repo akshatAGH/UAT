@@ -36,7 +36,15 @@ public class TimeFormatService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-
+/**
+ * getAllTimeFormats - Retrieves all time formats with pagination.
+ *
+ * Logic: Fetches a paginated list of time formats and maps them to DTOs.
+ *
+ * @param page The page number to retrieve.
+ * @param size The number of items per page.
+ * @return A `ContainWithPageInformation` object containing the list of time formats and pagination details.
+ */
     public ContainWithPageInformation getAllTimeFormats(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<TimeFormat> timeFormatPage = timeFormatRepo.findAll(pageable);
@@ -50,7 +58,14 @@ public class TimeFormatService {
                 new Pagination(timeFormatPage.getNumber(), timeFormatPage.getTotalElements(), timeFormatPage.getTotalPages())
         );
     }
-
+/**
+ * createTimeFormat - Creates a new time format.
+ *
+ * Logic: Maps the DTO to an entity, sets the time range, and saves it to the repository.
+ *
+ * @param timeFormatDTO The DTO containing time format details.
+ * @return The created `TimeFormatDTO`.
+ */
     public TimeFormatDTO createTimeFormat(TimeFormatDTO timeFormatDTO) {
         TimeFormat timeFormat = modelMapper.map(timeFormatDTO, TimeFormat.class);
         timeFormat.setFromHour(timeFormatDTO.getFromHourInput());
@@ -58,7 +73,15 @@ public class TimeFormatService {
         TimeFormat savedTimeFormat = timeFormatRepo.save(timeFormat);
         return mapFromEntity(savedTimeFormat);
     }
-
+/**
+ * deleteTimeFormat - Marks a time format as deleted.
+ *
+ * Logic: Finds the time format by ID, marks it as deleted, and saves the updated entity.
+ *
+ * @param id The ID of the time format to delete.
+ * @return The updated `TimeFormatDTO`.
+ * @throws EntityNotFoundException If the time format with the given ID is not found.
+ */
     public TimeFormatDTO deleteTimeFormat(Long id) throws EntityNotFoundException {
         TimeFormat timeFormat = timeFormatRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TimeFormatService.global.EntityNotFoundException.message", null)));
@@ -66,7 +89,15 @@ public class TimeFormatService {
         timeFormat = timeFormatRepo.save(timeFormat);
         return mapFromEntity(timeFormat);
     }
-
+/**
+ * editTimeFormat - Updates an existing time format.
+ *
+ * Logic: Finds the time format by ID, updates the fields if not null, and saves the updated entity.
+ *
+ * @param timeFormatDTO The DTO containing updated time format details.
+ * @return The updated `TimeFormatDTO`.
+ * @throws EntityNotFoundException If the time format with the given ID is not found.
+ */
     public TimeFormatDTO editTimeFormat(TimeFormatDTO timeFormatDTO) throws EntityNotFoundException {
         TimeFormat timeFormat = timeFormatRepo.findById(timeFormatDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TimeFormatService.global.EntityNotFoundException.message", null)));
@@ -75,7 +106,14 @@ public class TimeFormatService {
         TimeFormat updatedTimeFormat = timeFormatRepo.save(timeFormat);
         return mapFromEntity(updatedTimeFormat);
     }
-
+/**
+ * mapFromEntity - Maps a `TimeFormat` entity to a `TimeFormatDTO`.
+ *
+ * Logic: Uses the `ModelMapper` to map the entity to a DTO.
+ *
+ * @param timeFormat The `TimeFormat` entity to map.
+ * @return The mapped `TimeFormatDTO`.
+ */
     //-------------
     public TimeFormatDTO mapFromEntity(TimeFormat timeFormat) {
         return modelMapper.map(timeFormat, TimeFormatDTO.class);

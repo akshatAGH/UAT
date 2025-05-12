@@ -38,12 +38,27 @@ public class TransportSaudaListAction {
     private TransportService transportService;
     @Autowired
     private TransportSaudaService transportSaudaService;
-
+    /**
+     * getTransporterListWithAction - Retrieves a list of transporters with actions.
+     *
+     * Logic: Fetches transporters associated with a specific transport request and maps them to a list with their actions.
+     *
+     * @param transporterRequestId The ID of the transport request.
+     * @return A map containing the list of transporters with their actions.
+     */
     public Map<String, Object> getTransporterListWithAction(Long transporterRequestId) {
         TransportSMSRecord transportSMSRecord = transportSMSRecordRepo.findByTransportRequestId(transporterRequestId).orElse(TransportSMSRecord.builder().transportIds(new ArrayList<>()).build());
         return Map.of("transporters", getAllTransporters(transportSMSRecord.getTransportIds(), transporterRequestId));
     }
-
+    /**
+     * getTransportersListWithMassageStatus - Retrieves a list of transporters with SMS status.
+     *
+     * Logic: Fetches transporters based on region and SMS status, and maps them to a list.
+     *
+     * @param transporterRequestId The ID of the transport request.
+     * @param regionId The ID of the region to filter transporters.
+     * @return A map containing the list of transporters with their SMS status.
+     */
     public Map<String, Object> getTransportersListWithMassageStatus(Long transporterRequestId, Long regionId) {
         TransportSMSRecord transportSMSRecord = transportSMSRecordRepo.findByTransportRequestId(transporterRequestId).orElse(TransportSMSRecord.builder().transportIds(new ArrayList<>()).build());
         List<TransporterDTO> transporterDTOList;
@@ -62,7 +77,15 @@ public class TransportSaudaListAction {
         }
         return Map.of("transporters", transporterDTOList);
     }
-
+    /**
+     * transporterListSMSUpdate - Updates the SMS status for a list of transporters.
+     *
+     * Logic: Maps transporters to DTOs and updates their SMS status.
+     *
+     * @param transporters The list of transporters to update.
+     * @param smsStatus The SMS status to set for the transporters.
+     * @return A list of TransporterDTOs with updated SMS status.
+     */
     private List<TransporterDTO> transporterListSMSUpdate(List<Transporter> transporters, boolean smsStatus) {
         return transporters.stream().map(m -> {
             TransporterDTO dto = transportService.mapFromTransportEntity(m);
@@ -74,7 +97,15 @@ public class TransportSaudaListAction {
             return dto;
         }).toList();
     }
-
+    /**
+     * getAllTransporters - Retrieves all transporters for a specific transport request.
+     *
+     * Logic: Fetches transporters by their IDs and maps them to DTOs with their actions and sauda details.
+     *
+     * @param transporterIds The list of transporter IDs to fetch.
+     * @param transporterRequestId The ID of the transport request.
+     * @return A list of TransporterDTOs with their actions and sauda details.
+     */
     private List<TransporterDTO> getAllTransporters(List<Long> transporterIds, Long transporterRequestId) {
         return transporterRepo.findAllById(transporterIds).stream().map(m -> {
             TransporterDTO dto = transportService.mapFromTransportEntity(m);
@@ -87,7 +118,14 @@ public class TransportSaudaListAction {
             return dto;
         }).toList();
     }
-
+    /**
+     * collectAllowActions - Collects allowed actions for a transporter sauda.
+     *
+     * Logic: Determines the allowed actions based on the status of the transporter sauda.
+     *
+     * @param transporterSauda The transporter sauda to evaluate.
+     * @return A list of allowed actions for the transporter sauda.
+     */
     private List<String> collectAllowActions(TransporterSauda transporterSauda) {
         Map<String, List<String>> actions = Map.of(
                 "new", List.of("ADD_SAUDA"),
