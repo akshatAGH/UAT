@@ -62,7 +62,16 @@ public class UnloadingReportService extends BaseService {
     @Autowired
     private UserAuthProvider userAuthProvider;
 
-    // Create UnloadingReport data ---------------------------------------
+    /**
+     * createUnloadingReport - Creates a new unloading report.
+     *
+     * Logic: Maps the DTO to an entity, checks if the report already exists, saves it, and returns the saved report as a DTO.
+     *
+     * @param unloadingReportDTO The DTO containing unloading report details.
+     * @return The created UnloadingReportDTO.
+     * @throws InvalidArgumentException If the unloading report already exists.
+     * @throws AppException If an error occurs during saving.
+     */
     public UnloadingReportDTO createUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws InvalidArgumentException, AppException {
         UnloadingReport unloadingReport = modelMapper.map(unloadingReportDTO, UnloadingReport.class);
         if (unloadingReportRepo.unloadingReportExists(unloadingReport.getId())) {
@@ -76,6 +85,15 @@ public class UnloadingReportService extends BaseService {
         }
     }
 
+    /**
+     * getUnloadingReports - Retrieves unloading reports with pagination.
+     *
+     * Logic: Fetches unloading reports from the repository, maps them to DTOs, and returns them with pagination information.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of records per page.
+     * @return A ContainWithPageInformation object containing the reports and pagination details.
+     */
     public ContainWithPageInformation getUnloadingReports(int page, int size) {
         // Create a Pageable object for pagination
         Pageable pageable = PageRequest.of(page, size);
@@ -93,6 +111,15 @@ public class UnloadingReportService extends BaseService {
         );
     }
 
+    /**
+     * updateUnloadingReport - Updates an existing unloading report.
+     *
+     * Logic: Fetches the existing report, updates its fields if not null, updates claim count, and saves the updated report.
+     *
+     * @param unloadingReportDTO The DTO containing updated unloading report details.
+     * @return The updated UnloadingReportDTO.
+     * @throws EntityNotFoundException If the unloading report is not found.
+     */
     public UnloadingReportDTO updateUnloadingReport(UnloadingReportDTO unloadingReportDTO) throws EntityNotFoundException {
         UnloadingReport oldReportData = unloadingReportRepo.findById(unloadingReportDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null)));
 
@@ -122,6 +149,15 @@ public class UnloadingReportService extends BaseService {
         return modelMapper.map(updatedReport, UnloadingReportDTO.class);
     }
 
+    /**
+     * deleteUnloadingReport - Marks an unloading report as deleted.
+     *
+     * Logic: Fetches the report by ID, marks it as deleted, saves it, and returns the updated report as a DTO.
+     *
+     * @param id The ID of the unloading report to delete.
+     * @return The updated UnloadingReportDTO.
+     * @throws EntityNotFoundException If the unloading report is not found.
+     */
     public UnloadingReportDTO deleteUnloadingReport(Long id) throws EntityNotFoundException {
 
         UnloadingReport unloadingReport = unloadingReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UnloadingReportService.global.EntityNotFoundException.message", null)));
@@ -130,6 +166,14 @@ public class UnloadingReportService extends BaseService {
         return modelMapper.map(unloadingReport, UnloadingReportDTO.class);
     }
 
+    /**
+     * sendUnloadingComplete - Sends a notification for unloading completion.
+     *
+     * Logic: Fetches inbound details, maps them to a DTO, and sends a notification to the purchase head.
+     *
+     * @param unloadReportId The ID of the unloading report.
+     * @param mills The list of mill IDs associated with the report.
+     */
     @Async
     protected void sendUnloadingComplete(Long unloadReportId, List<Long> mills) {
         try {
@@ -172,6 +216,14 @@ public class UnloadingReportService extends BaseService {
         }
     }
 
+    /**
+     * sendUnloadingCompleteToPurchaseExecutive - Sends a notification for unloading completion to purchase executives.
+     *
+     * Logic: Fetches inbound details, maps them to a DTO, and sends a notification to purchase executives.
+     *
+     * @param unloadReportId The ID of the unloading report.
+     * @param mills The list of mill IDs associated with the report.
+     */
     @Async
     protected void sendUnloadingCompleteToPurchaseExecutive(Long unloadReportId, List<Long> mills) {
         try {

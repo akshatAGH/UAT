@@ -96,7 +96,14 @@ public class TallyService {
             return "Failed to send Tally purchase voucher";
         }
     }
-
+/**
+ * tallyLedgerCollect - Collects ledger data from Tally.
+ *
+ * Logic: Verifies the handshake, sends a GET request to fetch ledger data, and returns the response.
+ *
+ * @return JsonNode containing the ledger data or null if the request fails.
+ * @throws AppException If the handshake with Tally fails.
+ */
     @SneakyThrows
     public JsonNode tallyLedgerCollect() {
         if (!handShakingCheck()) {
@@ -118,7 +125,14 @@ public class TallyService {
             return null;
         }
     }
-
+/**
+ * tallyPurchaseFeedbackCollect - Updates feedback for a purchase voucher.
+ *
+ * Logic: Finds the inbound details by ID, updates the Tally status based on feedback, and saves the changes.
+ *
+ * @param id The ID of the inbound details to update.
+ * @param feedback Boolean indicating whether the upload was successful.
+ */
     public void tallyPurchaseFeedbackCollect(Long id, boolean feedback) {
         inboundDetailsRepo.findById(id).ifPresent(details -> {
             details.setTallyStatus(feedback ? TallyStatus.UPLOAD_SUCCESSFUL : TallyStatus.UPLOAD_FAILED);

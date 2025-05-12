@@ -52,14 +52,35 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
 
+    /**
+     * updatePartyLanguagePreferenceByWhatsappNumber - Updates the language preference of a party by WhatsApp number.
+     * <p>
+     * Logic:
+     * This method retrieves a customer by WhatsApp number, updates their language preference, and saves the changes.
+     *
+     * @param whatsappNumber     The WhatsApp number of the customer.
+     * @param languagePreference The new language preference to be set.
+     * @return The updated customer as a CustomerDto.
+     * @throws EntityNotFoundException If the customer is not found.
+     */
     public CustomerDto updatePartyLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
-         Customer customer = customerRepo.findByWhatsappNumber(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
+        Customer customer = customerRepo.findByWhatsappNumber(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
         customer.setLanguagePreference(languagePreference);
         customerRepo.save(customer);
         return mapFromCustomerEntityForSales(customer);
     }
 
-
+    /**
+     * createBroker - Creates a new broker.
+     * <p>
+     * Logic:
+     * This method validates the state ID, maps the DTO to an entity, sets default values, and saves the broker.
+     *
+     * @param brokerDTO The DTO containing broker details.
+     * @return The created broker as a BrokerDTO.
+     * @throws AppException            If an error occurs while saving the broker.
+     * @throws EntityNotFoundException If the state ID is not found.
+     */
     //    Broker Service
     @Transactional
     public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
@@ -83,6 +104,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromBrokerEntityForSales(broker);
     }
 
+    /**
+     * updateBroker - Updates an existing broker.
+     * <p>
+     * Logic:
+     * This method retrieves a broker by ID, updates its fields, and saves the changes.
+     *
+     * @param brokerDTO The DTO containing updated broker details.
+     * @return The updated broker as a BrokerDTO.
+     * @throws EntityNotFoundException If the broker is not found.
+     */
     @Transactional
     public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -108,6 +139,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromBrokerEntityForSales(existingBroker);
     }
 
+    /**
+     * addBrokerInSegments - Adds a broker to segments.
+     * <p>
+     * Logic:
+     * This method retrieves a broker by ID, updates its segment IDs, and saves the changes.
+     *
+     * @param brokerDTO The DTO containing broker and segment details.
+     * @return The updated broker as a BrokerDTO.
+     * @throws EntityNotFoundException If the broker is not found.
+     */
     @Transactional
     public BrokerDTO addBrokerInSegments(BrokerDTO brokerDTO) throws EntityNotFoundException {
         Broker broker = brokerRepo.findById(brokerDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
@@ -126,6 +167,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromBrokerEntityForSales(finalBroker);
     }
 
+    /**
+     * getAllBroker - Retrieves all brokers with pagination.
+     * <p>
+     * Logic:
+     * This method fetches all brokers, maps them to DTOs, and includes pagination details.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of items per page.
+     * @return A ContainWithPageInformation object containing the list of brokers and pagination details.
+     */
     public ContainWithPageInformation getAllBroker(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Broker> brokerPage = brokerRepo.findAllAndSalesSupplierTrue(pageable);
@@ -139,6 +190,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return new ContainWithPageInformation(brokerDTOS, new Pagination(brokerPage.getNumber(), brokerPage.getTotalElements(), brokerPage.getTotalPages()));
     }
 
+    /**
+     * getBrokerById - Retrieves a broker by ID.
+     * <p>
+     * Logic:
+     * This method fetches a broker by ID and maps it to a DTO.
+     *
+     * @param id The ID of the broker to retrieve.
+     * @return The broker as a BrokerDTO.
+     * @throws EntityNotFoundException If the broker is not found.
+     */
     public BrokerDTO getBrokerById(Long id) throws EntityNotFoundException {
         Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> {
             return new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
@@ -150,6 +211,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return dto;
     }
 
+    /**
+     * getAllFavoriteBroker - Retrieves all favorite brokers.
+     *
+     * @param stateId
+     * @return
+     */
     private List<BrokerDTO> getAllFavoriteBroker(Long stateId) {
         if (stateId != null) {
             return brokerRepo.findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true, stateId).stream().map(
@@ -172,6 +239,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * getAllBroker - Retrieves all brokers.
+     *
+     * @param stateId
+     * @return
+     */
     public List<BrokerDTO> getAllBroker(Long stateId) {
         if (stateId != null) {
             return brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateId).stream().map(
@@ -198,6 +271,17 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * createCustomer - Creates a new customer.
+     * <p>
+     * Logic:
+     * This method validates the state ID, maps the DTO to an entity, sets default values, and saves the customer.
+     *
+     * @param customerDto The DTO containing customer details.
+     * @return The created customer as a CustomerDto.
+     * @throws AppException            If an error occurs while saving the customer.
+     * @throws EntityNotFoundException If the state ID is not found.
+     */
     // Customer Service
     @Transactional
     public CustomerDto createCustomer(CustomerDto CustomerDto) throws AppException, EntityNotFoundException {
@@ -220,6 +304,17 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromCustomerEntityForSales(Customer);
     }
 
+    /**
+     * updateCustomer - Updates an existing customer.
+     * <p>
+     * Logic:
+     * This method retrieves a customer by ID, updates its fields, and saves the changes.
+     *
+     * @param customerDTO The DTO containing updated customer details.
+     * @return The updated customer as a CustomerDto.
+     * @throws EntityNotFoundException If the customer is not found.
+     * @throws AppException            If an error occurs while updating the customer.
+     */
     @Transactional
     public CustomerDto updateCustomer(CustomerDto CustomerDTO) throws EntityNotFoundException, AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -251,6 +346,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromCustomerEntityForSales(existingCustomer);
     }
 
+    /**
+     * deleteCustomer - Deletes a customer.
+     * <p>
+     * Logic:
+     * This method retrieves a customer by ID, marks it as deleted, and saves the changes.
+     *
+     * @param id The ID of the customer to delete.
+     * @return The deleted customer as a CustomerDto.
+     * @throws EntityNotFoundException If the customer is not found.
+     */
     public CustomerDto deleteCustomer(Long id) throws EntityNotFoundException {
         Customer Customer = customerRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
         Customer.setDeleted(true);
@@ -258,6 +363,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromCustomerEntityForSales(Customer);
     }
 
+    /**
+     * addCustomerInSegments - Adds a customer to segments.
+     * <p>
+     * Logic:
+     * This method retrieves a customer by ID, updates its segment IDs, and saves the changes.
+     *
+     * @param customerDTO The DTO containing customer and segment details.
+     * @return The updated customer as a CustomerDto.
+     * @throws EntityNotFoundException If the customer is not found.
+     */
     @Transactional
     public CustomerDto addCustomerInSegments(CustomerDto CustomerDTO) throws EntityNotFoundException {
         Customer existingCustomer = customerRepo.findById(CustomerDTO.getId())
@@ -277,6 +392,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromCustomerEntityForSales(finalCustomer);
     }
 
+    /**
+     * getAllCustomer - Retrieves all customers with pagination.
+     * <p>
+     * Logic:
+     * This method fetches all customers, maps them to DTOs, and includes pagination details.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of items per page.
+     * @return A ContainWithPageInformation object containing the list of customers and pagination details.
+     */
     public ContainWithPageInformation getAllCustomer(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Customer> CustomerPage = customerRepo.findAllAndSalesSupplierTrue(pageable);
@@ -293,6 +418,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return new ContainWithPageInformation(CustomerList, new Pagination(CustomerPage.getNumber(), CustomerPage.getTotalElements(), CustomerPage.getTotalPages()));
     }
 
+    /**
+     * customerGetById - Retrieves a customer by ID.
+     * <p>
+     * Logic:
+     * This method fetches a customer by ID and maps it to a DTO.
+     *
+     * @param id The ID of the customer to retrieve.
+     * @return The customer as a CustomerDto.
+     * @throws EntityNotFoundException If the customer is not found.
+     */
     public CustomerDto customerGetById(Long id) throws EntityNotFoundException {
         Customer Customer = customerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
 
@@ -304,6 +439,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return dto;
     }
 
+    /**
+     * getAllFavoriteCustomer - Retrieves all favorite customers.
+     *
+     * @param stateId
+     * @return
+     */
     private List<CustomerDto> getAllFavoriteCustomer(Long stateId) {
         if (stateId != null) {
             return customerRepo.findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true, stateId).stream().map(
@@ -330,6 +471,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * getAllCustomer - Retrieves all customers.
+     *
+     * @param stateId
+     * @return
+     */
     public List<CustomerDto> getAllCustomer(Long stateId) {
         if (stateId != null) {
             return customerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateId).stream().map(
@@ -356,6 +503,17 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * createSegmentation - Creates a new segmentation.
+     * <p>
+     * Logic:
+     * This method maps the DTO to an entity, sets default values, and saves the segmentation.
+     *
+     * @param segmentationDTO The DTO containing segmentation details.
+     * @return The created segmentation as a SegmentationDTO.
+     * @throws InvalidArgumentException If the input is invalid.
+     * @throws AppException             If an error occurs while saving the segmentation.
+     */
     // Segmentation Service
     @Transactional
     public SegmentationDTO createSegmentation(SegmentationDTO segmentationDTO) throws InvalidArgumentException, AppException {
@@ -379,6 +537,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * updateSegmentation - Updates an existing segmentation.
+     * <p>
+     * Logic:
+     * This method retrieves a segmentation by ID, updates its fields, and saves the changes.
+     *
+     * @param segmentationDTO The DTO containing updated segmentation details.
+     * @return The updated segmentation as a SegmentationDTO.
+     * @throws EntityNotFoundException If the segmentation is not found.
+     */
     @Transactional
     public SegmentationDTO updateSegmentation(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -405,6 +573,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromSegmentEntityForSales(updatedSegmentation);
     }
 
+    /**
+     * addIdsInSegment - Adds IDs to a segmentation.
+     * <p>
+     * Logic:
+     * This method retrieves a segmentation by ID, updates its IDs, and saves the changes.
+     *
+     * @param segmentationDTO The DTO containing segmentation and IDs details.
+     * @return The updated segmentation as a SegmentationDTO.
+     * @throws EntityNotFoundException If the segmentation is not found.
+     */
     @Transactional
     public SegmentationDTO addIdsInSegment(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
@@ -422,6 +600,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromSegmentEntityForSales(updatedSegmentation);
     }
 
+    /**
+     * removeIdFromSegment - Removes an ID from a segmentation.
+     * <p>
+     * Logic:
+     * This method retrieves a segmentation by ID, removes the specified ID, and saves the changes.
+     *
+     * @param segmentationDTO The DTO containing segmentation and ID details.
+     * @return The updated segmentation as a SegmentationDTO.
+     * @throws EntityNotFoundException If the segmentation is not found.
+     */
     @Transactional
     public SegmentationDTO removeIdFromSegment(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
@@ -449,6 +637,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromSegmentEntityForSales(updatedSegmentation);
     }
 
+    /**
+     * deleteSegmentation - Deletes a segmentation.
+     * <p>
+     * Logic:
+     * This method retrieves a segmentation by ID, marks it as deleted, and saves the changes.
+     *
+     * @param id The ID of the segmentation to delete.
+     * @return The deleted segmentation as a SegmentationDTO.
+     * @throws EntityNotFoundException If the segmentation is not found.
+     */
     @Transactional
     public SegmentationDTO deleteSegmentation(Long id) throws EntityNotFoundException {
 
@@ -463,6 +661,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return mapFromSegmentEntityForSales(segmentation);
     }
 
+    /**
+     * getSegmentation - Retrieves all segmentations with pagination.
+     * <p>
+     * Logic:
+     * This method fetches all segmentations, maps them to DTOs, and includes pagination details.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of items per page.
+     * @return A ContainWithPageInformation object containing the list of segmentations and pagination details.
+     */
     public ContainWithPageInformation getSegmentation(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Segmentation> segmentationPage = segmentationRepo.findAllAndSalesSupplierTrue(pageable);
@@ -473,6 +681,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return new ContainWithPageInformation(segmentationList, new Pagination(segmentationPage.getNumber(), segmentationPage.getTotalElements(), segmentationPage.getTotalPages()));
     }
 
+    /**
+     * segmentGetById - Retrieves a segmentation by ID.
+     * <p>
+     * Logic:
+     * This method fetches a segmentation by ID and maps it to a DTO.
+     *
+     * @param id The ID of the segmentation to retrieve.
+     * @return The segmentation as a SegmentationDTO.
+     * @throws EntityNotFoundException If the segmentation is not found.
+     */
     public SegmentationDTO segmentGetById(Long id) throws EntityNotFoundException {
         Segmentation segmentation = segmentationRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
         return mapFromSegmentEntityForSales(segmentation);
@@ -503,6 +721,17 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         );
     }
 
+    /**
+     * getAllSegmentsWithStatus - Retrieves all segments with status based on broker or customer ID.
+     * <p>
+     * Logic:
+     * This method fetches segments based on the provided broker or customer ID and maps them to DTOs.
+     *
+     * @param brokerId   The ID of the broker.
+     * @param customerId The ID of the customer.
+     * @return A list of segments as SegmentationDTOs.
+     * @throws InvalidArgumentException If both brokerId and customerId are null.
+     */
     public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long customerId) throws InvalidArgumentException {
         // Step 1: Check if both brokerId and CustomerId are provided
         if (brokerId == null && customerId == null) {

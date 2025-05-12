@@ -34,7 +34,16 @@ public class SaudaTermService {
     @Autowired
     private MassagesUtil massagesUtil;
 
-
+/**
+ * getByBhaavResponseId - Retrieves a SaudaTerm by BhaavResponse ID.
+ *
+ * Logic:
+ * Fetches the SaudaTerm entity associated with the given BhaavResponse ID and maps it to a DTO.
+ *
+ * @param bhaavResponseId The ID of the BhaavResponse to fetch the SaudaTerm for.
+ * @return The SaudaTermDTO containing the details of the SaudaTerm.
+ * @throws EntityNotFoundException If the SaudaTerm is not found for the given BhaavResponse ID.
+ */
     public SaudaTermDTO getByBhaavResponseId(Long bhaavResponseId) throws EntityNotFoundException {
         SaudaTerm saudaTerm = saudaTermRepository.findByBhaavResponseId(bhaavResponseId)
                 .orElseThrow(() -> {
@@ -47,7 +56,16 @@ public class SaudaTermService {
         return modelMapper.map(saudaTerm, SaudaTermDTO.class);
     }
 
-
+/**
+ * updateSaudaTerm - Updates an existing SaudaTerm.
+ *
+ * Logic:
+ * Fetches the existing SaudaTerm entity, updates its properties based on the provided DTO, and saves the updated entity.
+ *
+ * @param saudaTermDTO The DTO containing the updated details of the SaudaTerm.
+ * @return The updated SaudaTermDTO with the new details.
+ * @throws EntityNotFoundException If the SaudaTerm is not found for the given ID.
+ */
     // Update SaudaTerm based on provided DTO
     public SaudaTermDTO updateSaudaTerm(SaudaTermDTO saudaTermDTO) throws EntityNotFoundException {
         SaudaTerm oldSaudaTermData = saudaTermRepository.findById(saudaTermDTO.getId())

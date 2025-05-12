@@ -48,6 +48,18 @@ public class RoleService {
     @Autowired
     private RolePermissionRepo rolePermissionRepo;
 
+    /**
+     * createRole - Creates a new role.
+     * <p>
+     * Logic:
+     * This method maps the DTO to an entity, validates the role name, checks for duplicates, and saves the role.
+     * It also assigns permissions to the role.
+     *
+     * @param roleDTO The DTO containing role details.
+     * @return The created role as a RoleDTO.
+     * @throws InvalidArgumentException If the role name is invalid or already exists.
+     * @throws AppException             If an error occurs while saving the role.
+     */
     //Create Role----------------------
     public RoleDTO createRole(RoleDTO roleDTO) throws InvalidArgumentException, AppException {
         Role role = modelMapper.map(roleDTO, Role.class);
@@ -69,6 +81,16 @@ public class RoleService {
         }
     }
 
+    /**
+     * assignPermission - Assigns permissions to a role.
+     * <p>
+     * Logic:
+     * This method retrieves valid permissions by their IDs, creates or updates the RolePermission entity, and saves it.
+     *
+     * @param roleId        The ID of the role to assign permissions to.
+     * @param permissionIds The list of permission IDs to assign.
+     * @return A list of assigned permissions as PermissionDTOs.
+     */
     private List<PermissionDTO> assignPermission(Long roleId, List<Long> permissionIds) {
         List<Permission> validPermissions = permissionRepo.findAllById(permissionIds);
         if (validPermissions.isEmpty()) {
@@ -87,6 +109,16 @@ public class RoleService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * getRoles - Retrieves all roles with paginations.
+     * <p>
+     * Logic:
+     * This method fetches all non-deleted roles from the repository, maps them to DTOs, and includes pagination details.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of items per page.
+     * @return A ContainWithPageInformation object containing the list of roles and pagination details.
+     */
     public ContainWithPageInformation getRoles(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Role> rolesPage = roleRepo.findAllByDeletedFalse(pageable);
@@ -103,6 +135,17 @@ public class RoleService {
         );
     }
 
+    /**
+     * updateRole - Updates an existing role.
+     * <p>
+     * Logic:
+     * This method validates the role name, retrieves the role by ID, updates its fields, and saves the changes.
+     * It also reassigns permissions to the role.
+     *
+     * @param roleDTO The DTO containing updated role details.
+     * @return The updated role as a RoleDTO.
+     * @throws InvalidArgumentException If the role name is invalid or the role is not found.
+     */
     //    Update Role -----------------------
     public RoleDTO updateRole(RoleDTO roleDTO) throws InvalidArgumentException {
         Roles rolesName;

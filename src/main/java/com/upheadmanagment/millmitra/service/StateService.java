@@ -42,6 +42,15 @@ public class StateService extends BaseService {
     @Autowired
     private PriceBookRepo priceBookRepo;
 
+    /**
+     * getAllStates - Retrieves all states with pagination.
+     * <p>
+     * Logic: Fetches states from the repository, maps them to DTOs, and returns them with pagination information.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of items per page.
+     * @return ContainWithPageInformation containing the list of StateDTOs and pagination details.
+     */
     // Get all States with pagination
     public ContainWithPageInformation getAllStates(int page, int size) {
         // Create Pageable object for pagination
@@ -60,6 +69,15 @@ public class StateService extends BaseService {
         );
     }
 
+    /**
+     * createState - Creates a new state.
+     * <p>
+     * Logic: Checks if the state already exists, maps the DTO to an entity, and saves it to the repository.
+     *
+     * @param stateDTO The DTO containing state details.
+     * @return The created StateDTO.
+     * @throws InvalidArgumentException If the state already exists and is not marked as deleted.
+     */
     // 2. Create State
     public StateDTO createState(StateDTO stateDTO) throws InvalidArgumentException {
 //        if (stateRepo.existsByStateNameIgnoreCase(stateDTO.getStateName())) {
@@ -71,6 +89,15 @@ public class StateService extends BaseService {
         return mapFromStateEntity(savedState);
     }
 
+    /**
+     * saveAndStoreCatch - Saves a state and updates the cache.
+     * <p>
+     * Logic: Checks if the state exists, updates its deleted status if necessary, or creates a new state.
+     *
+     * @param stateDTO The DTO containing state details.
+     * @return The saved State entity.
+     * @throws InvalidArgumentException If the state already exists and is not marked as deleted.
+     */
     @CachePut(value = "state", key = "#result.id")
     public State saveAndStoreCatch(StateDTO stateDTO) throws InvalidArgumentException {
         Optional<State> stateOptional = stateRepo.findByStateNameIgnoreCase(stateDTO.getStateName());
@@ -85,6 +112,15 @@ public class StateService extends BaseService {
         return stateRepo.save(state);
     }
 
+    /**
+     * deleteState - Marks a state as deleted.
+     * <p>
+     * Logic: Finds the state by ID, marks it as deleted, and updates related entities.
+     *
+     * @param id The ID of the state to delete.
+     * @return The updated StateDTO.
+     * @throws EntityNotFoundException If the state with the given ID is not found.
+     */
     // 3. Delete State
     @CacheEvict(value = "state", key = "#id")
     public StateDTO deleteState(Long id) throws EntityNotFoundException {
@@ -99,6 +135,15 @@ public class StateService extends BaseService {
         return mapFromStateEntity(state);
     }
 
+    /**
+     * editAndStoreCatch - Updates a state and updates the cache.
+     * <p>
+     * Logic: Finds the state by ID, updates its fields if not null, and saves the changes.
+     *
+     * @param stateDTO The DTO containing updated state details.
+     * @return The updated State entity.
+     * @throws EntityNotFoundException If the state with the given ID is not found.
+     */
     @CachePut(value = "state", key = "#stateDTO.id")
     public State editAndStoreCatch(StateDTO stateDTO) throws EntityNotFoundException {
         State state = stateRepo.findByIdAndDeletedFalse(stateDTO.id)
@@ -110,6 +155,15 @@ public class StateService extends BaseService {
 
     // 4. Edit State by ID
 
+    /**
+     * editState - Updates a state by ID.
+     * <p>
+     * Logic: Calls the editAndStoreCatch method to update the state and maps the result to a DTO.
+     *
+     * @param stateDTO The DTO containing updated state details.
+     * @return The updated StateDTO.
+     * @throws EntityNotFoundException If the state with the given ID is not found.
+     */
     public StateDTO editState(StateDTO stateDTO) throws EntityNotFoundException {
         State updatedState = editAndStoreCatch(stateDTO);
         return mapFromStateEntity(updatedState);

@@ -77,6 +77,16 @@ public class QualityCheckService extends BaseService {
     @Autowired
     private ObjectMapper objectMapper;
 
+    /**
+     * calculateTimeInterval - Calculates the time interval between two dates.
+     * <p>
+     * Logic:
+     * This method calculates the duration between two LocalDateTime objects and formats it into a readable string.
+     *
+     * @param startDateTime The start date and time.
+     * @param endDateTime   The end date and time.
+     * @return A formatted string representing the time interval.
+     */
     public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         if (startDateTime == null || endDateTime == null) {
             return "00:00 mins";
@@ -101,6 +111,15 @@ public class QualityCheckService extends BaseService {
         }
     }
 
+    /**
+     * getShipmentList - Retrieves a list of shipments for a specific date.
+     * <p>
+     * Logic:
+     * This method fetches inbound details based on sauda statuses and maps them into a structured format.
+     *
+     * @param requestDate The date for which shipments are to be retrieved.
+     * @return A list of shipments with their statuses and related details.
+     */
     public List<Map<String, Serializable>> getShipmentList(LocalDateTime requestDate) {
         LocalDate dateOnly = requestDate.toLocalDate();
         List<String> saudaStatuses = List.of(
@@ -127,6 +146,16 @@ public class QualityCheckService extends BaseService {
         ).toList();
     }
 
+    /**
+     * getQCResult - Retrieves the quality check result for a given report ID.
+     * <p>
+     * Logic:
+     * This method fetches a quality check report by its ID and maps the result along with the time interval.
+     *
+     * @param id The ID of the quality check report.
+     * @return A map containing the time interval and the quality check result.
+     * @throws EntityNotFoundException If the quality check report is not found.
+     */
     public Map<String, Object> getQCResult(Long id) throws EntityNotFoundException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.report.notFound", null)));
         return Map.of(
@@ -135,6 +164,18 @@ public class QualityCheckService extends BaseService {
         );
     }
 
+    /**
+     * saveQualityReportAnswer - Saves the quality check report and user answers.
+     * <p>
+     * Logic:
+     * This method saves the quality check report, processes user answers, and updates related entities.
+     *
+     * @param qcFieldValuesDTO The DTO containing quality check field values and user answers.
+     * @return The updated element template with answers.
+     * @throws EntityNotFoundException  If related entities are not found.
+     * @throws AppException             If an application-specific error occurs.
+     * @throws InvalidArgumentException If invalid arguments are provided.
+     */
     //    If isUpperLimit is true, the parameter should not exceed the mergingValue.
 //    If isUpperLimit is false, the parameter should not fall below the mergingValue.
     @Transactional
@@ -210,14 +251,43 @@ public class QualityCheckService extends BaseService {
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
 
+    /**
+     * getQCForm - Retrieves the quality check form.
+     * <p>
+     * Logic:
+     * This method fetches a dynamic form based on the element type for quality check.
+     *
+     * @return The quality check form as an ElementTemplateDTO.
+     * @throws InvalidArgumentException If invalid arguments are provided.
+     * @throws EntityNotFoundException  If the form is not found.
+     */
     public ElementTemplateDTO getQCForm() throws InvalidArgumentException, EntityNotFoundException {
         return formDataService.getDynamicFormByElementType(ElementType.QUALITY_CHECK_PURCHASE);
     }
 
+    /**
+     * createQualityCheckMarginValues - Creates new quality check margin values.
+     * <p>
+     * Logic:
+     * This method saves the provided quality check margin values to the repository.
+     *
+     * @param qualityCheckMarginValuesDTO The DTO containing margin values to be created.
+     * @return The created quality check margin values as a DTO.
+     */
     public QualityCheckMarginValuesDTO createQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) {
         return modelMapper.map(qualityCheckMarginValuesRepo.save(modelMapper.map(qualityCheckMarginValuesDTO, QualityCheckMarginValues.class)), QualityCheckMarginValuesDTO.class);
     }
 
+    /**
+     * editQualityCheckMarginValues - Edits existing quality check margin values.
+     * <p>
+     * Logic:
+     * This method updates the margin values if they exist and saves the changes.
+     *
+     * @param qualityCheckMarginValuesDTO The DTO containing updated margin values.
+     * @return The updated quality check margin values as a DTO.
+     * @throws EntityNotFoundException If the margin values are not found.
+     */
     public QualityCheckMarginValuesDTO editQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) throws EntityNotFoundException {
         QualityCheckMarginValues qualityCheckMarginValues = qualityCheckMarginValuesRepo.findById(qualityCheckMarginValuesDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.values.notFound", null)));
         PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getLowerMarginValue(), qualityCheckMarginValues::setLowerMarginValue);
@@ -225,10 +295,27 @@ public class QualityCheckService extends BaseService {
         return modelMapper.map(qualityCheckMarginValuesRepo.save(qualityCheckMarginValues), QualityCheckMarginValuesDTO.class);
     }
 
+    /**
+     * getAllQualityCheckMarginValues - Retrieves all quality check margin values.
+     * <p>
+     * Logic:
+     * This method fetches all non-deleted quality check margin values and maps them to DTOs.
+     *
+     * @return A list of quality check margin values as DTOs.
+     */
     public List<QualityCheckMarginValuesDTO> getAllQualityCheckMarginValues() {
         return qualityCheckMarginValuesRepo.findAllByDeletedFalse().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
     }
 
+    /**
+     * qcStartAt - Marks the start time of a quality check.
+     * <p>
+     * Logic:
+     * This method updates the QC start time for a specific shipment and sauda ID.
+     *
+     * @param shipmentId The ID of the shipment.
+     * @param saudaId    The ID of the sauda.
+     */
     @Transactional
     public void qcStartAt(Long shipmentId, Long saudaId) {
         inboundDetailsRepo.findByShipmentIdAndSaudaId(shipmentId, saudaId).ifPresent(
@@ -239,6 +326,16 @@ public class QualityCheckService extends BaseService {
         );
     }
 
+    /**
+     * getClaimFieldValue - Retrieves the claim field value for a specific key.
+     * <p>
+     * Logic:
+     * This method fetches the user answer for a given key and maps it to a DeclareFieldValue object.
+     *
+     * @param accessKey      The key to access the claim field value.
+     * @param userAnswerList The list of user answers.
+     * @return The claim field value as a DeclareFieldValue object.
+     */
     private DeclareFieldValue getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
         for (UserAnswerDTO userAnswer : userAnswerList) {
             if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
@@ -253,6 +350,17 @@ public class QualityCheckService extends BaseService {
         return new DeclareFieldValue(BigDecimal.ZERO, FormSuffix.NONE);
     }
 
+    /**
+     * getClaimFieldValueInObject - Retrieves the claim field value as an object.
+     * <p>
+     * Logic:
+     * This method fetches the user answer for a given key and converts it to the specified type.
+     *
+     * @param accessKey      The key to access the claim field value.
+     * @param userAnswerList The list of user answers.
+     * @param clazz          The class type to which the value should be converted.
+     * @return The claim field value as an object of the specified type.
+     */
     private Object getClaimFieldValueInObject(String accessKey, List<UserAnswerDTO> userAnswerList, Class<?> clazz) {
         for (UserAnswerDTO userAnswer : userAnswerList) {
             if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
@@ -275,6 +383,16 @@ public class QualityCheckService extends BaseService {
         return null;
     }
 
+    /**
+     * isWithinLimit - Checks if a value is within the defined margin limits.
+     * <p>
+     * Logic:
+     * This method verifies if a value is within the upper and lower margin limits for a specific key.
+     *
+     * @param accessKey The key to access the margin values.
+     * @param value     The value to be checked.
+     * @return True if the value is within the limits, otherwise false.
+     */
     private boolean isWithinLimit(String accessKey, BigDecimal value) {
         return !qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
                 .map(entity -> {
@@ -289,6 +407,15 @@ public class QualityCheckService extends BaseService {
                 .orElse(true);
     }
 
+    /**
+     * sendInitialQCComplete - Sends a notification for the completion of the initial quality check.
+     * <p>
+     * Logic:
+     * This method sends a notification to relevant roles about the completion of the initial QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
     @Async
     protected void sendInitialQCComplete(InboundDetails inboundDetails, String labTechName) {
         try {
@@ -329,6 +456,15 @@ public class QualityCheckService extends BaseService {
         }
     }
 
+    /**
+     * sendInitialQCCompleteToUnloadSupervisor - Sends a notification to the unload supervisor for initial QC completion.
+     * <p>
+     * Logic:
+     * This method sends a notification to the unload supervisor about the completion of the initial QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
     @Async
     protected void sendInitialQCCompleteToUnloadSupervisor(InboundDetails inboundDetails, String labTechName) {
         try {
@@ -369,6 +505,16 @@ public class QualityCheckService extends BaseService {
         }
     }
 
+    /**
+     * sendInitialQCCompleteToPurchaseHead - Sends a notification to the purchase head for initial QC completion.
+     * <p>
+     * Logic:
+     * This method sends a notification to the purchase head about the completion of the initial QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param mills          The list of mills associated with the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
     @Async
     protected void sendInitialQCCompleteToPurchaseHead(InboundDetails inboundDetails, List<Long> mills, String labTechName) {
         try {
@@ -409,6 +555,15 @@ public class QualityCheckService extends BaseService {
         }
     }
 
+    /**
+     * sendIntermediateQCComplete - Sends a notification for the completion of the intermediate quality check.
+     * <p>
+     * Logic:
+     * This method sends a notification to relevant roles about the completion of the intermediate QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
     @Async
     protected void sendIntermediateQCComplete(InboundDetails inboundDetails, String labTechName) {
         try {
@@ -449,6 +604,15 @@ public class QualityCheckService extends BaseService {
         }
     }
 
+    /**
+     * sendIntermediateQCCompleteUnloadSupervisor - Sends a notification to the unload supervisor for intermediate QC completion.
+     * <p>
+     * Logic:
+     * This method sends a notification to the unload supervisor about the completion of the intermediate QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
     @Async
     protected void sendIntermediateQCCompleteUnloadSupervisor(InboundDetails inboundDetails, String labTechName) {
         try {
@@ -489,6 +653,15 @@ public class QualityCheckService extends BaseService {
         }
     }
 
+    /**
+     * sendIntermediateQCCompleteToPurchaseHead - Sends a notification to the purchase head for intermediate QC completion.
+     * <p>
+     * Logic:
+     * This method sends a notification to the purchase head about the completion of the intermediate QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
     @Async
     protected void sendIntermediateQCCompleteToPurchaseHead(InboundDetails inboundDetails, String labTechName) {
         try {
@@ -529,6 +702,14 @@ public class QualityCheckService extends BaseService {
         }
     }
 
+    /**
+     * sendQCclaimRequiredNotification - Sends a notification for a QC claim requirement.
+     * <p>
+     * Logic:
+     * This method sends a notification to relevant roles about a failed quality test requiring claims.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     */
     @Async
     protected void sendQCclaimRequiredNotification(InboundDetails inboundDetails) {
         try {

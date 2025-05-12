@@ -43,6 +43,17 @@ public class ProductService extends BaseService {
     @Autowired
     private UserAuthProvider userAuthProvider;
 
+    /**
+     * createProduct - Creates a new product.
+     * <p>
+     * Logic:
+     * This method checks if a product with the same name exists and is marked as deleted.
+     * If found, it reuses the product; otherwise, it creates a new product entity.
+     * It also processes the bag weight list for the product.
+     *
+     * @param productDTO The DTO containing the details of the product to be created.
+     * @return The created product as a ProductDTO.
+     */
     @Transactional
     public ProductDTO createProduct(ProductDTO productDTO) {
         Products products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(productDTO.getProductName()).orElse(modelMapper.map(productDTO, Products.class));
@@ -52,6 +63,17 @@ public class ProductService extends BaseService {
         return mapFromProductEntity(products);
     }
 
+    /**
+     * updateProduct - Updates an existing product.
+     * <p>
+     * Logic:
+     * This method retrieves a product by its ID and updates its fields if they are not null.
+     * It also processes the bag weight list for the product.
+     *
+     * @param productDTO The DTO containing the updated details of the product.
+     * @return The updated product as a ProductDTO.
+     * @throws EntityNotFoundException If the product is not found.
+     */
     @Transactional
     public ProductDTO updateProduct(ProductDTO productDTO) throws EntityNotFoundException {
         Products products = productsRepo.findByIdAndDeletedFalse(productDTO.getId())
@@ -64,6 +86,16 @@ public class ProductService extends BaseService {
         return mapFromProductEntity(products);
     }
 
+    /**
+     * bulkUpdateProduct - Updates multiple products in bulk.
+     * <p>
+     * Logic:
+     * This method iterates through a list of product DTOs and updates each product.
+     * If a product is not found, it throws an exception.
+     *
+     * @param productList The list of product DTOs to be updated.
+     * @return A list of updated products as ProductDTOs.
+     */
     @Transactional
     public List<ProductDTO> bulkUpdateProduct(List<ProductDTO> productList) {
         List<ProductDTO> updatedProducts = new ArrayList<>();
@@ -77,6 +109,16 @@ public class ProductService extends BaseService {
         return updatedProducts;
     }
 
+    /**
+     * getAllProducts - Retrieves all products.
+     * <p>
+     * Logic:
+     * This method retrieves all products based on whether they are internal or external.
+     * It filters out deleted products.
+     *
+     * @param internalProduct A boolean indicating whether to fetch internal products.
+     * @return A list of products as ProductDTOs.
+     */
     public List<ProductDTO> getAllProducts(boolean internalProduct) {
         if (internalProduct)
             return productsRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(this::mapFromProductEntity).toList();
@@ -84,6 +126,15 @@ public class ProductService extends BaseService {
         return products.stream().map(this::mapFromProductEntity).toList();
     }
 
+    /**
+     * getAllProductsSKU - Retrieves all products with SKU details.
+     * <p>
+     * Logic:
+     * This method retrieves all non-deleted products and maps them to include SKU details
+     * based on the user's associated mills.
+     *
+     * @return A list of products with SKU details as ProductDTOs.
+     */
     public List<ProductDTO> getAllProductsSKU() {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<ProductDTO> productDTOS = new ArrayList<>();
@@ -91,12 +142,32 @@ public class ProductService extends BaseService {
         return productDTOS;
     }
 
+    /**
+     * getProductById - Retrieves a product by its ID.
+     * <p>
+     * Logic:
+     * This method fetches a product by its ID and ensures it is not marked as deleted.
+     *
+     * @param id The ID of the product to be retrieved.
+     * @return The product as a ProductDTO.
+     * @throws EntityNotFoundException If the product is not found.
+     */
     public ProductDTO getProductById(Long id) throws EntityNotFoundException {
         Products products = productsRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
         return mapFromProductEntity(products);
     }
 
+    /**
+     * deleteProduct - Deletes a product by marking it as deleted.
+     * <p>
+     * Logic:
+     * This method retrieves a product by its ID, marks it as deleted, and updates its related bag mappings.
+     *
+     * @param id The ID of the product to be deleted.
+     * @return The deleted product as a ProductDTO.
+     * @throws EntityNotFoundException If the product is not found.
+     */
     @Transactional
     public ProductDTO deleteProduct(Long id) throws EntityNotFoundException {
         Products products = productsRepo.findByIdAndDeletedFalse(id)
@@ -108,6 +179,14 @@ public class ProductService extends BaseService {
         return mapFromProductEntity(updatedProducts);
     }
 
+    /**
+     * getLogsGroupedByDate - Retrieves logs grouped by date.
+     * <p>
+     * Logic:
+     * This method groups product quantity logs by their update date and maps them into a structured format.
+     *
+     * @return A list of logs grouped by date as LogsWithDate objects.
+     */
     public List<LogsWithDate> getLogsGroupedByDate() {
         List<ProductQuantityLog> logs = productQuantityLogRepo.findAllByDeletedFalse();
 
@@ -138,6 +217,16 @@ public class ProductService extends BaseService {
         return result;
     }
 
+    /**
+     * findExistingOrCreateSku - Finds or creates a SKU for a product.
+     * <p>
+     * Logic:
+     * This method checks if a SKU exists for a product and bag size. If not, it creates a new SKU.
+     * If the SKU is marked as deleted, it reactivates it.
+     *
+     * @param product The product entity for which the SKU is being processed.
+     * @param bagSize The size of the bag for the SKU.
+     */
     @Transactional
     protected void findExistingOrCreateSku(Products product, double bagSize) {
         ProductBagMapping productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, bagSize).orElseGet(() -> {
