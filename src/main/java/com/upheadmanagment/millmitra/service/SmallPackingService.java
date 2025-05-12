@@ -78,7 +78,13 @@ public class SmallPackingService extends BaseService {
     @Autowired
     private ShootingService shootingService;
 
-
+    /**
+     * getSmallPacking - Retrieves small packing details.
+     * <p>
+     * Logic: Fetches product and bag weight details, initializes a SmallPackingDTO object, and populates it with the retrieved data.
+     *
+     * @return SmallPackingDTO containing small packing details.
+     */
     public SmallPackingDTO getSmallPacking() {
         List<ProductDTO> products = productsRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(productService::mapFromProductEntity).toList();
         Set<Double> bagWeights = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(ProductBagMapping::getBagWeight).collect(Collectors.toSet());
@@ -94,6 +100,16 @@ public class SmallPackingService extends BaseService {
         return smallPackingDTO;
     }
 
+    /**
+     * createSmallPackingDetails - Creates small packing details.
+     * <p>
+     * Logic: Iterates through the provided production details, validates shift and time format, and saves the details to the repository.
+     *
+     * @param productionDetailsDTOList List of ProductionDetailsDTO containing production details.
+     * @return List of updated ProductionDetailsDTO.
+     * @throws AppException             If shift properties or time format is not found.
+     * @throws InvalidArgumentException If production line or product is not found.
+     */
     public List<ProductionDetailsDTO> createSmallPackingDetails(List<ProductionDetailsDTO> productionDetailsDTOList)
             throws AppException, InvalidArgumentException {
 
@@ -194,6 +210,19 @@ public class SmallPackingService extends BaseService {
         return updatedDetailsList;
     }
 
+    /**
+     * getSmallPackingReportTable - Retrieves the small packing report table.
+     * <p>
+     * Logic: Fetches product, production line, and shift details, and constructs a report table with header, body, and footer information.
+     *
+     * @param localDateTime    The date and time for the report.
+     * @param shift            The shift for which the report is generated.
+     * @param type             The type of report (e.g., kgs, percentage).
+     * @param isBackendRequest Flag indicating if the request is from the backend.
+     * @param millId           The ID of the mill.
+     * @return ProductionTableDTO containing the report table details.
+     * @throws InvalidArgumentException If shift properties are not found.
+     */
     public ProductionTableDTO getSmallPackingReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
@@ -365,6 +394,15 @@ public class SmallPackingService extends BaseService {
         return tableDTO;
     }
 
+    /**
+     * collectDownTimeInformation - Collects downtime information.
+     * <p>
+     * Logic: Retrieves downtime information for the given time formats and shift ID, and maps it to DownTimeInformation objects.
+     *
+     * @param timeFormats List of TimeFormat objects.
+     * @param shiftId     The ID of the shift.
+     * @return List of DownTimeInformation containing downtime details.
+     */
     public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         return smallPackingShiftReportRepo.findAllByTimeFormatInAndShiftIdAndDeletedFalse(timeFormats, shiftId).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
@@ -379,7 +417,17 @@ public class SmallPackingService extends BaseService {
         ).toList();
     }
 
-
+    /**
+     * getTotalSmallPackingReportTable - Retrieves the total small packing report table.
+     * <p>
+     * Logic: Fetches product, production line, and shift details, and constructs a total report table with header, body, and footer information.
+     *
+     * @param localDateTime    The date and time for the report.
+     * @param type             The type of report (e.g., kgs, percentage).
+     * @param isBackendRequest Flag indicating if the request is from the backend.
+     * @param millId           The ID of the mill.
+     * @return ProductionTableDTO containing the total report table details.
+     */
     public ProductionTableDTO getTotalSmallPackingReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse(); // Stage 1 find all products
@@ -520,6 +568,18 @@ public class SmallPackingService extends BaseService {
         return tableDTO;
     }
 
+    /**
+     * mergeBothShift - Merges day and night shift reports.
+     * <p>
+     * Logic: Combines the day and night shift reports into a single report, including header, body, footer, and downtime information.
+     *
+     * @param nightShift  The night shift report.
+     * @param dayShift    The day shift report.
+     * @param requestTime The request time for the report.
+     * @param type        The type of report (e.g., kgs, percentage).
+     * @param millId      The ID of the mill.
+     * @return ProductionTableDTO containing the merged report details.
+     */
     public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId) {
 
         ProductionTableDTO totalProductionTable = getTotalSmallPackingReportTable(requestTime, type, true, millId);
