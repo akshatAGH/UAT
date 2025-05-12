@@ -88,6 +88,14 @@ public class ProductionService {
     @Autowired
     private FirebaseService firebaseService;
 
+    /**
+     * calculateShiftDuration - Calculates the duration of a shift in hours.
+     * Logic: If the end time is before the start time, it calculates the duration across midnight; otherwise, it calculates the duration directly.
+     *
+     * @param from The start time of the shift.
+     * @param to   The end time of the shift.
+     * @return The duration of the shift in hours.
+     */
     private static long calculateShiftDuration(LocalTime from, LocalTime to) {
         if (to.isBefore(from)) {
             return ChronoUnit.HOURS.between(from, LocalTime.MIDNIGHT) + ChronoUnit.HOURS.between(LocalTime.MIDNIGHT, to);
@@ -96,6 +104,13 @@ public class ProductionService {
         }
     }
 
+    /**
+     * getDefaultReportDisplayInfo - Retrieves default report display information.
+     * Logic: Determines the current shift and its ID based on the current time.
+     *
+     * @return A map containing the shift ID and current shift.
+     * @throws AppException If the time format or shift properties are not found.
+     */
     public Map<String, Object> getDefaultReportDisplayInfo() throws AppException {
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
         TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
@@ -111,6 +126,13 @@ public class ProductionService {
         );
     }
 
+    /**
+     * getProductionDetails - Retrieves production details for the current shift.
+     * Logic: Fetches products, production lines, and time format for the current shift and populates the production details DTO.
+     *
+     * @return The production details DTO.
+     * @throws AppException If the time format or shift properties are not found.
+     */
     public ProductionDetailsDTO getProductionDetails() throws AppException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
@@ -152,6 +174,15 @@ public class ProductionService {
         return productionDetailsDTO;
     }
 
+    /**
+     * createProductionDetails - Creates production details for a shift.
+     * Logic: Validates and saves production details, including downtime and shift reports.
+     *
+     * @param productionDetailsDTO The DTO containing production details.
+     * @return The saved production details DTO.
+     * @throws AppException             If shift or time format is not found.
+     * @throws InvalidArgumentException If production line or product is not found.
+     */
     @Transactional
     public ProductionDetailsDTO createProductionDetails(ProductionDetailsDTO productionDetailsDTO) throws AppException, InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
@@ -289,6 +320,15 @@ public class ProductionService {
         return productionDetailsDTO;
     }
 
+    /**
+     * insertProductionDetailsForAdmin - Inserts production details for admin users.
+     * Logic: Processes and saves production details for multiple shifts.
+     *
+     * @param productionDetails A list of production details DTOs.
+     * @return A list of saved production details DTOs.
+     * @throws AppException             If shift or time format is not found.
+     * @throws InvalidArgumentException If production line or product is not found.
+     */
     @Transactional
     public List<ProductionDetailsDTO> insertProductionDetailsForAdmin(List<ProductionDetailsDTO> productionDetails) throws AppException, InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
@@ -361,6 +401,18 @@ public class ProductionService {
         return response;
     }
 
+    /**
+     * getShiftReportTable - Retrieves the shift report table for a specific shift.
+     * Logic: Fetches and organizes shift report data into a table format.
+     *
+     * @param localDateTime    The date and time of the shift.
+     * @param shift            The shift type (e.g., DAY_SHIFT, NIGHT_SHIFT).
+     * @param type             The type of report (e.g., kgs, percentage).
+     * @param isBackendRequest Whether the request is from the backend.
+     * @param millId           The ID of the mill.
+     * @return The shift report table DTO.
+     * @throws InvalidArgumentException If the shift is not found.
+     */
     public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
@@ -596,6 +648,16 @@ public class ProductionService {
         ).toList();
     }
 
+    /**
+     * getTotalShiftReportTable - Retrieves the total shift report table.
+     * Logic: Fetches and organizes total shift report data for all shifts.
+     *
+     * @param localDateTime    The date and time of the report.
+     * @param type             The type of report (e.g., kgs, percentage).
+     * @param isBackendRequest Whether the request is from the backend.
+     * @param millId           The ID of the mill.
+     * @return The total shift report table DTO.
+     */
     public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
@@ -764,6 +826,17 @@ public class ProductionService {
         return tableDTO;
     }
 
+    /**
+     * mergeBothShift - Merges day and night shift reports into a single report.
+     * Logic: Combines data from both shifts and calculates totals.
+     *
+     * @param nightShift  The night shift report DTO.
+     * @param dayShift    The day shift report DTO.
+     * @param requestTime The request time for the report.
+     * @param type        The type of report (e.g., kgs, percentage).
+     * @param millId      The ID of the mill.
+     * @return The merged shift report DTO.
+     */
     public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId) {
         ProductionTableDTO totalShiftReport = getTotalShiftReportTable(requestTime, type, true, millId);
         ProductionTableDTO response = new ProductionTableDTO();
@@ -786,7 +859,16 @@ public class ProductionService {
         return response;
     }
 
-    //     ---------
+    /**
+     * getChakkiShiftReportTable - Retrieves the Chakki shift report table.
+     * Logic: Fetches and organizes Chakki shift report data into a table format.
+     *
+     * @param localDateTime The date and time of the shift.
+     * @param shift         The shift type (e.g., DAY_SHIFT, NIGHT_SHIFT).
+     * @param type          The type of report (e.g., kgs, percentage).
+     * @return The Chakki shift report table DTO.
+     * @throws InvalidArgumentException If the shift is not found.
+     */
     public ProductionTableDTO getChakkiShiftReportTable(LocalDateTime localDateTime, Shift shift, String type) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
@@ -938,6 +1020,14 @@ public class ProductionService {
         return tableDTO;
     }
 
+    /**
+     * mergeBothChakkiShift - Merges day and night Chakki shift reports into a single report.
+     * Logic: Combines data from both Chakki shifts and calculates totals.
+     *
+     * @param nightShift The night Chakki shift report DTO.
+     * @param dayShift   The day Chakki shift report DTO.
+     * @return The merged Chakki shift report DTO.
+     */
     public ProductionTableDTO mergeBothChakkiShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift) {
         ProductionTableDTO response = new ProductionTableDTO();
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
@@ -953,6 +1043,14 @@ public class ProductionService {
         return response;
     }
 
+    /**
+     * productionPresent - Checks if production data exists for a product in a shift.
+     * Logic: Verifies the existence of production data based on the shift ID.
+     *
+     * @param productBagMapping The product bag mapping entity.
+     * @param shiftId           The ID of the shift.
+     * @return True if production data exists, false otherwise.
+     */
     protected boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
         if (StringUtils.hasLength(shiftId)) {
             return totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
@@ -960,6 +1058,18 @@ public class ProductionService {
             return true;
     }
 
+    /**
+     * totalShiftInformationUpdate - Updates total shift information for a product.
+     * Logic: Adds the production quantity to the total shift report and updates stock.
+     *
+     * @param shiftId           The ID of the shift.
+     * @param productBagMapping The product bag mapping entity.
+     * @param mill              The mill entity.
+     * @param productionLine    The production line entity.
+     * @param chakki            Whether the product is Chakki.
+     * @param quantity          The production quantity.
+     * @param shift             The shift type.
+     */
     @Transactional
     protected void totalShiftInformationUpdate(String shiftId, ProductBagMapping productBagMapping, Mill mill, ProductionLine productionLine, boolean chakki, BigDecimal quantity, Shift shift) {
         TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shift, shiftId, productBagMapping, productionLine).orElse(
@@ -980,6 +1090,18 @@ public class ProductionService {
         this.stockUpdate(productBagMapping, totalShiftReport.getQuantity(), shiftIdLog);
     }
 
+    /**
+     * totalShiftInformationReduce - Reduces total shift information for a product.
+     * Logic: Subtracts the production quantity from the total shift report and updates stock.
+     *
+     * @param shiftId           The ID of the shift.
+     * @param productBagMapping The product bag mapping entity.
+     * @param mill              The mill entity.
+     * @param productionLine    The production line entity.
+     * @param chakki            Whether the product is Chakki.
+     * @param quantity          The production quantity.
+     * @param shift             The shift type.
+     */
     @Transactional
     protected void totalShiftInformationReduce(String shiftId, ProductBagMapping productBagMapping, Mill mill, ProductionLine productionLine, boolean chakki, BigDecimal quantity, Shift shift) {
         Optional<TotalShiftReport> totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shift, shiftId, productBagMapping, productionLine);
@@ -992,6 +1114,17 @@ public class ProductionService {
         }
     }
 
+    /**
+     * smallPackingTotalShiftInformationUpdate - Updates total shift information for small packing.
+     * Logic: Adds the production quantity to the small packing total shift report and updates stock.
+     *
+     * @param shiftId           The ID of the shift.
+     * @param productBagMapping The product bag mapping entity.
+     * @param mill              The mill entity.
+     * @param productionLine    The production line entity.
+     * @param quantity          The production quantity.
+     * @param shift             The shift type.
+     */
     @Transactional
     protected void smallPackingTotalShiftInformationUpdate(String shiftId,
                                                            ProductBagMapping productBagMapping,
@@ -1017,6 +1150,17 @@ public class ProductionService {
         this.smallPackingStockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
     }
 
+    /**
+     * smallPackingTotalShiftInformationReduce - Reduces total shift information for small packing.
+     * Logic: Subtracts the production quantity from the small packing total shift report and updates stock.
+     *
+     * @param shiftId           The ID of the shift.
+     * @param productBagMapping The product bag mapping entity.
+     * @param mill              The mill entity.
+     * @param productionLine    The production line entity.
+     * @param quantity          The production quantity.
+     * @param shift             The shift type.
+     */
     @Transactional
     protected void smallPackingTotalShiftInformationReduce(String shiftId,
                                                            ProductBagMapping productBagMapping,
@@ -1034,6 +1178,14 @@ public class ProductionService {
         }
     }
 
+    /**
+     * collectAllToRequestHour - Collects all time formats up to the requested hour.
+     * Logic: Filters time formats based on the requested hour and shift properties.
+     *
+     * @param requestTime     The requested time.
+     * @param shiftProperties The shift properties entity.
+     * @return A list of time formats up to the requested hour.
+     */
     protected List<TimeFormat> collectAllToRequestHour(LocalTime requestTime, ShiftProperties shiftProperties) {
         if (shiftProperties == null)
             return List.of();
@@ -1057,6 +1209,13 @@ public class ProductionService {
         return response;
     }
 
+    /**
+     * findAllTimeFormatsInShift - Finds all time formats within a shift.
+     * Logic: Retrieves time formats based on the shift's start and end times.
+     *
+     * @param shiftProperties The shift properties entity.
+     * @return A list of time formats within the shift.
+     */
     protected List<TimeFormat> findAllTimeFormatsInShift(ShiftProperties shiftProperties) {
         if (shiftProperties == null)
             return List.of();
@@ -1073,6 +1232,13 @@ public class ProductionService {
         }
     }
 
+    /**
+     * findShiftProperties - Finds shift properties for a given hour.
+     * Logic: Determines the shift properties based on the requested hour.
+     *
+     * @param requestHour The requested hour.
+     * @return The shift properties entity.
+     */
     protected ShiftProperties findShiftProperties(int requestHour) {
         List<ShiftProperties> shiftProperties = shiftPropertiesRepo.findAllByDeletedFalse();
         for (ShiftProperties shiftProperty : shiftProperties) {
@@ -1091,6 +1257,14 @@ public class ProductionService {
         }
     }
 
+    /**
+     * getFromDate - Determines the start time of the shift for a given request time.
+     * Logic: Calculates the start time based on the shift type and request time.
+     *
+     * @param requestTime     The requested time.
+     * @param shiftProperties The shift properties entity.
+     * @return The start time of the shift.
+     */
     private LocalDateTime getFromDate(LocalDateTime requestTime, ShiftProperties shiftProperties) {
         if (shiftProperties == null)
             return requestTime;
@@ -1108,6 +1282,14 @@ public class ProductionService {
         }
     }
 
+    /**
+     * collectToDate - Determines the end time of the shift for a given request time.
+     * Logic: Calculates the end time based on the shift type and request time.
+     *
+     * @param requestTime The requested time.
+     * @param shift       The shift type.
+     * @return The end time of the shift.
+     */
     private LocalDateTime collectToDate(LocalDateTime requestTime, Shift shift) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByShiftAndDeletedFalse(shift).orElse(new ShiftProperties());
         if (shiftProperties.getFromHour().getHour() <= requestTime.getHour())
@@ -1121,6 +1303,13 @@ public class ProductionService {
             return requestTime.minusDays(1).toLocalDate().atTime(shiftProperties.getFromHour()).plusSeconds(ChronoUnit.SECONDS.between(shiftProperties.getToHour(), shiftProperties.getFromHour()));
     }
 
+    /**
+     * calculateFinalShiftEndTime - Calculates the final end time of a shift.
+     * Logic: Determines the end time after completing both shifts.
+     *
+     * @param requestTime The requested time.
+     * @return The final end time of the shift.
+     */
     private LocalDateTime calculateFinalShiftEndTime(LocalDateTime requestTime) {
         // Find the next shift (not the current one)
 //        ShiftProperties currentShift = this.findShiftProperties(requestTime.toLocalTime().getHour());
@@ -1155,6 +1344,13 @@ public class ProductionService {
         return startingShiftTime.plusHours(startingShiftDuration + endShiftDuration).toLocalDate().atTime(endShift.getToHour());
     }
 
+    /**
+     * calculateFinalShiftStartTime - Calculates the final start time of a shift.
+     * Logic: Determines the start time of the starting shift for a given request time.
+     *
+     * @param requestTime The requested time.
+     * @return The final start time of the shift.
+     */
     private LocalDateTime calculateFinalShiftStartTime(LocalDateTime requestTime) {
         // Find the starting shift (is_stating_shift = 1)
         ShiftProperties startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
@@ -1178,16 +1374,37 @@ public class ProductionService {
 //        }
     }
 
+    /**
+     * isPastInformation - Checks if the request time is for past information.
+     * Logic: Compares the request time with the current date.
+     *
+     * @param requestTime The requested time.
+     * @return True if the request time is in the past, false otherwise.
+     */
     protected boolean isPastInformation(LocalDateTime requestTime) {
         return requestTime.toLocalDate().isBefore(LocalDateTime.now().toLocalDate());
     }
 
+    /**
+     * mapFromProductBagMapping - Maps a product bag mapping entity to a DTO.
+     * Logic: Converts the entity to a DTO and maps its product details.
+     *
+     * @param productBagMapping The product bag mapping entity.
+     * @return The product bag mapping DTO.
+     */
     protected ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(productService.mapFromProductEntity(productBagMapping.getProduct()));
         return productBagMappingDTO;
     }
 
+    /**
+     * mapFromAdjustmentReport - Maps a list of adjustment entities to adjustment reports.
+     * Logic: Groups adjustments by product and maps them to adjustment reports.
+     *
+     * @param adjustmentList The list of adjustment entities.
+     * @return A list of adjustment reports.
+     */
     protected List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
         if (adjustmentList.isEmpty()) {
             return new ArrayList<>();
@@ -1237,6 +1454,14 @@ public class ProductionService {
         return adjustmentReports;
     }
 
+    /**
+     * getShiftId - Retrieves or creates a shift ID log for a given time.
+     * Logic: Finds an existing shift ID log or creates a new one based on the time.
+     *
+     * @param localDateTime   The date and time of the shift.
+     * @param shiftProperties The shift properties entity.
+     * @return The shift ID log entity.
+     */
     protected ShiftIdLog getShiftId(LocalDateTime localDateTime, ShiftProperties shiftProperties) {
         Optional<ShiftIdLog> shiftIdLog = shiftIdLogRepo.findShiftLogByTime(localDateTime);
         if (shiftIdLog.isPresent()) {
@@ -1251,10 +1476,25 @@ public class ProductionService {
         }
     }
 
+    /**
+     * getShiftIdFromTime - Retrieves the shift ID for a given time.
+     * Logic: Finds the shift ID log based on the time.
+     *
+     * @param localDateTime The date and time of the shift.
+     * @return The shift ID.
+     */
     protected String getShiftIdFromTime(LocalDateTime localDateTime) {
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 
+    /**
+     * isEndReportInformationForShift - Checks if the request time is for the end of a shift.
+     * Logic: Determines if the request time belongs to the next shift.
+     *
+     * @param requestTime     The requested time.
+     * @param shiftProperties The shift properties entity.
+     * @return True if the request time is for the end of the shift, false otherwise.
+     */
     protected boolean isEndReportInformationForShift(LocalDateTime requestTime, ShiftProperties shiftProperties) {
 //        List<TimeFormat> timeFormats = this.findAllTimeFormatsInShift(shiftProperties).reversed();
 //        if (shiftProperties == null || timeFormats.isEmpty())
@@ -1269,6 +1509,14 @@ public class ProductionService {
         return !currentShift.getShift().equals(shiftProperties.getShift());
     }
 
+    /**
+     * stockUpdate - Updates the stock statement for a product.
+     * Logic: Adds the production quantity to the stock statement for the shift.
+     *
+     * @param productBagMapping The product bag mapping entity.
+     * @param amount            The production quantity.
+     * @param shiftIdLog        The shift ID log entity.
+     */
     @Transactional
     protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
@@ -1289,6 +1537,14 @@ public class ProductionService {
         stockStatementRepo.save(stockStatement);
     }
 
+    /**
+     * stockReduce - Reduces the stock statement for a product.
+     * Logic: Subtracts the production quantity from the stock statement for the shift.
+     *
+     * @param productBagMapping The product bag mapping entity.
+     * @param amount            The production quantity.
+     * @param shiftIdLog        The shift ID log entity.
+     */
     @Transactional
     protected void stockReduce(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         Optional<StockStatement> stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
@@ -1300,6 +1556,14 @@ public class ProductionService {
         }
     }
 
+    /**
+     * smallPackingStockUpdate - Updates the stock statement for small packing.
+     * Logic: Adds the production quantity to the small packing stock statement for the shift.
+     *
+     * @param productBagMapping The product bag mapping entity.
+     * @param amount            The production quantity.
+     * @param shiftIdLog        The shift ID log entity.
+     */
     @Transactional
     protected void smallPackingStockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         SmallPacking totalSmallPacking = smallPackingRepo.findByProductAndShiftIdAndDeletedFalse(
@@ -1321,6 +1585,14 @@ public class ProductionService {
         smallPackingRepo.save(totalSmallPacking);
     }
 
+    /**
+     * smallPackingStockReduce - Reduces the stock statement for small packing.
+     * Logic: Subtracts the production quantity from the small packing stock statement for the shift.
+     *
+     * @param productBagMapping The product bag mapping entity.
+     * @param amount            The production quantity.
+     * @param shiftIdLog        The shift ID log entity.
+     */
     @Transactional
     protected void smallPackingStockReduce(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         Optional<SmallPacking> totalSmallPacking = smallPackingRepo.findByProductAndShiftIdAndDeletedFalse(
@@ -1333,6 +1605,13 @@ public class ProductionService {
         }
     }
 
+    /**
+     * getShiftInformation - Retrieves the name of a shift.
+     * Logic: Maps the shift type to its corresponding name.
+     *
+     * @param shift The shift type.
+     * @return The name of the shift.
+     */
     protected String getShiftInformation(Shift shift) {
         String key = switch (shift) {
             case DAY_SHIFT -> "global.day_shift.name";
@@ -1342,6 +1621,13 @@ public class ProductionService {
         return massagesUtil.languageProcess(key, null);
     }
 
+    /**
+     * getShiftIdFromTimeForAdjustment - Retrieves the shift ID for adjustments.
+     * Logic: Finds the shift ID log for the previous shift based on the time.
+     *
+     * @param localDateTime The date and time of the adjustment.
+     * @return The shift ID.
+     */
     protected String getShiftIdFromTimeForAdjustment(LocalDateTime localDateTime) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(null);
         if (shiftProperties == null) {
@@ -1351,6 +1637,13 @@ public class ProductionService {
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
     }
 
+    /**
+     * mapFromReprocessingEntity - Maps a reprocessing entity to a DTO.
+     * Logic: Converts the reprocessing entity to a DTO.
+     *
+     * @param reprocessing The reprocessing entity.
+     * @return The reprocessing DTO.
+     */
     protected ReprocessingDTO mapFromReprocessingEntity(Reprocessing reprocessing) {
         return modelMapper.map(reprocessing, ReprocessingDTO.class);
     }

@@ -28,6 +28,15 @@ public class ProductSaudaIdParamsService {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * createProductSaudaIdParams - Creates a new ProductSaudaIdParams entity.
+     * Logic: Validates the suffix, random value, and separator, then maps the DTO to an entity and saves it.
+     *
+     * @param productSaudaIdParamsDTO The DTO containing the details of the ProductSaudaIdParams to be created.
+     * @return The created ProductSaudaIdParamsDTO.
+     * @throws AppException             If an error occurs while saving the entity.
+     * @throws InvalidArgumentException If the suffix, random value, or separator is invalid.
+     */
     public ProductSaudaIdParamsDTO createProductSaudaIdParams(ProductSaudaIdParamsDTO productSaudaIdParamsDTO) throws AppException, InvalidArgumentException {
         if (!isValidSuffixFiledType(productSaudaIdParamsDTO.getSuffix()) || !isValidSuffixFiledType(productSaudaIdParamsDTO.getRandomValue())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("ProductSaudaIdParamsService.createProductSaudaIdParams.InvalidArgumentException.Suffix-or-RandomValue.message", null));//Invalid Suffix or RandomValue
@@ -50,12 +59,28 @@ public class ProductSaudaIdParamsService {
         return modelMapper.map(productSaudaIdParams, ProductSaudaIdParamsDTO.class);
     }
 
+    /**
+     * getAllProductSaudaIdParams - Retrieves all ProductSaudaIdParams entities.
+     * Logic: Fetches all non-deleted entities and maps them to DTOs.
+     *
+     * @return A list of ProductSaudaIdParamsDTOs.
+     */
     public List<ProductSaudaIdParamsDTO> getAllProductSaudaIdParams() {
         return productSaudaIdParamsRepo.findAllByDeletedFalse().stream()
                 .map(entity -> modelMapper.map(entity, ProductSaudaIdParamsDTO.class))
                 .toList();
     }
 
+    /**
+     * updateProductSaudaIdParams - Updates an existing ProductSaudaIdParams entity.
+     * Logic: Validates the suffix, random value, and separator, then updates the entity with non-null values from the DTO.
+     *
+     * @param productSaudaIdParamsDTO The DTO containing the updated details of the ProductSaudaIdParams.
+     * @return The updated ProductSaudaIdParamsDTO.
+     * @throws EntityNotFoundException  If the entity to be updated is not found.
+     * @throws AppException             If an error occurs while updating the entity.
+     * @throws InvalidArgumentException If the suffix, random value, or separator is invalid.
+     */
     public ProductSaudaIdParamsDTO updateProductSaudaIdParams(ProductSaudaIdParamsDTO productSaudaIdParamsDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         ProductSaudaIdParams existingEntity = productSaudaIdParamsRepo.findById(productSaudaIdParamsDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductSaudaIdParamsService.global.EntityNotFoundException.message", null)));
@@ -85,6 +110,13 @@ public class ProductSaudaIdParamsService {
         return modelMapper.map(existingEntity, ProductSaudaIdParamsDTO.class);
     }
 
+    /**
+     * deleteProductSaudaIdParams - Marks a ProductSaudaIdParams entity as deleted.
+     * Logic: Fetches the entity by ID, marks it as deleted, and saves it.
+     *
+     * @param id The ID of the ProductSaudaIdParams to be deleted.
+     * @throws EntityNotFoundException If the entity to be deleted is not found.
+     */
     public void deleteProductSaudaIdParams(Long id) throws EntityNotFoundException {
         ProductSaudaIdParams productSaudaIdParams = productSaudaIdParamsRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductSaudaIdParamsService.global.EntityNotFoundException.message", null)));
@@ -92,6 +124,13 @@ public class ProductSaudaIdParamsService {
         productSaudaIdParamsRepo.save(productSaudaIdParams);
     }
 
+    /**
+     * validSeparator - Validates if the provided separator is valid.
+     * Logic: Checks if the separator exists in the Separator enum.
+     *
+     * @param separatorValue The separator to validate.
+     * @return True if the separator is valid, false otherwise.
+     */
     private boolean validSeparator(Separator separatorValue) {
         for (Separator separator : Separator.values()) {
             if (separator.equals(separatorValue)) {
@@ -101,6 +140,13 @@ public class ProductSaudaIdParamsService {
         return false;
     }
 
+    /**
+     * isValidSuffixFiledType - Validates if the provided suffix field type is valid.
+     * Logic: Checks if the suffix field type exists in the SuffixFiledType enum.
+     *
+     * @param suffixValue The suffix field type to validate.
+     * @return True if the suffix field type is valid, false otherwise.
+     */
     private boolean isValidSuffixFiledType(SuffixFiledType suffixValue) {
         for (SuffixFiledType suffixFiledType : SuffixFiledType.values()) {
             if (suffixFiledType.equals(suffixValue)) {

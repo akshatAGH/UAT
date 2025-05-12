@@ -106,6 +106,15 @@ public class ProductSaudaService extends BaseService {
         return stringBuilder.toString();
     }
 
+    /**
+     * createProductBhaavBook - Creates a new Product Bhaav Book.
+     * Logic: Validates product IDs, calculates prices, and saves the Product Bhaav Book entity.
+     *
+     * @param productBhaavBookDTO The DTO containing details of the Product Bhaav Book to be created.
+     * @return The created ProductBhaavBookDTO.
+     * @throws InvalidArgumentException If the product IDs are invalid or already exist for today.
+     * @throws JsonProcessingException  If an error occurs while processing JSON data.
+     */
     @Transactional
     public ProductBhaavBookDTO createProductBhaavBook(ProductBhaavBookDTO productBhaavBookDTO) throws InvalidArgumentException, JsonProcessingException {
         log.info("AuthProvider details in createProductBhaav: {}", userAuthProvider.getUserDetails());
@@ -201,6 +210,12 @@ public class ProductSaudaService extends BaseService {
         return response;
     }
 
+    /**
+     * getAllProductBhaavBook - Retrieves all Product Bhaav Books for the current day.
+     * Logic: Fetches all non-deleted Product Bhaav Books created today and maps them to DTOs.
+     *
+     * @return A list of ProductBhaavBookDTOs.
+     */
     public List<ProductBhaavBookDTO> getAllProductBhaavBook() {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         LocalDate today = LocalDate.now();
@@ -210,6 +225,15 @@ public class ProductSaudaService extends BaseService {
         ).stream().filter(book -> book.getMillIds().stream().anyMatch(authUserDetails.getMills()::contains)).map(this::mapFromProductBookEntity).toList();
     }
 
+    /**
+     * requestFromSupplier - Processes a supplier's request for a product.
+     * Logic: Validates the supplier, fetches the Product Bhaav Book, and updates the Product Sauda Response.
+     *
+     * @param productSaudaResponseDTO The DTO containing the supplier's request details.
+     * @return A set of ProductBhaavBookDTOs related to the request.
+     * @throws EntityNotFoundException If the supplier or product is not found.
+     * @throws AppException            If the region name is missing or invalid.
+     */
     @Transactional // CallBack URL
     public Object requestFromSupplier(SalesCallbackRequest productSaudaResponseDTO) throws EntityNotFoundException, AppException {
         LocalDate today = LocalDate.now();
@@ -328,6 +352,14 @@ public class ProductSaudaService extends BaseService {
         return response;
     }
 
+    /**
+     * getAllRequest - Retrieves all Product Sauda Requests for the current day.
+     * Logic: Fetches requests from Product Sauda Responses and maps them to DTOs.
+     *
+     * @param dateTime The date and time to filter requests.
+     * @return A list of ProductSaudaResponseDTOs.
+     * @throws JsonProcessingException If an error occurs while processing JSON data.
+     */
     public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) throws JsonProcessingException {
         List<Long> mills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         String millsJson = objectMapper.writeValueAsString(mills);
@@ -342,7 +374,14 @@ public class ProductSaudaService extends BaseService {
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
-    // Sales executive actions Network
+    /**
+     * salesExecutiveProcess - Processes a Product Sauda Response by a sales executive.
+     * Logic: Updates the officer status, negotiates prices, and generates a Sauda ID if committed.
+     *
+     * @param productSaudaResponseDTO The DTO containing the sales executive's response details.
+     * @return The updated ProductSaudaResponseDTO.
+     * @throws EntityNotFoundException If the Product Sauda Response is not found.
+     */
     @Transactional
     public ProductSaudaResponseDTO salesExecutiveProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws EntityNotFoundException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
@@ -399,7 +438,12 @@ public class ProductSaudaService extends BaseService {
         return dto;
     }
 
-    // Get data for direct dispatch
+    /**
+     * getDirectSalesParams - Retrieves parameters for direct sales.
+     * Logic: Fetches freight and additional expenses grouped by region and product.
+     *
+     * @return A DirectSalesParams object containing freight and additional expenses records.
+     */
     public DirectSalesParams getDirectSalesParams() {
         Map<Long, List<Freight>> groupedFreights = freightRepo.findAllByMillIdInAndDeletedFalse(
                         userAuthProvider.getUserDetails().getMills()
@@ -472,6 +516,14 @@ public class ProductSaudaService extends BaseService {
     }
 
     // Direct Dispatch Information
+
+    /**
+     * directDispatch - Processes a direct dispatch request.
+     * Logic: Saves the Purchase Order Information and related entities, and sends notifications.
+     *
+     * @param purchaseOrderInformationDTO The DTO containing details of the direct dispatch.
+     * @return The created PurchaseOrderInformationDTO.
+     */
     @Transactional
     public PurchaseOrderInformationDTO directDispatch(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
@@ -549,11 +601,27 @@ public class ProductSaudaService extends BaseService {
         return responseDto;
     }
 
+    /**
+     * getPurchaseOrderInformation - Retrieves Purchase Order Information by ID.
+     * Logic: Fetches the Purchase Order Information entity and maps it to a DTO.
+     *
+     * @param id The ID of the Purchase Order Information to retrieve.
+     * @return The PurchaseOrderInformationDTO.
+     * @throws EntityNotFoundException If the Purchase Order Information is not found.
+     */
     public PurchaseOrderInformationDTO getPurchaseOrderInformation(Long id) throws EntityNotFoundException {
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
         return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
     }
 
+    /**
+     * saudaStatusReport - Generates a Sauda status report for a given date range.
+     * Logic: Fetches Purchase Order Information and product details within the date range.
+     *
+     * @param fromDate The start date of the report.
+     * @param toDate   The end date of the report.
+     * @return A map containing the report and product list.
+     */
     public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
@@ -564,6 +632,17 @@ public class ProductSaudaService extends BaseService {
     }
 
     // swapping method.
+
+    /**
+     * swapForToExMill - Swaps a FOR Sauda to Ex-Mill.
+     * Logic: Updates freight and total amounts, and changes the delivery type to Ex-Mill.
+     *
+     * @param id            The ID of the Purchase Order Information to swap.
+     * @param freightAmount The new freight amount.
+     * @return The updated PurchaseOrderInformationDTO.
+     * @throws EntityNotFoundException  If the Purchase Order Information is not found.
+     * @throws InvalidArgumentException If the delivery type is invalid.
+     */
     @Transactional
     public PurchaseOrderInformationDTO swapForToExMill(Long id, BigDecimal freightAmount) throws EntityNotFoundException, InvalidArgumentException {
         BigDecimal freightAmountPerBag = freightAmount.divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
@@ -637,6 +716,15 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * undoSwapForToExMill - Reverts a swapped Ex-Mill Sauda back to FOR.
+     * Logic: Restores freight and total amounts, and changes the delivery type to FOR.
+     *
+     * @param id The ID of the Purchase Order Information to revert.
+     * @return The updated PurchaseOrderInformationDTO.
+     * @throws EntityNotFoundException  If the Purchase Order Information is not found.
+     * @throws InvalidArgumentException If the delivery type is invalid.
+     */
     @Transactional
     public PurchaseOrderInformationDTO undoSwapForToExMill(Long id) throws EntityNotFoundException, InvalidArgumentException {
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
@@ -689,6 +777,13 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * getAllRequestForSalesHead - Retrieves all requests for the sales head.
+     * Logic: Fetches Product Sauda Responses with specific statuses for the current day.
+     *
+     * @param requestTime The date and time to filter requests.
+     * @return A list of ProductSaudaResponseDTOs.
+     */
     @SneakyThrows
     public List<ProductSaudaResponseDTO> getAllRequestForSalesHead(LocalDateTime requestTime) {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
@@ -699,6 +794,13 @@ public class ProductSaudaService extends BaseService {
         ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
     }
 
+    /**
+     * getAllStatusReportList - Retrieves a status report list for the sales head.
+     * Logic: Fetches Product Sauda Responses grouped by their statuses for the current day.
+     *
+     * @param requestTime The date and time to filter requests.
+     * @return A map containing lists of ProductSaudaResponseDTOs grouped by status.
+     */
     @SneakyThrows
     public Map<String, List<ProductSaudaResponseDTO>> getAllStatusReportList(LocalDateTime requestTime) {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
@@ -714,6 +816,15 @@ public class ProductSaudaService extends BaseService {
     }
 
     // Sales Head Process
+
+    /**
+     * salesHeadProcess - Processes a Product Sauda Response by the sales head.
+     * Logic: Updates the officer status, negotiates prices, and generates a Sauda ID if committed.
+     *
+     * @param productSaudaResponseDTO The DTO containing the sales head's response details.
+     * @return The updated ProductSaudaResponseDTO.
+     * @throws EntityNotFoundException If the Product Sauda Response is not found.
+     */
     @Transactional
     public ProductSaudaResponseDTO salesHeadProcess(ProductSaudaResponseDTO productSaudaResponseDTO) throws EntityNotFoundException {
         ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
@@ -766,6 +877,13 @@ public class ProductSaudaService extends BaseService {
         return dto;
     }
 
+    /**
+     * getAllCommitedSauda - Retrieves all committed Saudas for a supplier.
+     * Logic: Fetches Product Sauda Responses with a scheduled status for the given supplier.
+     *
+     * @param suppliersId The ID of the supplier (broker or customer).
+     * @return A list of ProductSaudaResponseDTOs.
+     */
     public List<ProductSaudaResponseDTO> getAllCommitedSauda(SuppliersId suppliersId) {
         List<ProductSaudaResponse> productSaudaResponses;
         if (suppliersId.brokerId() != null)
@@ -779,8 +897,14 @@ public class ProductSaudaService extends BaseService {
     }
 
     /**
-     * Create a method for WhatsApp negotiation process where WhatsApp bot fetch information.
-     * NegotiationID(RequestId), Bhaav(Initial Bhaav), Negotiated_Bhaav
+     * getWhatsAppNegotiationInformation - Retrieves negotiation information for WhatsApp.
+     * Logic: Fetches Product Sauda Response details for a given requirement ID and mobile number.
+     *
+     * @param requirementId The requirement ID.
+     * @param mobileNumber  The mobile number of the supplier.
+     * @return A SalesNegotiateInformation object containing negotiation details.
+     * @throws EntityNotFoundException  If the supplier or product is not found.
+     * @throws InvalidArgumentException If the request is invalid.
      */
     public SalesNegotiateInformation getWhatsAppNegotiationInformation(String requirementId, String mobileNumber) throws EntityNotFoundException, InvalidArgumentException {
         if (!StringUtils.hasLength(requirementId) || !StringUtils.hasLength(mobileNumber))
@@ -823,7 +947,12 @@ public class ProductSaudaService extends BaseService {
     }
 
     /**
-     * Create a method for WhatsApp Initial process where WhatsApp bot fetch information
+     * getWhatsAppInitialInformation - Retrieves initial product information for WhatsApp.
+     * Logic: Fetches Product Bhaav Books and maps them to SalesProductInformation.
+     *
+     * @return A SalesProductInformation object containing product details.
+     * @throws EntityNotFoundException  If no Product Bhaav Books are found.
+     * @throws InvalidArgumentException If the request is invalid.
      */
     public SalesProductInformation getWhatsAppInitialInformation() throws EntityNotFoundException, InvalidArgumentException {
         List<SalesProductInformation.SalesRequestProduct> products = new ArrayList<>();
@@ -857,7 +986,11 @@ public class ProductSaudaService extends BaseService {
     }
 
     /**
-     * Create a method for WhatsApp Initial process where WhatsApp bot fetch information
+     * getWhatsAppProductInformation - Retrieves product information for WhatsApp.
+     * Logic: Fetches product details for the given product IDs.
+     *
+     * @param productIds The list of product IDs to retrieve.
+     * @return A list of SalesRequestProduct objects containing product details.
      */
     public List<SalesProductInformation.SalesRequestProduct> getWhatsAppProductInformation(List<Long> productIds) {
         List<ProductBagMappingDTO> products = productBagMappingRepo.findAllByIdsAndDeletedFalse(productIds).stream().map(productService::mapFromProductBagMapping).toList();
@@ -867,6 +1000,13 @@ public class ProductSaudaService extends BaseService {
         ).toList();
     }
 
+    /**
+     * saveProductSaudaResponse - Saves a Product Sauda Response.
+     * Logic: Generates a unique Sauda ID, maps the DTO to an entity, and saves it in the repository.
+     *
+     * @param purchaseOrderInformationDTO The DTO containing details of the Purchase Order Information.
+     * @return The saved ProductSaudaResponse entity.
+     */
     @Transactional
     protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
@@ -887,6 +1027,12 @@ public class ProductSaudaService extends BaseService {
         return productSaudaResponseRepo.save(productSaudaResponse);
     }
 
+    /**
+     * generatePurchaseOrderInformation - Generates Purchase Order Information.
+     * Logic: Maps the Product Sauda Response to a Purchase Order entity, saves it, and creates related entities.
+     *
+     * @param productSaudaResponse The Product Sauda Response entity.
+     */
     @Transactional
     protected void generatePurchaseOrderInformation(ProductSaudaResponse productSaudaResponse) {
         PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.save(
@@ -929,6 +1075,14 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * sendCreateSalesSaudaNotification - Sends a notification for creating a sales Sauda.
+     * Logic: Constructs a message based on the delivery type and sends it to the sales head.
+     *
+     * @param purchaseOrderInformationDTO The DTO containing details of the Purchase Order Information.
+     * @param data                        The Product Sauda Response DTO.
+     * @param deliveryType                The type of delivery (FOR or Ex-Mill).
+     */
     @Async
     protected void sendCreateSalesSaudaNotification(PurchaseOrderInformationDTO purchaseOrderInformationDTO,
                                                     ProductSaudaResponseDTO data, DeliveryType deliveryType) {
@@ -977,6 +1131,13 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * sendHeadNotification - Sends a notification to the sales head.
+     * Logic: Constructs a message based on the Product Response status and sends it to the sales manager or head.
+     *
+     * @param data            The Product Sauda Response DTO.
+     * @param productResponse The status of the Product Response.
+     */
     @Async
     protected void sendHeadNotification(
             ProductSaudaResponseDTO data,
@@ -1034,6 +1195,10 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * sendCreateBhaavBookNotification - Sends a notification for creating a Bhaav Book.
+     * Logic: Constructs a message indicating the broadcast of today's Bhaav and sends it to the store head.
+     */
     @Async
     protected void sendCreateBhaavBookNotification() {
         try {
@@ -1053,6 +1218,13 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * sendExecutiveNotification - Sends a notification to the sales executive.
+     * Logic: Constructs a message based on the Product Response status and sends it to the sales head.
+     *
+     * @param data            The Product Sauda Response DTO.
+     * @param productResponse The status of the Product Response.
+     */
     @Async
     protected void sendExecutiveNotification(
             ProductSaudaResponseDTO data,
@@ -1116,6 +1288,13 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * generateSaudaId - Generates a unique Sauda ID.
+     * Logic: Combines prefix, random value, and suffix based on the configuration and ensures uniqueness.
+     *
+     * @param saudaIds The list of existing Sauda IDs to ensure uniqueness.
+     * @return The generated unique Sauda ID.
+     */
     private String generateSaudaId(List<String> saudaIds) {
         List<ProductSaudaIdParams> productSaudaIdParamsRepoAll = productSaudaIdParamsRepo.findAll();
         ProductSaudaIdParams productSaudaIdParams;
@@ -1169,6 +1348,15 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * nextSequentialNumerical - Generates the next sequential numerical value.
+     * Logic: Increments the last sequence or starts from zero if not present.
+     *
+     * @param lastSuffixSequence The last suffix sequence.
+     * @param length             The length of the sequence.
+     * @param lastUpdatedAt      The last update timestamp.
+     * @return The next sequential numerical value.
+     */
     private String nextSequentialNumerical(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
         if (!lastUpdatedAt.toLocalDate().isEqual(LocalDate.now())) {
             lastSuffixSequence = null;
@@ -1185,6 +1373,15 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    /**
+     * nextSequentialAlphabetisation - Generates the next sequential alphabetic value.
+     * Logic: Increments the last sequence alphabetically or starts from 'A' if not present.
+     *
+     * @param lastSuffixSequence The last suffix sequence.
+     * @param length             The length of the sequence.
+     * @param lastUpdatedAt      The last update timestamp.
+     * @return The next sequential alphabetic value.
+     */
     private String nextSequentialAlphabetisation(String lastSuffixSequence, Long length, LocalDateTime lastUpdatedAt) {
         if (lastUpdatedAt == null) {
             lastUpdatedAt = LocalDateTime.now();
@@ -1222,21 +1419,49 @@ public class ProductSaudaService extends BaseService {
         return result;
     }
 
+    /**
+     * getBagFromQuintal - Converts quantity from quintals to bags.
+     * Logic: Multiplies the quantity in quintals by 100 to get the equivalent in bags.
+     *
+     * @param quantity The quantity in quintals.
+     * @return The equivalent quantity in bags.
+     */
     private BigDecimal getBagFromQuintal(BigDecimal quantity) {
         // 1 Quintal = 100 Kg = 1*100 bag
         return quantity.multiply(BigDecimal.valueOf(100));
     }
 
+    /**
+     * getBagValueFromQuintal - Converts value from quintals to bags.
+     * Logic: Divides the value in quintals by 100 to get the equivalent in bags.
+     *
+     * @param value The value in quintals.
+     * @return The equivalent value in bags.
+     */
     private BigDecimal getBagValueFromQuintal(BigDecimal value) {
         // 1 Quintal = 100 Kg = 1*100 bag
         return value.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
     }
 
+    /**
+     * getQuintalFromBag - Converts quantity from bags to quintals.
+     * Logic: Divides the quantity in bags by 100 to get the equivalent in quintals.
+     *
+     * @param quantity The quantity in bags.
+     * @return The equivalent quantity in quintals.
+     */
     private BigDecimal getQuintalFromBag(BigDecimal quantity) {
         // 1 Quintal = 100 Kg = 1*100 bag
         return quantity.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
     }
 
+    /**
+     * getQuintalValueFromBag - Converts value from bags to quintals.
+     * Logic: Multiplies the value in bags by 100 to get the equivalent in quintals.
+     *
+     * @param value The value in bags.
+     * @return The equivalent value in quintals.
+     */
     private BigDecimal getQuintalValueFromBag(BigDecimal value) {
         // 1 Quintal = 100 Kg = 1*100 bag
         return value.multiply(BigDecimal.valueOf(100));
