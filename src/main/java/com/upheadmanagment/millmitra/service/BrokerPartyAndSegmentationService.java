@@ -53,19 +53,41 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     @Autowired
     private SegmentationRepo segmentationRepo;
 
+    /**
+     * Updates the language preference of a broker based on their WhatsApp number.
+     *
+     * @param whatsappNumber The WhatsApp number of the broker.
+     * @param languagePreference The new language preference to set.
+     * @return The updated BrokerDTO object.
+     * @throws EntityNotFoundException If no broker is found with the given WhatsApp number.
+     */
     public BrokerDTO updateBrokerLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
         Broker broker = brokerRepo.findByWhatsappNumberAndDeletedFalse(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
         broker.setLanguagePreference(languagePreference);
         return mapFromBrokerEntityForPurchase(brokerRepo.save(broker));
     }
 
+    /**
+     * Updates the language preference of a party based on their WhatsApp number.
+     *
+     * @param whatsappNumber The WhatsApp number of the party.
+     * @param languagePreference The new language preference to set.
+     * @return The updated PartyDto object.
+     * @throws EntityNotFoundException If no party is found with the given WhatsApp number.
+     */
     public PartyDto updatePartyLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
         Party party = partyRepo.findByWhatsappNumberAndDeletedFalse(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
         party.setLanguagePreference(languagePreference);
         return mapFromPartyEntityForPurchase(partyRepo.save(party));
     }
 
-    //    Broker Service
+    /**
+     * Updates the language preference of a customer based on their WhatsApp number.
+     *
+     * @param brokerDTO The BrokerDTO object containing the WhatsApp number and new language preference.
+     * @return The updated CustomerDto object.
+     * @throws EntityNotFoundException If no customer is found with the given WhatsApp number.
+     */
     @Transactional
     public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -91,6 +113,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromBrokerEntityForPurchase(broker);
     }
 
+    /**
+     * Updates the details of an existing broker.
+     *
+     * @param brokerDTO The BrokerDTO object containing the updated details.
+     * @return The updated BrokerDTO object.
+     * @throws EntityNotFoundException If no broker is found with the given ID.
+     */
     @Transactional
     public BrokerDTO updateBroker(BrokerDTO brokerDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -130,6 +159,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromBrokerEntityForPurchase(existingBroker);
     }
 
+    /**
+     * Adds a broker to the specified segments.
+     *
+     * @param brokerDTO The BrokerDTO object containing the broker ID and segment IDs.
+     * @return The updated BrokerDTO object.
+     * @throws EntityNotFoundException If no broker is found with the given ID.
+     */
     @Transactional
     public BrokerDTO addBrokerInSegments(BrokerDTO brokerDTO) throws EntityNotFoundException {
         Broker broker = brokerRepo.findById(brokerDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
@@ -148,6 +184,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromBrokerEntityForPurchase(finalBroker);
     }
 
+    /**
+     * Retrieves all brokers with pagination.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of brokers per page.
+     * @return A ContainWithPageInformation object containing the list of brokers and pagination details.
+     */
     public ContainWithPageInformation getAllBroker(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Broker> brokerPage = brokerRepo.findAllAndPurchaseSupplierTrueAndDeletedFalse(pageable);
@@ -173,6 +216,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         );
     }
 
+    /**
+     * Retrieves a broker by their ID.
+     *
+     * @param id The ID of the broker to retrieve.
+     * @return The BrokerDTO object representing the broker.
+     * @throws EntityNotFoundException If no broker is found with the given ID.
+     */
     public BrokerDTO getBrokerById(Long id) throws EntityNotFoundException {
         Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
 
@@ -183,6 +233,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return dto;
     }
 
+    /**
+     * Retrieves all favorite brokers.
+     *
+     * @param stateId The ID of the state to filter brokers by.
+     * @return A list of BrokerDTO objects representing the favorite brokers.
+     */
     private List<BrokerDTO> getAllFavoriteBroker(Long stateId) {
         if (stateId != null) {
             return brokerRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, stateId).stream().map(
@@ -205,6 +261,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * Retrieves all brokers.
+     *
+     * @param stateId The ID of the state to filter brokers by.
+     * @return A list of BrokerDTO objects representing the brokers.
+     */
     public List<BrokerDTO> getAllBroker(Long stateId) {
         if (stateId != null) {
             return brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(stateId).stream().map(
@@ -231,6 +293,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * Deletes a broker by marking it as deleted.
+     *
+     * @param id The ID of the broker to delete.
+     * @return The deleted BrokerDTO object.
+     * @throws EntityNotFoundException If no broker is found with the given ID.
+     */
     public BrokerDTO deleteBroker(Long id) throws EntityNotFoundException {
         Broker broker = brokerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null)));
         broker.setDeleted(true);
@@ -238,7 +307,14 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromBrokerEntityForPurchase(broker);
     }
 
-    // Party Service
+    /**
+     * Creates a new party or updates an existing one.
+     *
+     * @param partyDto The PartyDto object containing the party details.
+     * @return The created or updated PartyDto object.
+     * @throws AppException If there is an error during the creation process.
+     * @throws EntityNotFoundException If the state ID does not exist.
+     */
     @Transactional
     public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -262,6 +338,14 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromPartyEntityForPurchase(party);
     }
 
+    /**
+     * Updates the details of an existing party.
+     *
+     * @param partyDTO The PartyDto object containing the updated details.
+     * @return The updated PartyDto object.
+     * @throws EntityNotFoundException If no party is found with the given ID.
+     * @throws AppException If there is an error during the update process.
+     */
     @Transactional
     public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException {
         if (StringUtils.hasLength(partyDTO.getTallyPartyLedger()) && partyRepo.existsByTallyPartyLedgerAndDeletedFalse(partyDTO.getTallyPartyLedger())) {
@@ -310,6 +394,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromPartyEntityForPurchase(existingParty);
     }
 
+    /**
+     * Deletes a party by marking it as deleted.
+     *
+     * @param id The ID of the party to delete.
+     * @return The deleted PartyDto object.
+     * @throws EntityNotFoundException If no party is found with the given ID.
+     */
     public PartyDto deleteParty(Long id) throws EntityNotFoundException {
         Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
         party.setDeleted(true);
@@ -317,6 +408,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromPartyEntityForPurchase(party);
     }
 
+    /**
+     * Adds a party to the specified segments.
+     *
+     * @param partyDTO The PartyDto object containing the party ID and segment IDs.
+     * @return The updated PartyDto object.
+     * @throws EntityNotFoundException If no party is found with the given ID.
+     */
     @Transactional
     public PartyDto addPartyInSegments(PartyDto partyDTO) throws EntityNotFoundException {
         Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
@@ -336,6 +434,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromPartyEntityForPurchase(finalParty);
     }
 
+    /**
+     * Retrieves all parties with pagination.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of parties per page.
+     * @return A ContainWithPageInformation object containing the list of parties and pagination details.
+     */
     public ContainWithPageInformation getAllParty(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Party> partyPage = partyRepo.findAllAndPurchaseSupplierTrue(pageable);
@@ -370,7 +475,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         );
     }
 
-
+    /**
+     * Retrieves a party by its ID.
+     *
+     * @param id The ID of the party to retrieve.
+     * @return The PartyDto object representing the party.
+     * @throws EntityNotFoundException If no party is found with the given ID.
+     */
     public PartyDto partGetById(Long id) throws EntityNotFoundException {
         Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
 
@@ -387,6 +498,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return dto;
     }
 
+    /**
+     * Retrieves all favorite parties.
+     *
+     * @param stateId The ID of the state to filter parties by.
+     * @return A list of PartyDto objects representing the favorite parties.
+     */
     private List<PartyDto> getAllFavoriteParty(Long stateId) {
         if (stateId != null) {
             return partyRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, stateId).stream().map(
@@ -423,6 +540,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * Retrieves all parties.
+     *
+     * @param stateId The ID of the state to filter parties by.
+     * @return A list of PartyDto objects representing the parties.
+     */
     public List<PartyDto> getAllParty(Long stateId) {
         if (stateId != null) {
             return partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(stateId).stream().map(
@@ -459,7 +582,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         }
     }
 
-    // Segmentation Service
+    /**
+     * Retrieves all parties associated with a broker.
+     *
+     * @param segmentationDTO
+     * @return A list of PartyDto objects representing the parties associated with the broker.
+     */
     @Transactional
     public SegmentationDTO createSegmentation(SegmentationDTO segmentationDTO) throws AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -482,6 +610,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         }
     }
 
+    /**
+     * Updates the details of an existing segmentation.
+     *
+     * @param segmentationDTO The SegmentationDTO object containing the updated details.
+     * @return The updated SegmentationDTO object.
+     * @throws EntityNotFoundException If no segmentation is found with the given ID.
+     */
     @Transactional
     public SegmentationDTO updateSegmentation(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -508,6 +643,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromSegmentEntityForPurchase(updatedSegmentation);
     }
 
+    /**
+     * Adds IDs to an existing segmentation.
+     *
+     * @param segmentationDTO The SegmentationDTO object containing the IDs to add.
+     * @return The updated SegmentationDTO object.
+     * @throws EntityNotFoundException If no segmentation is found with the given ID.
+     */
     @Transactional
     public SegmentationDTO addIdsInSegment(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
@@ -525,6 +667,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromSegmentEntityForPurchase(updatedSegmentation);
     }
 
+    /**
+     * Removes an ID from an existing segmentation.
+     *
+     * @param segmentationDTO The SegmentationDTO object containing the ID to remove.
+     * @return The updated SegmentationDTO object.
+     * @throws EntityNotFoundException If no segmentation is found with the given ID.
+     */
     @Transactional
     public SegmentationDTO removeIdFromSegment(SegmentationDTO segmentationDTO) throws EntityNotFoundException {
         Segmentation oldSegmentationData = segmentationRepo.findById(segmentationDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
@@ -552,6 +701,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         return mapFromSegmentEntityForPurchase(updatedSegmentation);
     }
 
+    /**
+     * Deletes a segmentation by marking it as deleted and updates associated parties or brokers.
+     *
+     * @param id The ID of the segmentation to delete.
+     * @return The updated SegmentationDTO object.
+     * @throws EntityNotFoundException If no segmentation is found with the given ID.
+     */
     @Transactional
     public SegmentationDTO deleteSegmentation(Long id) throws EntityNotFoundException {
         Segmentation segmentation = segmentationRepo.findById(id)
@@ -579,6 +735,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     }
 
 
+    /**
+     * Retrieves a paginated list of segmentations.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of segmentations per page.
+     * @return A ContainWithPageInformation object containing the list of segmentations and pagination details.
+     */
     public ContainWithPageInformation getSegmentation(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Segmentation> segmentationPage = segmentationRepo.findAllByPurchaseSupplierTrueAndDeletedFalse(pageable);
@@ -593,11 +756,23 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         );
     }
 
+    /**
+     * Retrieves a segmentation by its ID.
+     *
+     * @param id The ID of the segmentation to retrieve.
+     * @return The SegmentationDTO object representing the segmentation.
+     * @throws EntityNotFoundException If no segmentation is found with the given ID.
+     */
     public SegmentationDTO segmentGetById(Long id) throws EntityNotFoundException {
         Segmentation segmentation = segmentationRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SegmentationService.global.EntityNotFoundException.message", null)));
         return mapFromSegmentEntityForPurchase(segmentation);
     }
 
+    /**
+     * Retrieves all segmentations grouped by party and broker.
+     *
+     * @return A map containing lists of party and broker segmentations.
+     */
     public Map<String, List<SegmentationDTO>> getAllSegmentation() {
         List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByPartyIdAndPurchaseSupplierTrueAndDeletedFalse(true).stream().map(
                 this::mapFromSegmentEntityForPurchase
@@ -611,6 +786,11 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         );
     }
 
+    /**
+     * Retrieves all favorite segmentations grouped by party and broker.
+     *
+     * @return A map containing lists of favorite party and broker segmentations.
+     */
     private Map<String, List<SegmentationDTO>> getAllFavoriteSegmentation() {
         List<SegmentationDTO> partySegmentationList = segmentationRepo.findAllByFavoriteAndPartyIdAndPurchaseSupplierTrueAndDeletedFalse(true, true).stream().map(
                 this::mapFromSegmentEntityForPurchase
@@ -626,6 +806,14 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         );
     }
 
+    /**
+     * Retrieves all segments with status based on broker or party ID.
+     *
+     * @param brokerId The ID of the broker.
+     * @param partyId The ID of the party.
+     * @return A list of SegmentationDTO objects.
+     * @throws InvalidArgumentException If both brokerId and partyId are null.
+     */
     public List<SegmentationDTO> getAllSegmentsWithStatus(Long brokerId, Long partyId) throws InvalidArgumentException {
         if (brokerId == null && partyId == null) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("BrokerPartyAndSegmentationService.getAllSegmentsWithStatus.InvalidArgumentException", null));
@@ -642,6 +830,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                 .toList();
     }
 
+    /**
+     * Retrieves all brokers, parties, and segmentations for a given state.
+     *
+     * @param stateId The ID of the state.
+     * @return A map containing brokers, parties, and segmentations.
+     */
     // Global Function
     public Map<String, Object> getAllFavoriteBrokerPartyAndSegmentation(Long stateId) {
         return Map.of(
@@ -650,7 +844,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                 "segmentation", getAllFavoriteSegmentation()
         );
     }
-
+    /**
+     * Retrieves all brokers, parties, and segmentations for a given state.
+     *
+     * @param stateId The ID of the state.
+     * @return A map containing brokers, parties, and segmentations.
+     */
     public Map<String, Object> getAllBrokerPartyAndSegmentation(Long stateId) {
         return Map.of(
                 "broker", getAllBroker(stateId),
@@ -658,7 +857,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                 "segmentation", getAllSegmentation()
         );
     }
-
+    /**
+     * Updates a list by adding a new ID.
+     *
+     * @param Ids The existing list of IDs.
+     * @param newId The new ID to add.
+     * @return The updated list of IDs.
+     */
     private List<Long> updateList(List<Long> Ids, Long newId) {
         if (newId == null && Ids == null) {
             return List.of();
@@ -670,7 +875,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             return new ArrayList<>(brokerIdSet);
         }
     }
-
+    /**
+     * Updates a list by adding new IDs.
+     *
+     * @param Ids The existing list of IDs.
+     * @param newId The new IDs to add.
+     * @return The updated list of IDs.
+     */
     private List<Long> updateList(List<Long> Ids, List<Long> newId) {
         if (newId == null && Ids == null) {
             return List.of();
@@ -684,7 +895,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             return new ArrayList<>(brokerIdSet);
         }
     }
-
+    /**
+     * Removes an ID from a list.
+     *
+     * @param Ids The existing list of IDs.
+     * @param removeId The ID to remove.
+     * @return The updated list of IDs.
+     */
     private List<Long> removeList(List<Long> Ids, Long removeId) {
         if (removeId == null && Ids == null) {
             return List.of();

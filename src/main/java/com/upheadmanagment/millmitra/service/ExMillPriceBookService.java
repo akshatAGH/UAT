@@ -59,6 +59,22 @@ public class ExMillPriceBookService extends BaseService {
     @Autowired
     private FirebaseService firebaseService;
 
+    /**
+     * Method: save
+     * Title: Save Ex-Mill Price Book
+     * <p>
+     * This method saves an Ex-Mill Price Book entry.
+     * It validates the existence of the associated mill and product bag mapping.
+     * If valid, it maps the DTO to an entity, calculates the unit price per bag,
+     * and persists the entity in the database.
+     * Finally, it returns the saved entity as a DTO.
+     *
+     * @param exMillPriceBookDTO The DTO containing Ex-Mill Price Book details.
+     * @return The saved Ex-Mill Price Book as a DTO.
+     * @throws InvalidArgumentException If the input arguments are invalid.
+     * @throws AppException             If an application-level error occurs.
+     * @throws EntityNotFoundException  If the associated mill or product bag mapping is not found.
+     */
     @Transactional
     public ExMillPriceBookDTO save(ExMillPriceBookDTO exMillPriceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         if (!millRepo.existsById(exMillPriceBookDTO.getMillId())) {
@@ -73,6 +89,21 @@ public class ExMillPriceBookService extends BaseService {
         return mapFromExMillPriceEntity(exMillPrice);
     }
 
+    /**
+     * Method: update
+     * Title: Update Ex-Mill Price Book
+     * <p>
+     * This method updates an existing Ex-Mill Price Book entry or creates a new one if it doesn't exist.
+     * It validates the existence of the associated mill and product bag mapping.
+     * If valid, it updates the entity fields, calculates the unit price per bag, and persists the entity in the database.
+     * Finally, it returns the updated entity as a DTO.
+     *
+     * @param priceBookDTO The DTO containing Ex-Mill Price Book details to update.
+     * @return The updated Ex-Mill Price Book as a DTO.
+     * @throws InvalidArgumentException If the input arguments are invalid.
+     * @throws AppException             If an application-level error occurs.
+     * @throws EntityNotFoundException  If the associated mill or product bag mapping is not found.
+     */
     @Transactional
     public ExMillPriceBookDTO update(ExMillPriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         if (Objects.nonNull(priceBookDTO.getMillId()) && !millRepo.existsById(priceBookDTO.getMillId())) {
@@ -105,6 +136,18 @@ public class ExMillPriceBookService extends BaseService {
         return mapFromExMillPriceEntity(existingExMillPrice);
     }
 
+    /**
+     * Method: batchUpdate
+     * Title: Batch Update Ex-Mill Price Books
+     * <p>
+     * This method processes a batch of Ex-Mill Price Book updates.
+     * It iterates through the provided list of DTOs, validates the existence of associated mills and product bag mappings,
+     * and updates each valid entry using the `update` method. Invalid entries are skipped.
+     * After processing, it sends a notification about the updates.
+     *
+     * @param priceBookRequest The list of Ex-Mill Price Book DTOs to update.
+     * @return A list of successfully updated Ex-Mill Price Book DTOs.
+     */
     @Transactional
     public List<ExMillPriceBookDTO> batchUpdate(List<ExMillPriceBookDTO> priceBookRequest) {
         List<ExMillPriceBookDTO> updatedPriceBooks = new ArrayList<>();
@@ -126,11 +169,35 @@ public class ExMillPriceBookService extends BaseService {
         return updatedPriceBooks;
     }
 
+    /**
+     * Method: getAll
+     * Title: Retrieve All Ex-Mill Price Books
+     * <p>
+     * This method fetches all Ex-Mill Price Book entries that are not marked as deleted.
+     * It retrieves the data from the repository, maps the entities to DTOs, and returns the list of DTOs.
+     *
+     * @return A list of Ex-Mill Price Book DTOs.
+     */
     public List<ExMillPriceBookDTO> getAll() {
         List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByDeletedFalse();
         return exMillPrices.stream().map(this::mapFromExMillPriceEntity).toList();
     }
 
+    /**
+     * Method: delete
+     * Title: Delete Ex-Mill Price Book
+     * <p>
+     * This method marks an Ex-Mill Price Book entry as deleted.
+     * It retrieves the entity by its ID, sets its `deleted` flag to true,
+     * and saves the updated entity back to the database.
+     * Finally, it returns the updated entity as a DTO.
+     *
+     * @param id The ID of the Ex-Mill Price Book to delete.
+     * @return The deleted Ex-Mill Price Book as a DTO.
+     * @throws InvalidArgumentException If the input arguments are invalid.
+     * @throws AppException             If an application-level error occurs.
+     * @throws EntityNotFoundException  If the Ex-Mill Price Book is not found.
+     */
     @Transactional
     public ExMillPriceBookDTO delete(Long id) throws InvalidArgumentException, AppException, EntityNotFoundException {
         ExMillPrice exMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null)));
@@ -139,6 +206,16 @@ public class ExMillPriceBookService extends BaseService {
         return mapFromExMillPriceEntity(exMillPrice);
     }
 
+    /**
+     * Method: getExMillPriceFormat
+     * Title: Retrieve Ex-Mill Price Format
+     * <p>
+     * This method retrieves the Ex-Mill Price Format for all mills and their associated product bag mappings.
+     * It fetches the required data from the repository, filters it based on user roles, and maps it into a structured format.
+     * The method returns the formatted data along with the last update timestamp.
+     *
+     * @return A response containing the Ex-Mill Price Format and the last update timestamp.
+     */
     public ResponseWithLastUpdate<ExMillPriceFormat> getExMillPriceFormat() {
         List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByDeletedFalse();
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
@@ -180,6 +257,20 @@ public class ExMillPriceBookService extends BaseService {
         return new ResponseWithLastUpdate<>(priceFormats, exMillPriceRepo.findLastUpdateTime());
     }
 
+    /**
+     * Method: revertToPreviousVersion
+     * Title: Revert to Previous Version
+     * <p>
+     * This method reverts an Ex-Mill Price Book entry to its previous version.
+     * It uses Hibernate Envers to fetch the revision history of the entity.
+     * If a previous revision exists, it retrieves the entity's state from that revision,
+     * saves it back to the database, and returns the reverted entity as a DTO.
+     * If no previous revision is found, an exception is thrown.
+     *
+     * @param id The ID of the Ex-Mill Price Book to revert.
+     * @return The reverted Ex-Mill Price Book as a DTO.
+     * @throws AppException If no previous revision exists or an error occurs during the process.
+     */
     @Transactional
     public ExMillPriceBookDTO revertToPreviousVersion(Long id) throws AppException {
         AuditReader auditReader = AuditReaderFactory.get(entityManager);
@@ -198,6 +289,14 @@ public class ExMillPriceBookService extends BaseService {
         }
     }
 
+    /**
+     * Method: sendEditNotification
+     * Title: Send Edit Notification
+     * <p>
+     * This method sends a notification to inform users about updates to Ex-Mill prices.
+     * It collects the IDs of mills from the provided price book request, retrieves their names,
+     * and sends a notification using the Firebase service.
+     */
     @Async
     protected void sendEditNotification(List<ExMillPriceBookDTO> priceBookRequest) {
         Set<Long> millIds = priceBookRequest.stream()

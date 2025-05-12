@@ -11,9 +11,9 @@ import com.upheadmanagment.millmitra.dto.records.ConsumptionContain;
 import com.upheadmanagment.millmitra.entity.ConsumptionData;
 import com.upheadmanagment.millmitra.repository.ConsumptionDataRepo;
 import com.upheadmanagment.millmitra.repository.ProductsRepo;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,6 +28,12 @@ public class ConsumptionServe {
     @Autowired
     private ProductService productService;
 
+    /**
+     * Retrieves a consumption report for the last four months.
+     * This method fetches product data and maps it to consumption details.
+     *
+     * @return A list of ConsumptionDTO objects containing product and consumption data.
+     */
     public List<ConsumptionDTO> getConsumptionReport() {
         LocalDate fourMonthsAgo = LocalDate.now().minusMonths(4);
         return productsRepo.findAllByDeletedFalse().stream().map(
@@ -63,6 +69,16 @@ public class ConsumptionServe {
         ).toList();
     }
 
+    /**
+     * Creates a new consumption record for a product.
+     * This method saves the consumption data and retrieves the updated consumption report.
+     * It also ensures that if no consumption data exists for the last four months,
+     * a default entry is created with zero values.
+     *
+     * @param productId          The ID of the product for which the consumption is being created.
+     * @param consumptionContain The consumption details to be saved.
+     * @return A ConsumptionDTO object containing the product and updated consumption data.
+     */
     @Transactional
     public ConsumptionDTO createConsumption(Long productId, ConsumptionContain consumptionContain) {
         LocalDate fourMonthsAgo = LocalDate.now().minusMonths(4);

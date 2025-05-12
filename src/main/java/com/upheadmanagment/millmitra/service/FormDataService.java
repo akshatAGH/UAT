@@ -51,6 +51,21 @@ public class FormDataService {
     @Autowired
     private BrokerRepo brokerRepo;
 
+    /**
+     * createDynamicForm
+     * <p>
+     * Creates a dynamic form by generating an element template and associated question templates.
+     * <p>
+     * Logic:
+     * - Validates if the form already exists.
+     * - Deactivates existing templates of the same type.
+     * - Saves the new element template and its associated question templates.
+     * - Maps and returns the created element template as a DTO.
+     *
+     * @param elementTemplateDTO the DTO containing details of the element template to be created
+     * @return the created element template as a DTO
+     * @throws InvalidArgumentException if the form already exists or validation fails
+     */
     @Transactional
     public ElementTemplateDTO createDynamicForm(ElementTemplateDTO elementTemplateDTO) throws InvalidArgumentException {
         // Step 1: Generate Element Template
@@ -153,6 +168,20 @@ public class FormDataService {
         return elementTemplateDTOResponse;
     }
 
+    /**
+     * getDynamicFormById
+     * <p>
+     * Retrieves a dynamic form by its ID.
+     * <p>
+     * Logic:
+     * - Fetches the element template by its ID.
+     * - Retrieves associated question templates and their questions.
+     * - Maps the data into DTOs and returns the dynamic form.
+     *
+     * @param elementTemplateId the ID of the element template to retrieve
+     * @return the dynamic form as an `ElementTemplateDTO`
+     * @throws EntityNotFoundException if the element template is not found
+     */
     public ElementTemplateDTO getDynamicFormById(Long elementTemplateId) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         // Step 1: Generate Element Template
@@ -199,6 +228,21 @@ public class FormDataService {
         return elementTemplateDTOResponse;
     }
 
+    /**
+     * getDynamicFormByElementType
+     * <p>
+     * Retrieves a dynamic form by its element type.
+     * <p>
+     * Logic:
+     * - Fetches the active element template for the given element type.
+     * - Retrieves associated question templates and their questions.
+     * - Maps the data into DTOs and returns the dynamic form.
+     *
+     * @param elementType the type of the element template to retrieve
+     * @return the dynamic form as an `ElementTemplateDTO`
+     * @throws EntityNotFoundException  if no active element template is found
+     * @throws InvalidArgumentException if the provided element type is invalid
+     */
     public ElementTemplateDTO getDynamicFormByElementType(ElementType elementType) throws EntityNotFoundException, InvalidArgumentException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         // Step 1: Generate Element Template
@@ -249,6 +293,18 @@ public class FormDataService {
         return elementTemplateDTOResponse;
     }
 
+    /**
+     * getAllFormElement
+     * <p>
+     * Retrieves all form elements.
+     * <p>
+     * Logic:
+     * - Fetches all element templates from the repository.
+     * - Maps each element template to its corresponding DTO.
+     * - Returns the list of mapped DTOs.
+     *
+     * @return a list of `ElementTemplateDTO` representing all form elements
+     */
     public List<ElementTemplateDTO> getAllFormElement() {
         return elementTemplateRepo.findAll().stream().map(elementTemplate -> {
             ElementTemplateDTO elementTemplateDTO = modelMapper.map(elementTemplate, ElementTemplateDTO.class);
@@ -258,6 +314,20 @@ public class FormDataService {
         }).toList();
     }
 
+    /**
+     * getTemplate
+     * <p>
+     * Retrieves a specific question template by its ID.
+     * <p>
+     * Logic:
+     * - Fetches the question template and its associated element template.
+     * - Retrieves all questions and their default answers for the template.
+     * - Maps the data into DTOs and returns the question template.
+     *
+     * @param id the ID of the question template to retrieve
+     * @return the question template as a `QuestionsTemplateDTO`
+     * @throws AppException if the template is not found
+     */
     public QuestionsTemplateDTO getTemplate(Long id) throws AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         QuestionsTemplate questionsTemplate = questionsTemplateRepo.findById(id).orElseThrow(() -> new AppException("Template not found"));
@@ -283,6 +353,22 @@ public class FormDataService {
         return questionsTemplateResponseDTO;
     }
 
+    /**
+     * updateDynamicForm
+     * <p>
+     * Updates an existing dynamic form or creates a new version if required.
+     * <p>
+     * Logic:
+     * - Validates if the element template exists.
+     * - Calculates a new version if not provided.
+     * - Creates a new version if the version changes.
+     * - Updates existing templates, questions, and answers if the version remains the same.
+     *
+     * @param elementTemplateDTO the DTO containing details of the element template to be updated
+     * @return the updated or newly created element template as a DTO
+     * @throws EntityNotFoundException  if the element template is not found
+     * @throws InvalidArgumentException if validation fails
+     */
     @Transactional
     public ElementTemplateDTO updateDynamicForm(ElementTemplateDTO elementTemplateDTO) throws EntityNotFoundException, InvalidArgumentException {
         ElementTemplateDTO responseDto;
@@ -374,6 +460,22 @@ public class FormDataService {
         return responseDto;
     }
 
+    /**
+     * collectFormWithAnswer
+     * <p>
+     * Collects a form along with user answers based on the provided element template ID and answer mapping ID.
+     * <p>
+     * Logic:
+     * - Fetches the element template and user answers for the given IDs.
+     * - Maps the element template and associated questions into DTOs.
+     * - Aggregates user answers into the corresponding questions.
+     * - Returns the form with answers as a DTO.
+     *
+     * @param elementTemplateId the ID of the element template to retrieve
+     * @param answerMappingId   the ID of the answer mapping to retrieve user answers
+     * @return the form with answers as an `ElementTemplateDTO`
+     * @throws EntityNotFoundException if the element template is not found
+     */
     public ElementTemplateDTO collectFormWithAnswer(Long elementTemplateId, Long answerMappingId) throws EntityNotFoundException {
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null)));
 
@@ -422,6 +524,22 @@ public class FormDataService {
         return elementTemplateDTO;
     }
 
+    /**
+     * collectQCAnswer
+     * <p>
+     * Collects a QC form along with user answers based on the provided element template ID and answer mapping ID.
+     * <p>
+     * Logic:
+     * - Fetches the element template and user answers for the given IDs.
+     * - Maps the element template and associated questions into DTOs.
+     * - Aggregates user answers into the corresponding questions.
+     * - Returns the form with answers as a DTO.
+     *
+     * @param elementTemplateId the ID of the element template to retrieve
+     * @param answerMappingId   the ID of the answer mapping to retrieve user answers
+     * @return the form with answers as an `ElementTemplateDTO`
+     * @throws EntityNotFoundException if the element template is not found
+     */
     public ElementTemplateDTO collectQCAnswer(Long elementTemplateId, Long answerMappingId) throws EntityNotFoundException {
         ElementTemplate elementTemplate = elementTemplateRepo.findById(elementTemplateId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("FormDataService.global.EntityNotFoundException.message", null)));
 
@@ -461,6 +579,22 @@ public class FormDataService {
         return elementTemplateDTOResponse;
     }
 
+    /**
+     * saveUserAnswerForQC
+     * <p>
+     * Saves user answers for a QC form.
+     * <p>
+     * Logic:
+     * - Iterates through the provided user answers.
+     * - Sets the answer mapping ID and element ID for each answer.
+     * - If the answer contains a value, checks for arithmetic operations and calculates the result if necessary.
+     * - Saves all user answers to the repository.
+     *
+     * @param userAnswer      the list of user answers to save
+     * @param answerMappingId the ID of the answer mapping
+     * @param elementId       the ID of the element
+     * @return the list of saved user answers as `UserAnswerDTO`
+     */
     @Transactional
     public List<UserAnswerDTO> saveUserAnswerForQC(List<UserAnswerDTO> userAnswer, Long answerMappingId, Long elementId) {
         userAnswersRepo.saveAll(userAnswer.stream().peek(answer -> {
@@ -477,6 +611,20 @@ public class FormDataService {
         return userAnswer;
     }
 
+    /**
+     * calculateAnswerSum
+     * <p>
+     * Calculates the sum, subtraction, or multiplication of values based on the operation defined in the question.
+     * <p>
+     * Logic:
+     * - Iterates through the access keys of the question.
+     * - Retrieves the corresponding values from the user answers.
+     * - Performs the arithmetic operation (addition, subtraction, or multiplication) on the values.
+     *
+     * @param questions      the question containing the operation and access keys
+     * @param userAnswerList the list of user answers to retrieve values from
+     * @return the calculated result as a `BigDecimal`
+     */
     private BigDecimal calculateAnswerSum(Questions questions, List<UserAnswerDTO> userAnswerList) {
         List<BigDecimal> values = new ArrayList<>();
         for (String accessKey : questions.getAccessKeys()) {
@@ -489,6 +637,20 @@ public class FormDataService {
 
     }
 
+    /**
+     * getClaimFieldValue
+     * <p>
+     * Retrieves the value associated with a specific access key from the user answers.
+     * <p>
+     * Logic:
+     * - Iterates through the user answers to find a matching access key.
+     * - Parses the answer value into a `BigDecimal` and associates it with the form suffix.
+     * - Returns a default value if no match is found or parsing fails.
+     *
+     * @param accessKey      the access key to search for
+     * @param userAnswerList the list of user answers to search in
+     * @return a `DeclareFieldValue` containing the value and form suffix
+     */
     private DeclareFieldValue getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
         for (UserAnswerDTO userAnswer : userAnswerList) {
             if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
@@ -503,6 +665,20 @@ public class FormDataService {
         return new DeclareFieldValue(BigDecimal.ZERO, FormSuffix.NONE);
     }
 
+    /**
+     * calculateNextVersion
+     * <p>
+     * Calculates the next version number based on the current version.
+     * <p>
+     * Logic:
+     * - Splits the current version into major, minor, and patch components.
+     * - Increments the patch number and resets it if it reaches 10.
+     * - Increments the minor number and resets it if it reaches 10.
+     * - Increments the major number if necessary.
+     *
+     * @param currentVersion the current version string
+     * @return the next version string
+     */
     private String calculateNextVersion(String currentVersion) {
         String[] parts = currentVersion.split("\\.");
         int major = Integer.parseInt(parts[0]);
@@ -522,6 +698,19 @@ public class FormDataService {
         return String.format("%d.%d.%d", major, minor, patch);
     }
 
+    /**
+     * popUserAnswer
+     * <p>
+     * Pops a user answer from the list based on the question ID.
+     * <p>
+     * Logic:
+     * - Searches for a matching user answer in the list.
+     * - Removes the matching answer from the list and returns it.
+     *
+     * @param userAnswers the list of user answers to search in
+     * @param questionId  the ID of the question to match
+     * @return the popped user answer as `UserAnswers`
+     */
     private UserAnswers popUserAnswer(List<UserAnswers> userAnswers, Long questionId) {
         Optional<UserAnswers> matchingAnswer = userAnswers.stream().filter(userAnswer -> userAnswer.getQuestionId().equals(questionId)).findFirst();
 
@@ -533,6 +722,18 @@ public class FormDataService {
         return UserAnswers.builder().build();
     }
 
+    /**
+     * getDynamicValues
+     * <p>
+     * Retrieves dynamic values based on the provided dynamic content key.
+     * <p>
+     * Logic:
+     * - Checks if the dynamic content key is valid.
+     * - Fetches parties or products based on the key and maps them into DTOs.
+     *
+     * @param dynamicContentKey the key to retrieve dynamic values
+     * @return a list of `QuestionsAnswersDTO` containing the dynamic values
+     */
     private List<QuestionsAnswersDTO> getDynamicValues(String dynamicContentKey) {
         if (StringUtils.hasLength(dynamicContentKey)) {
             if (dynamicContentKey.equalsIgnoreCase("partyDetails")) {

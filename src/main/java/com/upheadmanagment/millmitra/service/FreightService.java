@@ -56,7 +56,23 @@ public class FreightService {
     @Autowired
     private FirebaseService firebaseService;
 
-    // Create Freight data
+    /**
+     * createFreight
+     * <p>
+     * Creates a new Freight entity or restores a deleted one if it exists.
+     * <p>
+     * Logic:
+     * - Validates the existence of the region and mill.
+     * - Checks if a Freight entity already exists for the given region and mill.
+     * - If a deleted Freight entity exists, it restores it; otherwise, creates a new one.
+     * - Calculates the amount per bag based on the amount per quintal.
+     * - Saves the Freight entity and maps it to a DTO.
+     *
+     * @param freightDTO the FreightDTO containing the details of the Freight to create
+     * @return the created FreightDTO
+     * @throws EntityNotFoundException  if the region or mill does not exist
+     * @throws InvalidArgumentException if a Freight entity already exists for the given region and mill
+     */
     @Transactional
     public FreightDTO createFreight(FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
         if (!regionRepo.existsByIdAndDeletedFalse(Objects.requireNonNull(freightDTO.getRegionId())))
@@ -81,6 +97,22 @@ public class FreightService {
         return mapFromFreightEntity(freight);
     }
 
+    /**
+     * updateFreight
+     * <p>
+     * Updates an existing Freight entity or creates a new one if the ID is not provided.
+     * <p>
+     * Logic:
+     * - If the ID is null or invalid, calls the createFreight method.
+     * - Otherwise, retrieves the existing Freight entity.
+     * - Updates the fields of the Freight entity with the provided values.
+     * - Calculates the amount per bag based on the amount per quintal.
+     * - Saves the updated Freight entity and maps it to a DTO.
+     *
+     * @param freightDTO the FreightDTO containing the details of the Freight to update
+     * @return the updated FreightDTO
+     * @throws EntityNotFoundException if the Freight entity does not exist
+     */
     @Transactional
     public FreightDTO updateFreight(FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
         if (freightDTO.getId() == null || freightDTO.getId() <= 0) {
@@ -100,6 +132,20 @@ public class FreightService {
         }
     }
 
+    /**
+     * bulkUpdateFreight
+     * <p>
+     * Updates or creates multiple Freight entities in bulk.
+     * <p>
+     * Logic:
+     * - Iterates through the list of FreightDTOs.
+     * - Calls createFreight for new Freight entities.
+     * - Updates existing Freight entities if they exist.
+     * - Sends a notification after updating the Freight entities.
+     *
+     * @param freightList the list of FreightDTOs to update or create
+     * @return the list of updated FreightDTOs
+     */
     @Transactional
     public List<FreightDTO> bulkUpdateFreight(List<FreightDTO> freightList) {
         List<FreightDTO> updatedFreightList = new ArrayList<>();
@@ -130,6 +176,18 @@ public class FreightService {
         return updatedFreightList;
     }
 
+    /**
+     * getFreightWithFormat
+     * <p>
+     * Retrieves Freight data formatted with regions and mills.
+     * <p>
+     * Logic:
+     * - Fetches all regions and mills based on the user's role.
+     * - Maps Freight data to a formatted response structure.
+     * - Includes the last update time of the Freight data.
+     *
+     * @return a ResponseWithLastUpdate containing formatted Freight data
+     */
     public ResponseWithLastUpdate<FreightResponseFormat> getFreightWithFormat() {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<FreightResponseFormat> freightResponseFormats = new ArrayList<>();
@@ -168,6 +226,18 @@ public class FreightService {
         );
     }
 
+    /**
+     * getFreight
+     * <p>
+     * Retrieves Freight data for the authenticated user's mills.
+     * <p>
+     * Logic:
+     * - Fetches Freight entities for the user's mills.
+     * - Maps the Freight entities to DTOs.
+     * - Includes the last update time of the Freight data.
+     *
+     * @return a ResponseWithLastUpdate containing FreightDTOs
+     */
     public ResponseWithLastUpdate<FreightDTO> getFreight() {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<FreightDTO> freightDTOS = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
@@ -187,6 +257,20 @@ public class FreightService {
         );
     }
 
+    /**
+     * deleteFreight
+     * <p>
+     * Marks a Freight entity as deleted.
+     * <p>
+     * Logic:
+     * - Retrieves the Freight entity by ID.
+     * - Marks the entity as deleted and saves it.
+     * - Maps the updated entity to a DTO.
+     *
+     * @param id the ID of the Freight to delete
+     * @return the updated FreightDTO
+     * @throws EntityNotFoundException if the Freight entity does not exist
+     */
     @Transactional
     public FreightDTO deleteFreight(Long id) throws EntityNotFoundException {
         Freight freight = freightRepo.findByIdAndDeletedFalse(id)
@@ -197,6 +281,18 @@ public class FreightService {
         return mapFromFreightEntity(updatedFreight);
     }
 
+    /**
+     * mapFromFreightEntity
+     * <p>
+     * Maps a Freight entity to a FreightDTO.
+     * <p>
+     * Logic:
+     * - Maps the basic fields of the Freight entity.
+     * - Maps the associated region and mill entities to their DTOs.
+     *
+     * @param freight the Freight entity to map
+     * @return the mapped FreightDTO
+     */
     public FreightDTO mapFromFreightEntity(Freight freight) {
         if (freight == null) {
             return null;
@@ -211,6 +307,17 @@ public class FreightService {
         return response;
     }
 
+    /**
+     * sendFreightUpdateNotification
+     * <p>
+     * Sends a notification about updated Freight prices.
+     * <p>
+     * Logic:
+     * - Collects the mill IDs and names from the updated FreightDTOs.
+     * - Sends a notification with the updated mill names.
+     *
+     * @param freightDTOList the list of updated FreightDTOs
+     */
     @Async
     protected void sendFreightUpdateNotification(List<FreightDTO> freightDTOList) {
         Set<Long> millIds = freightDTOList.stream()

@@ -39,6 +39,14 @@ public class PdfGeneratorService {
         this.massagesUtil = massagesUtil;
     }
 
+    /**
+     * convertJsonToPdf - Converts JSON data to a PDF document.
+     * Logic: Parses JSON data, extracts templates and questions, and generates a PDF with formatted rows and columns.
+     *
+     * @param jsonData The JSON data containing templates and questions.
+     * @return A byte array representing the generated PDF.
+     * @throws AppException If an error occurs during PDF generation.
+     */
     public byte[] convertJsonToPdf(JsonNode jsonData) throws AppException {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             PDPage page = new PDPage();
@@ -96,6 +104,15 @@ public class PdfGeneratorService {
         }
     }
 
+    /**
+     * addNewPage - Adds a new page to the PDF document.
+     * Logic: Closes the current content stream, creates a new page, and initializes a new content stream.
+     *
+     * @param document      The PDF document to which the new page is added.
+     * @param contentStream The current content stream to be closed.
+     * @return The Y-coordinate for the new page's top margin.
+     * @throws Exception If an error occurs while adding the new page.
+     */
     private float addNewPage(PDDocument document, PDPageContentStream contentStream) throws Exception {
         contentStream.close();
         PDPage newPage = new PDPage();
@@ -109,6 +126,20 @@ public class PdfGeneratorService {
         }
     }
 
+    /**
+     * drawRow - Draws a row in the PDF document.
+     * Logic: Draws table rows with text, including headers and data rows, and handles cell borders and spacing.
+     *
+     * @param document      The PDF document being generated.
+     * @param contentStream The content stream for writing to the PDF.
+     * @param col1          The text for the first column.
+     * @param col2          The text for the second column.
+     * @param cursorY       The current Y-coordinate for the row.
+     * @param unicodeFont   The font used for rendering text.
+     * @param isHeaderRow   Indicates if the row is a header row.
+     * @return The updated Y-coordinate after drawing the row.
+     * @throws Exception If an error occurs while drawing the row.
+     */
     private float drawRow(PDDocument document, PDPageContentStream contentStream, String col1, String col2, float cursorY, PDType0Font unicodeFont, boolean isHeaderRow) throws Exception {
         float rowHeight;
 
@@ -179,6 +210,18 @@ public class PdfGeneratorService {
         return cursorY - rowHeight;
     }
 
+    /**
+     * drawCell - Draws a cell in the PDF document.
+     * Logic: Writes text into a cell, wraps text if necessary, and calculates the cell height.
+     *
+     * @param contentStream The content stream for writing to the PDF.
+     * @param x             The X-coordinate of the cell.
+     * @param y             The Y-coordinate of the cell.
+     * @param text          The text to be written in the cell.
+     * @param unicodeFont   The font used for rendering text.
+     * @return The height of the cell after rendering the text.
+     * @throws Exception If an error occurs while drawing the cell.
+     */
     private float drawCell(PDPageContentStream contentStream, float x, float y, String text, PDType0Font unicodeFont) throws Exception {
         float adjustedY = y - LINE_SPACING + CELL_PADDING;
         contentStream.beginText();

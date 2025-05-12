@@ -43,7 +43,20 @@ public class DeliveryDateService {
     @Autowired
     private MillRepo millRepo;
 
-    //    create DeliveryDate
+    /**
+     * Creates a new DeliveryDate entry.
+     * <p>
+     * Logic:
+     * - Filters out mill IDs that already have a DeliveryDate entry.
+     * - Maps the provided DTO to an entity and saves it in the database.
+     * - Converts the saved entity back to a DTO.
+     * - Populates the DTO with additional information about mills and their states.
+     * - Handles exceptions and provides localized error messages.
+     *
+     * @param deliveryDateDTO The DeliveryDate data to be created.
+     * @return The created DeliveryDate as a DTO.
+     * @throws AppException If an error occurs during the creation process.
+     */
     public DeliveryDateDTO createDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws AppException {
         List<Long> filteredMillIds = deliveryDateDTO.getMillIds().stream()
                 .filter(millId -> deliveryDateRepo.findByMillId(millId).isEmpty())
@@ -73,43 +86,19 @@ public class DeliveryDateService {
         }
     }
 
-//    public Map<String, Object> getAllDeliveryDate(int page, int size) {
-//        Pageable pageable = PageRequest.of(page, size);
-//        List<DeliveryDate> deliveryDates = deliveryDateRepo.findAll();
-//        // Convert data into DTOs
-//        List<DeliveryDateDTO> deliveryDateDTOs = deliveryDates.stream()
-//                .map(deliveryDate -> modelMapper.map(deliveryDate, DeliveryDateDTO.class))
-//                .toList();
-//
-//        List<DeliveryTrackingDTO> saudaTracking = saudaBookRepo.findAllByStatusNot(SaudaStatus.CLOSED).stream().map(s -> {
-//            SaudaBookDTO dto = modelMapper.map(s, SaudaBookDTO.class);
-//            dto.setBroker(modelMapper.map(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build()), BrokerDTO.class));
-//            UserDTO userDTO;
-//            try {
-//                userDTO = modelMapper.map(userRepo.findById(s.getValidateBy()), UserDTO.class);
-//                userDTO.setMill(modelMapper.map(millRepo.findById(userMillRepo.findByUserId(userDTO.getId()).orElse(UserMill.builder().build()).getMillId()).orElse(Mill.builder().build()), MillDTO.class));
-//            } catch (Exception e) {
-//                log.error("Error in getting user", e);
-//                userDTO = UserDTO.builder().build();
-//            }
-//            dto.setValidateByUser(userDTO);
-//            dto.setStateDTO(modelMapper.map(stateRepo.findById(s.getState()).orElse(State.builder().build()), StateDTO.class));
-//            LocalDate today = LocalDate.now();
-//            LocalDate expectedDeliveryDate = LocalDate.from(s.getExpectedDeliveryDate());
-//            long daysDifference = ChronoUnit.DAYS.between(expectedDeliveryDate, today);
-//            long warningDays = deliveryDates.get(0).getMaximumDeliveryDate() - deliveryDates.get(0).getDeliveryDate();
-//            return DeliveryTrackingDTO.builder()
-//                    .saudaBookDTO(dto)
-//                    .trafficColor(daysDifference <= 0 ? TrafficColor.GREEN :
-//                            daysDifference <= warningDays ? TrafficColor.YELLOW : TrafficColor.RED)
-//                    .build();
-//        }).toList();
-//        return Map.of(
-//                "content", deliveryDateDTOs,
-//                "saudaTracking", saudaTracking
-//        );
-//    }
-
+    /**
+     * Retrieves all DeliveryDate entries.
+     * <p>
+     * Logic:
+     * - Fetches all DeliveryDate entities that are not marked as deleted.
+     * - Converts each entity into a DTO.
+     * - Populates the DTO with additional information about mills and their states.
+     * - Returns the list of populated DTOs.
+     *
+     * @param page The page number for pagination (currently unused).
+     * @param size The size of the page for pagination (currently unused).
+     * @return A list of DeliveryDateDTOs.
+     */
     public List<DeliveryDateDTO> getAllDeliveryDate(int page, int size) {
         List<DeliveryDate> deliveryDates = deliveryDateRepo.findAllByDeletedFalse();
         // Convert data into DTOs
@@ -134,7 +123,25 @@ public class DeliveryDateService {
                 .toList();
     }
 
-    // Update DeliveryDate ---------------------------------------
+    /**
+     * Update DeliveryDate
+     * <p>
+     * Updates an existing DeliveryDate entry.
+     * <p>
+     * Logic:
+     * - Fetches the existing DeliveryDate by ID.
+     * - Updates fields like delivery date, maximum delivery date, and mill IDs.
+     * - Handles deletion of mill IDs if marked for deletion.
+     * - Filters out mill IDs that already have DeliveryDate entries.
+     * - Saves the updated DeliveryDate entity and maps it to a DTO.
+     * - Populates the DTO with additional information about mills and their states.
+     * - Handles exceptions and provides localized error messages.
+     *
+     * @param deliveryDateDTO The DeliveryDate data to be updated.
+     * @return The updated DeliveryDate as a DTO.
+     * @throws InvalidArgumentException If the DeliveryDate ID is invalid.
+     * @throws AppException             If an error occurs during the update process.
+     */
     public DeliveryDateDTO updateDeliveryDate(DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
 
         DeliveryDate existingDeliveryDate = deliveryDateRepo.findById(deliveryDateDTO.getId())
@@ -176,7 +183,21 @@ public class DeliveryDateService {
         }
     }
 
-    //Delete DeliveryDate
+    /**
+     * deleteDeliveryDate - Deletes a DeliveryDate entry.
+     * <p>
+     * Logic:
+     * - Fetches the DeliveryDate entity by its ID.
+     * - Marks the entity as deleted by setting the `deleted` flag to true.
+     * - Saves the updated entity back to the database.
+     * - Converts the updated entity into a DTO.
+     * - Populates the DTO with additional information about mills and their states.
+     * - Returns the populated DTO.
+     *
+     * @param id The ID of the DeliveryDate to be deleted.
+     * @return The deleted DeliveryDate as a DTO.
+     * @throws InvalidArgumentException If the DeliveryDate ID is invalid.
+     */
     public DeliveryDateDTO deleteDeliveryDate(Long id) throws InvalidArgumentException {
 
         DeliveryDate deliveryDate = deliveryDateRepo.findById(id).orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("DeliveryDateService.updateDeliveryDate.InvalidArgumentException.message", new Object[]{id})));

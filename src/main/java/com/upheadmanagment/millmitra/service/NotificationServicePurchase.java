@@ -44,6 +44,15 @@ public class NotificationServicePurchase {
     @Autowired
     private SaudaBookRepo saudaBookRepo;
 
+    /**
+     * sendNetworkMessage - Sends a network message and optionally a notification.
+     * Logic: Publishes a WhatsApp network message event and sends a notification if required.
+     *
+     * @param bhaavBookDTO           The BhaavBookDTO object containing details of the bhaav book.
+     * @param bhaavBook              The BhaavBook entity associated with the message.
+     * @param isNotificationRequired A boolean indicating if a notification is required.
+     * @param purchaseSupplier       The PurchaseSupplier object containing supplier details.
+     */
     @Async
     public void sendNetworkMessage(BhaavBookDTO bhaavBookDTO, BhaavBook bhaavBook, boolean isNotificationRequired, PurchaseSupplier purchaseSupplier) {
         List<Long> brokerIds = Objects.requireNonNullElse(purchaseSupplier.brokerIds(), List.of());
@@ -64,18 +73,42 @@ public class NotificationServicePurchase {
             );
     }
 
+    /**
+     * negotiationMassageSend - Sends a negotiation message.
+     * Logic: Publishes a WhatsApp negotiation message event.
+     *
+     * @param sendTo        The PurchaseSuppliersId object representing the recipient.
+     * @param bhaavResponse The BhaavResponse entity containing response details.
+     */
     @Async
     public void negotiationMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse) {
         WhatsAppNegotiationMessageEvent event = new WhatsAppNegotiationMessageEvent(this, sendTo, bhaavResponse);
         applicationEventPublisher.publishEvent(event);
     }
 
+    /**
+     * sendRejectMassageSend - Sends a rejection message.
+     * Logic: Publishes a WhatsApp rejection message event.
+     *
+     * @param sendTo        The PurchaseSuppliersId object representing the recipient.
+     * @param bhaavResponse The BhaavResponse entity containing response details.
+     */
     @Async
     public void sendRejectMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse) {
         WhatsAppRejectMessageEvent event = new WhatsAppRejectMessageEvent(this, sendTo, bhaavResponse);
         applicationEventPublisher.publishEvent(event);
     }
 
+    /**
+     * sendApproveMassageSend - Sends an approval message.
+     * Logic: Publishes a WhatsApp approval message event with additional details like truck number, price, and delivery date.
+     *
+     * @param sendTo        The PurchaseSuppliersId object representing the recipient.
+     * @param bhaavResponse The BhaavResponse entity containing response details.
+     * @param truckNumber   The number of trucks approved.
+     * @param price         The approved price.
+     * @param deliveryDate  The delivery date for the approved transaction.
+     */
     @Async
     public void sendApproveMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, int truckNumber, BigDecimal price, LocalDateTime deliveryDate) {
         SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build());
@@ -83,6 +116,14 @@ public class NotificationServicePurchase {
         applicationEventPublisher.publishEvent(event);
     }
 
+    /**
+     * convertSegmentToEntity - Converts segment IDs to broker and party IDs.
+     * Logic: Updates broker and party ID lists based on segmentation data.
+     *
+     * @param brokerIds    The list of broker IDs to be updated.
+     * @param partyIds     The list of party IDs to be updated.
+     * @param bhaavBookDTO The BhaavBookDTO object containing segment IDs.
+     */
     private void convertSegmentToEntity(List<Long> brokerIds, List<Long> partyIds, BhaavBookDTO bhaavBookDTO) {
         segmentationRepo.findAllById(bhaavBookDTO.getSegmentIds()).forEach(segmentation -> {
             if (segmentation.isBrokerId()) {
@@ -93,6 +134,13 @@ public class NotificationServicePurchase {
         });
     }
 
+    /**
+     * updateList - Updates a list with new IDs.
+     * Logic: Merges the original list with new IDs.
+     *
+     * @param originalIds The original list of IDs to be updated.
+     * @param newIds      The new list of IDs to be added.
+     */
     private void updateList(List<Long> originalIds, List<Long> newIds) {
         ListUtils.updateList(originalIds, newIds);
     }

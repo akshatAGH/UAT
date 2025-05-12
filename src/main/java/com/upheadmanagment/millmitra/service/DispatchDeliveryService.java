@@ -61,6 +61,19 @@ public class DispatchDeliveryService extends BaseService {
     @Autowired
     private ObjectMapper objectMapper;
 
+    /**
+     * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
+     * <p>
+     * - Validates the input DTO.
+     * - Handles logic for CREDIT and other delivery types.
+     * - Saves DispatchDelivery and associated records.
+     * - Sends notifications for the created DispatchDelivery.
+     *
+     * @param dispatchDeliveryDTO The DTO containing DispatchDelivery details.
+     * @return The created DispatchDeliveryDTO.
+     * @throws AppException             If there is an application-specific error.
+     * @throws InvalidArgumentException If the input DTO is invalid.
+     */
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
         if (dispatchDeliveryDTO.getDeliveryType().name().equalsIgnoreCase(DispatchType.CREDIT.name())) {
@@ -189,11 +202,21 @@ public class DispatchDeliveryService extends BaseService {
 
     }
 
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param records The DispatchDelivery entity to map.
+     */
     @Transactional
     public void saveDispatchProductsRecords(List<DispatchProductsRecord> records) {
         dispatchProductsRecordRepo.saveAll(records);
     }
 
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @return The mapped DispatchDeliveryDTO.
+     */
     @SneakyThrows
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() {
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
@@ -205,12 +228,24 @@ public class DispatchDeliveryService extends BaseService {
 
     }
 
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param id The DispatchDelivery entity to map.
+     * @return The mapped DispatchDeliveryDTO.
+     */
     public DispatchDeliveryDTO getDispatchDeliveryById(Long id) {
         return dispatchDeliveryRepo.findById(id)
                 .map(this::mapFromDispatchDeliveryEntity)
                 .orElse(null);
     }
 
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param millIds The DispatchDelivery entity to map.
+     * @return The mapped DispatchDeliveryDTO.
+     */
     @SneakyThrows
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today, List<Long> millIds) {
         LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
@@ -231,6 +266,12 @@ public class DispatchDeliveryService extends BaseService {
                 .toList();
     }
 
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param dispatchDeliveryDTO The DispatchDelivery entity to map.
+     * @return The mapped DispatchDeliveryDTO.
+     */
     public DispatchDeliveryDTO updateDispatchReport(DispatchDeliveryDTO dispatchDeliveryDTO) throws EntityNotFoundException {
         DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findById(dispatchDeliveryDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DispatchDelivery.Invalid.message")));
@@ -239,6 +280,15 @@ public class DispatchDeliveryService extends BaseService {
         return mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
     }
 
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param fromDate The DispatchDelivery entity to map.
+     * @param toDate   The DispatchDelivery entity to map.
+     * @param cron     The DispatchDelivery entity to map.
+     * @param millIds  The DispatchDelivery entity to map.
+     * @return The mapped DispatchDeliveryDTO.
+     */
     @SneakyThrows
     public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> millIds) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
@@ -260,6 +310,11 @@ public class DispatchDeliveryService extends BaseService {
                 .toList();
     }
 
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param dispatchType The DispatchDelivery entity to map.
+     */
     @Async
     protected void sendOrderDispatchNotification(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType, DispatchDeliveryDTO dto) {
         try {
@@ -295,6 +350,11 @@ public class DispatchDeliveryService extends BaseService {
         }
     }
 
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param dispatchType The DispatchDelivery entity to map.
+     */
     @Async
     protected void sendOrderDispatchNotificationSalesExecutive(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType, DispatchDeliveryDTO dto) {
         try {
