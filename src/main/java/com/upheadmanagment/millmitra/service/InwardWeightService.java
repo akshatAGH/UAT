@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
@@ -85,6 +86,8 @@ public class InwardWeightService extends BaseService {
     private UnloadingReportService unloadingReportService;
     @Autowired
     private SaudaTermRepo saudaTermRepo;
+    @Autowired
+    private ShortageMarginRepo shortageMarginRepo;
 
     /**
      * createShipmentWeight
@@ -137,7 +140,7 @@ public class InwardWeightService extends BaseService {
      * @return The updated shipment weight DTO.
      * @throws EntityNotFoundException If the shipment weight record is not found.
      */
-    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException {
+    public InwardWeightDTO updateShipmentWeight(InwardWeightDTO inwardWeightDTO) throws EntityNotFoundException, JsonProcessingException {
         InwardWeight existingInwardWeight = inwardWeightRepo.findById(inwardWeightDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ShipmentWeightService.global.shipmentWeight.EntityNotFoundException.message", new Object[]{inwardWeightDTO.getId()})));
 
@@ -161,6 +164,10 @@ public class InwardWeightService extends BaseService {
 
         Optional<Shipment> shipmentInfo = shipmentRepo.findById(existingInwardWeight.getShipmentId());
         Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(existingInwardWeight.getSaudaId());
+        double ignoredWeight = shortageMarginRepo.findByMillId(objectMapper.writeValueAsString(userAuthProvider.getUserDetails().getMills())).stream()
+                .map(ShortageMargin::getIgnoredWeight).collect(Collectors.collectingAndThen(
+                        Collectors.toList(), list -> list.stream().mapToDouble(Double::doubleValue).sum() / list.size()
+                ));
 
         if (shipmentInfo.isPresent()) {
             Shipment shipment = shipmentInfo.get();
@@ -169,19 +176,22 @@ public class InwardWeightService extends BaseService {
                 if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.GROSS)) {
                     if (shipment.getWeight() != null) {
                         if (shipment.getWeight().compareTo(existingInwardWeight.getGrossWeight()) > 0) { // Means shipment weight is greater than inward weight
-                            existingInwardWeight.setClaimTrigger(true);
+                            if (shipment.getWeight().subtract(existingInwardWeight.getGrossWeight()).doubleValue() < ignoredWeight)
+                                existingInwardWeight.setClaimTrigger(true);
                         }
                     }
                 } else if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.NET)) {
                     if (shipment.getWeight() != null) {
                         if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
-                            existingInwardWeight.setClaimTrigger(true);
+                            if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() < ignoredWeight)
+                                existingInwardWeight.setClaimTrigger(true);
                         }
                     }
                 } else {
                     if (shipment.getWeight() != null) {
                         if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
-                            existingInwardWeight.setClaimTrigger(true);
+                            if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() < ignoredWeight)
+                                existingInwardWeight.setClaimTrigger(true);
                         }
                     }
                 }
