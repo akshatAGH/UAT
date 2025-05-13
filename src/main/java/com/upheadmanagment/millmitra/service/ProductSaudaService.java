@@ -335,8 +335,11 @@ public class ProductSaudaService extends BaseService {
             }
 
             if (e.quantity() != null) {
+                double bagWeight = productBagMappingRepo.findById(productSaudaResponse.getProductId())
+                        .map(ProductBagMapping::getBagWeight)
+                        .orElse(100.0);
                 productSaudaResponse.setType("QUINTAL");
-                productSaudaResponse.setQuantityPerBag(getBagFromQuintal(e.quantity()));
+                productSaudaResponse.setQuantityPerBag(getBagValueFromQuintal(e.quantity(), bagWeight));
             }
 
             productSaudaResponse.setQuantityPerQuintal(e.quantity());
@@ -525,7 +528,7 @@ public class ProductSaudaService extends BaseService {
      * @return The created PurchaseOrderInformationDTO.
      */
     @Transactional
-    public PurchaseOrderInformationDTO directDispatch(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
+    public PurchaseOrderInformationDTO standardLoanSauda(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         log.info("Direct Dispatch Information region: {}", purchaseOrderInformationDTO.getRegion());
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
@@ -539,14 +542,17 @@ public class ProductSaudaService extends BaseService {
                     BigDecimal valuePerQuintal;
                     BigDecimal valuePerBag;
                     String type;
+                    double bagWeight = productBagMappingRepo.findById(product.id())
+                            .map(ProductBagMapping::getBagWeight)
+                            .orElse(100.0);
 
                     if (product.quantityPerBag() != null) {
-                        valuePerQuintal = getQuintalValueFromBag(product.quantityPerBag());
+                        valuePerQuintal = getQuintalValueFromBag(product.quantityPerBag(), bagWeight);
                         valuePerBag = product.quantityPerBag();
                         type = "BAG";
                     } else if (product.quantityPerUnit() != null) {
                         valuePerQuintal = product.quantityPerUnit();
-                        valuePerBag = getBagValueFromQuintal(product.quantityPerUnit());
+                        valuePerBag = getBagValueFromQuintal(product.quantityPerUnit(), bagWeight);
                         type = "QUINTAL";
                     } else {
                         valuePerQuintal = null;
@@ -1421,50 +1427,31 @@ public class ProductSaudaService extends BaseService {
     }
 
     /**
-     * getBagFromQuintal - Converts quantity from quintals to bags.
-     * Logic: Multiplies the quantity in quintals by 100 to get the equivalent in bags.
-     *
-     * @param quantity The quantity in quintals.
-     * @return The equivalent quantity in bags.
-     */
-    private BigDecimal getBagFromQuintal(BigDecimal quantity) {
-        // 1 Quintal = 100 Kg = 1*100 bag
-        return quantity.multiply(BigDecimal.valueOf(100));
-    }
-
-    /**
      * getBagValueFromQuintal - Converts value from quintals to bags.
-     * Logic: Divides the value in quintals by 100 to get the equivalent in bags.
+     * Logic: Multiplies the value in quintals by 100 to get the equivalent in kgs.
+     * Then divides by the bag weight to get the equivalent in bags.
      *
      * @param value The value in quintals.
      * @return The equivalent value in bags.
      */
-    private BigDecimal getBagValueFromQuintal(BigDecimal value) {
-        // 1 Quintal = 100 Kg = 1*100 bag
-        return value.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+    private BigDecimal getBagValueFromQuintal(BigDecimal value, double bagWeight) {
+        // 1 Quintal = 100 Kg
+        BigDecimal totalWeightInKg = Objects.requireNonNullElse(value, BigDecimal.ZERO).multiply(BigDecimal.valueOf(100));
+        return totalWeightInKg.divide(BigDecimal.valueOf(bagWeight), 3, RoundingMode.DOWN);
     }
 
     /**
-     * getQuintalFromBag - Converts quantity from bags to quintals.
-     * Logic: Divides the quantity in bags by 100 to get the equivalent in quintals.
-     *
-     * @param quantity The quantity in bags.
-     * @return The equivalent quantity in quintals.
-     */
-    private BigDecimal getQuintalFromBag(BigDecimal quantity) {
-        // 1 Quintal = 100 Kg = 1*100 bag
-        return quantity.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
-    }
-
-    /**
-     * getQuintalValueFromBag - Converts value from bags to quintals.
-     * Logic: Multiplies the value in bags by 100 to get the equivalent in quintals.
+     * Placeholder for future methods or logic.
+     * <p>
+     * Logic: value multiply by bag weight to get the equivalent weight in kgs.
+     * Then divide by 100 to get the equivalent in quintals.
      *
      * @param value The value in bags.
      * @return The equivalent value in quintals.
      */
-    private BigDecimal getQuintalValueFromBag(BigDecimal value) {
-        // 1 Quintal = 100 Kg = 1*100 bag
-        return value.multiply(BigDecimal.valueOf(100));
+    private BigDecimal getQuintalValueFromBag(BigDecimal value, double bagWeight) {
+        // 1 Quintal = 100 Kg
+        BigDecimal totalWeightInKg = Objects.requireNonNullElse(value, BigDecimal.ZERO).multiply(BigDecimal.valueOf(bagWeight));
+        return totalWeightInKg.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
     }
 }
