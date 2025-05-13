@@ -70,7 +70,7 @@ public class ProductBhaavBookController {
     @PostMapping("/product-bhaav/direct-dispatch")
     public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.directDispatch(purchaseOrderInformationDTO));
+        response.setData(productSaudaService.standardLoanSauda(purchaseOrderInformationDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
