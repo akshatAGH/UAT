@@ -1641,6 +1641,18 @@ public class BaseService {
         return modelMapper.map(schedulerProperties, SchedulerPropertiesDTO.class);
     }
 
+    public ShortageMarginDTO mapFromShortageMarginEntity(ShortageMargin shortageMargin) {
+        if (shortageMargin == null) {
+            return null;
+        }
+        ShortageMarginDTO shortageMarginDTO = modelMapper.map(shortageMargin, ShortageMarginDTO.class);
+        List<MillDTO> mills = millRepo.findAllById(shortageMargin.getMillIds()).stream()
+                .map(this::mapFromMillEntity)
+                .toList();
+        shortageMarginDTO.setMills(mills);
+        return shortageMarginDTO;
+    }
+
     /**
      * Collects the requirement ID from a given string.
      * This method extracts the numeric part of the requirement ID and converts it to a Long.
