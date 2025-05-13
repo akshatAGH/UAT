@@ -26,7 +26,6 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(callSuper = true)
 public class ProductSaudaResponseDTO extends BaseDTO {
-    private double test = 0.0;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String whatsappNumber;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -59,8 +58,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private LocalDateTime responseTimeStamps;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
-
-    @JsonInclude(JsonInclude.Include.NON_NULL)
+    
     private String productSaudaId;
     private ProductResponse supplierStatus;
     private ProductResponse officerStatus;
