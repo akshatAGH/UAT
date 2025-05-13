@@ -58,7 +58,7 @@ public class InwardWeightController {
     @PutMapping("/update")
     public ResponseEntity<Object> updateInwardWeight(
             @RequestBody @Valid InwardWeightDTO inwardWeightDTO
-    ) throws EntityNotFoundException {
+    ) throws EntityNotFoundException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inwardWeightService.updateShipmentWeight(inwardWeightDTO));
