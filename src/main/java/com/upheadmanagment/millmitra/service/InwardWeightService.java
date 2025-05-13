@@ -198,7 +198,8 @@ public class InwardWeightService extends BaseService {
             } else {
                 if (shipment.getWeight() != null) {
                     if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
-                        existingInwardWeight.setClaimTrigger(true);
+                        if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() < ignoredWeight)
+                            existingInwardWeight.setClaimTrigger(true);
                     }
                 }
             }
