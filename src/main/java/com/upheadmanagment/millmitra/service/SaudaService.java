@@ -845,6 +845,8 @@ public class SaudaService extends BaseService {
                     .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill).stream())
                     .map(BhaavBook::getId)
                     .collect(Collectors.toSet());
+        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            allowBhaavIds = millRepo.findAllByDeletedFalse().stream().flatMap(millId -> bhaavBookRepo.findAllByMillId(millId.getId()).stream().map(BhaavBook::getId)).collect(Collectors.toSet());
         } else {
             allowBhaavIds = millIds.stream().flatMap(millId -> bhaavBookRepo.findAllByMillId(millId).stream().map(BhaavBook::getId)).collect(Collectors.toSet());
         }

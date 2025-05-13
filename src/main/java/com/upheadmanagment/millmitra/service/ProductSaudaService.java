@@ -1022,8 +1022,8 @@ public class ProductSaudaService extends BaseService {
                 .productBhaavBookId(null)
                 .deliveryType(purchaseOrderInformationDTO.getDeliveryType())
                 .expectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
-                .productSaudaId(this.generateSaudaId(saudaIds))
                 .build();
+        productSaudaResponse.setProductSaudaId(this.generateSaudaId(saudaIds));
         return productSaudaResponseRepo.save(productSaudaResponse);
     }
 
@@ -1295,7 +1295,8 @@ public class ProductSaudaService extends BaseService {
      * @param saudaIds The list of existing Sauda IDs to ensure uniqueness.
      * @return The generated unique Sauda ID.
      */
-    private String generateSaudaId(List<String> saudaIds) {
+    @Transactional
+    protected String generateSaudaId(List<String> saudaIds) {
         List<ProductSaudaIdParams> productSaudaIdParamsRepoAll = productSaudaIdParamsRepo.findAll();
         ProductSaudaIdParams productSaudaIdParams;
         if (productSaudaIdParamsRepoAll.isEmpty()) {
