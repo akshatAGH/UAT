@@ -164,7 +164,7 @@ public class InwardWeightService extends BaseService {
 
         Optional<Shipment> shipmentInfo = shipmentRepo.findById(existingInwardWeight.getShipmentId());
         Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(existingInwardWeight.getSaudaId());
-        double ignoredWeight = shortageMarginRepo.findByMillId(objectMapper.writeValueAsString(userAuthProvider.getUserDetails().getMills())).stream()
+        double ignoredWeight = shortageMarginRepo.findUsingMillId(objectMapper.writeValueAsString(userAuthProvider.getUserDetails().getMills())).stream()
                 .map(ShortageMargin::getIgnoredWeight).collect(Collectors.collectingAndThen(
                         Collectors.toList(), list -> list.stream().mapToDouble(Double::doubleValue).sum() / list.size()
                 ));
