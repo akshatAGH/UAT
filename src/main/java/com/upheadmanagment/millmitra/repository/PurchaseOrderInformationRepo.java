@@ -24,11 +24,11 @@ public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrde
 
     @Query(
             value = """
-        SELECT * FROM purchase_order_information 
-        WHERE created_at BETWEEN :from AND :to 
-        AND deleted = 'false'
-        AND JSON_OVERLAPS(associated_mill_ids, CAST(:associatedMillIds AS JSON))
-        """,
+                    SELECT * FROM purchase_order_information 
+                    WHERE created_at BETWEEN :from AND :to 
+                    AND deleted = 'false'
+                    AND JSON_OVERLAPS(associated_mill_ids, CAST(:associatedMillIds AS JSON))
+                    """,
             nativeQuery = true
     )
     List<PurchaseOrderInformation> findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
