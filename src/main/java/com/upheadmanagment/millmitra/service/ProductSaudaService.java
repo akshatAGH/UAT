@@ -1294,6 +1294,16 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    public List<ProductSaudaResponseDTO> getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate) throws JsonProcessingException {
+        List<ProductSaudaResponseDTO> orderInformationDTOS;
+        if (!millIds.isEmpty()) {
+            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusWithMill(ProductResponse.SCHEDULED.name(), requestDate, objectMapper.writeValueAsString(millIds)).stream().map(this::mapFromProductSaudaResponseEntity).toList();
+        } else {
+            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse.SCHEDULED, requestDate).stream().map(this::mapFromProductSaudaResponseEntity).toList();
+        }
+        return orderInformationDTOS;
+    }
+
     /**
      * generateSaudaId - Generates a unique Sauda ID.
      * Logic: Combines prefix, random value, and suffix based on the configuration and ensures uniqueness.

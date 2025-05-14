@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.PurchaseOrderInformation;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,4 +21,20 @@ public interface PurchaseOrderInformationRepo extends JpaRepository<PurchaseOrde
     Optional<PurchaseOrderInformation> findByIdAndDeletedFalse(Long id);
 
     List<PurchaseOrderInformation> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to);
+
+    @Query(
+            value = """
+                    SELECT * FROM purchase_order_information 
+                    WHERE created_at BETWEEN :from AND :to 
+                    AND deleted = 'false'
+                    AND JSON_OVERLAPS(associated_mill_ids, CAST(:associatedMillIds AS JSON))
+                    """,
+            nativeQuery = true
+    )
+    List<PurchaseOrderInformation> findAllByCreatedAtBetweenAndDeletedFalseAndAssociatedMillIdsIn(
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            @Param("associatedMillIds") String associatedMillIdsJson
+    );
+
 }

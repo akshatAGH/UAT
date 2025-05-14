@@ -48,6 +48,14 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
 
     List<ProductSaudaResponse> findAllByCustomerIdAndOfficerStatusAndDeletedFalse(Long customerId, ProductResponse officerStatus);
 
+    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse officerStatus, LocalDateTime requestDate);
+
+    @Query(value = "SELECT * FROM product_sauda_response b " +
+            "WHERE b.officer_status = :officerStatus AND b.deleted = 'false' AND b.created_at < :requestDate " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON))", nativeQuery = true)
+    List<ProductSaudaResponse> findAllByOfficerStatusWithMill(@Param("officerStatus") String officerStatus, @Param("requestDate") LocalDateTime requestDate,
+                                                              @Param("millIds") String millIds);
+
     @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
             "WHERE b.productSaudaId IS NOT NULL")
     List<String> findAllSaudaIdsWhichAreNotNull();
