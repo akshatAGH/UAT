@@ -60,5 +60,27 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             "WHERE b.productSaudaId IS NOT NULL")
     List<String> findAllSaudaIdsWhichAreNotNull();
 
+    @Query(value = """
+    SELECT * FROM product_sauda_response b
+    WHERE b.officer_status = :officerStatus
+      AND b.deleted = 'false'
+      AND b.created_at BETWEEN :startDate AND :endDate
+      AND JSON_OVERLAPS(b.mill_ids, cast(:millIds as JSON)) 
+    """, nativeQuery = true)
+    List<ProductSaudaResponse> findAllPendingSaudaWithMillBetweenFinancialYear(
+            @Param("officerStatus") String officerStatus,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("millIds") String millIds
+    );
+
+
+    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(
+            ProductResponse officerStatus,
+            LocalDateTime startDate,
+            LocalDateTime endDate
+    );
+
+
 
 }
