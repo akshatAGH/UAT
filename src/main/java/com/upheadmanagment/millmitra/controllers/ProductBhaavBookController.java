@@ -187,7 +187,7 @@ public class ProductBhaavBookController {
     public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
                                                      @RequestParam(name = "requestDate") LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.getAllProductSaudaResponseByProductId(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDate));
+        response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDate));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
