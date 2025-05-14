@@ -61,7 +61,8 @@ public class DeliveryDateService {
         List<Long> filteredMillIds = deliveryDateDTO.getMillIds().stream()
                 .filter(millId -> deliveryDateRepo.findByMillId(millId).isEmpty())
                 .toList();
-
+        if (filteredMillIds.isEmpty())
+            return new DeliveryDateDTO();
         deliveryDateDTO.setMillIds(filteredMillIds);
 
         DeliveryDate deliveryDate = modelMapper.map(deliveryDateDTO, DeliveryDate.class);
