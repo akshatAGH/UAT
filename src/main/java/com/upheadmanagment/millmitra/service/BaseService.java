@@ -859,9 +859,15 @@ public class BaseService {
 //                                        .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
 //                        );
 //                    } else {
-                    product.getProduct().setTotalAmount(
-                            Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
-                    );
+                    if (product.getProduct().getType().equalsIgnoreCase("bag")) {
+                        product.getProduct().setTotalAmount(
+                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerBag(), BigDecimal.ZERO)
+                        );
+                    } else {
+                        product.getProduct().setTotalAmount(
+                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
+                        );
+                    }
 //                    }
                     products.add(product);
                 }
