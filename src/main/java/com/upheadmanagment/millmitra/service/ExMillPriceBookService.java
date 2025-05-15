@@ -84,7 +84,11 @@ public class ExMillPriceBookService extends BaseService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
         }
         ExMillPrice exMillPrice = mapper.map(exMillPriceBookDTO, ExMillPrice.class);
-        exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        if (Objects.isNull(exMillPriceBookDTO.getUnitPricePerBag())){
+            exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+        }else {
+            exMillPrice.setUnitPricePerBag(exMillPriceBookDTO.getUnitPricePerBag());
+        }
         exMillPrice = exMillPriceRepo.save(exMillPrice);
         return mapFromExMillPriceEntity(exMillPrice);
     }
@@ -123,14 +127,17 @@ public class ExMillPriceBookService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerQuintal(), existingExMillPrice::setUnitPricePerQuintal);
         existingExMillPrice.setUnitPricePerBag(BigDecimal.ZERO);
         ExMillPrice finalExistingExMillPrice = existingExMillPrice;
-        productBagMappingRepo.findById(priceBookDTO.getProductBagMappingId()).ifPresent(
-                productBagMapping1 -> {
-                    finalExistingExMillPrice.setUnitPricePerBag(BigDecimal.valueOf(super.calculatePerBagPrice(
+
+        if(Objects.isNull(priceBookDTO.getUnitPricePerBag())) {
+            productBagMappingRepo.findById(priceBookDTO.getProductBagMappingId()).ifPresent(
+                    productBagMapping1 -> finalExistingExMillPrice.setUnitPricePerBag(BigDecimal.valueOf(super.calculatePerBagPrice(
                             finalExistingExMillPrice.getUnitPricePerQuintal().doubleValue(),
                             productBagMapping1.getBagWeight()
-                    )));
-                }
-        );
+                    )))
+            );
+        } else {
+            finalExistingExMillPrice.setUnitPricePerBag(priceBookDTO.getUnitPricePerBag());
+        }
 
         existingExMillPrice = exMillPriceRepo.save(finalExistingExMillPrice);
         return mapFromExMillPriceEntity(existingExMillPrice);
