@@ -1055,7 +1055,7 @@ public class BaseService {
                     .map(ExMillPrice::getUnitPricePerBag)
                     .reduce(BigDecimal.ZERO, BigDecimal::add)
                     .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
-
+            response.setBagWeight(productBagMapping.getBagWeight());
             return response;
         }).toList();
     }
