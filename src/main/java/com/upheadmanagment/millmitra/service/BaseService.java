@@ -852,17 +852,17 @@ public class BaseService {
                     product.getProduct().setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
                     product.getProduct().setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
                     product.getProduct().setType(directSaudaProduct.getType());
-                    if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
-                        product.getProduct().setTotalAmount(
-                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
-                                        .add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO))
-                                        .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
-                        );
-                    } else {
-                        product.getProduct().setTotalAmount(
-                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
-                        );
-                    }
+//                    if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
+//                        product.getProduct().setTotalAmount(
+//                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
+//                                        .add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO))
+//                                        .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
+//                        );
+//                    } else {
+                    product.getProduct().setTotalAmount(
+                            Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
+                    );
+//                    }
                     products.add(product);
                 }
         );
