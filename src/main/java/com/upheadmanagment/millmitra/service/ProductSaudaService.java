@@ -967,9 +967,11 @@ public class ProductSaudaService extends BaseService {
      */
     public SalesProductInformation getWhatsAppInitialInformation() throws EntityNotFoundException, InvalidArgumentException {
         List<SalesProductInformation.SalesRequestProduct> products = new ArrayList<>();
-        Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().map(
-                exMillPrice -> new AbstractMap.SimpleEntry<>(exMillPrice.getProductBagMappingId(), exMillPrice.getUnitPricePerQuintal())
-        ).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().collect(Collectors.toMap(
+                ExMillPrice::getProductBagMappingId,
+                ExMillPrice::getUnitPricePerQuintal,
+                BigDecimal::add
+        ));
         productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDate.now().atStartOfDay(), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59))
                 .forEach(productBhaavBook -> {
                     ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
@@ -998,9 +1000,11 @@ public class ProductSaudaService extends BaseService {
      */
     public List<SalesProductInformation.SalesRequestProduct> getWhatsAppProductInformation(List<Long> productIds) {
         List<ProductBagMappingDTO> products = productBagMappingRepo.findAllByIdsAndDeletedFalse(productIds).stream().map(productService::mapFromProductBagMapping).toList();
-        Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().map(
-                exMillPrice -> new AbstractMap.SimpleEntry<>(exMillPrice.getProductBagMappingId(), exMillPrice.getUnitPricePerQuintal())
-        ).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().collect(Collectors.toMap(
+                ExMillPrice::getProductBagMappingId,
+                ExMillPrice::getUnitPricePerQuintal,
+                BigDecimal::add
+        ));
         return products.stream().filter(e -> productIds.contains(e.getId())).map(
                 product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()),
                         product.getProductSKU(), BigDecimalFormat.format(productUnitPrices.get(product.getId())))
