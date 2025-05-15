@@ -45,4 +45,6 @@ public interface ProductBhaavBookRepo extends JpaRepository<ProductBhaavBook, Lo
 
 
     Optional<ProductBhaavBook> findByIdAndDeletedFalse(Long id);
+
+    Optional<ProductBhaavBook> findFirstByCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(LocalDateTime startDate, LocalDateTime endDate);
 }
