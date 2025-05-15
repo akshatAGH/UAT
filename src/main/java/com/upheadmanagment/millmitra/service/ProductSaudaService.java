@@ -967,26 +967,19 @@ public class ProductSaudaService extends BaseService {
      */
     public SalesProductInformation getWhatsAppInitialInformation() throws EntityNotFoundException, InvalidArgumentException {
         List<SalesProductInformation.SalesRequestProduct> products = new ArrayList<>();
-
+        Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().map(
+                exMillPrice -> new AbstractMap.SimpleEntry<>(exMillPrice.getProductBagMappingId(), exMillPrice.getUnitPricePerQuintal())
+        ).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDate.now().atStartOfDay(), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59))
                 .forEach(productBhaavBook -> {
                     ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
 
                     List<SalesProductInformation.SalesRequestProduct> tempProduct = productBhaavBookDTO.getProducts().stream().map(
-                            product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
+                            product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(productUnitPrices.get(product.getId())))
                     ).toList();
                     products.addAll(tempProduct);
 
                 });
-
-//        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productBhaavId).orElseThrow(() -> new EntityNotFoundException(
-//                massagesUtil.languageProcess("global.ProductBhaav.EntityNotFound.message", null)
-//        ));
-//        ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
-//
-//        List<SalesProductInformation.SalesRequestProduct> products = productBhaavBookDTO.getProducts().stream().map(
-//                product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(productBhaavBook.getProductPriceListPerQuintal().get(product.getId())))
-//        ).toList();
 
         return new SalesProductInformation(
                 products.size(),
@@ -1005,9 +998,12 @@ public class ProductSaudaService extends BaseService {
      */
     public List<SalesProductInformation.SalesRequestProduct> getWhatsAppProductInformation(List<Long> productIds) {
         List<ProductBagMappingDTO> products = productBagMappingRepo.findAllByIdsAndDeletedFalse(productIds).stream().map(productService::mapFromProductBagMapping).toList();
+        Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().map(
+                exMillPrice -> new AbstractMap.SimpleEntry<>(exMillPrice.getProductBagMappingId(), exMillPrice.getUnitPricePerQuintal())
+        ).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         return products.stream().filter(e -> productIds.contains(e.getId())).map(
                 product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()),
-                        product.getProductSKU(), "--")
+                        product.getProductSKU(), BigDecimalFormat.format(productUnitPrices.get(product.getId())))
         ).toList();
     }
 
