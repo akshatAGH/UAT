@@ -137,7 +137,12 @@ public class ProductSaudaService extends BaseService {
 
         productBhaavBookDTO.setProductIds(ListUtils.removeAllRequestIds(productBhaavBookDTO.getProductIds(), ListUtils.collectUniqueValues(existingProductIds)));
         if (productBhaavBookDTO.getProductIds().isEmpty()) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.TodayProduct.Present.message", null));
+            Optional<ProductBhaavBook> productBhaavBook = productBhaavBookRepo.findFirstByCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(today.atStartOfDay(), today.atTime(23, 59, 59));
+            if (productBhaavBook.isPresent()) {
+                ProductBhaavBookDTO response = this.mapFromProductBookEntity(productBhaavBook.get());
+                notificationServiceSales.sendNotification(productBhaavBook.get(), productBhaavBookDTO.getSupplier(), response);
+                return response;
+            }
         }
         List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills());
 
