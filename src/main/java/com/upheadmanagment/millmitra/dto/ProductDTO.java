@@ -41,6 +41,8 @@ public class ProductDTO extends BaseDTO {
     private Boolean internalBrand;
 
     private List<Double> bagWeightList;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private double bagWeight;
     private String productSku;
 }
 

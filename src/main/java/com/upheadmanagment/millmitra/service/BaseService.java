@@ -852,17 +852,23 @@ public class BaseService {
                     product.getProduct().setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
                     product.getProduct().setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
                     product.getProduct().setType(directSaudaProduct.getType());
-                    if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
+//                    if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
+//                        product.getProduct().setTotalAmount(
+//                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
+//                                        .add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO))
+//                                        .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
+//                        );
+//                    } else {
+                    if (product.getProduct().getType().equalsIgnoreCase("bag")) {
                         product.getProduct().setTotalAmount(
-                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
-                                        .add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO))
-                                        .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
+                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerBag(), BigDecimal.ZERO)
                         );
                     } else {
                         product.getProduct().setTotalAmount(
                                 Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
                         );
                     }
+//                    }
                     products.add(product);
                 }
         );
@@ -1055,7 +1061,7 @@ public class BaseService {
                     .map(ExMillPrice::getUnitPricePerBag)
                     .reduce(BigDecimal.ZERO, BigDecimal::add)
                     .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
-
+            response.setBagWeight(productBagMapping.getBagWeight());
             return response;
         }).toList();
     }
