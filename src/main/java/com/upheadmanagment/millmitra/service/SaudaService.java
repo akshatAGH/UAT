@@ -713,7 +713,7 @@ public class SaudaService extends BaseService {
 
     // Purchase Head Actions
     @Transactional
-    public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException, InvalidArgumentException, JsonProcessingException {
+    public BhaavResponseDTO processForwardRequest(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, AppException, JsonProcessingException {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
 
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponse.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
@@ -839,14 +839,14 @@ public class SaudaService extends BaseService {
     // Get all commited sauda reports
     public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) {
         Set<Long> allowBhaavIds;
-        if (Objects.isNull(millIds)) {
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            allowBhaavIds = millRepo.findAllByDeletedFalse().stream().flatMap(millId -> bhaavBookRepo.findAllByMillId(millId.getId()).stream().map(BhaavBook::getId)).collect(Collectors.toSet());
+        } else if (Objects.isNull(millIds)) {
             allowBhaavIds = userAuthProvider.getUserDetails().getMills()
                     .stream()
                     .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill).stream())
                     .map(BhaavBook::getId)
                     .collect(Collectors.toSet());
-        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            allowBhaavIds = millRepo.findAllByDeletedFalse().stream().flatMap(millId -> bhaavBookRepo.findAllByMillId(millId.getId()).stream().map(BhaavBook::getId)).collect(Collectors.toSet());
         } else {
             allowBhaavIds = millIds.stream().flatMap(millId -> bhaavBookRepo.findAllByMillId(millId).stream().map(BhaavBook::getId)).collect(Collectors.toSet());
         }
