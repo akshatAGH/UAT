@@ -151,6 +151,10 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isBlock(), existingBroker::setBlock);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getTallyBrokerCode(), existingBroker::setTallyBrokerCodePurchase);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getLanguagePreference(), existingBroker::setLanguagePreference);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getAssociatedPriceMillForPurchase(), existingBroker::setAssociatedPriceMillForPurchase);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getAssociatedState(), existingBroker::setAssociatedState);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getAssociatedRegion(), existingBroker::setAssociatedRegion);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getAssociatedPriceMillForSales(), existingBroker::setAssociatedPriceMillForSales);
 
         if (!StringUtils.hasLength(existingBroker.getProfileImage())) {
             existingBroker.setProfileImage(baseUrl + "/media/broker.jpeg");
@@ -381,6 +385,8 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isBlock(), existingParty::setBlock);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getTallyPartyLedger(), existingParty::setTallyPartyLedger);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getTallyPartyState(), existingParty::setTallyPartyState);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getAssociatedState(), existingParty::setAssociatedState);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getAssociatedPriceMillForPurchase(), existingParty::setAssociatedPriceMillForPurchase);
 
         try {
             if (!StringUtils.hasLength(existingParty.getProfileImage())) {

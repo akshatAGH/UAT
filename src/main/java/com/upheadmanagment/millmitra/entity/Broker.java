@@ -13,6 +13,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
 import java.util.List;
+import java.util.Set;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -50,6 +51,12 @@ public class Broker extends BaseEntity {
     
     private String tallyBrokerCodePurchase;
     private String tallyBrokerCodeSales;
+
+    private Long associatedState;
+    private Long associatedRegion;
+
+    private Long associatedPriceMillForSales;
+    private Long associatedPriceMillForPurchase;
 
     private String languagePreference;
 }

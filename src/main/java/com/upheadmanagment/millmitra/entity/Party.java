@@ -54,5 +54,9 @@ public class Party extends BaseEntity {
     private String tallyPartyLedger;
     private String tallyPartyState;
 
+    private Long associatedState;
+
+    private Long associatedPriceMillForPurchase;
+
     private String languagePreference;
 }

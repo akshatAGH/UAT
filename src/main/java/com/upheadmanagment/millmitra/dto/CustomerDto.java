@@ -64,6 +64,10 @@ public class CustomerDto extends BaseDTO {
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     private BigDecimal totalPrice = new BigDecimal(0);
 
+    private Long associatedRegion;
+
+    private Long associatedPriceMillForSales;
+
     private boolean block;
     private String languagePreference;
 }
