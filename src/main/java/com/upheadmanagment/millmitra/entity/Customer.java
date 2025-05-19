@@ -48,5 +48,9 @@ public class Customer extends BaseEntity {
     @Column(name = "sales_supplier")
     private boolean salesSupplier;
 
+    private Long associatedRegion;
+
+    private Long associatedPriceMillForSales;
+
     private String languagePreference;
 }

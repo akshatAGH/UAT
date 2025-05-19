@@ -63,6 +63,12 @@ public class BrokerDTO extends BaseDTO {
 
     private String tallyBrokerCode;
 
+    private Long associatedState;
+    private Long associatedRegion;
+
+    private Long associatedPriceMillForSales;
+    private Long associatedPriceMillForPurchase;
+
     private boolean block;
 //    "en" or "hi"
     private String languagePreference;
