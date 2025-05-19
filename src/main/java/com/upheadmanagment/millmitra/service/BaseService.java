@@ -878,6 +878,8 @@ public class BaseService {
         response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);
         response.setSaudaTerm(getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
+        if (!StringUtils.hasLength(purchaseOrderInformation.getSupplierName()))
+            response.setSupplierName(Objects.requireNonNullElse(response.getCustomer(), new CustomerDto()).getName());
         return response;
     }
 
