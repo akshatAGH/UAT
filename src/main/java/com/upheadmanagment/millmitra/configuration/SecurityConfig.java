@@ -123,7 +123,7 @@ public class SecurityConfig {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(5); // Number of concurrent threads
         executor.setMaxPoolSize(10); // Maximum number of concurrent threads
-        executor.setQueueCapacity(500); // Queue capacity
+        executor.setQueueCapacity(200); // Queue capacity
         executor.initialize();
         return executor;
     }
