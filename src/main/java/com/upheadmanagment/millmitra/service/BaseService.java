@@ -271,6 +271,7 @@ public class BaseService {
         SaudaSummery saudaReport = getSaudaReportForPurchase(party.getId(), false);
         response.setTotalPrice(saudaReport.totalSaudaAmount());
         response.setTotalSauda((long) saudaReport.saudaCount());
+        response.setTallyPartyLedger(Objects.requireNonNullElse(party.getTallyPartyLedger(), party.getName().toUpperCase()));
         return response;
     }
 
