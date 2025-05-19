@@ -62,6 +62,8 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     private BigDecimal GST;
     private BigDecimal totalAmount;
 
+    private String supplierName;
+
     @Enumerated(EnumType.STRING)
     private DeliveryType deliveryType;
 

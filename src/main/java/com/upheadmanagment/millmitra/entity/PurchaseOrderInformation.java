@@ -50,6 +50,7 @@ public class PurchaseOrderInformation extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private DeliveryType deliveryType;
+    private String supplierName;
 
     private LocalDateTime expectedDeliveryDate;
     private boolean networkSauda;

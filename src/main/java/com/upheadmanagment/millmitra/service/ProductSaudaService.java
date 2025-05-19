@@ -541,6 +541,9 @@ public class ProductSaudaService extends BaseService {
 
         ProductSaudaResponse saveProductSaudaResponse = this.saveProductSaudaResponse(purchaseOrderInformationDTO);
         purchaseOrderInformation.setProductSaudaResponseId(saveProductSaudaResponse.getId());
+        if (StringUtils.hasLength(purchaseOrderInformationDTO.getSupplierName())){
+            purchaseOrderInformation.setSupplierName(Objects.requireNonNull(customerRepo.findByIdAndDeletedFalse(purchaseOrderInformationDTO.getCustomerId()).orElse(null)).getName());
+        };
         PurchaseOrderInformation savepurchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
         purchaseOrderInformationDTO.getProductRequests().forEach(
                 product -> {
