@@ -178,6 +178,7 @@ public class PriceBookService extends BaseService {
         }
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAllByMillIdInAndDeletedFalse(userDetails.getMills()).stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
+
             priceBookDTO.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(priceBook.getStateId())));
             priceBookDTO.setMill(this.mapFromMillEntity(millRepo.findById(priceBookDTO.getMillId()).orElse(null)));
             return priceBookDTO;
