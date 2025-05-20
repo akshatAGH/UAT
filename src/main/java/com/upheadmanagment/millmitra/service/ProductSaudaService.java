@@ -1303,10 +1303,10 @@ public class ProductSaudaService extends BaseService {
         List<ProductSaudaResponseDTO> orderInformationDTOS;
         if (!millIds.isEmpty()) {
             orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusWithMill(ProductResponse.SCHEDULED.name(), requestDate, objectMapper.writeValueAsString(millIds))
-                    .stream().filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderId())).map(this::mapFromProductSaudaResponseEntity).toList();
+                    .stream().map(this::mapFromProductSaudaResponseEntity).filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderInformation())).toList();
         } else {
             orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse.SCHEDULED, requestDate)
-                    .stream().filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderId())).map(this::mapFromProductSaudaResponseEntity).toList();
+                    .stream().map(this::mapFromProductSaudaResponseEntity).filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderInformation())).toList();
         }
         return orderInformationDTOS;
     }
