@@ -1302,9 +1302,11 @@ public class ProductSaudaService extends BaseService {
     public List<ProductSaudaResponseDTO> getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate) throws JsonProcessingException {
         List<ProductSaudaResponseDTO> orderInformationDTOS;
         if (!millIds.isEmpty()) {
-            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusWithMill(ProductResponse.SCHEDULED.name(), requestDate, objectMapper.writeValueAsString(millIds)).stream().map(this::mapFromProductSaudaResponseEntity).toList();
+            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusWithMill(ProductResponse.SCHEDULED.name(), requestDate, objectMapper.writeValueAsString(millIds))
+                    .stream().filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderId())).map(this::mapFromProductSaudaResponseEntity).toList();
         } else {
-            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse.SCHEDULED, requestDate).stream().map(this::mapFromProductSaudaResponseEntity).toList();
+            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse.SCHEDULED, requestDate)
+                    .stream().filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderId())).map(this::mapFromProductSaudaResponseEntity).toList();
         }
         return orderInformationDTOS;
     }
