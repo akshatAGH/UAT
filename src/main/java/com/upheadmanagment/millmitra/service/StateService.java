@@ -128,7 +128,7 @@ public class StateService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
         state.setDeleted(true);
         stateRepo.save(state);
-        priceBookRepo.findByStateId(id).ifPresent(priceBook -> {
+        priceBookRepo.findAllByStateId(id).forEach(priceBook -> {
             priceBook.setDeleted(true);
             priceBookRepo.save(priceBook);
         });

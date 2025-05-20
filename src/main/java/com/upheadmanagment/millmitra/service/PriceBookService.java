@@ -6,12 +6,15 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.upheadmanagment.millmitra.dto.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.PriceBookDTO;
+import com.upheadmanagment.millmitra.entity.Mill;
 import com.upheadmanagment.millmitra.entity.PriceBook;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.MillRepo;
 import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -36,10 +39,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class PriceBookService {
+public class PriceBookService extends BaseService {
     @Autowired
     private ModelMapper mapper;
     @Autowired
@@ -54,6 +58,8 @@ public class PriceBookService {
     private EntityManager entityManager;
     @Autowired
     private StateInformationFromCache stateInformationFromCache;
+    @Autowired
+    private MillRepo millRepo;
 
     /**
      * save - Saves a new or existing PriceBook.
@@ -68,16 +74,19 @@ public class PriceBookService {
     @Transactional
     public PriceBookDTO save(PriceBookDTO priceBookDTO) throws InvalidArgumentException, AppException, EntityNotFoundException {
         State state = stateRepo.findById(priceBookDTO.getStateId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("StateService.global.EntityNotFoundException.message", null)));
-        Optional<PriceBook> existingPriceBook = priceBookRepo.findByStateId(state.getId());
+        Mill mill = millRepo.findById(priceBookDTO.getMillId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("MillService.global.EntityNotFoundException.message", null)));
+        Optional<PriceBook> existingPriceBook = priceBookRepo.findByStateIdAndMillId(state.getId(), mill.getId());
         if (existingPriceBook.isPresent()) {
             existingPriceBook.get().setDeleted(false);
             existingPriceBook.get().setPrice(priceBookDTO.getPrice());
             PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(existingPriceBook.get()), PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromStateEntity(state));
+            responseDTO.setStateName(this.mapFromStateEntity(state));
+            responseDTO.setMill(this.mapFromMillEntity(mill));
             return responseDTO;
         }
         PriceBookDTO responseDTO = mapper.map(priceBookRepo.save(mapper.map(priceBookDTO, PriceBook.class)), PriceBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromStateEntity(state));
+        responseDTO.setStateName(this.mapFromStateEntity(state));
+        responseDTO.setMill(this.mapFromMillEntity(mill));
         return responseDTO;
 
     }
@@ -105,7 +114,8 @@ public class PriceBookService {
         try {
             existingPriceBook = priceBookRepo.save(existingPriceBook);
             PriceBookDTO responseDTO = mapper.map(existingPriceBook, PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setMill(this.mapFromMillEntity(millRepo.findById(priceBookDTO.getMillId()).orElse(null)));
             return responseDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("PriceBookService.update.AppException.message", null));
@@ -118,6 +128,8 @@ public class PriceBookService {
      *
      * @param priceBookRequest The list of PriceBookDTOs to update.
      * @return An empty map after processing all updates.
+     * <br>
+     * <blockquote> This use in Flutter Application </blockquote>
      */
     @Transactional
     public Object batchUpdate(List<PriceBookDTO> priceBookRequest) {
@@ -139,7 +151,8 @@ public class PriceBookService {
 
             existingPriceBook = priceBookRepo.save(existingPriceBook);
             PriceBookDTO responseDTO = mapper.map(existingPriceBook, PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setMill(this.mapFromMillEntity(millRepo.findById(priceBookDTO.getMillId()).orElse(null)));
         }
         return Map.of();
     }
@@ -151,6 +164,7 @@ public class PriceBookService {
      * @return A map containing the last update time and a list of PriceBookDTOs.
      */
     public Map<String, Object> getAll() {
+        AuthUserDetails userDetails = userAuthProvider.getUserDetails();
         LocalDateTime lastUpdateTime;
         String formattedLastUpdateTime;
         try {
@@ -162,9 +176,10 @@ public class PriceBookService {
             lastUpdateTime = LocalDateTime.now();
             formattedLastUpdateTime = lastUpdateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
         }
-        return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAllByDeletedFalse().stream().map(priceBook -> {
+        return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookRepo.findAllByMillIdInAndDeletedFalse(userDetails.getMills()).stream().map(priceBook -> {
             PriceBookDTO priceBookDTO = mapper.map(priceBook, PriceBookDTO.class);
-            priceBookDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(priceBook.getStateId())));
+            priceBookDTO.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(priceBook.getStateId())));
+            priceBookDTO.setMill(this.mapFromMillEntity(millRepo.findById(priceBookDTO.getMillId()).orElse(null)));
             return priceBookDTO;
         }).toList());
     }
@@ -189,23 +204,35 @@ public class PriceBookService {
         }
 
         List<PriceBook> priceBooks = priceBookRepo.findAllByDeletedFalse();
-        List<PriceBookDTO> priceBookList = stateRepo.findAllByDeletedFalse().stream().map(e -> {
-            PriceBook entity = priceBooks.stream().filter(priceBook -> priceBook.getStateId().equals(e.getId())).findFirst().orElse(null);
-            PriceBookDTO priceBookDTO;
-            if (Objects.nonNull(entity)) {
-                priceBookDTO = mapper.map(entity, PriceBookDTO.class);
-                priceBookDTO.setStateName(stateService.mapFromStateEntity(e));
-            } else {
-                priceBookDTO = PriceBookDTO.builder()
-                        .stateId(e.getId())
-                        .stateName(stateService.mapFromStateEntity(e))
-                        .build();
-                priceBookDTO.setCreatedAt(LocalDateTime.now());
-                priceBookDTO.setUpdatedAt(LocalDateTime.now());
-                priceBookDTO.setPrice(BigDecimal.ZERO);
-            }
-            return priceBookDTO;
-        }).toList();
+        Map<Long, List<PriceBookDTO>> priceBookList = millRepo.findAllByDeletedFalse().stream()
+                .collect(Collectors.toMap(
+                        Mill::getId,
+                        mill -> stateRepo.findAllByDeletedFalse().stream()
+                                .map(state -> {
+                                    PriceBook entity = priceBooks.stream()
+                                            .filter(pb -> pb.getStateId().equals(state.getId()) && Objects.nonNull(pb.getMillId()) && pb.getMillId().equals(mill.getId()))
+                                            .findFirst()
+                                            .orElse(null);
+
+                                    PriceBookDTO dto;
+                                    if (entity != null) {
+                                        dto = mapper.map(entity, PriceBookDTO.class);
+                                        dto.setStateName(this.mapFromStateEntity(state));
+                                    } else {
+                                        dto = PriceBookDTO.builder()
+                                                .stateId(state.getId())
+                                                .stateName(this.mapFromStateEntity(state))
+                                                .price(BigDecimal.ZERO)
+                                                .build();
+                                        dto.setCreatedAt(LocalDateTime.now());
+                                        dto.setUpdatedAt(LocalDateTime.now());
+                                    }
+                                    dto.setMill(this.mapFromMillEntity(mill));
+                                    return dto;
+                                })
+                                .collect(Collectors.toList())
+                ));
+
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookList);
     }
 
@@ -225,7 +252,8 @@ public class PriceBookService {
         priceBook.setDeleted(true);
         priceBook = priceBookRepo.save(priceBook);
         PriceBookDTO responseDTO = mapper.map(priceBook, PriceBookDTO.class);
-        responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
+        responseDTO.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
+        responseDTO.setMill(this.mapFromMillEntity(millRepo.findById(priceBook.getMillId()).orElse(null)));
         return responseDTO;
     }
 
@@ -250,7 +278,8 @@ public class PriceBookService {
         if (previousVersion != null) {
             previousVersion = priceBookRepo.save(previousVersion);
             PriceBookDTO responseDTO = mapper.map(previousVersion, PriceBookDTO.class);
-            responseDTO.setStateName(stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(responseDTO.getStateId())));
+            responseDTO.setMill(this.mapFromMillEntity(millRepo.findById(previousVersion.getMillId()).orElse(null)));
             return responseDTO;
         } else {
             throw new AppException(massagesUtil.languageProcess("global.revision.error", null));
