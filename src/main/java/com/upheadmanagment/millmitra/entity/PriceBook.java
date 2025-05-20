@@ -28,5 +28,6 @@ public class PriceBook extends BaseEntity {
     private Long id;
 
     private Long stateId;
+    private Long millId;
     private BigDecimal price;
 }
