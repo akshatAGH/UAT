@@ -34,6 +34,10 @@ import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.*;
 
+/**
+ * Utility class for file operations such as uploading, fetching, and generating URLs for files.
+ * It handles image and document files, ensuring proper logging and error handling.
+ */
 @Slf4j
 @Component
 public class FileUtilsService {

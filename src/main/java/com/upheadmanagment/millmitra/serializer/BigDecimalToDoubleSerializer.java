@@ -15,13 +15,21 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+/**
+ * Custom serializer for BigDecimal values.
+ * This serializer converts BigDecimal values to double with a specific scale.
+ */
 @Slf4j
 public class BigDecimalToDoubleSerializer extends JsonSerializer<BigDecimal> {
 
-//    public BigDecimalToDoubleSerializer() {
-//        super(BigDecimal.class);
-//    }
-
+    /**
+     * Serializes a BigDecimal value to JSON.
+     *
+     * @param value       the BigDecimal value to serialize
+     * @param gen         the JsonGenerator used to write the JSON output
+     * @param serializers the SerializerProvider that can be used to get serializers for other types
+     * @throws IOException if an I/O error occurs during serialization
+     */
     @Override
     public void serialize(BigDecimal value,
                           JsonGenerator gen,

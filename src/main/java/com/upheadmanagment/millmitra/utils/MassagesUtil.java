@@ -14,12 +14,24 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+/**
+ * Utility class for handling language-specific messages.
+ * This class provides methods to retrieve messages based on the request's language header.
+ */
 @Component
 public class MassagesUtil {
 
     @Autowired
     private MessageSource messageSource;
 
+    /**
+     * Retrieves a message based on the provided key and parameters.
+     * The message is selected based on the "Process_language" header in the request.
+     *
+     * @param key    The message key.
+     * @param params The parameters for the message.
+     * @return The localized message.
+     */
     public String languageProcess(String key, Object[] params) {
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
@@ -38,6 +50,13 @@ public class MassagesUtil {
         }
     }
 
+    /**
+     * Retrieves a message based on the provided key.
+     * The message is selected based on the "Process_language" header in the request.
+     *
+     * @param key The message key.
+     * @return The localized message.
+     */
     public String languageProcess(String key) {
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();

@@ -18,6 +18,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+/**
+ * Utility class for caching user information.
+ * This class provides methods to load users into cache and retrieve them from cache.
+ */
 @Slf4j
 @Component
 public class UserInformationFromCache {
@@ -26,6 +30,10 @@ public class UserInformationFromCache {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Loads all users into cache at startup.
+     * This method is called after the bean is constructed.
+     */
     @PostConstruct
     public void loadUsersIntoCache() {
         log.info("Loading all users into cache at startup...");
@@ -34,12 +42,26 @@ public class UserInformationFromCache {
         log.info("Loaded {} users into cache.", users.size());
     }
 
+    /**
+     * Caches a user object.
+     * This method is called to cache a user object.
+     *
+     * @param user The user object to cache.
+     * @return The cached user object.
+     */
     @CachePut(value = "userCache", key = "#user.username")
     public User cacheUser(User user) {
         // log.info("Caching user: {}", user.getUsername());
         return user;
     }
 
+    /**
+     * Retrieves a user from cache based on the provided username.
+     * If the user is not found in cache, it fetches it from the repository.
+     *
+     * @param username The username of the user to retrieve.
+     * @return The user object.
+     */
     @Cacheable(value = "userCache", key = "#username")
     public User getUserFromCache(String username) {
         return userRepository.findByUsernameAndDeletedFalse(username).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("UserService.user.EntityNotFoundException.message")));

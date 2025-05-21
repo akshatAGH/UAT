@@ -37,6 +37,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Handles Purchase WhatsApp events and sends messages to brokers and parties.
+ * This class listens to various Purchases WhatsApp events and sends messages to the respective brokers and parties using the WhatsApp API.
+ */
 @Slf4j
 @Component
 public class WhatsAppEventListener extends BaseService {
@@ -56,6 +60,17 @@ public class WhatsAppEventListener extends BaseService {
     @Autowired
     private BhaavBookRepo bhaavBookRepo;
 
+    /**
+     * handleWhatsAppNetworkMessageEvent - Handles WhatsApp Network Message Event.
+     * Sends network messages to brokers and parties using the WhatsApp API.
+     * <p>
+     * Logic:
+     * - Retrieves or creates an SMS record for the given BhaavBook.
+     * - Sends messages to brokers and parties with details like name, number, bhaav ID, price, location, and date.
+     * - Updates the SMS record with broker and party IDs.
+     *
+     * @param event the WhatsAppNetworkMessageEvent containing details of the network message
+     */
     @Async
     @EventListener
     public void handleWhatsAppNetworkMessageEvent(WhatsAppNetworkMessageEvent event) {
@@ -100,6 +115,16 @@ public class WhatsAppEventListener extends BaseService {
         smsRecordRepo.save(smsRecord);
     }
 
+    /**
+     * handleWhatsAppNegotiationMessageEvent - Handles WhatsApp Negotiation Message Event.
+     * Sends negotiation messages to brokers and parties using the WhatsApp API.
+     * <p>
+     * Logic:
+     * - Constructs negotiation message parameters based on the event details.
+     * - Sends messages to brokers and parties with negotiation details like name, number, bhaav ID, truck quantity, and price.
+     *
+     * @param event the WhatsAppNegotiationMessageEvent containing negotiation details
+     */
     @Async
     @EventListener
     public void handleWhatsAppNegotiationMessageEvent(WhatsAppNegotiationMessageEvent event) {
@@ -146,6 +171,16 @@ public class WhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppNegotiationMessageEvent");
     }
 
+    /**
+     * handleWhatsAppRejectMessageEvent - Handles WhatsApp Reject Message Event.
+     * Sends rejection messages to brokers and parties using the WhatsApp API.
+     * <p>
+     * Logic:
+     * - Constructs rejection message parameters based on the event details.
+     * - Sends messages to brokers and parties with rejection details like name and number.
+     *
+     * @param event the WhatsAppRejectMessageEvent containing rejection details
+     */
     @Async
     @EventListener
     public void handleWhatsAppRejectMessageEvent(WhatsAppRejectMessageEvent event) {
@@ -181,6 +216,18 @@ public class WhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppRejectMessageEvent");
     }
 
+    /**
+     * handleWhatsAppApproveMessageEvent - Handles WhatsApp Approve Message Event.
+     * Sends approval messages to brokers and parties using the WhatsApp API.
+     * <p>
+     * Logic:
+     * - Retrieves or creates an SMS record for the given BhaavBook.
+     * - Identifies the mill details and constructs approval message parameters.
+     * - Sends messages to brokers and parties with approval details like name, number, sauda ID, truck quantity, and price.
+     * - Updates the SMS record with broker and party IDs.
+     *
+     * @param event the WhatsAppApproveMessageEvent containing approval details
+     */
     @Async
     @EventListener
     public void handleWhatsAppApproveMessageEvent(WhatsAppApproveMessageEvent event) {
@@ -249,6 +296,18 @@ public class WhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppApproveMessageEvent");
     }
 
+    /**
+     * updateList - Updates the list of IDs by adding a new ID.
+     * Ensures that the list remains unique.
+     * <p>
+     * Logic:
+     * - Converts the list to a HashSet to ensure uniqueness.
+     * - Adds the new ID to the set and converts it back to a list.
+     *
+     * @param brokerIds the existing list of IDs
+     * @param brokerId  the new ID to be added
+     * @return a list containing unique IDs
+     */
     private List<Long> updateList(List<Long> brokerIds, Long brokerId) {
         HashSet<Long> brokerIdSet = new HashSet<>(brokerIds); // Ensure uniqueness
         System.out.println(brokerIdSet);

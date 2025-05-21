@@ -10,11 +10,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
+/**
+ * Custom serializer for Boolean values.
+ * This serializer converts Boolean values to JSON strings and vice versa.
+ */
 @Converter
 public class BooleanSerializerToString implements AttributeConverter<Boolean, String> {
 
     private static final ObjectMapper objectMapper = new ObjectMapper();
 
+    /**
+     * Converts a Boolean attribute to a JSON string for storage in the database.
+     *
+     * @param attribute the Boolean attribute to convert
+     * @return the JSON string representation of the Boolean attribute
+     */
     @Override
     public String convertToDatabaseColumn(Boolean attribute) {
         try {
@@ -24,6 +34,12 @@ public class BooleanSerializerToString implements AttributeConverter<Boolean, St
         }
     }
 
+    /**
+     * Converts a JSON string from the database back to a Boolean attribute.
+     *
+     * @param dbData the JSON string from the database
+     * @return the Boolean attribute represented by the JSON string
+     */
     @Override
     public Boolean convertToEntityAttribute(String dbData) {
         if (dbData == null) {

@@ -17,6 +17,10 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+/**
+ * Aspect for handling role-based access control.
+ * This aspect checks if the user has the required roles before executing methods annotated with @HasRole.
+ */
 @Slf4j
 @Aspect
 @Component
@@ -25,12 +29,23 @@ public class RoleAspect {
     @Autowired
     private CustomRoleChecker customRoleChecker;
 
+    /**
+     * Pointcut that captures methods annotated with @HasRole.
+     *
+     * @param hasRole the annotation instance
+     */
     @Pointcut("@annotation(hasRole)")  // This pointcut captures methods annotated with @HasRole
     public void hasRolePointcut(HasRole hasRole) {
         // This pointcut captures methods annotated with @HasRole
     }
 
-    // Before advice to check the role before the method executes
+    /**
+     * Advice that checks if the user has the required roles before executing the method.
+     *
+     * @param joinPoint the join point representing the method execution
+     * @param hasRole   the annotation instance
+     * @throws ExecutionNotAllowException if the user does not have the required roles
+     */
     @Before("@annotation(hasRole)")  // Check the role before method execution
     public void checkRole(JoinPoint joinPoint, HasRole hasRole) throws ExecutionNotAllowException {
         String[] requiredRoles = hasRole.value();  // Get the roles from the annotation

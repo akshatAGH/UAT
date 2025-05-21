@@ -17,6 +17,10 @@ import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Utility class for language detection and field value retrieval.
+ * This class provides methods to retrieve field values based on the request language (English or Hindi).
+ */
 @Slf4j
 @Component
 public class LanguageDetect {

@@ -24,6 +24,11 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.util.Map;
 
+/**
+ * Custom AuthenticationEntryPoint for handling unauthorized access attempts.
+ * This class implements the AuthenticationEntryPoint interface to provide a custom response
+ * when an unauthenticated user tries to access a protected resource.
+ */
 @Slf4j
 @Component
 public class BasicAuthenticationEntryPoint implements AuthenticationEntryPoint {
@@ -32,6 +37,15 @@ public class BasicAuthenticationEntryPoint implements AuthenticationEntryPoint {
     @Autowired
     private MessageSource messageSource;
 
+    /**
+     * This method is called when an unauthenticated user tries to access a protected resource.
+     * It sets the response status to 401 (Unauthorized) and returns a JSON response with an error message.
+     *
+     * @param request       the HttpServletRequest object
+     * @param response      the HttpServletResponse object
+     * @param authException the AuthenticationException that occurred
+     * @throws IOException if an input or output exception occurs
+     */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException {
         log.info("BasicAuthenticationEntryPoint.commence() called : {}", SecurityContextHolder.getContext().getAuthentication());

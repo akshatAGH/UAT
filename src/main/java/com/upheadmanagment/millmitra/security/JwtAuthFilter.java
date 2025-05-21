@@ -19,6 +19,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * JwtAuthFilter is a custom filter that intercepts HTTP requests to validate JWT tokens.
+ * It extends OncePerRequestFilter to ensure that the filter is executed once per request.
+ * The filter checks for the presence of a JWT token in the Authorization header and validates it.
+ * If the token is valid, it sets the authentication in the SecurityContext.
+ */
 @Slf4j
 @RequiredArgsConstructor
 @Component
@@ -26,6 +32,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final UserAuthProvider userAuthProvider;
 
+    /**
+     * This method is called for each HTTP request to validate the JWT token.
+     * If the token is valid, it sets the authentication in the SecurityContext.
+     *
+     * @param request     the HttpServletRequest object
+     * @param response    the HttpServletResponse object
+     * @param filterChain the FilterChain object
+     * @throws ServletException if a servlet error occurs
+     * @throws IOException      if an I/O error occurs
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
@@ -48,6 +64,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    /**
+     * Extracts the JWT token from the Authorization header of the request.
+     *
+     * @param request the HttpServletRequest object
+     * @return the extracted token or null if not found
+     */
     private String getTokenFromRequest(HttpServletRequest request) {
         String bearerToken = request.getHeader("Authorization");
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {

@@ -8,7 +8,18 @@ package com.upheadmanagment.millmitra.serializer;
 
 import java.math.BigDecimal;
 
+/**
+ * Utility class for formatting BigDecimal values.
+ * This class provides a method to format BigDecimal values by stripping trailing zeros
+ * and converting them to a string representation.
+ */
 public class BigDecimalFormat {
+    /**
+     * Formats a BigDecimal value by stripping trailing zeros and converting it to a string.
+     *
+     * @param value the BigDecimal value to format
+     * @return the formatted string representation of the BigDecimal value
+     */
     public static String format(BigDecimal value) {
         if (value == null) return "0";
 

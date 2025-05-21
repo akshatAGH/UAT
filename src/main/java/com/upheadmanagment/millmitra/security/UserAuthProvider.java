@@ -41,6 +41,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Stream;
 
+/**
+ * UserAuthProvider is responsible for creating and validating JWT tokens for user authentication.
+ * It also provides methods to retrieve user details and roles from the token.
+ */
 @Slf4j
 @RequiredArgsConstructor
 @Component
@@ -66,12 +70,20 @@ public class UserAuthProvider {
     @Autowired
     private EncryptionAndDecryption encryptionAndDecryption;
 
-
+    /**
+     * Initializes the secret key by encoding it in Base64 format.
+     */
     @PostConstruct
     protected void init() {
         secretKey = Base64.getEncoder().encodeToString(secretKey.getBytes());
     }
 
+    /**
+     * Creates a JWT token for the given username.
+     *
+     * @param username the username for which the token is created
+     * @return the generated JWT token
+     */
     public String createToken(String username) {
         Date now = new Date();
         Date validity = new Date(now.getTime() + validityInMilliseconds);
@@ -98,6 +110,12 @@ public class UserAuthProvider {
                 .sign(Algorithm.HMAC256(secretKey));
     }
 
+    /**
+     * Validates the given JWT token and retrieves user details from it.
+     *
+     * @param token the JWT token to validate
+     * @return the authentication object containing user details
+     */
     public Authentication validateToken(String token) {
         JWTVerifier verifier = JWT.require(Algorithm.HMAC256(secretKey)).build();
         DecodedJWT decoded = verifier.verify(token);
@@ -114,6 +132,13 @@ public class UserAuthProvider {
         return usernamePasswordAuthenticationToken;
     }
 
+    /**
+     * Retrieves the current authenticated user from the security context.
+     *
+     * @return the authenticated user
+     * @throws AppException             if an application error occurs
+     * @throws InvalidArgumentException if the user is not authenticated
+     */
     public User getUser() throws AppException, InvalidArgumentException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
@@ -128,6 +153,11 @@ public class UserAuthProvider {
         }
     }
 
+    /**
+     * Retrieves the user details from the security context.
+     *
+     * @return the authenticated user's details
+     */
     public AuthUserDetails getUserDetails() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
