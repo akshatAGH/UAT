@@ -65,7 +65,7 @@ public class CustomerDto extends BaseDTO {
     private BigDecimal totalPrice = new BigDecimal(0);
 
     private Long associatedRegion;
-
+    private RegionDTO associatedRegionName;
     private Long associatedPriceMillForSales;
 
     private boolean block;
