@@ -1205,18 +1205,20 @@ public class BaseService {
     }
 
     /**
-     * Maps a `Customer` entity to a `CustomerDTO`.
+     * Maps a `customer` entity to a `CustomerDTO`.
      * This method retrieves additional information from the state information cache and sets the appropriate fields in the DTO.
      *
-     * @param Customer The `Customer` entity to map.
+     * @param customer The `customer` entity to map.
      * @return The mapped `CustomerDTO` object with additional details.
      */
-    public CustomerDto mapFromCustomerEntityForSales(Customer Customer) {
-        CustomerDto response = modelMapper.map(Customer, CustomerDto.class);
+    public CustomerDto mapFromCustomerEntityForSales(Customer customer) {
+        CustomerDto response = modelMapper.map(customer, CustomerDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(Customer.getState())));
-        SaudaSummery saudaReport = getSaudaReportForSales(Customer.getId(), false);
+        response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(customer.getState())));
+        response.setAssociatedRegionName(Objects.nonNull(customer.getAssociatedRegion()) ?
+                regionRepo.findById(customer.getAssociatedRegion()).map(this::mapFromRegionEntity).orElse(null) : null);
+        SaudaSummery saudaReport = getSaudaReportForSales(customer.getId(), false);
         response.setTotalSauda((long) saudaReport.saudaCount());
         response.setTotalPrice(saudaReport.totalSaudaAmount());
         return response;
@@ -1234,6 +1236,8 @@ public class BaseService {
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getState())));
+        response.setAssociatedRegionName(Objects.nonNull(broker.getAssociatedRegion()) ?
+                regionRepo.findById(broker.getAssociatedRegion()).map(this::mapFromRegionEntity).orElse(null) : null);
         SaudaSummery saudaReport = getSaudaReportForSales(broker.getId(), true);
         response.setTotalSauda((long) saudaReport.saudaCount());
         response.setTotalPrice(saudaReport.totalSaudaAmount());
