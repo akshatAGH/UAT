@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.CustomerDto;
 import com.upheadmanagment.millmitra.dto.PartyDto;
 import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
@@ -56,7 +55,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     /**
      * Updates the language preference of a broker based on their WhatsApp number.
      *
-     * @param whatsappNumber The WhatsApp number of the broker.
+     * @param whatsappNumber     The WhatsApp number of the broker.
      * @param languagePreference The new language preference to set.
      * @return The updated BrokerDTO object.
      * @throws EntityNotFoundException If no broker is found with the given WhatsApp number.
@@ -70,7 +69,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     /**
      * Updates the language preference of a party based on their WhatsApp number.
      *
-     * @param whatsappNumber The WhatsApp number of the party.
+     * @param whatsappNumber     The WhatsApp number of the party.
      * @param languagePreference The new language preference to set.
      * @return The updated PartyDto object.
      * @throws EntityNotFoundException If no party is found with the given WhatsApp number.
@@ -316,7 +315,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      *
      * @param partyDto The PartyDto object containing the party details.
      * @return The created or updated PartyDto object.
-     * @throws AppException If there is an error during the creation process.
+     * @throws AppException            If there is an error during the creation process.
      * @throws EntityNotFoundException If the state ID does not exist.
      */
     @Transactional
@@ -348,17 +347,18 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      * @param partyDTO The PartyDto object containing the updated details.
      * @return The updated PartyDto object.
      * @throws EntityNotFoundException If no party is found with the given ID.
-     * @throws AppException If there is an error during the update process.
+     * @throws AppException            If there is an error during the update process.
      */
     @Transactional
     public PartyDto updateParty(PartyDto partyDTO) throws EntityNotFoundException, AppException {
-        if (StringUtils.hasLength(partyDTO.getTallyPartyLedger()) && partyRepo.existsByTallyPartyLedgerAndDeletedFalse(partyDTO.getTallyPartyLedger())) {
-            throw new AppException(massagesUtil.languageProcess("PartyService.createParty.partyCodeExists.message"));
-        }
-
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Party existingParty = partyRepo.findByIdAndDeletedFalse(partyDTO.id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
+
+        if (StringUtils.hasLength(partyDTO.getTallyPartyLedger()) && partyRepo.existsByTallyPartyLedgerAndIdNotAndDeletedFalse(partyDTO.getTallyPartyLedger(), existingParty.getId())) {
+            throw new AppException(massagesUtil.languageProcess("PartyService.createParty.partyCodeExists.message"));
+        }
+
         partyRepo.findByWhatsappNumberAndIdNotAndDeletedFalse(
                 partyDTO.getWhatsappNumber(),
                 existingParty.getId()
@@ -816,7 +816,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      * Retrieves all segments with status based on broker or party ID.
      *
      * @param brokerId The ID of the broker.
-     * @param partyId The ID of the party.
+     * @param partyId  The ID of the party.
      * @return A list of SegmentationDTO objects.
      * @throws InvalidArgumentException If both brokerId and partyId are null.
      */
@@ -850,6 +850,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                 "segmentation", getAllFavoriteSegmentation()
         );
     }
+
     /**
      * Retrieves all brokers, parties, and segmentations for a given state.
      *
@@ -863,10 +864,11 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                 "segmentation", getAllSegmentation()
         );
     }
+
     /**
      * Updates a list by adding a new ID.
      *
-     * @param Ids The existing list of IDs.
+     * @param Ids   The existing list of IDs.
      * @param newId The new ID to add.
      * @return The updated list of IDs.
      */
@@ -881,10 +883,11 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             return new ArrayList<>(brokerIdSet);
         }
     }
+
     /**
      * Updates a list by adding new IDs.
      *
-     * @param Ids The existing list of IDs.
+     * @param Ids   The existing list of IDs.
      * @param newId The new IDs to add.
      * @return The updated list of IDs.
      */
@@ -901,10 +904,11 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             return new ArrayList<>(brokerIdSet);
         }
     }
+
     /**
      * Removes an ID from a list.
      *
-     * @param Ids The existing list of IDs.
+     * @param Ids      The existing list of IDs.
      * @param removeId The ID to remove.
      * @return The updated list of IDs.
      */

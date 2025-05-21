@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Party;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -61,6 +60,8 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Party> findByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
 
     boolean existsByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
+
+    boolean existsByTallyPartyLedgerAndIdNotAndDeletedFalse(String tallyPartyLedger, Long id);
 
     Optional<Party> findByWhatsappNumberAndIdNotAndDeletedFalse(String whatsappNumber, Long id);
 
