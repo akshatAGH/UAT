@@ -26,6 +26,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Interceptor for logging and caching HTTP requests and responses.
+ * This interceptor is used to log the details of the request and response
+ * for WhatsApp API calls.
+ */
 @Component
 @Slf4j
 public class RestTemplateInterceptor implements ClientHttpRequestInterceptor {
@@ -33,6 +38,11 @@ public class RestTemplateInterceptor implements ClientHttpRequestInterceptor {
     @Autowired
     private WhatsAppApiLogRepo whatsAppApiLogRepo;
 
+    /**
+     * Retrieves the current request URL from the servlet context.
+     *
+     * @return The request URL as a string, or an empty string if an error occurs.
+     */
     public static String getRequestUrl() {
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
@@ -44,6 +54,15 @@ public class RestTemplateInterceptor implements ClientHttpRequestInterceptor {
         }
     }
 
+    /**
+     * Intercepts the HTTP request and logs the details.
+     *
+     * @param request   The HTTP request to intercept.
+     * @param body      The request body as a byte array.
+     * @param execution The execution context for the request.
+     * @return The HTTP response after logging the details.
+     * @throws IOException If an I/O error occurs during the interception.
+     */
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body, ClientHttpRequestExecution execution) throws IOException {
         Long id = logRequestDetails(request, body);
@@ -51,6 +70,13 @@ public class RestTemplateInterceptor implements ClientHttpRequestInterceptor {
         return logAndCacheResponse(response, id);
     }
 
+    /**
+     * Logs the request details and saves them to the database.
+     *
+     * @param request The HTTP request to log.
+     * @param body    The request body as a byte array.
+     * @return The ID of the logged request entry.
+     */
     private Long logRequestDetails(HttpRequest request, byte[] body) {
 //        String requestUrl = request.getURI().toString();
 
@@ -64,6 +90,14 @@ public class RestTemplateInterceptor implements ClientHttpRequestInterceptor {
         ).getId();
     }
 
+    /**
+     * Logs and caches the response details.
+     *
+     * @param response The HTTP response to log.
+     * @param id       The ID of the request log entry.
+     * @return The HTTP response after logging the details.
+     * @throws IOException If an I/O error occurs during logging.
+     */
     private ClientHttpResponse logAndCacheResponse(ClientHttpResponse response, Long id) throws IOException {
         String status = response.getStatusCode().toString();
         byte[] body = response.getBody().readAllBytes();

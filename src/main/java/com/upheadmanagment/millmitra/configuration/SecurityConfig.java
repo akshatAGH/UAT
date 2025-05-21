@@ -39,6 +39,10 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import java.util.Arrays;
 import java.util.concurrent.Executor;
 
+/**
+ * Security configuration class for the application.
+ * It configures security settings, including authentication, authorization, CORS, and session management.
+ */
 @Slf4j
 @RequiredArgsConstructor
 @Configuration
@@ -51,6 +55,14 @@ public class SecurityConfig {
     private final BasicAuthenticationEntryPoint basicAuthenticationEntryPoint;
     private final JwtAuthFilter jwtAuthFilter;
 
+    /**
+     * This method configures the security filter chain for the application.
+     * It sets up CORS, CSRF, session management, and authorization rules.
+     *
+     * @param http the HttpSecurity object to configure
+     * @return the configured SecurityFilterChain
+     * @throws Exception if an error occurs during configuration
+     */
     @Bean
     @Order(2)
     SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -76,6 +88,14 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * This method configures the security filter chain for the actuator endpoints.
+     * It sets up basic authentication and authorization rules for accessing actuator endpoints.
+     *
+     * @param http the HttpSecurity object to configure
+     * @return the configured SecurityFilterChain
+     * @throws Exception if an error occurs during configuration
+     */
     @Bean
     @Order(1)
     SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -89,12 +109,23 @@ public class SecurityConfig {
         return http.build();
     }
 
-
+    /**
+     * This method configures the password encoder to be used for encoding passwords.
+     * In this case, it uses BCryptPasswordEncoder.
+     *
+     * @return the configured PasswordEncoder
+     */
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * This method configures CORS (Cross-Origin Resource Sharing) for the application.
+     * It allows specific origins, headers, and HTTP methods for cross-origin requests.
+     *
+     * @return the configured CorsConfigurationSource
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
@@ -118,6 +149,12 @@ public class SecurityConfig {
         return source;
     }
 
+    /**
+     * This method configures an asynchronous executor for handling asynchronous tasks.
+     * It uses a ThreadPoolTaskExecutor with a core pool size, maximum pool size, and queue capacity.
+     *
+     * @return the configured Executor
+     */
     @Bean
     public Executor asyncExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -128,6 +165,12 @@ public class SecurityConfig {
         return executor;
     }
 
+    /**
+     * This method configures an in-memory user details service for authentication.
+     * It creates a user with the username "admin" and the password "admin".
+     *
+     * @return the configured UserDetailsService
+     */
     @Bean
     public UserDetailsService userDetailsService() {
         log.info("Creating in-memory user details service");

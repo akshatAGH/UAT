@@ -31,6 +31,12 @@ public class EmailConfig {
     @Value("${spring.mail.port}")
     private int port;
 
+    /**
+     * Creates a JavaMailSender bean for sending emails.
+     * This bean is configured using properties defined in the application.properties file.
+     *
+     * @return an instance of JavaMailSender
+     */
     @Bean
     public JavaMailSender javaMailSender() {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();

@@ -14,6 +14,12 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 @Configuration
 public class MessageSourceConfig {
 
+    /**
+     * Creates a MessageSource bean for internationalization (i18n).
+     * This bean is used to load messages from properties files based on the user's locale.
+     *
+     * @return an instance of MessageSource
+     */
     @Bean
     public MessageSource messageSource() {
         ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();

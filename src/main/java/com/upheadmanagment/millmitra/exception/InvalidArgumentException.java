@@ -6,11 +6,20 @@
 
 package com.upheadmanagment.millmitra.exception;
 
-
+/**
+ * Exception thrown when an invalid argument is provided to a service or method.
+ * Extends {@link ServiceException} to provide a specific error for invalid arguments.
+ * Typically results in a 400 Bad Request response.
+ */
 public class InvalidArgumentException extends ServiceException {
 
-	public InvalidArgumentException(String message) {
-		super(message);
-	}
+    /**
+     * Constructs a new InvalidArgumentException with the specified detail message.
+     *
+     * @param message the detail message explaining the reason for the exception
+     */
+    public InvalidArgumentException(String message) {
+        super(message);
+    }
 
 }

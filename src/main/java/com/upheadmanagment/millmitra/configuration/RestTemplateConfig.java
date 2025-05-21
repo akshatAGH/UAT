@@ -16,9 +16,19 @@ import org.springframework.web.client.RestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Configuration class for creating a RestTemplate bean with a custom interceptor.
+ * This RestTemplate is used for making HTTP requests to the WhatsApp API.
+ */
 @Configuration
 public class RestTemplateConfig {
 
+    /**
+     * Creates a RestTemplate bean with a custom interceptor for WhatsApp API requests.
+     *
+     * @param restTemplateInterceptor the interceptor to be used
+     * @return a RestTemplate instance with the specified interceptor
+     */
     @Bean
     @Qualifier("whatsAppTemplate")
     public RestTemplate restTemplate(RestTemplateInterceptor restTemplateInterceptor) {

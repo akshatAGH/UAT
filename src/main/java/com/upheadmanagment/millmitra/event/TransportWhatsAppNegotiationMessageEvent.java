@@ -10,11 +10,28 @@ import com.upheadmanagment.millmitra.entity.TransporterSauda;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
+/**
+ * Event representing the negotiation message to be sent via WhatsApp for transport.
+ * This event is triggered when a negotiation message is created for sending.
+ */
 @Getter
 public class TransportWhatsAppNegotiationMessageEvent extends ApplicationEvent {
+    /**
+     * The recipient of the WhatsApp message.
+     */
     private final Long sendTo;
+    /**
+     * The details of the transporter sauda.
+     */
     private final TransporterSauda transporterSauda;
 
+    /**
+     * Constructs a new TransportWhatsAppNegotiationMessageEvent.
+     *
+     * @param source           The object on which the event initially occurred (never {@code null}).
+     * @param sendTo           The recipient of the WhatsApp message.
+     * @param transporterSauda The details of the transporter sauda.
+     */
     public TransportWhatsAppNegotiationMessageEvent(Object source, Long sendTo, TransporterSauda transporterSauda) {
         super(source);
         this.sendTo = sendTo;

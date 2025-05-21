@@ -6,11 +6,19 @@
 
 package com.upheadmanagment.millmitra.exception;
 
-
+/**
+ * Represents an exception thrown when a required HTTP header is missing.
+ * This exception is used to indicate issues related to missing headers in HTTP requests.
+ * Typically results in a 400 Bad Request response.
+ */
 public class MissingHeaderException extends ServiceException {
 
-	public MissingHeaderException(String message) {
-		super(message);
-	}
-
+    /**
+     * Constructs a new MissingHeaderException with the specified detail message.
+     *
+     * @param message the detail message explaining the reason for the exception
+     */
+    public MissingHeaderException(String message) {
+        super(message);
+    }
 }

@@ -17,6 +17,12 @@ public class InterceptorConfig implements WebMvcConfigurer {
     @Autowired
     private RequestInterceptor requestInterceptor;
 
+    /**
+     * Adds the RequestInterceptor to the interceptor registry.
+     * This method is called by Spring to configure the interceptors for the application.
+     *
+     * @param registry the InterceptorRegistry to which the interceptor is added
+     */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(requestInterceptor);

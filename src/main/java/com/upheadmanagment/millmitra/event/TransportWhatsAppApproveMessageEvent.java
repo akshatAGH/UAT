@@ -6,20 +6,32 @@
 
 package com.upheadmanagment.millmitra.event;
 
-import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
 import com.upheadmanagment.millmitra.entity.TransporterSauda;
-import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-
+/**
+ * Event representing the approval of a transport message to be sent via WhatsApp.
+ * This event is triggered when a transport message is approved for sending.
+ */
 @Getter
 public class TransportWhatsAppApproveMessageEvent extends ApplicationEvent {
+    /**
+     * The recipient of the WhatsApp message.
+     */
     private final Long sendTo;
+    /**
+     * The transport Sauda details of the request.
+     */
     private final TransporterSauda transporterSauda;
 
+    /**
+     * Constructs a new TransportWhatsAppApproveMessageEvent.
+     *
+     * @param source           The object on which the event initially occurred (never {@code null}).
+     * @param sendTo           The recipient of the WhatsApp message.
+     * @param transporterSauda The transport Sauda details of the request.
+     */
     public TransportWhatsAppApproveMessageEvent(Object source, Long sendTo, TransporterSauda transporterSauda) {
         super(source);
         this.sendTo = sendTo;

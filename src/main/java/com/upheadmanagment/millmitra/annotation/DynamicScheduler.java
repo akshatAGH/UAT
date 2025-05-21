@@ -13,6 +13,14 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+/**
+ * Annotation to mark methods for dynamic scheduling based on specific properties.
+ * The properties are defined in the {@link SchedulerPropertyEnum} enum.
+ * <p>
+ * This annotation can be used to dynamically control the scheduling of methods
+ * based on the specified properties.
+ * </p>
+ */
 @Target({ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface DynamicScheduler {
