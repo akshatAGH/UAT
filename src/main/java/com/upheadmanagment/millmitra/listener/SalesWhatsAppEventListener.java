@@ -34,10 +34,16 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Listener for handling various WhatsApp-related sales events.
+ * This class listens to events and sends appropriate WhatsApp messages
+ * to brokers and customers based on the event type.
+ */
 @Slf4j
 @Component
 public class SalesWhatsAppEventListener extends BaseService {
-    private final String initialTemplateCallUrl = "https://webhooks.botpe.in/webhook/67ffd54b2c2a72e79a71a3cb";
+    private final String initialTemplateCallUrl = "https://webhooks.botpe.in/webhook/682aff7f9c7a4c559db6feb1";
+    private final String negotiationTemplateCallUrl = "https://webhooks.botpe.in/webhook/682affc99c7a4c559db6ff2a";
 
     @Qualifier("whatsAppTemplate")
     @Autowired
@@ -45,6 +51,12 @@ public class SalesWhatsAppEventListener extends BaseService {
     @Autowired
     private SalesSMSRecordRepo salesSMSRecordRepo;
 
+    /**
+     * Handles the SalesWhatsAppNetworkMessageEvent.
+     * Sends notifications to brokers and customers about a network message.
+     *
+     * @param event the SalesWhatsAppNetworkMessageEvent containing event details
+     */
     @Async
     @EventListener
     public void handleSalesWhatsAppNetworkMessageEvent(SalesWhatsAppNetworkMessageEvent event) {
@@ -91,12 +103,18 @@ public class SalesWhatsAppEventListener extends BaseService {
         log.info("Handled SalesWhatsAppNetworkMessageEvent");
     }
 
+    /**
+     * Handles the SalesWhatsAppNegotiationMessageEvent.
+     * Sends negotiation messages to brokers or customers.
+     *
+     * @param event the SalesWhatsAppNegotiationMessageEvent containing event details
+     */
     @Async
     @EventListener
     public void handleSalesWhatsAppNegotiationMessageEvent(SalesWhatsAppNegotiationMessageEvent event) {
         ProductBagMappingDTO productBagMappingDTO = super.mapFromProductBagMapping(productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId()).orElse(ProductBagMapping.builder().build()));
 
-        String endPoint = "https://webhooks.botpe.in/webhook/680265dc5e36e1bf94c73d46";
+        String endPoint = negotiationTemplateCallUrl;
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 
@@ -149,6 +167,12 @@ public class SalesWhatsAppEventListener extends BaseService {
         log.info("Handled SalesWhatsAppNegotiationMessageEvent");
     }
 
+    /**
+     * Handles the SalesWhatsAppRejectMessageEvent.
+     * Sends rejection messages to brokers or customers.
+     *
+     * @param event the SalesWhatsAppRejectMessageEvent containing event details
+     */
     @Async
     @EventListener
     public void handleWhatsAppRejectMessageEvent(SalesWhatsAppRejectMessageEvent event) {
@@ -205,6 +229,12 @@ public class SalesWhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppRejectMessageEvent");
     }
 
+    /**
+     * Handles the SalesWhatsAppApproveMessageEvent.
+     * Sends approval messages to brokers or customers.
+     *
+     * @param event the SalesWhatsAppApproveMessageEvent containing event details
+     */
     @Async
     @EventListener
     public void handleWhatsAppApproveMessageEvent(SalesWhatsAppApproveMessageEvent event) {
@@ -284,6 +314,14 @@ public class SalesWhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppApproveMessageEvent");
     }
 
+    /**
+     * Updates the list of broker IDs by adding a new broker ID.
+     * Ensures that the list remains unique.
+     *
+     * @param brokerIds the existing list of broker IDs
+     * @param brokerId  the new broker ID to be added
+     * @return a new list containing unique broker IDs
+     */
     private List<Long> updateList(List<Long> brokerIds, Long brokerId) {
         HashSet<Long> brokerIdSet = new HashSet<>(brokerIds); // Ensure uniqueness
         System.out.println(brokerIdSet);

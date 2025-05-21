@@ -58,4 +58,5 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     Optional<Customer> findByIdAndDeletedFalse(Long id);
 
+    Optional<Customer> findByWhatsappNumberAndDeletedFalse(String whatsappNumber);
 }

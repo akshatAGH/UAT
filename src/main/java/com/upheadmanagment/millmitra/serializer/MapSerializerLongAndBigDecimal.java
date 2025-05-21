@@ -17,11 +17,21 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * A JPA attribute converter that converts a Map<Long, BigDecimal> to a JSON string and vice versa.
+ * This is used for persisting the map in the database as a JSON string.
+ */
 @Converter
 public class MapSerializerLongAndBigDecimal implements AttributeConverter<Map<Long, BigDecimal>, String> {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /**
+     * Converts a Map<Long, BigDecimal> to a JSON string for database storage.
+     *
+     * @param attribute the map to convert
+     * @return the JSON string representation of the map
+     */
     @Override
     public String convertToDatabaseColumn(Map<Long, BigDecimal> attribute) {
         if (attribute == null) {
@@ -34,6 +44,12 @@ public class MapSerializerLongAndBigDecimal implements AttributeConverter<Map<Lo
         }
     }
 
+    /**
+     * Converts a JSON string from the database back to a Map<Long, BigDecimal>.
+     *
+     * @param dbData the JSON string to convert
+     * @return the map representation of the JSON string
+     */
     @Override
     public Map<Long, BigDecimal> convertToEntityAttribute(String dbData) {
         if (dbData == null || dbData.isEmpty()) {

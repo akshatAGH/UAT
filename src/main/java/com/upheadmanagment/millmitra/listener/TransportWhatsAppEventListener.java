@@ -28,6 +28,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
+/**
+ * TransportWhatsAppEventListener - Listens for WhatsApp events related to transport requests.
+ * This class handles various events such as sending notifications, negotiation messages, and rejection messages to transporters.
+ */
 @Slf4j
 @Component
 public class TransportWhatsAppEventListener extends BaseService {
@@ -39,6 +43,12 @@ public class TransportWhatsAppEventListener extends BaseService {
     @Autowired
     private SegmentationRepo segmentationRepo;
 
+    /**
+     * handleTransportWhatsAppNetworkMessageEvent - Handles Transport WhatsApp Network Message Event.
+     * Processes the event to send notifications to transporters and updates the transport SMS record.
+     *
+     * @param event the TransportWhatsAppNetworkMessageEvent containing transporter IDs and transport request details
+     */
     @Async
     @EventListener
     public void handleTransportWhatsAppNetworkMessageEvent(TransportWhatsAppNetworkMessageEvent event) {
@@ -86,6 +96,12 @@ public class TransportWhatsAppEventListener extends BaseService {
         log.info("Handled TransportWhatsAppNetworkMessageEvent");
     }
 
+    /**
+     * handleTransportWhatsAppNegotiationMessageEvent - Handles Transport WhatsApp Negotiation Message Event.
+     * Sends negotiation messages to transporters and updates the transport SMS record.
+     *
+     * @param event the TransportWhatsAppNegotiationMessageEvent containing negotiation details
+     */
     @Async
     @EventListener
     public void handleTransportWhatsAppNegotiationMessageEvent(TransportWhatsAppNegotiationMessageEvent event) {
@@ -121,6 +137,12 @@ public class TransportWhatsAppEventListener extends BaseService {
         log.info("Handled TransportWhatsAppNegotiationMessageEvent");
     }
 
+    /**
+     * handleTransportWhatsAppRejectMessageEvent - Handles Transport WhatsApp Reject Message Event.
+     * Sends rejection messages to transporters and updates the transport SMS record.
+     *
+     * @param event the TransportWhatsAppRejectMessageEvent containing rejection details
+     */
     @Async
     @EventListener
     public void handleTransportWhatsAppRejectMessageEvent(TransportWhatsAppRejectMessageEvent event) {
@@ -141,6 +163,12 @@ public class TransportWhatsAppEventListener extends BaseService {
         log.info("Handled TransportWhatsAppRejectMessageEvent");
     }
 
+    /**
+     * handleWhatsAppApproveMessageEvent - Handles WhatsApp Approve Message Event.
+     * Sends approval messages to transporters and updates the transport SMS record.
+     *
+     * @param event the TransportWhatsAppApproveMessageEvent containing approval details
+     */
     @Async
     @EventListener
     public void handleWhatsAppApproveMessageEvent(TransportWhatsAppApproveMessageEvent event) {
@@ -190,6 +218,14 @@ public class TransportWhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppApproveMessageEvent");
     }
 
+    /**
+     * updateList - Updates the list of IDs by adding a new ID.
+     * Ensures that the list remains unique.
+     *
+     * @param previousIds the existing list of IDs
+     * @param newId       the new ID to be added
+     * @return a list containing unique IDs
+     */
     private List<Long> updateList(List<Long> previousIds, Long newId) {
         HashSet<Long> idSet = new HashSet<>(previousIds);
         idSet.add(newId);
@@ -204,6 +240,13 @@ public class TransportWhatsAppEventListener extends BaseService {
 //        return "REQ" + dateString + idString;
 //    }
 
+    /**
+     * convertSegmentToEntity - Converts segment IDs to transporter IDs.
+     * Updates the transporter ID list based on the segment IDs.
+     *
+     * @param ids            the list of transporter IDs to be updated
+     * @param transporterIds the TransporterIds object containing segment IDs
+     */
     private void convertSegmentToEntity(ArrayList<Long> ids, TransporterIds transporterIds) {
         segmentationRepo.findAllById(transporterIds.segmentIds()).forEach(segmentation -> {
             if (segmentation.isTransporterId()) {

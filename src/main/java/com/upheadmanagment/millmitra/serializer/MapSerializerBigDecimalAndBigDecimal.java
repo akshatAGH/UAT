@@ -17,11 +17,21 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Custom serializer for Map<BigDecimal, BigDecimal> values.
+ * This serializer converts Map<BigDecimal, BigDecimal> values to JSON strings and vice versa.
+ */
 @Converter
 public class MapSerializerBigDecimalAndBigDecimal implements AttributeConverter<Map<BigDecimal, BigDecimal>, String> {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /**
+     * Converts a Map<BigDecimal, BigDecimal> attribute to a JSON string for storage in the database.
+     *
+     * @param attribute the Map<BigDecimal, BigDecimal> attribute to convert
+     * @return the JSON string representation of the Map<BigDecimal, BigDecimal> attribute
+     */
     @Override
     public String convertToDatabaseColumn(Map<BigDecimal, BigDecimal> attribute) {
         if (attribute == null) {
@@ -34,6 +44,12 @@ public class MapSerializerBigDecimalAndBigDecimal implements AttributeConverter<
         }
     }
 
+    /**
+     * Converts a JSON string from the database back to a Map<BigDecimal, BigDecimal> attribute.
+     *
+     * @param dbData the JSON string from the database
+     * @return the Map<BigDecimal, BigDecimal> attribute represented by the JSON string
+     */
     @Override
     public Map<BigDecimal, BigDecimal> convertToEntityAttribute(String dbData) {
         if (dbData == null || dbData.isEmpty()) {

@@ -16,15 +16,54 @@ import org.springframework.context.ApplicationEvent;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Event representing the approval of a sales message to be sent via WhatsApp.
+ * This event is triggered when a sales message is approved for sending.
+ */
 @Getter
 public class SalesWhatsAppApproveMessageEvent extends ApplicationEvent {
+
+    /**
+     * The recipient of the WhatsApp message.
+     */
     private final SuppliersId sendTo;
+
+    /**
+     * The response details of the product Sauda.
+     */
     private final ProductSaudaResponse productSaudaResponse;
+
+    /**
+     * The Bhaav book details of the product.
+     */
     private final ProductBhaavBook productBhaavBook;
+
+    /**
+     * The truck number associated with the sales transaction.
+     */
     private final int truckNumber;
+
+    /**
+     * The price of the product, formatted as a string.
+     */
     private final String price;
+
+    /**
+     * The delivery date of the product, formatted as a string (YYYY-MM-DD).
+     */
     private final String DeliveryDate;
 
+    /**
+     * Constructs a new SalesWhatsAppApproveMessageEvent.
+     *
+     * @param source               The object on which the event initially occurred (never {@code null}).
+     * @param sendTo               The recipient of the WhatsApp message.
+     * @param productSaudaResponse The response details of the product Sauda.
+     * @param productBhaavBook     The Bhaav book details of the product.
+     * @param truckNumber          The truck number associated with the sales transaction.
+     * @param price                The price of the product as a BigDecimal.
+     * @param DeliveryDate         The delivery date of the product as a LocalDateTime.
+     */
     public SalesWhatsAppApproveMessageEvent(Object source, SuppliersId sendTo, ProductSaudaResponse productSaudaResponse, ProductBhaavBook productBhaavBook, int truckNumber, BigDecimal price, LocalDateTime DeliveryDate) {
         super(source);
         this.sendTo = sendTo;

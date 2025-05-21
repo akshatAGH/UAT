@@ -9,6 +9,10 @@ import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * This class provides methods for encrypting and decrypting data using AES encryption.
+ * It uses a secret key and an initialization vector (IV) for the encryption and decryption process.
+ */
 @Slf4j
 @Component
 public class EncryptionAndDecryption {
@@ -18,6 +22,12 @@ public class EncryptionAndDecryption {
     @Value("${app.cipher.initVector}")
     private String initVector;
 
+    /**
+     * Encrypts the given data using AES encryption.
+     *
+     * @param data The data to be encrypted.
+     * @return The encrypted data as a hexadecimal string.
+     */
     public String encrypt(String data) {
         try {
             IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
@@ -33,6 +43,12 @@ public class EncryptionAndDecryption {
         }
     }
 
+    /**
+     * Decrypts the given encrypted data using AES decryption.
+     *
+     * @param message The encrypted data as a hexadecimal string.
+     * @return The decrypted data as a string.
+     */
     public String decrypt(String message) {
         byte[] encrypted = hexToBytes(message);
         IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
@@ -49,6 +65,12 @@ public class EncryptionAndDecryption {
         }
     }
 
+    /**
+     * Converts a byte array to a hexadecimal string.
+     *
+     * @param bytes The byte array to be converted.
+     * @return The hexadecimal string representation of the byte array.
+     */
     private String bytesToHex(byte[] bytes) {
         StringBuilder hexString = new StringBuilder();
         for (byte b : bytes) {
@@ -60,6 +82,12 @@ public class EncryptionAndDecryption {
         return hexString.toString();
     }
 
+    /**
+     * Converts a hexadecimal string to a byte array.
+     *
+     * @param hexString The hexadecimal string to be converted.
+     * @return The byte array representation of the hexadecimal string.
+     */
     private byte[] hexToBytes(String hexString) {
         int length = hexString.length();
         if (length % 2 != 0) {

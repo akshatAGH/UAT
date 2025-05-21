@@ -11,11 +11,28 @@ import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
+/**
+ * Event representing the rejection of a sales message to be sent via WhatsApp.
+ * This event is triggered when a sales message is rejected for sending.
+ */
 @Getter
 public class SalesWhatsAppRejectMessageEvent extends ApplicationEvent {
+    /**
+     * The recipient of the WhatsApp message.
+     */
     private final SuppliersId sendTo;
+    /**
+     * The response details of the product Sauda.
+     */
     private final ProductSaudaResponse productSaudaResponse;
 
+    /**
+     * Constructs a new SalesWhatsAppRejectMessageEvent.
+     *
+     * @param source               The object on which the event initially occurred (never {@code null}).
+     * @param sendTo               The recipient of the WhatsApp message.
+     * @param productSaudaResponse The response details of the product Sauda.
+     */
     public SalesWhatsAppRejectMessageEvent(Object source, SuppliersId sendTo, ProductSaudaResponse productSaudaResponse) {
         super(source);
         this.sendTo = sendTo;

@@ -11,11 +11,28 @@ import com.upheadmanagment.millmitra.entity.TransportRequest;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
+/**
+ * Event representing the transport WhatsApp network message to be sent.
+ * This event is triggered when a transport WhatsApp network message is created for sending.
+ */
 @Getter
 public class TransportWhatsAppNetworkMessageEvent extends ApplicationEvent {
+    /**
+     * The transport request details.
+     */
     private final TransportRequest transportRequest;
+    /**
+     * The IDs of the transporters involved.
+     */
     private final TransporterIds transporterIds;
 
+    /**
+     * Constructs a new TransportWhatsAppNetworkMessageEvent.
+     *
+     * @param source           The object on which the event initially occurred (never {@code null}).
+     * @param transportRequest The transport request details.
+     * @param transporterIds   The IDs of the transporters involved.
+     */
     public TransportWhatsAppNetworkMessageEvent(Object source, TransportRequest transportRequest, TransporterIds transporterIds) {
         super(source);
         this.transportRequest = transportRequest;

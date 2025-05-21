@@ -27,6 +27,11 @@ import org.springframework.util.StringUtils;
 import java.io.IOException;
 import java.util.Map;
 
+/**
+ * Custom AuthenticationEntryPoint to handle unauthorized access.
+ * This class implements the AuthenticationEntryPoint interface to provide custom error responses
+ * when authentication fails or is not provided.
+ */
 @Slf4j
 @Component
 public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
@@ -35,6 +40,16 @@ public class UserAuthenticationEntryPoint implements AuthenticationEntryPoint {
     @Autowired
     private MessageSource messageSource;
 
+    /**
+     * Handles unauthorized access by sending a custom error response.
+     * This method is called when an AuthenticationException occurs.
+     * It sets the response status to 401 (Unauthorized) and sends a JSON response
+     *
+     * @param request       the HttpServletRequest
+     * @param response      the HttpServletResponse
+     * @param authException the AuthenticationException
+     * @throws IOException if an I/O error occurs
+     */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException {
         if (authException instanceof BadCredentialsException || authException instanceof PreAuthenticatedCredentialsNotFoundException

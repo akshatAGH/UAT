@@ -24,6 +24,11 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * This class is an aspect that logs API requests and responses.
+ * It captures the request and response data, including headers and body,
+ * and saves it to the database.
+ */
 @Aspect
 @Component
 @Slf4j
@@ -35,6 +40,16 @@ public class LogApiRequestAspect {
     private final WhatsAppApiLogRepo logRepository;
     private final ObjectMapper objectMapper;
 
+    /**
+     * Aspect to log API requests and responses.
+     * This method captures the request and response data, including headers and body,
+     * and saves it to the database.
+     *
+     * @param joinPoint     the join point
+     * @param logApiRequest the annotation instance
+     * @return the result of the method execution
+     * @throws Throwable if any error occurs during method execution
+     */
     @Around("@annotation(logApiRequest)")
     public Object logApiCall(ProceedingJoinPoint joinPoint, LogApiRequest logApiRequest) throws Throwable {
         WhatsAppApiLog logEntry = new WhatsAppApiLog();
@@ -69,6 +84,9 @@ public class LogApiRequestAspect {
         return result;
     }
 
+    /**
+     * Helper methods to extract headers and request body.
+     */
     private String getHeaders(HttpServletRequest request) {
         Map<String, String> headers = new HashMap<>();
         Enumeration<String> headerNames = request.getHeaderNames();
@@ -79,6 +97,9 @@ public class LogApiRequestAspect {
         return headers.toString();
     }
 
+    /**
+     * Helper method to extract headers from HttpServletResponse.
+     */
     private String getHeaders(HttpServletResponse response) {
         Map<String, String> headers = new HashMap<>();
         for (String headerName : response.getHeaderNames()) {
@@ -87,6 +108,9 @@ public class LogApiRequestAspect {
         return headers.toString();
     }
 
+    /**
+     * Helper method to extract request body from the join point.
+     */
     private String getRequestBody(ProceedingJoinPoint joinPoint) {
         Object[] args = joinPoint.getArgs();
         try {

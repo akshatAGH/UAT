@@ -16,15 +16,48 @@ import org.springframework.context.ApplicationEvent;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Event representing the approval message to be sent via WhatsApp.
+ * This event is triggered when an approval message is created for sending in purchase flow.
+ */
 @Getter
 public class WhatsAppApproveMessageEvent extends ApplicationEvent {
+    /**
+     * The recipient of the WhatsApp message.
+     */
     private final PurchaseSuppliersId sendTo;
+    /**
+     * The response details of the bhaav.
+     */
     private final BhaavResponse bhaavResponse;
+    /**
+     * The sauda book details.
+     */
     private final SaudaBook saudaBook;
+    /**
+     * The truck number.
+     */
     private final int truckNumber;
+    /**
+     * The price of the product, formatted as a string.
+     */
     private final String price;
+    /**
+     * The delivery date.
+     */
     private final String DeliveryDate;
 
+    /**
+     * Constructs a new WhatsAppApproveMessageEvent.
+     *
+     * @param source        The object on which the event initially occurred (never {@code null}).
+     * @param sendTo        The recipient of the WhatsApp message.
+     * @param bhaavResponse The response details of the bhaav.
+     * @param saudaBook     The sauda book details.
+     * @param truckNumber   The truck number.
+     * @param price         The price of the product.
+     * @param DeliveryDate  The delivery date.
+     */
     public WhatsAppApproveMessageEvent(Object source, PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, SaudaBook saudaBook, int truckNumber, BigDecimal price, LocalDateTime DeliveryDate) {
         super(source);
         this.sendTo = sendTo;

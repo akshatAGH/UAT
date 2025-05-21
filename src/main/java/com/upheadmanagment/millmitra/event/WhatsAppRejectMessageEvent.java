@@ -11,11 +11,28 @@ import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
+/**
+ * Event representing the negotiation message to be sent via WhatsApp.
+ * This event is triggered when a negotiation message is created for sending in purchase flow.
+ */
 @Getter
 public class WhatsAppRejectMessageEvent extends ApplicationEvent {
+    /**
+     * The recipient of the WhatsApp message.
+     */
     private final PurchaseSuppliersId sendTo;
+    /**
+     * The response details of the bhaav.
+     */
     private final BhaavResponse bhaavResponse;
 
+    /**
+     * Constructs a new WhatsAppRejectMessageEvent.
+     *
+     * @param source        The object on which the event initially occurred (never {@code null}).
+     * @param sendTo        The recipient of the WhatsApp message.
+     * @param bhaavResponse The response details of the bhaav.
+     */
     public WhatsAppRejectMessageEvent(Object source, PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse) {
         super(source);
         this.sendTo = sendTo;

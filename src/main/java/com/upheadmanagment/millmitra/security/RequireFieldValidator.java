@@ -15,19 +15,34 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * Validator for the {@link RequireField} annotation.
+ * This class implements the {@link ConstraintValidator} interface to provide custom validation logic.
+ * It checks if the annotated field is not null and meets specific criteria based on its type.
+ */
 @Slf4j
 public class RequireFieldValidator implements ConstraintValidator<RequireField, Object> {
     private String message;
 
+    /**
+     * Initializes the validator with the specified annotation.
+     *
+     * @param constraintAnnotation the annotation instance for the constraint
+     */
     @Override
     public void initialize(RequireField constraintAnnotation) {
         this.message = constraintAnnotation.message();
     }
 
+    /**
+     * Validates the given value based on its type.
+     *
+     * @param value   the value to validate
+     * @param context the validation context
+     * @return true if the value is valid, false otherwise
+     */
     @Override
     public boolean isValid(Object value, ConstraintValidatorContext context) {
-//        log.info("Validating required field: {}", value);
-
         if (value == null) {
             setValidationError(context);
             return false;

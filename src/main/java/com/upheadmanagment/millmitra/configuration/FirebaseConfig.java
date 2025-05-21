@@ -25,6 +25,13 @@ import java.util.Collections;
 @Lazy(value = false)
 public class FirebaseConfig {
 
+    /**
+     * Creates a GoogleCredentials bean for Firebase authentication.
+     * This bean is configured using the service account file specified in the GOOGLE_APPLICATION_CREDENTIALS environment variable.
+     *
+     * @return an instance of GoogleCredentials
+     * @throws IOException if there is an error loading the credentials
+     */
     @Bean
     @Lazy
     public GoogleCredentials googleCredentials() throws IOException {
@@ -41,6 +48,13 @@ public class FirebaseConfig {
         return credentials;
     }
 
+    /**
+     * Creates a FirebaseApp bean for Firebase messaging.
+     * This bean is initialized only once and is not lazy-loaded.
+     *
+     * @param googleCredentials the GoogleCredentials bean
+     * @return an instance of FirebaseApp
+     */
     @Bean
     @Lazy(value = false)
     public FirebaseApp firebaseApp(GoogleCredentials googleCredentials) {
@@ -56,6 +70,13 @@ public class FirebaseConfig {
         return FirebaseApp.getInstance();
     }
 
+    /**
+     * Creates a FirebaseMessaging bean for sending messages.
+     * This bean is initialized only once and is not lazy-loaded.
+     *
+     * @param firebaseApp the FirebaseApp bean
+     * @return an instance of FirebaseMessaging
+     */
     @Bean
     @Lazy(value = false)
     FirebaseMessaging firebaseMessaging(FirebaseApp firebaseApp) {

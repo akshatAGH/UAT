@@ -19,6 +19,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
+/**
+ * This class is responsible for checking if the current user has a specific role.
+ * It uses Spring Security's SecurityContextHolder to get the current authentication
+ * and checks the user's roles against the provided role.
+ */
 @Slf4j
 @Component("customRoleChecker")
 public class CustomRoleChecker {
@@ -27,7 +32,7 @@ public class CustomRoleChecker {
     private UserRolesRepo userRolesRepo;
     @Autowired
     private RoleRepo roleRepo;
-
+    
     public boolean hasRole(String role) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
