@@ -292,7 +292,7 @@ public class BaseService {
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getState())));
         response.setAssociatedStateName(Objects.nonNull(broker.getAssociatedState()) ? this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getAssociatedState())) : null);
         SaudaSummery saudaReport = getSaudaReportForPurchase(broker.getId(), true);
-        response.setAssociatedRegionName(this.mapFromRegionEntity(regionRepo.findById(broker.getAssociatedRegion()).orElse(null)));
+        response.setAssociatedRegionName(Objects.nonNull(broker.getAssociatedRegion()) ? this.mapFromRegionEntity(regionRepo.findById(broker.getAssociatedRegion()).orElse(null)) : null);
         response.setTotalPrice(saudaReport.totalSaudaAmount());
         response.setTotalSauda((long) saudaReport.saudaCount());
         return response;
