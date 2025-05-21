@@ -965,22 +965,62 @@ public class ProductSaudaService extends BaseService {
      * @throws EntityNotFoundException  If no Product Bhaav Books are found.
      * @throws InvalidArgumentException If the request is invalid.
      */
-    public SalesProductInformation getWhatsAppInitialInformation() throws EntityNotFoundException, InvalidArgumentException {
+    public SalesProductInformation getWhatsAppInitialInformation(String whatsappNumber) throws InvalidArgumentException {
+//        if 10 characters are not provided then throw InvalidArgumentException and if 10 characters are provided then add +91 in front of it and if +91 is already present then do nothing
+
+        if (!StringUtils.hasLength(whatsappNumber) || whatsappNumber.length() != 10){
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
+        }
+
+        if (whatsappNumber.length() == 10) {
+            whatsappNumber = "+91" + whatsappNumber;
+        } else if (whatsappNumber.length() == 12 && !whatsappNumber.startsWith("+91")) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
+        }
+
         List<SalesProductInformation.SalesRequestProduct> products = new ArrayList<>();
+        Optional<Broker> broker = brokerRepo.findByWhatsappNumberAndDeletedFalse(whatsappNumber);
+        Optional<Customer> customer = customerRepo.findByWhatsappNumberAndDeletedFalse(whatsappNumber);
+        Long associatedMill;
+
         Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().collect(Collectors.toMap(
                 ExMillPrice::getProductBagMappingId,
                 ExMillPrice::getUnitPricePerQuintal,
-                BigDecimal::add
+                (existing, replacement) -> existing.compareTo(replacement) > 0 ? existing : replacement
         ));
+
+        if (broker.isPresent() && Objects.nonNull(broker.get().getAssociatedPriceMillForSales())) {
+            associatedMill = broker.get().getAssociatedPriceMillForSales();
+            productUnitPrices = exMillPriceRepo.findAllByMillIdInAndDeletedFalse(List.of(associatedMill)).stream().collect(Collectors.toMap(
+                    ExMillPrice::getProductBagMappingId,
+                    ExMillPrice::getUnitPricePerQuintal,
+                    (existing, replacement) -> existing.compareTo(replacement) > 0 ? existing : replacement
+            ));
+        } else if (customer.isPresent() && Objects.nonNull(customer.get().getAssociatedPriceMillForSales())) {
+            associatedMill = customer.get().getAssociatedPriceMillForSales();
+            productUnitPrices = exMillPriceRepo.findAllByMillIdInAndDeletedFalse(List.of(associatedMill)).stream().collect(Collectors.toMap(
+                    ExMillPrice::getProductBagMappingId,
+                    ExMillPrice::getUnitPricePerQuintal,
+                    (existing, replacement) -> existing.compareTo(replacement) > 0 ? existing : replacement
+            ));
+        } else {
+            productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().collect(Collectors.toMap(
+                    ExMillPrice::getProductBagMappingId,
+                    ExMillPrice::getUnitPricePerQuintal,
+                    (existing, replacement) -> existing.compareTo(replacement) > 0 ? existing : replacement
+            ));
+        }
+
+
+        Map<Long, BigDecimal> finalProductUnitPrices = productUnitPrices;
         productBhaavBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(LocalDate.now().atStartOfDay(), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59))
                 .forEach(productBhaavBook -> {
                     ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(productBhaavBook);
 
                     List<SalesProductInformation.SalesRequestProduct> tempProduct = productBhaavBookDTO.getProducts().stream().map(
-                            product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(productUnitPrices.get(product.getId())))
+                            product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()), product.getProductSKU(), BigDecimalFormat.format(finalProductUnitPrices.get(product.getId())))
                     ).toList();
                     products.addAll(tempProduct);
-
                 });
 
         return new SalesProductInformation(
