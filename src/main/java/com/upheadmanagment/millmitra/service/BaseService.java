@@ -268,6 +268,7 @@ public class BaseService {
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(party.getState())));
+        response.setAssociatedStateName(Objects.nonNull(party.getAssociatedState()) ? this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(party.getAssociatedState())) : null);
         SaudaSummery saudaReport = getSaudaReportForPurchase(party.getId(), false);
         response.setTotalPrice(saudaReport.totalSaudaAmount());
         response.setTotalSauda((long) saudaReport.saudaCount());
@@ -289,7 +290,9 @@ public class BaseService {
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getState())));
+        response.setAssociatedStateName(Objects.nonNull(broker.getAssociatedState()) ? this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getAssociatedState())) : null);
         SaudaSummery saudaReport = getSaudaReportForPurchase(broker.getId(), true);
+        response.setAssociatedRegionName(this.mapFromRegionEntity(regionRepo.findById(broker.getAssociatedRegion()).orElse(null)));
         response.setTotalPrice(saudaReport.totalSaudaAmount());
         response.setTotalSauda((long) saudaReport.saudaCount());
         return response;
