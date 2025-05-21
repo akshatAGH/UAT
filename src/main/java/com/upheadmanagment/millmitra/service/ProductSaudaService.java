@@ -1306,7 +1306,8 @@ public class ProductSaudaService extends BaseService {
                     .stream().map(this::mapFromProductSaudaResponseEntity).filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderInformation())).toList();
         } else {
             orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse.SCHEDULED, requestDate)
-                    .stream().map(this::mapFromProductSaudaResponseEntity).filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderInformation())).toList();
+                    .stream().map(this::mapFromProductSaudaResponseEntity).filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderInformation()))
+                    .toList();
         }
         return orderInformationDTOS;
     }
