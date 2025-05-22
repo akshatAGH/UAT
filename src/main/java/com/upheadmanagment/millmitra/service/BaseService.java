@@ -269,6 +269,7 @@ public class BaseService {
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(party.getState())));
         response.setAssociatedStateName(Objects.nonNull(party.getAssociatedState()) ? this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(party.getAssociatedState())) : null);
+        response.setAssociatedPriceMill(Objects.nonNull(party.getAssociatedPriceMillForPurchase()) ? this.mapFromMillEntity(millRepo.findById(party.getAssociatedPriceMillForPurchase()).orElse(null)) : null);
         SaudaSummery saudaReport = getSaudaReportForPurchase(party.getId(), false);
         response.setTotalPrice(saudaReport.totalSaudaAmount());
         response.setTotalSauda((long) saudaReport.saudaCount());
@@ -291,6 +292,7 @@ public class BaseService {
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getState())));
         response.setAssociatedStateName(Objects.nonNull(broker.getAssociatedState()) ? this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getAssociatedState())) : null);
+        response.setAssociatedPriceMill(Objects.nonNull(broker.getAssociatedPriceMillForPurchase()) ? this.mapFromMillEntity(millRepo.findById(broker.getAssociatedPriceMillForPurchase()).orElse(null)) : null);
         SaudaSummery saudaReport = getSaudaReportForPurchase(broker.getId(), true);
         response.setAssociatedRegionName(Objects.nonNull(broker.getAssociatedRegion()) ? this.mapFromRegionEntity(regionRepo.findById(broker.getAssociatedRegion()).orElse(null)) : null);
         response.setTotalPrice(saudaReport.totalSaudaAmount());
@@ -1218,6 +1220,7 @@ public class BaseService {
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(customer.getState())));
         response.setAssociatedRegionName(Objects.nonNull(customer.getAssociatedRegion()) ?
                 regionRepo.findById(customer.getAssociatedRegion()).map(this::mapFromRegionEntity).orElse(null) : null);
+        response.setAssociatedPriceMill(Objects.nonNull(customer.getAssociatedPriceMillForSales()) ? this.mapFromMillEntity(millRepo.findById(customer.getAssociatedPriceMillForSales()).orElse(null)) : null);
         SaudaSummery saudaReport = getSaudaReportForSales(customer.getId(), false);
         response.setTotalSauda((long) saudaReport.saudaCount());
         response.setTotalPrice(saudaReport.totalSaudaAmount());
@@ -1238,6 +1241,7 @@ public class BaseService {
         response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getState())));
         response.setAssociatedRegionName(Objects.nonNull(broker.getAssociatedRegion()) ?
                 regionRepo.findById(broker.getAssociatedRegion()).map(this::mapFromRegionEntity).orElse(null) : null);
+        response.setAssociatedPriceMill(Objects.nonNull(broker.getAssociatedPriceMillForSales()) ? this.mapFromMillEntity(millRepo.findById(broker.getAssociatedPriceMillForSales()).orElse(null)) : null);
         SaudaSummery saudaReport = getSaudaReportForSales(broker.getId(), true);
         response.setTotalSauda((long) saudaReport.saudaCount());
         response.setTotalPrice(saudaReport.totalSaudaAmount());

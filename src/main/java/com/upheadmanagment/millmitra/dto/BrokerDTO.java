@@ -70,6 +70,7 @@ public class BrokerDTO extends BaseDTO {
 
     private Long associatedPriceMillForSales;
     private Long associatedPriceMillForPurchase;
+    private MillDTO associatedPriceMill;
 
     private boolean block;
     //    "en" or "hi"

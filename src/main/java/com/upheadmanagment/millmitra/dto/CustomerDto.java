@@ -67,6 +67,7 @@ public class CustomerDto extends BaseDTO {
     private Long associatedRegion;
     private RegionDTO associatedRegionName;
     private Long associatedPriceMillForSales;
+    private MillDTO associatedPriceMill;
 
     private boolean block;
     private String languagePreference;
