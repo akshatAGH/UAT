@@ -36,10 +36,8 @@ public class CustomerDto extends BaseDTO {
     @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
     @RequireField(message = "State is required")
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long stateId;
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private StateDTO stateName;
+    private String state;
+    private String stateHindi;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<String> allowActions;

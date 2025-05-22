@@ -34,7 +34,8 @@ public class Party extends BaseEntity {
     private String contactNumber;
     @Column(unique = true)
     private String whatsappNumber;
-    private Long state;
+    private String state;
+    private String stateHindi;
     @Column(name = "is_favourite")
     private boolean favourite;
     private String profileImage;
