@@ -27,19 +27,19 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     boolean existsByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-    List<Broker> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, Long state);
+    List<Broker> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, String state);
 
     List<Broker> findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids);
 
-    List<Broker> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, Long state);
+    List<Broker> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, String state);
 
     List<Broker> findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse();
 
     List<Broker> findAllByFavouriteAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite);
 
-    List<Broker> findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
+    List<Broker> findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, String state);
 
-    List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(Long state);
+    List<Broker> findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(String state);
 
     @Query("SELECT b FROM Broker b WHERE b.purchaseSupplier = true AND b.deleted = false")
     Page<Broker> findAllAndPurchaseSupplierTrueAndDeletedFalse(Pageable pageable);
@@ -59,19 +59,19 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     boolean existsByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
 
-    List<Broker> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
+    List<Broker> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, String state);
 
     List<Broker> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids);
 
-    List<Broker> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
+    List<Broker> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, String state);
 
     List<Broker> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse();
 
     List<Broker> findAllByFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite);
 
-    List<Broker> findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
+    List<Broker> findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, String state);
 
-    List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(Long state);
+    List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(String state);
 
     @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Broker> findAllAndSalesSupplierTrue(Pageable pageable);

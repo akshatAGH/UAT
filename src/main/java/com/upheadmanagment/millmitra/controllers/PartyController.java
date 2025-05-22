@@ -31,12 +31,12 @@ public class PartyController {
     @GetMapping("/get")
     public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                             @RequestParam(name = "size", defaultValue = "0", required = false) int size,
-                                            @RequestParam(name = "stateId", required = false) Long stateId) {
+                                            @RequestParam(name = "state", required = false) String state) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (size == 0)
-            response.setData(brokerPartyAndSegmentationService.getAllBroker(stateId));
+            response.setData(brokerPartyAndSegmentationService.getAllBroker(state));
         else
             response.setData(brokerPartyAndSegmentationService.getAllParty(page, size));
         return ResponseEntity.ok(response);

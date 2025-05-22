@@ -28,20 +28,20 @@ public class SalesBrokerPartyAndSegmentationController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get-All-favourite")
-    public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(salesBrokerCustomerAndSegmentationService.getAllFavoriteBrokerCustomerAndSegmentation(stateId));
+        response.setData(salesBrokerCustomerAndSegmentationService.getAllFavoriteBrokerCustomerAndSegmentation(state));
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/get-All")
-    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(salesBrokerCustomerAndSegmentationService.getAlleBrokerCustomerAndSegmentation(stateId));
+        response.setData(salesBrokerCustomerAndSegmentationService.getAlleBrokerCustomerAndSegmentation(state));
         return ResponseEntity.ok(response);
     }
 

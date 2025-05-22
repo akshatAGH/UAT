@@ -25,19 +25,19 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     boolean existsByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-    List<Party> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, Long state);
+    List<Party> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, String state);
 
     List<Party> findAllByIdNotInAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids);
 
-    List<Party> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, Long state);
+    List<Party> findAllByIdNotInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, String state);
 
     List<Party> findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse();
 
     List<Party> findAllByFavouriteAndBlockFalseAndPurchaseSupplierTrue(boolean isFavourite);
 
-    List<Party> findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
+    List<Party> findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(boolean isFavourite, String state);
 
-    List<Party> findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(Long state);
+    List<Party> findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(String state);
 
     @Query(value = "SELECT * FROM party p WHERE JSON_CONTAINS(p.broker_ids, CAST(:brokerId AS JSON)) AND p.purchase_supplier = true", nativeQuery = true)
     List<Party> findAllByBrokerIdAndPurchaseSupplierTrue(@Param("brokerId") Long brokerId);

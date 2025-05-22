@@ -260,11 +260,11 @@ public class SaudaController {
     }
 
     @GetMapping("/get-all-merchant-sms-status")
-    public ResponseEntity<Object> getAllMerchantDetailsWithSMS(@RequestParam(name = "bhaavId") Long bhaavId, @RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllMerchantDetailsWithSMS(@RequestParam(name = "bhaavId") Long bhaavId, @RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaListActionForPartyAndBroker.getPartyAndBrokerListWithMassageStatus(bhaavId, stateId));
+        response.setData(saudaListActionForPartyAndBroker.getPartyAndBrokerListWithMassageStatus(bhaavId, state));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

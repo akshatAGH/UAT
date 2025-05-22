@@ -7,12 +7,14 @@
 
 package com.upheadmanagment.millmitra.service;
 
-import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.CustomerDto;
+import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Customer;
-import com.upheadmanagment.millmitra.entity.Party;
 import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -85,9 +87,6 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     @Transactional
     public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        if (!stateRepo.existsById(brokerDTO.getStateId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-        }
         Broker broker = brokerRepo.findByWhatsappNumber(brokerDTO.getWhatsappNumber()).orElse(modelMapper.map(brokerDTO, Broker.class));
         broker.setSalesSupplier(true);
         broker.setLanguagePreference("en");
@@ -95,7 +94,6 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
             if (!StringUtils.hasLength(broker.getProfileImage())) {
                 broker.setProfileImage(baseUrl + "/media/broker.jpeg");
             }
-            broker.setState(brokerDTO.getStateId());
             broker = brokerRepo.save(broker);
         } catch (Exception e) {
             log.error("Error while saving broker", e);
@@ -126,7 +124,8 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddressHindi(), existingBroker::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getContactNumber(), existingBroker::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getWhatsappNumber(), existingBroker::setWhatsappNumber);
-        PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateId(), existingBroker::setState);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getState(), existingBroker::setState);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateHindi(), existingBroker::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getProfileImage(), existingBroker::setProfileImage);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isBlock(), existingBroker::setBlock);
@@ -218,12 +217,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     /**
      * getAllFavoriteBroker - Retrieves all favorite brokers.
      *
-     * @param stateId
+     * @param state
      * @return
      */
-    private List<BrokerDTO> getAllFavoriteBroker(Long stateId) {
-        if (stateId != null) {
-            return brokerRepo.findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true, stateId).stream().map(
+    private List<BrokerDTO> getAllFavoriteBroker(String state) {
+        if (state != null) {
+            return brokerRepo.findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true, state).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntityForSales(m);
                         if (m.getSegmentIds() != null)
@@ -246,12 +245,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     /**
      * getAllBroker - Retrieves all brokers.
      *
-     * @param stateId
-     * @return
+     * @param stateName
+     * @return List of BrokerDTO
      */
-    public List<BrokerDTO> getAllBroker(Long stateId) {
-        if (stateId != null) {
-            return brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateId).stream().map(
+    public List<BrokerDTO> getAllBroker(String stateName) {
+        if (stateName != null) {
+            return brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateName).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntityForSales(m);
                         if (m.getSegmentIds() != null)
@@ -282,18 +281,15 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * This method validates the state ID, maps the DTO to an entity, sets default values, and saves the customer.
      *
      * @param customerDto The DTO containing customer details.
-     * @return The created customer as a CustomerDto.
+     * @return The created customer as a customerDto.
      * @throws AppException            If an error occurs while saving the customer.
      * @throws EntityNotFoundException If the state ID is not found.
      */
     // Customer Service
     @Transactional
-    public CustomerDto createCustomer(CustomerDto CustomerDto) throws AppException, EntityNotFoundException {
+    public CustomerDto createCustomer(CustomerDto customerDto) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        if (!stateRepo.existsById(CustomerDto.getStateId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null));
-        }
-        Customer Customer = customerRepo.findByWhatsappNumber(CustomerDto.getWhatsappNumber()).orElse(modelMapper.map(CustomerDto, Customer.class));
+        Customer Customer = customerRepo.findByWhatsappNumber(customerDto.getWhatsappNumber()).orElse(modelMapper.map(customerDto, Customer.class));
         Customer.setSalesSupplier(true);
         try {
             if (!StringUtils.hasLength(Customer.getProfileImage())) {
@@ -314,31 +310,32 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * Logic:
      * This method retrieves a customer by ID, updates its fields, and saves the changes.
      *
-     * @param customerDTO The DTO containing updated customer details.
+     * @param customerDto The DTO containing updated customer details.
      * @return The updated customer as a CustomerDto.
      * @throws EntityNotFoundException If the customer is not found.
      * @throws AppException            If an error occurs while updating the customer.
      */
     @Transactional
-    public CustomerDto updateCustomer(CustomerDto CustomerDTO) throws EntityNotFoundException, AppException {
+    public CustomerDto updateCustomer(CustomerDto customerDto) throws EntityNotFoundException, AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        Customer existingCustomer = customerRepo.findById(CustomerDTO.id)
+        Customer existingCustomer = customerRepo.findById(customerDto.id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
 
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getName(), existingCustomer::setName);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getNameHindi(), existingCustomer::setNameHindi);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getAddress(), existingCustomer::setAddress);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getAddressHindi(), existingCustomer::setAddressHindi);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getContactNumber(), existingCustomer::setContactNumber);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getWhatsappNumber(), existingCustomer::setWhatsappNumber);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getStateId(), existingCustomer::setState);
-        PartialUpdateUtil.updateBooleanIfNotNull(CustomerDTO.isFavourite(), existingCustomer::setFavourite);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getProfileImage(), existingCustomer::setProfileImage);
-        PartialUpdateUtil.updateIfNotNull(updateList(existingCustomer.getSegmentIds(), CustomerDTO.getSegmentIds()), existingCustomer::setSegmentIds);
-        PartialUpdateUtil.updateBooleanIfNotNull(CustomerDTO.isBlock(), existingCustomer::setBlock);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getLanguagePreference(), existingCustomer::setLanguagePreference);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getAssociatedRegion(), existingCustomer::setAssociatedRegion);
-        PartialUpdateUtil.updateIfNotNull(CustomerDTO.getAssociatedPriceMillForSales(), existingCustomer::setAssociatedPriceMillForSales);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getName(), existingCustomer::setName);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getNameHindi(), existingCustomer::setNameHindi);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getAddress(), existingCustomer::setAddress);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getAddressHindi(), existingCustomer::setAddressHindi);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getContactNumber(), existingCustomer::setContactNumber);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getWhatsappNumber(), existingCustomer::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getState(), existingCustomer::setState);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getStateHindi(), existingCustomer::setStateHindi);
+        PartialUpdateUtil.updateBooleanIfNotNull(customerDto.isFavourite(), existingCustomer::setFavourite);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getProfileImage(), existingCustomer::setProfileImage);
+        PartialUpdateUtil.updateIfNotNull(updateList(existingCustomer.getSegmentIds(), customerDto.getSegmentIds()), existingCustomer::setSegmentIds);
+        PartialUpdateUtil.updateBooleanIfNotNull(customerDto.isBlock(), existingCustomer::setBlock);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getLanguagePreference(), existingCustomer::setLanguagePreference);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getAssociatedRegion(), existingCustomer::setAssociatedRegion);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getAssociatedPriceMillForSales(), existingCustomer::setAssociatedPriceMillForSales);
 
         try {
             if (!StringUtils.hasLength(existingCustomer.getProfileImage())) {
@@ -375,24 +372,24 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * Logic:
      * This method retrieves a customer by ID, updates its segment IDs, and saves the changes.
      *
-     * @param customerDTO The DTO containing customer and segment details.
+     * @param customerDto The DTO containing customer and segment details.
      * @return The updated customer as a CustomerDto.
      * @throws EntityNotFoundException If the customer is not found.
      */
     @Transactional
-    public CustomerDto addCustomerInSegments(CustomerDto CustomerDTO) throws EntityNotFoundException {
-        Customer existingCustomer = customerRepo.findById(CustomerDTO.getId())
+    public CustomerDto addCustomerInSegments(CustomerDto customerDto) throws EntityNotFoundException {
+        Customer existingCustomer = customerRepo.findById(customerDto.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("CustomerService.global.EntityNotFoundException.message", null)));
-        segmentationRepo.saveAll(segmentationRepo.findAllByIdAndSalesSupplierTrue(CustomerDTO.getSegmentIds()).stream().peek(
+        segmentationRepo.saveAll(segmentationRepo.findAllByIdAndSalesSupplierTrue(customerDto.getSegmentIds()).stream().peek(
                 segmentation -> {
                     if (segmentation.isCustomerId())
                         segmentation.setIds(updateList(segmentation.getIds(), existingCustomer.getId()));
                     else
-                        CustomerDTO.getSegmentIds().remove(segmentation.getId());
+                        customerDto.getSegmentIds().remove(segmentation.getId());
                 }
         ).toList());
 
-        PartialUpdateUtil.updateIfNotNull(updateList(existingCustomer.getSegmentIds(), CustomerDTO.getSegmentIds()), existingCustomer::setSegmentIds);
+        PartialUpdateUtil.updateIfNotNull(updateList(existingCustomer.getSegmentIds(), customerDto.getSegmentIds()), existingCustomer::setSegmentIds);
 
         Customer finalCustomer = customerRepo.save(existingCustomer);
         return mapFromCustomerEntityForSales(finalCustomer);
@@ -448,12 +445,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     /**
      * getAllFavoriteCustomer - Retrieves all favorite customers.
      *
-     * @param stateId
+     * @param state
      * @return
      */
-    private List<CustomerDto> getAllFavoriteCustomer(Long stateId) {
-        if (stateId != null) {
-            return customerRepo.findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true, stateId).stream().map(
+    private List<CustomerDto> getAllFavoriteCustomer(String state) {
+        if (StringUtils.hasLength(state)) {
+            return customerRepo.findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(true, state).stream().map(
                     m -> {
                         CustomerDto dto = this.mapFromCustomerEntityForSales(m);
                         if (m.getSegmentIds() != null)
@@ -480,12 +477,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     /**
      * getAllCustomer - Retrieves all customers.
      *
-     * @param stateId
-     * @return
+     * @param state as String
+     * @return List of CustomerDto
      */
-    public List<CustomerDto> getAllCustomer(Long stateId) {
-        if (stateId != null) {
-            return customerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateId).stream().map(
+    public List<CustomerDto> getAllCustomer(String state) {
+        if (state != null) {
+            return customerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(state).stream().map(
                     m -> {
                         CustomerDto dto = mapFromCustomerEntityForSales(m);
                         if (m.getSegmentIds() != null)
@@ -756,18 +753,18 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     // Global Function
-    public Map<String, Object> getAllFavoriteBrokerCustomerAndSegmentation(Long stateId) {
+    public Map<String, Object> getAllFavoriteBrokerCustomerAndSegmentation(String state) {
         return Map.of(
-                "broker", getAllFavoriteBroker(stateId),
-                "customer", getAllFavoriteCustomer(stateId),
+                "broker", getAllFavoriteBroker(state),
+                "customer", getAllFavoriteCustomer(state),
                 "segmentation", getAllFavoriteSegmentation()
         );
     }
 
-    public Map<String, Object> getAlleBrokerCustomerAndSegmentation(Long stateId) {
+    public Map<String, Object> getAlleBrokerCustomerAndSegmentation(String state) {
         return Map.of(
-                "broker", getAllBroker(stateId),
-                "customer", getAllCustomer(stateId),
+                "broker", getAllBroker(state),
+                "customer", getAllCustomer(state),
                 "segmentation", getAllSegmentation()
         );
     }
