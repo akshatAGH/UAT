@@ -67,6 +67,7 @@ public class PartyDto extends BaseDTO {
     private Long associatedState;
     private StateDTO associatedStateName;
     private Long associatedPriceMillForPurchase;
+    private MillDTO associatedPriceMill;
 
     private boolean block;
     private String languagePreference;
