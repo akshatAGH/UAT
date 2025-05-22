@@ -13,7 +13,6 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
 import java.util.List;
-import java.util.Set;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -35,7 +34,8 @@ public class Broker extends BaseEntity {
     private String contactNumber;
     @Column(unique = true)
     private String whatsappNumber;
-    private Long state;
+    private String state;
+    private String stateHindi;
     @Column(name = "is_favourite")
     private boolean favourite;
     private String profileImage;
@@ -48,7 +48,7 @@ public class Broker extends BaseEntity {
     private boolean purchaseSupplier;
     @Column(name = "sales_supplier")
     private boolean salesSupplier;
-    
+
     private String tallyBrokerCodePurchase;
     private String tallyBrokerCodeSales;
 

@@ -267,7 +267,7 @@ public class BaseService {
         PartyDto response = modelMapper.map(party, PartyDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(party.getState())));
+        response.setState(LanguageDetect.getFieldValue(response, "state"));
         response.setAssociatedStateName(Objects.nonNull(party.getAssociatedState()) ? this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(party.getAssociatedState())) : null);
         response.setAssociatedPriceMill(Objects.nonNull(party.getAssociatedPriceMillForPurchase()) ? this.mapFromMillEntity(millRepo.findById(party.getAssociatedPriceMillForPurchase()).orElse(null)) : null);
         SaudaSummery saudaReport = getSaudaReportForPurchase(party.getId(), false);
@@ -290,7 +290,7 @@ public class BaseService {
         response.setTallyBrokerCode(broker.getTallyBrokerCodePurchase());
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getState())));
+        response.setState(LanguageDetect.getFieldValue(response, "state"));
         response.setAssociatedStateName(Objects.nonNull(broker.getAssociatedState()) ? this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getAssociatedState())) : null);
         response.setAssociatedPriceMill(Objects.nonNull(broker.getAssociatedPriceMillForPurchase()) ? this.mapFromMillEntity(millRepo.findById(broker.getAssociatedPriceMillForPurchase()).orElse(null)) : null);
         SaudaSummery saudaReport = getSaudaReportForPurchase(broker.getId(), true);
@@ -1217,7 +1217,7 @@ public class BaseService {
         CustomerDto response = modelMapper.map(customer, CustomerDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(customer.getState())));
+        response.setState(LanguageDetect.getFieldValue(response, "state"));
         response.setAssociatedRegionName(Objects.nonNull(customer.getAssociatedRegion()) ?
                 regionRepo.findById(customer.getAssociatedRegion()).map(this::mapFromRegionEntity).orElse(null) : null);
         response.setAssociatedPriceMill(Objects.nonNull(customer.getAssociatedPriceMillForSales()) ? this.mapFromMillEntity(millRepo.findById(customer.getAssociatedPriceMillForSales()).orElse(null)) : null);
@@ -1238,7 +1238,7 @@ public class BaseService {
         BrokerDTO response = modelMapper.map(broker, BrokerDTO.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
-        response.setStateName(this.mapFromStateEntity(stateInformationFromCache.getStateFromCache(broker.getState())));
+        response.setState(LanguageDetect.getFieldValue(response, "state"));
         response.setAssociatedRegionName(Objects.nonNull(broker.getAssociatedRegion()) ?
                 regionRepo.findById(broker.getAssociatedRegion()).map(this::mapFromRegionEntity).orElse(null) : null);
         response.setAssociatedPriceMill(Objects.nonNull(broker.getAssociatedPriceMillForSales()) ? this.mapFromMillEntity(millRepo.findById(broker.getAssociatedPriceMillForSales()).orElse(null)) : null);
