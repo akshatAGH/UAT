@@ -90,9 +90,6 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     @Transactional
     public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        if (!stateRepo.existsById(brokerDTO.getStateId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("BrokerService.global.EntityNotFoundException.message", null));
-        }
         if (StringUtils.hasLength(brokerDTO.getTallyBrokerCode()) && brokerRepo.existsByTallyBrokerCodePurchaseAndDeletedFalse(brokerDTO.getTallyBrokerCode())) {
             throw new AppException(massagesUtil.languageProcess("BrokerService.createBroker.brokerCodeExists.message", null));
         }
@@ -103,7 +100,6 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             broker.setProfileImage(baseUrl + "/media/broker.jpeg");
 
         }
-        broker.setState(brokerDTO.getStateId());
         if (broker.isDeleted())
             broker.setDeleted(false);
         broker.setLanguagePreference("en");
@@ -144,7 +140,8 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddressHindi(), existingBroker::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getContactNumber(), existingBroker::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getWhatsappNumber(), existingBroker::setWhatsappNumber);
-        PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateId(), existingBroker::setState);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getState(), existingBroker::setState);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateHindi(), existingBroker::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getProfileImage(), existingBroker::setProfileImage);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isBlock(), existingBroker::setBlock);
@@ -239,12 +236,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     /**
      * Retrieves all favorite brokers.
      *
-     * @param stateId The ID of the state to filter brokers by.
+     * @param state The ID of the state to filter brokers by.
      * @return A list of BrokerDTO objects representing the favorite brokers.
      */
-    private List<BrokerDTO> getAllFavoriteBroker(Long stateId) {
-        if (stateId != null) {
-            return brokerRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, stateId).stream().map(
+    private List<BrokerDTO> getAllFavoriteBroker(String state) {
+        if (StringUtils.hasLength(state)) {
+            return brokerRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, state).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntityForPurchase(m);
                         if (m.getSegmentIds() != null)
@@ -267,12 +264,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     /**
      * Retrieves all brokers.
      *
-     * @param stateId The ID of the state to filter brokers by.
+     * @param state The ID of the state to filter brokers by.
      * @return A list of BrokerDTO objects representing the brokers.
      */
-    public List<BrokerDTO> getAllBroker(Long stateId) {
-        if (stateId != null) {
-            return brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(stateId).stream().map(
+    public List<BrokerDTO> getAllBroker(String state) {
+        if (StringUtils.hasLength(state)) {
+            return brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(state).stream().map(
                     m -> {
                         BrokerDTO dto = mapFromBrokerEntityForPurchase(m);
                         if (m.getSegmentIds() != null)
@@ -321,9 +318,6 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     @Transactional
     public PartyDto createParty(PartyDto partyDto) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        if (!stateRepo.existsById(partyDto.getStateId())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null));
-        }
         if (StringUtils.hasLength(partyDto.getTallyPartyLedger()) && partyRepo.existsByTallyPartyLedgerAndDeletedFalse(partyDto.getTallyPartyLedger())) {
             throw new AppException(massagesUtil.languageProcess("PartyService.createParty.partyCodeExists.message"));
         }
@@ -333,7 +327,6 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         if (!StringUtils.hasLength(party.getProfileImage())) {
             party.setProfileImage(baseUrl + "/media/party.jpeg");
         }
-        party.setState(partyDto.getStateId());
         if (party.isDeleted())
             party.setDeleted(false);
         party = partyRepo.save(party);
@@ -378,7 +371,8 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(partyDTO.getAddressHindi(), existingParty::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getContactNumber(), existingParty::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getWhatsappNumber(), existingParty::setWhatsappNumber);
-        PartialUpdateUtil.updateIfNotNull(partyDTO.getStateId(), existingParty::setState);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getState(), existingParty::setState);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getStateHindi(), existingParty::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isFavourite(), existingParty::setFavourite);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getProfileImage(), existingParty::setProfileImage);
         PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
@@ -507,12 +501,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     /**
      * Retrieves all favorite parties.
      *
-     * @param stateId The ID of the state to filter parties by.
+     * @param state The ID of the state to filter parties by.
      * @return A list of PartyDto objects representing the favorite parties.
      */
-    private List<PartyDto> getAllFavoriteParty(Long stateId) {
-        if (stateId != null) {
-            return partyRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, stateId).stream().map(
+    private List<PartyDto> getAllFavoriteParty(String state) {
+        if (StringUtils.hasLength(state)) {
+            return partyRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, state).stream().map(
                     m -> {
                         PartyDto dto = mapFromPartyEntityForPurchase(m);
                         dto.setBrokers(
@@ -549,12 +543,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     /**
      * Retrieves all parties.
      *
-     * @param stateId The ID of the state to filter parties by.
+     * @param state The ID of the state to filter parties by.
      * @return A list of PartyDto objects representing the parties.
      */
-    public List<PartyDto> getAllParty(Long stateId) {
-        if (stateId != null) {
-            return partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(stateId).stream().map(
+    public List<PartyDto> getAllParty(String state) {
+        if (StringUtils.hasLength(state)) {
+            return partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(state).stream().map(
                     m -> {
                         PartyDto dto = mapFromPartyEntityForPurchase(m);
                         dto.setBrokers(
@@ -839,14 +833,14 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     /**
      * Retrieves all brokers, parties, and segmentations for a given state.
      *
-     * @param stateId The ID of the state.
+     * @param state The ID of the state.
      * @return A map containing brokers, parties, and segmentations.
      */
     // Global Function
-    public Map<String, Object> getAllFavoriteBrokerPartyAndSegmentation(Long stateId) {
+    public Map<String, Object> getAllFavoriteBrokerPartyAndSegmentation(String state) {
         return Map.of(
-                "broker", getAllFavoriteBroker(stateId),
-                "party", getAllFavoriteParty(stateId),
+                "broker", getAllFavoriteBroker(state),
+                "party", getAllFavoriteParty(state),
                 "segmentation", getAllFavoriteSegmentation()
         );
     }
@@ -854,13 +848,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     /**
      * Retrieves all brokers, parties, and segmentations for a given state.
      *
-     * @param stateId The ID of the state.
+     * @param state The ID of the state.
      * @return A map containing brokers, parties, and segmentations.
      */
-    public Map<String, Object> getAllBrokerPartyAndSegmentation(Long stateId) {
+    public Map<String, Object> getAllBrokerPartyAndSegmentation(String state) {
         return Map.of(
-                "broker", getAllBroker(stateId),
-                "party", getAllParty(stateId),
+                "broker", getAllBroker(state),
+                "party", getAllParty(state),
                 "segmentation", getAllSegmentation()
         );
     }

@@ -31,12 +31,12 @@ public class SalesCustomerController {
     @GetMapping("/get")
     public ResponseEntity<Object> getCustomer(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                               @RequestParam(name = "size", defaultValue = "0", required = false) int size,
-                                              @RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+                                              @RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (size == 0)
-            response.setData(salesBrokerCustomerAndSegmentationService.getAllCustomer(stateId));
+            response.setData(salesBrokerCustomerAndSegmentationService.getAllCustomer(state));
         else
             response.setData(salesBrokerCustomerAndSegmentationService.getAllCustomer(page, size));
         return ResponseEntity.ok(response);

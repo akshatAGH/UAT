@@ -26,20 +26,20 @@ public class BrokerPartyAndSegmentationController {
     private MassagesUtil massagesUtil;
 
     @GetMapping("/get-All-favourite")
-    public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) {
+    public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(brokerPartyAndSegmentationService.getAllFavoriteBrokerPartyAndSegmentation(stateId));
+        response.setData(brokerPartyAndSegmentationService.getAllFavoriteBrokerPartyAndSegmentation(state));
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/get-All")
-    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "stateId", required = false) Long stateId) {
+    public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(brokerPartyAndSegmentationService.getAllBrokerPartyAndSegmentation(stateId));
+        response.setData(brokerPartyAndSegmentationService.getAllBrokerPartyAndSegmentation(state));
         return ResponseEntity.ok(response);
     }
 }

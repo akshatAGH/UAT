@@ -1000,22 +1000,11 @@ public class SaudaService extends BaseService {
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(finalBhaavResponse.getBhaavBookId()));
         if (finalBhaavResponse.getBrokerId() != null) {
             Broker broker = brokerRepo.findById(finalBhaavResponse.getBrokerId()).orElse(Broker.builder().build());
-            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-            brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-            brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-            StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
-            brokerDTO.setStateName(brokerState);
-
+            BrokerDTO brokerDTO = super.mapFromBrokerEntityForPurchase(broker);
             dto.setBroker(brokerDTO);
         } else if (finalBhaavResponse.getPartyId() != null) {
             Party party = partyRepo.findById(finalBhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-            partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-            partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-            StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-            partyDto.setStateName(partyState);
+            PartyDto partyDto = super.mapFromPartyEntityForPurchase(party);
 
             dto.setParty(partyDto);
         }
@@ -1110,22 +1099,12 @@ public class SaudaService extends BaseService {
         dto.setTargetTruck(bhaavBookRepo.collectTargetTruckById(bhaavResponse.getBhaavBookId()));
         if (bhaavResponse.getBrokerId() != null) {
             Broker broker = brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build());
-            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-            brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-            brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-            StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
-            brokerDTO.setStateName(brokerState);
+            BrokerDTO brokerDTO = this.mapFromBrokerEntityForPurchase(broker);
 
             dto.setBroker(brokerDTO);
         } else if (bhaavResponse.getPartyId() != null) {
             Party party = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-            partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-            partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-            StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-            partyDto.setStateName(partyState);
+            PartyDto partyDto = this.mapFromPartyEntityForPurchase(party);
 
             dto.setParty(partyDto);
         }
@@ -1242,22 +1221,11 @@ public class SaudaService extends BaseService {
         String supplierName = "";
         if (finalBhaavResponse.getBrokerId() != null) {
             Broker broker = brokerRepo.findById(finalBhaavResponse.getBrokerId()).orElse(Broker.builder().build());
-            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
-            brokerDTO.setName(LanguageDetect.getFieldValue(brokerDTO, "name"));
-            brokerDTO.setAddress(LanguageDetect.getFieldValue(brokerDTO, "address"));
-            StateDTO brokerState = modelMapper.map(stateRepo.findById(broker.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            brokerState.setStateName(LanguageDetect.getFieldValue(brokerState, "stateName"));
-            brokerDTO.setStateName(brokerState);
-            supplierName = brokerDTO.getName();
+            BrokerDTO brokerDTO = this.mapFromBrokerEntityForPurchase(broker);
             dto.setBroker(brokerDTO);
         } else if (finalBhaavResponse.getPartyId() != null) {
             Party party = partyRepo.findById(finalBhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = modelMapper.map(party, PartyDto.class);
-            partyDto.setName(LanguageDetect.getFieldValue(partyDto, "name"));
-            partyDto.setAddress(LanguageDetect.getFieldValue(partyDto, "address"));
-            StateDTO partyState = modelMapper.map(stateRepo.findById(party.getState()).orElseGet(() -> State.builder().build()), StateDTO.class);
-            partyState.setStateName(LanguageDetect.getFieldValue(partyState, "stateName"));
-            partyDto.setStateName(partyState);
+            PartyDto partyDto = this.mapFromPartyEntityForPurchase(party);
             supplierName = partyDto.getName();
             dto.setParty(partyDto);
         }

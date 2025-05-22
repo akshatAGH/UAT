@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.CustomerDto;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -32,12 +31,12 @@ public class SalesBrokerController {
     @GetMapping("/get")
     public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                             @RequestParam(name = "size", defaultValue = "0", required = false) int size,
-                                            @RequestParam(name = "stateId", required = false) Long stateId) throws InvalidArgumentException {
+                                            @RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (size == 0)
-            response.setData(salesBrokerCustomerAndSegmentationService.getAllBroker(stateId));
+            response.setData(salesBrokerCustomerAndSegmentationService.getAllBroker(state));
         else
             response.setData(salesBrokerCustomerAndSegmentationService.getAllBroker(page, size));
         return ResponseEntity.ok(response);
@@ -62,10 +61,10 @@ public class SalesBrokerController {
     }
 
     @PutMapping("/update/language-preference/customer")
-    public ResponseEntity<Object> updateCustomerLanguagePreference(@RequestBody String whatsappNumber,@RequestBody String languagePreference) throws AppException, EntityNotFoundException {
+    public ResponseEntity<Object> updateCustomerLanguagePreference(@RequestBody String whatsappNumber, @RequestBody String languagePreference) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(salesBrokerCustomerAndSegmentationService.updatePartyLanguagePreferenceByWhatsappNumber(whatsappNumber,languagePreference));
+        response.setData(salesBrokerCustomerAndSegmentationService.updatePartyLanguagePreferenceByWhatsappNumber(whatsappNumber, languagePreference));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }

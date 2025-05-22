@@ -32,19 +32,19 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     boolean existsByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
 
-    List<Customer> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
+    List<Customer> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, String state);
 
     List<Customer> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids);
 
-    List<Customer> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, Long state);
+    List<Customer> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, String state);
 
     List<Customer> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
 
     List<Customer> findAllByFavouriteAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite);
 
-    List<Customer> findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, Long state);
+    List<Customer> findAllByFavouriteAndStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(boolean isFavourite, String state);
 
-    List<Customer> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(Long state);
+    List<Customer> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(String state);
 
     @Query("SELECT b FROM Customer b WHERE b.id IN :ids AND b.salesSupplier = true")
     List<Customer> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
