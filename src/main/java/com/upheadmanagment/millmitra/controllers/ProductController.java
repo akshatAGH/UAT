@@ -60,7 +60,7 @@
         @PutMapping("/update")
         public ResponseEntity<Object> updateProduct(@RequestBody ProductDTO productDTO) throws InvalidArgumentException, EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
-            response.setData(productService.updateProduct(productDTO));
+            response.setData(productService.updateProductBagMapping(productDTO));
             response.setStatus(HttpStatus.OK.value());
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);

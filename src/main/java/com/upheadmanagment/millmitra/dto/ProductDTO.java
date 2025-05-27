@@ -44,5 +44,9 @@ public class ProductDTO extends BaseDTO {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private double bagWeight;
     private String productSku;
+
+    private String tallyItemName;
+    private String tallySalesAccountName;
+
 }
 
