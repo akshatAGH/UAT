@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.MillRepo;
 import com.upheadmanagment.millmitra.repository.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import com.upheadmanagment.millmitra.utils.StateInformationFromCache;
@@ -35,10 +36,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -258,36 +256,46 @@ public class PriceBookService extends BaseService {
         }
 
         List<PriceBook> priceBooks = priceBookRepo.findAllByDeletedFalse();
-        Map<Long, List<PriceBookDTO>> priceBookList = millRepo.findAllByIdInAndDeletedFalse(userDetails.getMills()).stream()
-                .collect(Collectors.toMap(
-                        Mill::getId,
-                        mill -> stateRepo.findAllByDeletedFalse().stream()
-                                .map(state -> {
-                                    PriceBook entity = priceBooks.stream()
-                                            .filter(pb -> pb.getStateId().equals(state.getId()) && Objects.nonNull(pb.getMillId()) && pb.getMillId().equals(mill.getId()))
-                                            .findFirst()
-                                            .orElse(null);
 
-                                    PriceBookDTO dto;
-                                    if (entity != null) {
-                                        dto = mapper.map(entity, PriceBookDTO.class);
-                                        dto.setStateName(this.mapFromStateEntity(state));
-                                    } else {
-                                        dto = PriceBookDTO.builder()
-                                                .stateId(state.getId())
-                                                .stateName(this.mapFromStateEntity(state))
-                                                .price(BigDecimal.ZERO)
-                                                .build();
-                                        dto.setCreatedAt(LocalDateTime.now());
-                                        dto.setUpdatedAt(LocalDateTime.now());
-                                    }
-                                    dto.setMill(this.mapFromMillEntity(mill));
-                                    return dto;
-                                })
-                                .collect(Collectors.toList())
-                ));
+        List<Map<String, Object>> priceBookList = millRepo.findAllByIdInAndDeletedFalse(userDetails.getMills()).stream()
+                .map(mill -> {
+                    List<PriceBookDTO> prices = stateRepo.findAllByDeletedFalse().stream()
+                            .map(state -> {
+                                PriceBook entity = priceBooks.stream()
+                                        .filter(pb -> pb.getStateId().equals(state.getId()) &&
+                                                Objects.nonNull(pb.getMillId()) &&
+                                                pb.getMillId().equals(mill.getId()))
+                                        .findFirst()
+                                        .orElse(null);
+
+                                PriceBookDTO dto;
+                                if (entity != null) {
+                                    dto = mapper.map(entity, PriceBookDTO.class);
+                                    dto.setStateName(this.mapFromStateEntity(state));
+                                } else {
+                                    dto = PriceBookDTO.builder()
+                                            .stateId(state.getId())
+                                            .stateName(this.mapFromStateEntity(state))
+                                            .price(BigDecimal.ZERO)
+                                            .build();
+                                    dto.setCreatedAt(LocalDateTime.now());
+                                    dto.setUpdatedAt(LocalDateTime.now());
+                                }
+                                dto.setMill(this.mapFromMillEntity(mill));
+                                return dto;
+                            })
+                            .collect(Collectors.toList());
+
+                    Map<String, Object> millPriceMap = new HashMap<>();
+                    millPriceMap.put("millName", LanguageDetect.getFieldValue(mill, "millName"));
+                    millPriceMap.put("prices", prices);
+
+                    return millPriceMap;
+                })
+                .toList();
 
         return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookList);
+
     }
 
     /**
