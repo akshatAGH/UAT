@@ -1026,7 +1026,7 @@ public class BaseService {
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
         productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName()
                 + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
-        productBagMappingDTO.setProductSKUHindi(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getProductSKUHindi(), productBagMappingDTO.getProduct().getProductName())
+        productBagMappingDTO.setProductSKUHindi(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getProductNameHindi(), productBagMappingDTO.getProduct().getProductName())
                 + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
         productBagMappingDTO.getProduct().setProductSku(productBagMappingDTO.getProductSKU());
         ExMillPrice exMillPrice = collectExMillPrice(productBagMapping.getId());
