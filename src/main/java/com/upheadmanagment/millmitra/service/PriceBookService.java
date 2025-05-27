@@ -238,6 +238,59 @@ public class PriceBookService extends BaseService {
     }
 
     /**
+     * getAllInFormat - Retrieves all PriceBooks in a specific format.
+     * Logic: Maps states to PriceBooks, creating new PriceBookDTOs for states without PriceBooks.
+     *
+     * @return A map containing the last update time and a list of formatted PriceBookDTOs.
+     */
+    public Map<String, Object> getAllInFormatAPK() {
+        AuthUserDetails userDetails = userAuthProvider.getUserDetails();
+        LocalDateTime lastUpdateTime;
+        String formattedLastUpdateTime;
+        try {
+            lastUpdateTime = priceBookRepo.findLastUpdateTime();
+            ZonedDateTime zonedDateTime = lastUpdateTime.atZone(ZoneId.of("Asia/Kolkata"));
+            formattedLastUpdateTime = zonedDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+        } catch (Exception e) {
+            log.error("Error while fetching last update time", e);
+            lastUpdateTime = LocalDateTime.now();
+            formattedLastUpdateTime = lastUpdateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+        }
+
+        List<PriceBook> priceBooks = priceBookRepo.findAllByDeletedFalse();
+        Map<Long, List<PriceBookDTO>> priceBookList = millRepo.findAllByIdInAndDeletedFalse(userDetails.getMills()).stream()
+                .collect(Collectors.toMap(
+                        Mill::getId,
+                        mill -> stateRepo.findAllByDeletedFalse().stream()
+                                .map(state -> {
+                                    PriceBook entity = priceBooks.stream()
+                                            .filter(pb -> pb.getStateId().equals(state.getId()) && Objects.nonNull(pb.getMillId()) && pb.getMillId().equals(mill.getId()))
+                                            .findFirst()
+                                            .orElse(null);
+
+                                    PriceBookDTO dto;
+                                    if (entity != null) {
+                                        dto = mapper.map(entity, PriceBookDTO.class);
+                                        dto.setStateName(this.mapFromStateEntity(state));
+                                    } else {
+                                        dto = PriceBookDTO.builder()
+                                                .stateId(state.getId())
+                                                .stateName(this.mapFromStateEntity(state))
+                                                .price(BigDecimal.ZERO)
+                                                .build();
+                                        dto.setCreatedAt(LocalDateTime.now());
+                                        dto.setUpdatedAt(LocalDateTime.now());
+                                    }
+                                    dto.setMill(this.mapFromMillEntity(mill));
+                                    return dto;
+                                })
+                                .collect(Collectors.toList())
+                ));
+
+        return Map.of("lastUpdateTime", formattedLastUpdateTime, "priceBooks", priceBookList);
+    }
+
+    /**
      * delete - Marks a PriceBook as deleted.
      * Logic: Fetches the PriceBook by ID, marks it as deleted, and saves it.
      *
