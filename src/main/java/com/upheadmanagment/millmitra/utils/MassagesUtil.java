@@ -74,4 +74,20 @@ public class MassagesUtil {
             return messageSource.getMessage(key, null, Language.ENGLISH.getLocale());
         }
     }
+
+    /**
+     * Retrieves a message based on the provided key.
+     * The message is selected based on the "Process_language" header in the request.
+     *
+     * @param key   The message key.
+     * @param model The language model containing the locale.
+     * @return The localized message.
+     */
+    public String languageProcessByModel(String key, Language model) {
+        try {
+            return messageSource.getMessage(key, null, model.getLocale());
+        } catch (Exception e) {
+            return messageSource.getMessage(key, null, Language.ENGLISH.getLocale());
+        }
+    }
 }
