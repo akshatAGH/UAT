@@ -31,4 +31,6 @@ public class ProductBagMapping extends BaseEntity {
 
     private double bagWeight;
     private boolean internalBrand;
+    private String tallyItemName;
+    private String tallySalesAccountName;
 }

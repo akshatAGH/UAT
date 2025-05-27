@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.ProductDTO;
 import com.upheadmanagment.millmitra.dto.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.records.LogsWithDate;
@@ -76,8 +77,9 @@ public class ProductService extends BaseService {
      */
     @Transactional
     public ProductDTO updateProduct(ProductDTO productDTO) throws EntityNotFoundException {
-        Products products = productsRepo.findByIdAndDeletedFalse(productDTO.getId())
+        ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(productDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
+        Products products = productBagMapping.getProduct();
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
         PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(productDTO.getInternalBrand(), products::setInternalBrand);
@@ -119,11 +121,11 @@ public class ProductService extends BaseService {
      * @param internalProduct A boolean indicating whether to fetch internal products.
      * @return A list of products as ProductDTOs.
      */
-    public List<ProductDTO> getAllProducts(boolean internalProduct) {
+    public List<ProductBagMappingDTO> getAllProducts(boolean internalProduct) {
         if (internalProduct)
-            return productsRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(this::mapFromProductEntity).toList();
-        List<Products> products = productsRepo.findAllByDeletedFalse();
-        return products.stream().map(this::mapFromProductEntity).toList();
+            return productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse().stream().map(this::mapFromProductBagMapping).toList();
+        List<ProductBagMapping> products = productBagMappingRepo.findAllByDeletedFalse();
+        return products.stream().map(this::mapFromProductBagMapping).toList();
     }
 
     /**
@@ -242,4 +244,31 @@ public class ProductService extends BaseService {
         }
     }
 
+    /**
+     * updateProduct - Updates an existing product.
+     * <p>
+     * Logic:
+     * This method retrieves a product by its ID and updates its fields if they are not null.
+     * It also processes the bag weight list for the product.
+     *
+     * @param productDTO The DTO containing the updated details of the product.
+     * @return The updated product as a ProductBagMappingDTO.
+     * @throws EntityNotFoundException If the product is not found.
+     */
+    @Transactional
+    public ProductBagMappingDTO updateProductBagMapping(ProductDTO productDTO) throws EntityNotFoundException {
+        ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(productDTO.getId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
+        Products products = productBagMapping.getProduct();
+        PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
+        PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
+        PartialUpdateUtil.updateBooleanIfNotNull(productDTO.getInternalBrand(), products::setInternalBrand);
+        Products finalProducts = productsRepo.save(products);
+        PartialUpdateUtil.updateIfNotNull(productDTO.getTallyItemName(), productBagMapping::setTallyItemName);
+        PartialUpdateUtil.updateIfNotNull(productDTO.getTallySalesAccountName(), productBagMapping::setTallySalesAccountName);
+        productBagMapping.setBagWeight(productDTO.getBagWeight());
+        PartialUpdateUtil.updateBooleanIfNotNull(productDTO.getInternalBrand(), productBagMapping::setInternalBrand);
+        productBagMapping.setProduct(finalProducts);
+        return mapFromProductBagMapping(productBagMappingRepo.save(productBagMapping));
+    }
 }
