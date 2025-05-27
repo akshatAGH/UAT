@@ -1036,6 +1036,8 @@ public class BaseService {
                         .add(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getFreightAmount(), BigDecimal.ZERO))
                         .add(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getAdditionalAmount(), BigDecimal.ZERO)))
         );
+        productBagMappingDTO.getProduct().setTallyItemName(productBagMappingDTO.getTallyItemName());
+        productBagMappingDTO.getProduct().setTallySalesAccountName(productBagMappingDTO.getTallySalesAccountName());
         return productBagMappingDTO;
     }
 
@@ -1070,6 +1072,8 @@ public class BaseService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add)
                     .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
             response.setBagWeight(productBagMapping.getBagWeight());
+            response.setTallyItemName(productBagMapping.getTallyItemName());
+            response.setTallySalesAccountName(productBagMapping.getTallySalesAccountName());
             return response;
         }).toList();
     }
