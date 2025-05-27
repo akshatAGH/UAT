@@ -1024,7 +1024,10 @@ public class BaseService {
     public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
-        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName()
+                + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        productBagMappingDTO.setProductSKUHindi(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getProductSKUHindi(), productBagMappingDTO.getProduct().getProductName())
+                + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
         productBagMappingDTO.getProduct().setProductSku(productBagMappingDTO.getProductSKU());
         ExMillPrice exMillPrice = collectExMillPrice(productBagMapping.getId());
         productBagMappingDTO.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
@@ -1061,6 +1064,11 @@ public class BaseService {
                     response.getProductName() + " " +
                             BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " +
                             massagesUtil.languageProcess("global.weight.name", null)
+            );
+            response.setProductSKUHindi(
+                    response.getProductNameHindi() + " " +
+                            BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " +
+                            massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI)
             );
             List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(productBagMapping.getId(), mills);
             response.setUnitPricePerQuintal(exMillPrices.stream()
