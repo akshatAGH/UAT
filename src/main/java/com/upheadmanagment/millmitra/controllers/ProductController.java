@@ -102,4 +102,12 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        @GetMapping("/get-all-product-categories")
+        public ResponseEntity<Object> getAllProductCategories() throws InvalidArgumentException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.getProductCategories());
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
     }

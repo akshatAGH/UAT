@@ -271,4 +271,16 @@ public class ProductService extends BaseService {
         productBagMapping.setProduct(finalProducts);
         return mapFromProductBagMapping(productBagMappingRepo.save(productBagMapping));
     }
+
+    /**
+     * getProductCategories - Retrieves all product categories.
+     * <p>
+     * Logic:
+     * This method fetches all products that are not marked as deleted and maps them to ProductDTOs.
+     *
+     * @return A list of product categories as ProductDTOs.
+     */
+    public List<ProductDTO> getProductCategories() {
+        return productsRepo.findAllByDeletedFalse().stream().map(this::mapFromProductEntity).toList();
+    }
 }
