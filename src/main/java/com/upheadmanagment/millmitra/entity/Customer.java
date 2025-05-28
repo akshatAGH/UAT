@@ -50,8 +50,9 @@ public class Customer extends BaseEntity {
     private boolean salesSupplier;
 
     private Long associatedRegion;
-
     private Long associatedPriceMillForSales;
+
+    private String tallyPartyLedger;
 
     private String languagePreference;
 }
