@@ -47,8 +47,18 @@ public class TallyController {
     }
 
     @GetMapping("/ledger")
-    public ResponseEntity<Object> getTallyVouchers() {
-        JsonNode response = tallyService.tallyLedgerCollect();
+    public ResponseEntity<Object> getTallyVouchersForPurchase() {
+        JsonNode response = tallyService.tallyLedgerCollectForPurchase();
+        if (Objects.nonNull(response)) {
+            return ResponseEntity.ok(response);
+        } else {
+            return new ResponseEntity<>(GlobalResponse.of(200, null, "Tally Voucher not fount"), HttpStatus.OK);
+        }
+    }
+
+    @GetMapping("/ledger-sales")
+    public ResponseEntity<Object> getTallyVouchersForSales() {
+        JsonNode response = tallyService.tallyLedgerCollectForSales();
         if (Objects.nonNull(response)) {
             return ResponseEntity.ok(response);
         } else {
