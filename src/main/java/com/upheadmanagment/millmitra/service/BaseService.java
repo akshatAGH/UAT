@@ -1257,6 +1257,7 @@ public class BaseService {
         SaudaSummery saudaReport = getSaudaReportForSales(broker.getId(), true);
         response.setTotalSauda((long) saudaReport.saudaCount());
         response.setTotalPrice(saudaReport.totalSaudaAmount());
+        response.setTallyBrokerCode(broker.getTallyBrokerCodeSales());
         return response;
     }
 
