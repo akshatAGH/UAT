@@ -96,16 +96,16 @@ public class TallyService {
             return "Failed to send Tally purchase voucher";
         }
     }
-/**
- * tallyLedgerCollect - Collects ledger data from Tally.
- *
- * Logic: Verifies the handshake, sends a GET request to fetch ledger data, and returns the response.
- *
- * @return JsonNode containing the ledger data or null if the request fails.
- * @throws AppException If the handshake with Tally fails.
- */
+
+    /**
+     * tallyLedgerCollect - Collects ledger data from Tally.
+     * <p>
+     * Logic: Verifies the handshake, sends a GET request to fetch ledger data, and returns the response.
+     *
+     * @return JsonNode containing the ledger data or null if the request fails.
+     */
     @SneakyThrows
-    public JsonNode tallyLedgerCollect() {
+    public JsonNode tallyLedgerCollectForPurchase() {
         if (!handShakingCheck()) {
             throw new AppException("Tally Handshake failed");
         }
@@ -125,14 +125,44 @@ public class TallyService {
             return null;
         }
     }
-/**
- * tallyPurchaseFeedbackCollect - Updates feedback for a purchase voucher.
- *
- * Logic: Finds the inbound details by ID, updates the Tally status based on feedback, and saves the changes.
- *
- * @param id The ID of the inbound details to update.
- * @param feedback Boolean indicating whether the upload was successful.
- */
+
+    /**
+     * tallyLedgerCollect - Collects ledger data from Tally.
+     * <p>
+     * Logic: Verifies the handshake, sends a GET request to fetch ledger data, and returns the response.
+     *
+     * @return JsonNode containing the ledger data or null if the request fails.
+     */
+    @SneakyThrows
+    public JsonNode tallyLedgerCollectForSales() {
+        if (!handShakingCheck()) {
+            throw new AppException("Tally Handshake failed");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<List<TallyPurchaseVoucher>> requestEntity = new HttpEntity<>(headers);
+        String purchaseVoucherUpUrl = baseUrl + "/api/v1/tally-system/ledger/fetch-all?parent-name=Sundry Debtors";
+        try {
+            ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(purchaseVoucherUpUrl, HttpMethod.GET, requestEntity, JsonNode.class);
+            if (responseEntity.getStatusCode().is2xxSuccessful()) {
+                return responseEntity.getBody();
+            } else {
+                return null;
+            }
+        } catch (Exception e) {
+            log.error("Error during sending Tally ledger collect: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * tallyPurchaseFeedbackCollect - Updates feedback for a purchase voucher.
+     * <p>
+     * Logic: Finds the inbound details by ID, updates the Tally status based on feedback, and saves the changes.
+     *
+     * @param id       The ID of the inbound details to update.
+     * @param feedback Boolean indicating whether the upload was successful.
+     */
     public void tallyPurchaseFeedbackCollect(Long id, boolean feedback) {
         inboundDetailsRepo.findById(id).ifPresent(details -> {
             details.setTallyStatus(feedback ? TallyStatus.UPLOAD_SUCCESSFUL : TallyStatus.UPLOAD_FAILED);
