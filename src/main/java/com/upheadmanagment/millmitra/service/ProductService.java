@@ -171,14 +171,13 @@ public class ProductService extends BaseService {
      * @throws EntityNotFoundException If the product is not found.
      */
     @Transactional
-    public ProductDTO deleteProduct(Long id) throws EntityNotFoundException {
-        Products products = productsRepo.findByIdAndDeletedFalse(id)
+    public ProductBagMappingDTO deleteProduct(Long id) throws EntityNotFoundException {
+        ProductBagMapping products = productBagMappingRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
 
         products.setDeleted(true);
-        Products updatedProducts = productsRepo.save(products);
-        productBagMappingRepo.saveAll(productBagMappingRepo.findAllByProductAndDeletedFalse(products).stream().peek(productBagMapping -> productBagMapping.setDeleted(true)).toList());
-        return mapFromProductEntity(updatedProducts);
+        products = productBagMappingRepo.save(products);
+        return mapFromProductBagMapping(products);
     }
 
     /**
