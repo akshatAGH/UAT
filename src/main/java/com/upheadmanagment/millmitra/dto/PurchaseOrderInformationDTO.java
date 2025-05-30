@@ -61,7 +61,6 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     private BigDecimal discount;
     private BigDecimal GST;
     private BigDecimal totalAmount;
-    private BigDecimal saudaAmount;
 
     private String supplierName;
 
