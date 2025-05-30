@@ -833,6 +833,7 @@ public class BaseService {
                 BigDecimal price = getTotalPrice(purchaseOrderInformation, response);
                 response.setTotalAmount(price);
             }
+
         if (purchaseOrderInformation.getBrokerId() != null) {
             response.setBroker(brokerRepo.findById(purchaseOrderInformation.getBrokerId()).map(this::mapFromBrokerEntityForSales).orElse(null));
         }
@@ -883,6 +884,9 @@ public class BaseService {
         response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);
         response.setSaudaTerm(getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
+
+        response.setSaudaAmount(BigDecimal.TEN);
+
         if (!StringUtils.hasLength(purchaseOrderInformation.getSupplierName()))
             response.setSupplierName(Objects.requireNonNullElse(response.getCustomer(), new CustomerDto()).getName());
         return response;
