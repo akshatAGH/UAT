@@ -859,13 +859,6 @@ public class BaseService {
                     product.getProduct().setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
                     product.getProduct().setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
                     product.getProduct().setType(directSaudaProduct.getType());
-//                    if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
-//                        product.getProduct().setTotalAmount(
-//                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
-//                                        .add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO))
-//                                        .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
-//                        );
-//                    } else {
                     if (product.getProduct().getType().equalsIgnoreCase("bag")) {
                         product.getProduct().setTotalAmount(
                                 Objects.requireNonNullElse(product.getProduct().getUnitPricePerBag(), BigDecimal.ZERO)
@@ -875,7 +868,21 @@ public class BaseService {
                                 Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
                         );
                     }
-//                    }
+
+                    // Sauda Amount Calculation base on Delivery Type And User Request model per unit (Per bag or per quintal)
+                    // Logic : If the delivery type is EX_MILL then sauda amount is equal to total amount which is unit price per bag or unit price per quintal
+                    // If the delivery type is FOR then sauda amount is equal to total amount + freight amount + additional amount
+                    if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.EX_MILL)) {
+                        product.getProduct().setSaudaAmount(
+                                product.getProduct().getTotalAmount()
+                        );
+                    } else {
+                        product.getProduct().setSaudaAmount(
+                                product.getProduct().getTotalAmount()
+                                        .add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO))
+                                        .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
+                        );
+                    }
                     products.add(product);
                 }
         );
@@ -884,8 +891,6 @@ public class BaseService {
         response.setSaudaId(productSaudaResponse.getProductSaudaId());
         response.setProduct(products);
         response.setSaudaTerm(getProductSaudaTerm(purchaseOrderInformation.getProductSaudaResponseId()));
-
-        response.setSaudaAmount(BigDecimal.TEN);
 
         if (!StringUtils.hasLength(purchaseOrderInformation.getSupplierName()))
             response.setSupplierName(Objects.requireNonNullElse(response.getCustomer(), new CustomerDto()).getName());
