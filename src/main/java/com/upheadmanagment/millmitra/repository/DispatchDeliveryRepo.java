@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Long> {
 
@@ -35,4 +36,6 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
     List<DispatchDelivery> findAllByMillIds(@Param("millIds") String millIds);
 
     List<DispatchDelivery> findAllByStatus(DispatchStatus status);
+
+    Optional<DispatchDelivery> findByIdAndDeletedFalse(Long id);
 }
