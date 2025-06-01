@@ -280,6 +280,30 @@ public class DispatchDeliveryService extends BaseService {
         return mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
     }
 
+    @Transactional
+    public List<DispatchDeliveryDTO> batchUpdateDispatchReport(List<DispatchDeliveryDTO> dispatchDeliveryDTOS) throws EntityNotFoundException {
+
+        List<DispatchDeliveryDTO> res = new ArrayList<>();
+
+        for(DispatchDeliveryDTO dispatchDeliveryDTO : dispatchDeliveryDTOS) {
+            try{
+                DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findByIdAndDeletedFalse(dispatchDeliveryDTO.getId())
+                        .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DispatchDelivery.Invalid.message")));
+
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBillWeight(), dispatchDelivery::setBillWeight);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
+
+                DispatchDeliveryDTO mappedDto = mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
+                res.add(mappedDto);
+            } catch (Exception e) {
+                System.err.println("Skipping ID: " + dispatchDeliveryDTO.getId() + " due to error: " + e.getMessage());
+                continue;
+            }
+        }
+        return res;
+    }
+
+
     /**
      * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
      *
