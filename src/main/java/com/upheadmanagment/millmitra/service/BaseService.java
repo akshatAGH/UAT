@@ -874,11 +874,11 @@ public class BaseService {
                     // If the delivery type is FOR then sauda amount is equal to total amount + freight amount + additional amount
                     if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.EX_MILL)) {
                         product.getProduct().setSaudaAmount(
-                                Objects.requireNonNullElse(directSaudaProduct.getUnitPricePerQuintal(), BigDecimal.ZERO)
+                                Objects.requireNonNullElse(product.getProduct().getTotalAmount(), BigDecimal.ZERO)
                         );
                     } else {
                         product.getProduct().setSaudaAmount(
-                                Objects.requireNonNullElse(directSaudaProduct.getUnitPricePerQuintal(), BigDecimal.ZERO)
+                                Objects.requireNonNullElse(product.getProduct().getTotalAmount(), BigDecimal.ZERO)
                                         .add(Objects.requireNonNullElse(product.getProduct().getFreightAmount(), BigDecimal.ZERO))
                                         .add(Objects.requireNonNullElse(product.getProduct().getAdditionalAmount(), BigDecimal.ZERO))
                         );
