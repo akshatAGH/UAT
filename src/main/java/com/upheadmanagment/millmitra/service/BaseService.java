@@ -1753,4 +1753,12 @@ public class BaseService {
         return (perBagPrice / bagWeightKg) * 100.0;
     }
 
+    public TemporaryLeaderDTO mapFromTemporaryLeaderEntity(TemporaryLeader temporaryLeader) {
+        if (temporaryLeader == null) {
+            return null;
+        }
+        TemporaryLeaderDTO response = modelMapper.map(temporaryLeader, TemporaryLeaderDTO.class);
+        response.setName(response.getName().strip());
+        return response;
+    }
 }
