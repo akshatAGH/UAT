@@ -6,6 +6,9 @@
 
 package com.upheadmanagment.millmitra.listener;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.TransportRequestDTO;
 import com.upheadmanagment.millmitra.dto.records.TransporterIds;
 import com.upheadmanagment.millmitra.entity.TransportSMSRecord;
 import com.upheadmanagment.millmitra.event.TransportWhatsAppApproveMessageEvent;
@@ -14,12 +17,14 @@ import com.upheadmanagment.millmitra.event.TransportWhatsAppNetworkMessageEvent;
 import com.upheadmanagment.millmitra.event.TransportWhatsAppRejectMessageEvent;
 import com.upheadmanagment.millmitra.repository.SegmentationRepo;
 import com.upheadmanagment.millmitra.repository.TransportSMSRecordRepo;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
+import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -27,6 +32,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * TransportWhatsAppEventListener - Listens for WhatsApp events related to transport requests.
@@ -59,37 +65,43 @@ public class TransportWhatsAppEventListener extends BaseService {
         TransportSMSRecord smsRecord = transportSMSRecordRepo.findByTransportRequestId(event.getTransportRequest().getId())
                 .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransportRequest().getId())
                         .transportIds(new ArrayList<>()).build());
+        String products = productBagMappingRepo.findAllByIdsAndDeletedFalse(event.getTransportRequest().getProductIds()).stream().map(
+                super::mapFromProductBagMapping
+        ).collect(Collectors.collectingAndThen(
+                Collectors.toList(),
+                list -> list.stream().map(ProductBagMappingDTO::getProductSKU).collect(Collectors.joining(", "))
+        ));
 
-        String requirementId = generateRequirementId(event.getTransportRequest().getId(), event.getTransportRequest().getCreatedAt());
+        TransportRequestDTO transportRequestDTO = super.mapFromTransportRequestEntity(event.getTransportRequest());
         transporterRepo.findAllById(transporterIdList).forEach(transporter -> {
             smsRecord.setTransportIds(updateList(smsRecord.getTransportIds(), transporter.getId()));
             log.info("Sending notification to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
-//            record WpRequestBody(
-//                    String reson,
-//                    String date,
-//                    String productName,
-//                    String requirementId,
-//                    String name,
-//                    String number,
-//                    String bhaav
-//            ) {
-//            }
-//            String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
-//            HttpHeaders headers = new HttpHeaders();
-//            headers.setContentType(MediaType.APPLICATION_JSON);
-//            HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-//                    "initial",
-//                    LocalDate.now().toString(),
-//                    product.getProductSKU(),
-//                    generateRequirementId(product.getId(), product.getCreatedAt()),
-//                    broker.getName(),
-//                    broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-//                    BigDecimalFormat.format(event.getProductBhaavBook().getProductPriceListPerQuintal().get(product.getId()))
-//            ), headers);
-//
-//            log.info(requestEntity.toString());
-//            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
-//            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+            record WpRequestBody(
+                    String product,
+                    String requirementId,
+                    String name,
+                    String number,
+                    String totalWeight,
+                    String region,
+                    String mill
+            ) {
+            }
+            String endPoint = "https://webhooks.botpe.in/webhook/683edc621d1fd0c920aad3fd";
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                    products,
+                    generateRequirementId(event.getTransportRequest().getId(), event.getTransportRequest().getCreatedAt()),
+                    transporter.getName(),
+                    transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
+                    BigDecimalFormat.format(event.getTransportRequest().getTotalQuantity()),
+                    transportRequestDTO.getRegion().getRegionName(),
+                    transportRequestDTO.getMill().getMillName()
+            ), headers);
+
+            log.info(requestEntity.toString());
+            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
+            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
         });
 
         transportSMSRecordRepo.save(smsRecord);
