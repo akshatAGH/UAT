@@ -859,15 +859,16 @@ public class BaseService {
                     product.getProduct().setAdditionalAmount(directSaudaProduct.getAdditionalAmount());
                     product.getProduct().setUnitPricePerQuintal(directSaudaProduct.getUnitPricePerQuintal());
                     product.getProduct().setType(directSaudaProduct.getType());
-                    if (product.getProduct().getType().equalsIgnoreCase("bag")) {
-                        product.getProduct().setTotalAmount(
-                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerBag(), BigDecimal.ZERO)
-                        );
-                    } else {
-                        product.getProduct().setTotalAmount(
-                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
-                        );
-                    }
+//                    if (product.getProduct().getType().equalsIgnoreCase("bag")) {
+//                        product.getProduct().setTotalAmount(
+//                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerBag(), BigDecimal.ZERO)
+//                        );
+//                    } else {
+//                        product.getProduct().setTotalAmount(
+//                                Objects.requireNonNullElse(product.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)
+//                        );
+//                    }
+                    product.getProduct().setTotalAmount(directSaudaProduct.getUnitPricePerQuintal());
 
                     // Sauda Amount Calculation base on Delivery Type And User Request model per unit (Per bag or per quintal)
                     // Logic : If the delivery type is EX_MILL then sauda amount is equal to total amount which is unit price per bag or unit price per quintal
