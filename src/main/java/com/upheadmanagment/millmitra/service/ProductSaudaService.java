@@ -513,6 +513,7 @@ public class ProductSaudaService extends BaseService {
                             ? expenses.get(0).pricePerBag()
                             : expenses.stream()
                             .map(AdditionalExpensivenessRecord::pricePerBag)
+                            .filter(Objects::nonNull)
                             .reduce(BigDecimal.ZERO, BigDecimal::add)
                             .divide(expenses.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(expenses.size()), 3, RoundingMode.DOWN);
 
@@ -968,7 +969,7 @@ public class ProductSaudaService extends BaseService {
     public SalesProductInformation getWhatsAppInitialInformation(String whatsappNumber) throws InvalidArgumentException {
 //        if 10 characters are not provided then throw InvalidArgumentException and if 10 characters are provided then add +91 in front of it and if +91 is already present then do nothing
 
-        if (!StringUtils.hasLength(whatsappNumber) || whatsappNumber.length() != 10){
+        if (!StringUtils.hasLength(whatsappNumber) || whatsappNumber.length() != 10) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
         }
 
