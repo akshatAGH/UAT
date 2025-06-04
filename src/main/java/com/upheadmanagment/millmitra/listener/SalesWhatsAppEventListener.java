@@ -43,9 +43,10 @@ import java.util.Objects;
 @Component
 public class SalesWhatsAppEventListener extends BaseService {
     private final String initialTemplateCallUrl = "https://webhooks.botpe.in/webhook/682c7dc89c7a4c559db7a966";
-    private final String negotiateTemplateCallUrl = "https://webhooks.botpe.in/webhook/6835804d1eff33b6f1b720fa";
-    private final String rejectTemplateCallUrl = "https://webhooks.botpe.in/webhook/683580711eff33b6f1b72124";
-    private final String approveTemplateCallUrl = "https://webhooks.botpe.in/webhook/683580711eff33b6f1b72124";
+    private final String negotiateTemplateCallUrl = "https://webhooks.botpe.in/bot/inbound/684039581d1fd0c920ab661e";
+    //    private final String rejectTemplateCallUrl = "https://webhooks.botpe.in/webhook/683580711eff33b6f1b72124";
+    private final String rejectTemplateCallUrl = "https://webhooks.botpe.in/webhook/684043221d1fd0c920ab6bef";
+    private final String approveTemplateCallUrl = "https://webhooks.botpe.in/webhook/684043221d1fd0c920ab6bef";
 
     @Qualifier("whatsAppTemplate")
     @Autowired
