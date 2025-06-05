@@ -242,7 +242,7 @@ public class ProductSaudaService extends BaseService {
     @Transactional // CallBack URL
     public Object requestFromSupplier(SalesCallbackRequest productSaudaResponseDTO) throws EntityNotFoundException, AppException {
         LocalDate today = LocalDate.now();
-        Long regionId = regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.regionName()).orElse(Region.builder().build()).getId();
+//        Long regionId = regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.regionName()).orElse(Region.builder().build()).getId();
 //        Long regionId = regionRepo.findByRegionNameIgnoreCaseAndDeletedFalse(productSaudaResponseDTO.regionName()).orElseThrow(() -> new AppException("Region name require")).getId();
         Set<ProductBhaavBookDTO> response = new HashSet<>();
         for (SalesCallbackRequest.products e : productSaudaResponseDTO.products()) {
@@ -276,10 +276,10 @@ public class ProductSaudaService extends BaseService {
             } else {
                 continue;
             }
-            if (Objects.isNull(regionId)) {
-                regionId = Optional.ofNullable(productSaudaResponse.getRegionId())
-                        .orElseThrow(() -> new AppException("Region name required"));
-            }
+//            if (Objects.isNull(regionId)) {
+//                regionId = Optional.ofNullable(productSaudaResponse.getRegionId())
+//                        .orElseThrow(() -> new AppException("Region name required"));
+//            }
             productSaudaResponse.setSupplierRequestPrice(e.price());
             if (Objects.nonNull(productSaudaResponseDTO.expectedDeliveryDate()))
                 PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.expectedDeliveryDate().atTime(23, 59, 59), productSaudaResponse::setExpectedDeliveryDate);
@@ -289,9 +289,9 @@ public class ProductSaudaService extends BaseService {
 //            PartialUpdateUtil.updateIfNotNull(regionId, productSaudaResponse::setRegionId);
             productSaudaResponse.setLatestResponsePrice(e.price());
 
-            if (e.id() != null && regionId != null) {
+            if (e.id() != null && productSaudaResponse.getRegionId() != null) {
                 if (productSaudaResponse.getAdditionalExpensivenessPrice() == null)
-                    productSaudaResponse.setAdditionalExpensivenessPrice(additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(e.id(), regionId, userAuthProvider.getUserDetails().getMills())
+                    productSaudaResponse.setAdditionalExpensivenessPrice(additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdInAndDeletedFalse(e.id(), productSaudaResponse.getRegionId(), userAuthProvider.getUserDetails().getMills())
                             .stream().map(additionalExpenses ->
                                     productBhaavBook.getAdditionalExpensesListPerQuintal().get(additionalExpenses.getId())).collect(Collectors.collectingAndThen(
                                     Collectors.toList(),
