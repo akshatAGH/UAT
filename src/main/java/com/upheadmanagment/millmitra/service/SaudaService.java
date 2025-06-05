@@ -264,13 +264,15 @@ public class SaudaService extends BaseService {
     // Create a new Bhaav
     @Transactional
     public BhaavBookDTO createBhaav(BhaavBookDTO bhaavBookDTO) throws InvalidArgumentException {
-        if (bhaavBookDTO.getTrucks() <= 0 || bhaavBookDTO.getPrice().compareTo(BigDecimal.ZERO) <= 0) { // return error if quantity or price is zero
+        if (bhaavBookDTO.getTrucks() <= 0 || bhaavBookDTO.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.withZeroQuantityAndPrice.message", null));
         }
         if (!NotificationRequestType.isTypeExist(bhaavBookDTO.getRequestType())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.createBhaav.InvalidArgumentException.message", null));
         }
-        Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAll().stream()
+
+
+        Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream()
                 .collect(Collectors.toMap(
                         PriceBook::getStateId,
                         PriceBook::getPrice
