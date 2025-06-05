@@ -366,9 +366,9 @@ public class SaudaService extends BaseService {
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(bhaavBook.getMillIds().get(0)).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
 
-        if (bhaavBook.getCreatedAt().withHour(18).withMinute(0).withSecond(0).withNano(0).isBefore(LocalDateTime.now())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
-        }
+//        if (bhaavBook.getCreatedAt().withHour(18).withMinute(0).withSecond(0).withNano(0).isBefore(LocalDateTime.now())) {
+//            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.CallbackUrl.global.InvalidRequest.message", null));
+//        }
 
         if (!bhaavBook.isActive()) {
 //            notificationServicePurchase.sendNonActiveMassage(bhaavResponseDTO.getBrokerId());
