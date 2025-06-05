@@ -260,7 +260,7 @@ public class ProductSaudaService extends BaseService {
                                 .productId(e.id())
                                 .productBhaavBookId(productBhaavBook.getId())
                                 .brokerId(broker.getId())
-                                .regionId(regionId)
+                                .regionId(broker.getAssociatedRegion())
                                 .negotiationProcess(false)
                                 .build());
             } else if (customerRepo.existsByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber())) {
@@ -270,7 +270,7 @@ public class ProductSaudaService extends BaseService {
                                 .productId(e.id())
                                 .productBhaavBookId(productBhaavBook.getId())
                                 .customerId(customer.getId())
-                                .regionId(regionId)
+                                .regionId(customer.getAssociatedRegion())
                                 .negotiationProcess(false)
                                 .build());
             } else {
@@ -286,7 +286,7 @@ public class ProductSaudaService extends BaseService {
             PartialUpdateUtil.updateIfNotNull(e.id(), productSaudaResponse::setProductId);
             PartialUpdateUtil.updateIfNotNull(e.quantity(), productSaudaResponse::setQuantityPerQuintal);
             PartialUpdateUtil.updateIfNotNull(productSaudaResponseDTO.deliveryType(), productSaudaResponse::setDeliveryType);
-            PartialUpdateUtil.updateIfNotNull(regionId, productSaudaResponse::setRegionId);
+//            PartialUpdateUtil.updateIfNotNull(regionId, productSaudaResponse::setRegionId);
             productSaudaResponse.setLatestResponsePrice(e.price());
 
             if (e.id() != null && regionId != null) {
