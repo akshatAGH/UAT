@@ -945,6 +945,9 @@ public class BaseService {
      * @return The mapped `ProductBagMappingDTO` object with additional details.
      */
     public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
+        if (productBagMapping == null) {
+            return new ProductBagMappingDTO();
+        }
         ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
         productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
         productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
