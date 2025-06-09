@@ -142,6 +142,7 @@ public class SalesWhatsAppEventListener extends BaseService {
 
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(negotiateTemplateCallUrl, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.error("Response from WhatsApp when negotiation template called : {}", responseEntity.getBody());
+                log.info("Url : {}, Request Body : {}", negotiateTemplateCallUrl, requestEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().customerId()))
             customerRepo.findById(event.getSendTo().customerId()).ifPresent(customer -> {
