@@ -180,11 +180,12 @@ public class SalesWhatsAppEventListener extends BaseService {
     public void handleWhatsAppRejectMessageEvent(SalesWhatsAppRejectMessageEvent event) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-
+        ProductBagMappingDTO productBagMapping = super.mapFromProductBagMapping(productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId()).orElse(null));
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 record WpRequestBody(
                         String saudaStatus,
+                        String productName,
                         String name,
                         String number
                 ) {
@@ -192,6 +193,7 @@ public class SalesWhatsAppEventListener extends BaseService {
 
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                         "Reject",
+                        productBagMapping.getProductSKU(),
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber()
                 ), headers);
@@ -240,7 +242,7 @@ public class SalesWhatsAppEventListener extends BaseService {
         log.info("Broker {}, Customer {}", event.getSendTo().brokerId(), event.getSendTo().customerId());
 
         ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(event.getProductBhaavBook());
-
+        ProductBagMappingDTO productBagMapping = super.mapFromProductBagMapping(productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId()).orElse(null));
         record WpRequestBody(
                 String saudaStatus,
                 String name,
@@ -249,6 +251,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 String pricePerQuintal,
                 String deliveryType,
                 String date,
+                String productName,
                 String mill
         ) {
         }
@@ -268,6 +271,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
                         event.getProductSaudaResponse().getDeliveryType().name(),
                         LocalDate.now().toString(),
+                        productBagMapping.getProductSKU(),
                         productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
                 ), headers);
 
@@ -292,6 +296,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
                         event.getProductSaudaResponse().getDeliveryType().name(),
                         LocalDate.now().toString(),
+                        productBagMapping.getProductSKU(),
                         productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
                 ), headers);
 
