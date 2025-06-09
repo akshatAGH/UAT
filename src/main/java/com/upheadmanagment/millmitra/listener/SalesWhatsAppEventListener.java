@@ -128,6 +128,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         String number,
                         Long id,
                         String productName,
+                        int count,
                         String prices
                 ) {
                 }
@@ -137,6 +138,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                         event.getProductSaudaResponse().getProductId(),
                         productBagMappingDTO.getProductSKU(),
+                        event.getProductSaudaResponse().getNegotiationCount(),
                         BigDecimalFormat.format(event.getProductSaudaResponse().getOfficerNegotiatedPrice())
                 ), headers);
 

@@ -71,6 +71,7 @@ public class ProductSaudaResponse extends BaseEntity {
     @LastModifiedBy
     private Long responseByUserId;
     private boolean negotiationProcess;
+    private int negotiationCount;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
