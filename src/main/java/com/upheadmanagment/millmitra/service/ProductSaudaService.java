@@ -262,6 +262,7 @@ public class ProductSaudaService extends BaseService {
                                 .brokerId(broker.getId())
                                 .regionId(broker.getAssociatedRegion())
                                 .negotiationProcess(false)
+                                .negotiationCount(-1)
                                 .build());
             } else if (customerRepo.existsByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber())) {
                 Customer customer = customerRepo.findByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
@@ -272,6 +273,7 @@ public class ProductSaudaService extends BaseService {
                                 .customerId(customer.getId())
                                 .regionId(customer.getAssociatedRegion())
                                 .negotiationProcess(false)
+                                .negotiationCount(-1)
                                 .build());
             } else {
                 continue;
@@ -351,6 +353,7 @@ public class ProductSaudaService extends BaseService {
 
             productSaudaResponse.setMillIds(productBhaavBook.getMillIds());
             productSaudaResponse.setDirectRequest(false);
+            productSaudaResponse.setNegotiationCount(productSaudaResponse.getNegotiationCount() + 1);
             productSaudaResponse.setOfficerStatus(Objects.requireNonNullElse(productSaudaResponse.getOfficerStatus(), ProductResponse.PENDING));
             productSaudaResponseRepo.save(productSaudaResponse);
 
