@@ -183,8 +183,6 @@ public class SalesWhatsAppEventListener extends BaseService {
 
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
-                log.info("Preparing Reject message for broker: {}, Name: {}", broker.getWhatsappNumber(), broker.getName());
-
                 record WpRequestBody(
                         String saudaStatus,
                         String name,
@@ -199,7 +197,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 ), headers);
 
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(rejectTemplateCallUrl, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp when reject template called : {}", responseEntity.getBody());
+                log.info("Preparing Reject message for broker: {}, Name: {}, Response: {}", broker.getWhatsappNumber(), broker.getName(), responseEntity.getBody());
             });
 
         if (Objects.nonNull(event.getSendTo().customerId()))
@@ -219,7 +217,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 ), headers);
 
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(rejectTemplateCallUrl, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+                log.info("Preparing Reject message for Customer: {}, Name: {}, Response: {}", customer.getWhatsappNumber(), customer.getName(), responseEntity.getBody());
             });
 
         log.info("Handled WhatsAppRejectMessageEvent");
