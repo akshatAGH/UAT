@@ -259,6 +259,10 @@ public class SalesWhatsAppEventListener extends BaseService {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 
+        String quantity = event.getProductSaudaResponse().getType().equalsIgnoreCase("QUINTAL") ?
+                event.getProductSaudaResponse().getQuantityPerQuintal() + " Quintal" :
+                event.getProductSaudaResponse().getQuantityPerBag() + " Bag";
+
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 log.info("Preparing Commit message for broker: {}, Name: {}, with sauda id : {}", broker.getWhatsappNumber(), broker.getName(), event.getProductSaudaResponse().getProductSaudaId());
@@ -267,7 +271,8 @@ public class SalesWhatsAppEventListener extends BaseService {
                         "Commit",
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        event.getProductSaudaResponse().getQuantityPerBag().toString(),
+//                        event.getProductSaudaResponse().getQuantityPerBag().toString(),
+                        quantity,
                         String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
                         event.getProductSaudaResponse().getDeliveryType().name(),
                         LocalDate.now().toString(),
@@ -292,7 +297,8 @@ public class SalesWhatsAppEventListener extends BaseService {
                         "Commit",
                         customer.getName(),
                         customer.getWhatsappNumber().length() > 10 && customer.getWhatsappNumber().contains("91") ? customer.getWhatsappNumber() : "91" + customer.getWhatsappNumber(),
-                        event.getProductSaudaResponse().getQuantityPerBag().toString(),
+//                        event.getProductSaudaResponse().getQuantityPerBag().toString(),
+                        quantity,
                         String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
                         event.getProductSaudaResponse().getDeliveryType().name(),
                         LocalDate.now().toString(),
