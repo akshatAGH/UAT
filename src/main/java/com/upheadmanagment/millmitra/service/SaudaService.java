@@ -69,8 +69,6 @@ public class SaudaService extends BaseService {
     @Autowired
     private MillRepo millRepo;
     @Autowired
-    private UserMillRepo userMillRepo;
-    @Autowired
     private SaudaBookRepo saudaBookRepo;
     @Autowired
     private SaudaIdParameterRepo saudaIdParameterRepo;
@@ -118,10 +116,11 @@ public class SaudaService extends BaseService {
         draftBhaav.setPrice(bhaavBookDTO.getPrice());
         draftBhaav.setState(bhaavBookDTO.getState());
         draftBhaav.setTrucks(bhaavBookDTO.getTrucks());
-        Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAll().stream()
+        Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream()
                 .collect(Collectors.toMap(
                         PriceBook::getStateId,
-                        PriceBook::getPrice
+                        PriceBook::getPrice,
+                        BigDecimal::max
                 ));
         draftBhaav.setPriceBook(todayPriceBook);
         draftBhaav.setMillIds(userAuthProvider.getUserDetails().getMills());
@@ -1148,10 +1147,11 @@ public class SaudaService extends BaseService {
     @Transactional
     public BhaavResponseDTO createStandaloneSauda(BhaavResponseDTO bhaavResponseDTO) throws EntityNotFoundException, InvalidArgumentException, AppException, JsonProcessingException {
         // Create Bhaav
-        Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAll().stream()
+        Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream()
                 .collect(Collectors.toMap(
                         PriceBook::getStateId,
-                        PriceBook::getPrice
+                        PriceBook::getPrice,
+                        BigDecimal::max
                 ));
 
         BhaavBook bhaavBook = BhaavBook.builder()
