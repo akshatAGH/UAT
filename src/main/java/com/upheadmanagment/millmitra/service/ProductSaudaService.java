@@ -149,13 +149,15 @@ public class ProductSaudaService extends BaseService {
         Map<Long, BigDecimal> unitPricePerQuintal = exMillPrices.stream()
                 .collect(Collectors.toMap(
                         ExMillPrice::getProductBagMappingId,
-                        ExMillPrice::getUnitPricePerQuintal
+                        ExMillPrice::getUnitPricePerQuintal,
+                        BigDecimal::max
                 ));
 
         Map<Long, BigDecimal> unitPricePerBag = exMillPrices.stream()
                 .collect(Collectors.toMap(
                         ExMillPrice::getProductBagMappingId,
-                        ExMillPrice::getUnitPricePerBag
+                        ExMillPrice::getUnitPricePerBag,
+                        BigDecimal::max
                 ));
 
 //        Map<Long, BigDecimal> todayFreightBook = freightRepo.findAllByMillIdInAndDeletedFalse(authUserDetails.getMills()).stream()
@@ -186,7 +188,8 @@ public class ProductSaudaService extends BaseService {
                 )
                 .collect(Collectors.toMap(
                         AdditionalExpenses::getId,
-                        AdditionalExpenses::getPricePerQuintal
+                        AdditionalExpenses::getPricePerQuintal,
+                        BigDecimal::max
                 ));
 
         Map<Long, BigDecimal> additionalExpensesListListPerBag = additionalExpenses.stream().filter(
@@ -194,7 +197,8 @@ public class ProductSaudaService extends BaseService {
                 )
                 .collect(Collectors.toMap(
                         AdditionalExpenses::getId,
-                        AdditionalExpenses::getPricePerBag
+                        AdditionalExpenses::getPricePerBag,
+                        BigDecimal::max
                 ));
 
         ProductBhaavBook productBhaavBook = ProductBhaavBook.builder()

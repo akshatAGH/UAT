@@ -275,7 +275,8 @@ public class SaudaService extends BaseService {
         Map<Long, BigDecimal> todayPriceBook = priceBookRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream()
                 .collect(Collectors.toMap(
                         PriceBook::getStateId,
-                        PriceBook::getPrice
+                        PriceBook::getPrice,
+                        BigDecimal::max
                 ));
 
         BhaavBook bhaavBook = BhaavBook.builder()
@@ -375,7 +376,7 @@ public class SaudaService extends BaseService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.requestSauda.ActiveAnyMore.message", null));
         }
         BhaavResponse bhaavResponse;
-        BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavBook.getState(), bhaavBook.getPrice());
+//        BigDecimal priceBookBasePrice = bhaavBook.getPriceBook().getOrDefault(bhaavBook.getState(), bhaavBook.getPrice());
 
 //        BigDecimal metricToneValue = Objects.requireNonNullElse(bhaavResponseDTO.quantity(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(0.1));
         BigDecimal metricToneValue = Objects.requireNonNullElse(bhaavResponseDTO.quantity(), BigDecimal.ZERO);
@@ -388,7 +389,8 @@ public class SaudaService extends BaseService {
                             .quantity(metricToneValue)
                             .inNegotiationProcess(false)
                             .negotiationCount(-1)
-                            .priceBookBasePrice(priceBookBasePrice)
+                            .priceBookBasePrice(bhaavBook.getPriceBook().getOrDefault(Objects.requireNonNullElse(broker.getAssociatedState(), bhaavBook.getState()), bhaavBook.getPrice()))
+                            .state(broker.getAssociatedState())
                             .saudaTermId(null)
                             .build());
         } else if (partyRepo.existsByWhatsappNumberAndPurchaseSupplierTrue(bhaavResponseDTO.whatsappNumber())) {
@@ -399,14 +401,14 @@ public class SaudaService extends BaseService {
                             .partyId(party.getId())
                             .quantity(metricToneValue)
                             .inNegotiationProcess(false)
-                            .priceBookBasePrice(priceBookBasePrice)
+                            .priceBookBasePrice(bhaavBook.getPriceBook().getOrDefault(Objects.requireNonNullElse(party.getAssociatedState(), bhaavBook.getState()), bhaavBook.getPrice()))
+                            .state(party.getAssociatedState())
                             .saudaTermId(null)
                             .build());
         } else {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
-//        bhaavResponse.setState(bhaavResponseDTO.getState());
-        bhaavResponse.setState(bhaavBook.getState());
+//        bhaavResponse.setState(bhaavBook.getState());
         bhaavResponse.setBrokerRequestTruck(bhaavResponseDTO.trucks());
         bhaavResponse.setQuantity(metricToneValue);
         bhaavResponse.setBrokerStatus(bhaavResponseDTO.brokerStatus().equals(ResponseStatus.REJECT)
