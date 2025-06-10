@@ -63,13 +63,14 @@ public class TransportSaudaService extends BaseService {
     private MassagesUtil massagesUtil;
     @Autowired
     private ObjectMapper objectMapper;
+
     /**
      * updateTransportRequest - Updates a transport request for the network.
-     *
+     * <p>
      * Logic: Fetches the transport request by ID, updates its fields, sends notifications, and saves the updated request.
      *
      * @param transportRequestDTO The DTO containing updated transport request details.
-     * @param transportId The ID of the transport request to update.
+     * @param transportId         The ID of the transport request to update.
      * @return The updated TransportRequestDTO.
      * @throws EntityNotFoundException If the transport request or mill is not found.
      */
@@ -96,9 +97,10 @@ public class TransportSaudaService extends BaseService {
                 transportRequestRepo.save(transportRequest)
         );
     }
+
     /**
      * getTransportRequest - Retrieves a transport request by ID.
-     *
+     * <p>
      * Logic: Fetches the transport request by ID and maps it to a DTO.
      *
      * @param transportId The ID of the transport request to retrieve.
@@ -112,9 +114,10 @@ public class TransportSaudaService extends BaseService {
                 )
         );
     }
+
     /**
      * getAllTransportRequests - Retrieves all transport requests for a specific date.
-     *
+     * <p>
      * Logic: Fetches transport requests created within the specified date range and maps them to DTOs.
      *
      * @param requestDate The date for which transport requests are to be retrieved.
@@ -131,9 +134,10 @@ public class TransportSaudaService extends BaseService {
                 this::mapFromTransportRequestEntity
         ).toList();
     }
+
     /**
      * directTransportSauda - Creates a direct transport sauda.
-     *
+     * <p>
      * Logic: Updates the transport request, creates or updates a transporter sauda, and sends notifications.
      *
      * @param transportSaudaDTO The DTO containing details for the direct transport sauda.
@@ -157,9 +161,10 @@ public class TransportSaudaService extends BaseService {
         notificationServiceTransport.sendDirectDispatchNotification(transporterSauda.getTransporterId(), transporterSauda);
         return mapFromTransporterSaudaEntity(transporterSauda);
     }
+
     /**
      * getAllTrucks - Retrieves all trucks for a specific transport request.
-     *
+     * <p>
      * Logic: Fetches transporter saudas and their associated truck numbers for the given request ID.
      *
      * @param requestId The ID of the transport request.
@@ -175,9 +180,10 @@ public class TransportSaudaService extends BaseService {
             return Map.of("transporter", transporterNames, "trackNumber", transporterSaudas.get(0).getTruckNumber());
         }
     }
+
     /**
      * networkCallBackURL - Handles a network callback for a transport sauda.
-     *
+     * <p>
      * Logic: Updates or creates a transporter sauda based on the callback data.
      *
      * @param transportSaudaDTO The DTO containing callback data for the transport sauda.
@@ -200,9 +206,10 @@ public class TransportSaudaService extends BaseService {
         transporterSauda = transportSaudaRepo.save(transporterSauda);
         return mapFromTransporterSaudaEntity(transporterSauda);
     }
+
     /**
      * getAllTransportSauda - Retrieves all transport saudas for a specific date.
-     *
+     * <p>
      * Logic: Fetches transport saudas created within the specified date range and maps them to DTOs.
      *
      * @param requestDate The date for which transport saudas are to be retrieved.
@@ -217,9 +224,10 @@ public class TransportSaudaService extends BaseService {
         return transportSaudaRepo.findAllByCreatedAtBetweenAndOfficerStatusAndMillIdsInAndDeletedFalse(startDate, endDate, ResponseStatus.COMMIT.name(), millsJson)
                 .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
+
     /**
      * getAllTransportSaudaById - Retrieves all transport saudas for a specific transport request ID.
-     *
+     * <p>
      * Logic: Fetches transport saudas associated with the given transport request ID and maps them to DTOs.
      *
      * @param transportRequestId The ID of the transport request.
@@ -232,9 +240,10 @@ public class TransportSaudaService extends BaseService {
         return transportSaudaRepo.findAllByTransportRequestIdAndMillIdsInAndDeletedFalse(transportRequestId, millsJson)
                 .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
+
     /**
      * getTransportSaudaById - Retrieves a transport sauda by transport request ID.
-     *
+     * <p>
      * Logic: Fetches a transport sauda associated with the given transport request ID and maps it to a DTO.
      *
      * @param transportRequestId The ID of the transport request.
@@ -246,9 +255,10 @@ public class TransportSaudaService extends BaseService {
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         return this.mapFromTransporterSaudaEntity(transportSaudaRepo.findByTransportRequestIdAndOfficerStatusAndMillIdsInAndDeletedFalse(transportRequestId, ResponseStatus.COMMIT.name(), millsJson).orElse(null));
     }
+
     /**
      * sendSMSToUnReceivedUser - Sends SMS notifications to users who have not received them.
-     *
+     * <p>
      * Logic: Sends notifications for the specified transport request.
      *
      * @param transportRequestDTO The DTO containing transport request details.
@@ -260,9 +270,10 @@ public class TransportSaudaService extends BaseService {
         notificationServiceTransport.sendNetworkMassageSend(transporterSauda, transportRequestDTO.getTransporters());
         return Map.of();
     }
+
     /**
      * collectGetSMSCount - Collects the count of SMS sent for a transport request.
-     *
+     * <p>
      * Logic: Fetches the SMS record for the given transport request ID and calculates the count.
      *
      * @param transportId The ID of the transport request.
@@ -275,14 +286,15 @@ public class TransportSaudaService extends BaseService {
                 "smsCount", (smsRecord.getTransportIds().size())
         );
     }
+
     /**
      * changeStatusNetworkTransport - Changes the status of a network transport sauda.
-     *
+     * <p>
      * Logic: Updates the status of the transporter sauda and sends notifications based on the new status.
      *
      * @param transportSaudaDTO The DTO containing updated sauda details.
-     * @param status The new status to set.
-     * @param transportId The ID of the transport sauda to update.
+     * @param status            The new status to set.
+     * @param transportId       The ID of the transport sauda to update.
      * @return The updated TransportSaudaDTO.
      * @throws InvalidArgumentException If the transport request is not found or invalid arguments are provided.
      */
@@ -320,9 +332,10 @@ public class TransportSaudaService extends BaseService {
 
         return mapFromTransporterSaudaEntity(transporterSauda);
     }
+
     /**
      * directSauda - Creates or updates a direct sauda.
-     *
+     * <p>
      * Logic: Updates the transporter sauda and transport request, and sends notifications.
      *
      * @param transportSaudaDTO The DTO containing details for the direct sauda.
@@ -358,9 +371,10 @@ public class TransportSaudaService extends BaseService {
 
         return mapFromTransporterSaudaEntity(transporterSauda);
     }
+
     /**
      * cancelSauda - Cancels a transport sauda.
-     *
+     * <p>
      * Logic: Updates the transporter sauda and transport request to reflect the cancellation.
      *
      * @param transportSaudaId The ID of the transport sauda to cancel.
@@ -386,9 +400,10 @@ public class TransportSaudaService extends BaseService {
         transporterSauda = transportSaudaRepo.save(transporterSauda);
         return mapFromTransporterSaudaEntity(transporterSauda);
     }
+
     /**
      * allowActions - Checks if actions are allowed for a transport request.
-     *
+     * <p>
      * Logic: Determines if the transport request is in a state that allows further actions.
      *
      * @param transportRequestId The ID of the transport request.
@@ -398,15 +413,16 @@ public class TransportSaudaService extends BaseService {
         TransportRequest transportRequest = transportRequestRepo.findById(transportRequestId).orElse(null);
         return transportRequest == null || transportRequest.getStatus().equals(ResponseStatus.COMMIT);
     }
+
     /**
      * getTransporterRegister - Retrieves transporter register details for a date range.
-     *
+     * <p>
      * Logic: Fetches transporter saudas within the specified date range and maps them to DTOs.
      *
      * @param fromDate The start date of the range.
-     * @param toDate The end date of the range.
-     * @param cron Whether the request is triggered by a cron job.
-     * @param mills The list of mill IDs to filter by.
+     * @param toDate   The end date of the range.
+     * @param cron     Whether the request is triggered by a cron job.
+     * @param mills    The list of mill IDs to filter by.
      * @return A list of TransporterRegisterDTOs.
      * @throws Exception If an error occurs during processing.
      */
@@ -447,9 +463,10 @@ public class TransportSaudaService extends BaseService {
         }
         return transporterRegisterDTOS;
     }
+
     /**
      * updateTransportSauda - Updates a transport sauda.
-     *
+     * <p>
      * Logic: Updates the fields of the transporter sauda and saves it.
      *
      * @param transportSaudaDTO The DTO containing updated sauda details.
@@ -465,9 +482,10 @@ public class TransportSaudaService extends BaseService {
         PartialUpdateUtil.updateBooleanIfNotNull(transportSaudaDTO.isTDS(), transporterSauda::setTDS);
         return mapFromTransporterSaudaEntity(transportSaudaRepo.save(transporterSauda));
     }
+
     /**
      * makeOtherReject - Marks other transporter saudas as rejected.
-     *
+     * <p>
      * Logic: Updates the status of all transporter saudas except the specified one to "REJECT".
      *
      * @param transporterSauda The transporter sauda to exclude from rejection.
