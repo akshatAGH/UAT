@@ -112,9 +112,8 @@ public class WhatsAppEventListener extends BaseService {
                     SaudaTermEnums.Freight.EX_WAREHOUSE.name(),
                     StringUtils.hasLength(location) ? location : "--"
             ), headers);
-            log.info("{}", WHATSAPP_INIT_URL);
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_INIT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
-            log.error("Response from WhatsApp API For Broker: {} Name: {}", responseEntity.getBody(), broker.getName());
+            log.info("Initial WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_INIT_URL, responseEntity.getBody());
         });
         partyRepo.findAllById(event.getPartyIds()).forEach(party -> {
             smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
@@ -129,7 +128,7 @@ public class WhatsAppEventListener extends BaseService {
                     StringUtils.hasLength(location) ? location : "--"
             ), headers);
             ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_INIT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
-            log.error("Response from WhatsApp API For Party: {}, Name: {}", responseEntity.getBody(), party.getName());
+            log.info("Initial WhatsApp API Called Party Name: {}, Url: {},  Response: {}", party.getName(), WHATSAPP_INIT_URL, responseEntity.getBody());
         });
         log.info("Handled WhatsAppNetworkMessageEvent");
         smsRecordRepo.save(smsRecord);
@@ -179,7 +178,7 @@ public class WhatsAppEventListener extends BaseService {
                 ), headers);
                 log.info("{}", WHATSAPP_NEGOTIATE_URL);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_NEGOTIATE_URL, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API for Negotiate for broker : {}, Name : {}", responseEntity.getBody(), broker.getName());
+                log.info("Negotiation WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_NEGOTIATE_URL, responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
@@ -197,7 +196,7 @@ public class WhatsAppEventListener extends BaseService {
                 ), headers);
                 log.info("{}", WHATSAPP_NEGOTIATE_URL);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_NEGOTIATE_URL, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.error("Response from WhatsApp API for Negotiate for party : {}, Name : {}", responseEntity.getBody(), party.getName());
+                log.info("Negotiation WhatsApp API Called Party Name: {}, Url: {},  Response: {}", party.getName(), WHATSAPP_NEGOTIATE_URL, responseEntity.getBody());
             });
         log.info("Handled WhatsAppNegotiationMessageEvent");
     }
@@ -226,7 +225,7 @@ public class WhatsAppEventListener extends BaseService {
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", WHATSAPP_REJECT_URL + params);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_REJECT_URL + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.info("Response from WhatsApp API for Reject with broker {}: {}", broker.getName(), responseEntity.getBody());
+                log.info("Reject WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_REJECT_URL, responseEntity.getBody());
             });
         if (Objects.nonNull(event.getSendTo().partyId()))
             partyRepo.findById(event.getSendTo().partyId()).ifPresent(party -> {
@@ -237,7 +236,7 @@ public class WhatsAppEventListener extends BaseService {
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", WHATSAPP_REJECT_URL + params);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_REJECT_URL + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.info("Response from WhatsApp API for Reject with party {}: {}", party.getName(), responseEntity.getBody());
+                log.info("Reject WhatsApp API Called Party Name: {}, Url: {},  Response: {}", party.getName(), WHATSAPP_REJECT_URL, responseEntity.getBody());
             });
         log.info("Handled WhatsAppRejectMessageEvent");
     }
@@ -295,7 +294,7 @@ public class WhatsAppEventListener extends BaseService {
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", WHATSAPP_ACCEPT_URL + params);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_ACCEPT_URL + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.info("Response from WhatsApp API for Approve with Broker {}: {}", broker.getName(), responseEntity.getBody());
+                log.info("Approve WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_ACCEPT_URL + params, responseEntity.getBody());
 
                 if (!smsRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
                     smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), event.getSendTo().brokerId()));
@@ -312,7 +311,7 @@ public class WhatsAppEventListener extends BaseService {
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", WHATSAPP_ACCEPT_URL + params);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_ACCEPT_URL + params, HttpMethod.GET, requestEntity, JsonNode.class);
-                log.info("Response from WhatsApp API for Approve with Party {}: {}", party.getName(), responseEntity.getBody());
+                log.info("Approve WhatsApp API Called party Name: {}, Url: {},  Response: {}", party.getName(), WHATSAPP_ACCEPT_URL + params, responseEntity.getBody());
 
                 if (!smsRecord.getPartiesIds().contains(event.getSendTo().partyId())) {
                     smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), event.getSendTo().partyId()));

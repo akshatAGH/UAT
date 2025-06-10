@@ -41,6 +41,11 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 public class TransportWhatsAppEventListener extends BaseService {
+    private final String WHATSAPP_INIT_URL = "https://webhooks.botpe.in/webhook/683edc621d1fd0c920aad3fd";
+    private final String WHATSAPP_NEGOTIATE_URL = "https://webhooks.botpe.in/webhook/683f181c1d1fd0c920aaf735";
+    private final String WHATSAPP_ACCEPT_URL = "";
+    private final String WHATSAPP_REJECT_URL = "";
+
     @Qualifier("whatsAppTemplate")
     @Autowired
     private RestTemplate whatsAppTemplate;
@@ -75,7 +80,6 @@ public class TransportWhatsAppEventListener extends BaseService {
         TransportRequestDTO transportRequestDTO = super.mapFromTransportRequestEntity(event.getTransportRequest());
         transporterRepo.findAllById(transporterIdList).forEach(transporter -> {
             smsRecord.setTransportIds(updateList(smsRecord.getTransportIds(), transporter.getId()));
-            log.info("Sending notification to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
             record WpRequestBody(
                     String product,
                     String requirementId,
@@ -86,7 +90,6 @@ public class TransportWhatsAppEventListener extends BaseService {
                     String mill
             ) {
             }
-            String endPoint = "https://webhooks.botpe.in/webhook/683edc621d1fd0c920aad3fd";
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
@@ -100,8 +103,9 @@ public class TransportWhatsAppEventListener extends BaseService {
             ), headers);
 
             log.info(requestEntity.toString());
-            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
-            log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_INIT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+            log.info("Sending initial massage to transporter. Name : {}, Number : {}, Response : {}",
+                    transporter.getName(), transporter.getWhatsappNumber(), responseEntity.getBody());
         });
 
         transportSMSRecordRepo.save(smsRecord);
@@ -125,24 +129,29 @@ public class TransportWhatsAppEventListener extends BaseService {
         if (event.getSendTo() != null) {
             transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
                 salesSMSRecord.setTransportIds(updateList(salesSMSRecord.getTransportIds(), transporter.getId()));
-                log.info("Sending negotiation massage to transporter: {}, Name : {}, Negotiate Amount : {}", transporter.getId(), transporter.getName(), event.getTransporterSauda().getOfficerRequestFreightRate());
-//                record WpRequestBody(
-//                        String reson,
-//                        BigDecimal price,
-//                        String number
-//                ) {
-//                }
-//                String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
-//                HttpHeaders headers = new HttpHeaders();
-//                headers.setContentType(MediaType.APPLICATION_JSON);
-//                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-//                        "negotiation",
-//                        event.getTransporterSauda().getOfficerNegotiatedPrice(),
-//                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber()
-//                ), headers);
-//
-//                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
-//                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
+                record WpRequestBody(
+                        String name,
+                        String number,
+                        String requirementId,
+                        String quotedTruck,
+                        String quotedRequestedPrice,
+                        int count
+                ) {
+                }
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                        transporter.getName(),
+                        transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
+                        generateRequirementId(event.getTransporterSauda().getTransportRequestId(), event.getTransporterSauda().getCreatedAt()),
+                        String.valueOf(event.getTransporterSauda().getTruckCount()),
+                        BigDecimalFormat.format(event.getTransporterSauda().getOfficerRequestFreightRate()),
+                        event.getTransporterSauda().getNegotiationCount()
+                ), headers);
+
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_NEGOTIATE_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                log.info("Sending negotiation massage to transporter Name : {}, Negotiate Amount : {}, Response : {}",
+                        transporter.getName(), event.getTransporterSauda().getOfficerRequestFreightRate(), responseEntity.getBody());
             });
         }
         transportSMSRecordRepo.save(salesSMSRecord);
