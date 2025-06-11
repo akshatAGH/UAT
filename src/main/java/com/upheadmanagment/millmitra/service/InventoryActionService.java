@@ -754,7 +754,7 @@ public class InventoryActionService extends BaseService {
                 .deliveredQuantity(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO))
                 .quantityType(inventoryRequestDTO.getQuantityType())
                 .build();
-        inventoryLogRepo.saveAndFlush(inventoryLog);
+        inventoryLogRepo.save(inventoryLog);
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(inventoryRequest.getMillIds(), List.of()));
         inventoryStockReportRepo.findByInventoryAndMillIdsContainsAndCreatedAtBetweenAndDeletedFalse(inventory.getId(), millsJson, LocalDate.now().atStartOfDay(), LocalDate.now().atTime(23, 59, 59)).ifPresentOrElse(
                 inventoryStockReport -> {
