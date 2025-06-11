@@ -266,7 +266,7 @@ public class ProductSaudaService extends BaseService {
                                 .brokerId(broker.getId())
                                 .regionId(broker.getAssociatedRegion())
                                 .negotiationProcess(false)
-                                .negotiationCount(-1)
+                                .negotiationCount(0)
                                 .build());
             } else if (customerRepo.existsByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber())) {
                 Customer customer = customerRepo.findByWhatsappNumberAndSalesSupplierTrue(productSaudaResponseDTO.whatsappNumber()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
@@ -277,7 +277,7 @@ public class ProductSaudaService extends BaseService {
                                 .customerId(customer.getId())
                                 .regionId(customer.getAssociatedRegion())
                                 .negotiationProcess(false)
-                                .negotiationCount(-1)
+                                .negotiationCount(0)
                                 .build());
             } else {
                 continue;
