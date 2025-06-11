@@ -28,7 +28,7 @@ public class InventoryLog extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
+    @ManyToOne(cascade = CascadeType.PERSIST)
     @JoinColumn(name = "inventory_request_id", referencedColumnName = "id")
     private InventoryRequest inventoryRequest;
     private BigDecimal deliveredQuantity;
