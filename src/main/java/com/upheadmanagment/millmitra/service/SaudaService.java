@@ -387,7 +387,7 @@ public class SaudaService extends BaseService {
                             .brokerId(broker.getId())
                             .quantity(metricToneValue)
                             .inNegotiationProcess(false)
-                            .negotiationCount(-1)
+                            .negotiationCount(0)
                             .priceBookBasePrice(bhaavBook.getPriceBook().getOrDefault(Objects.requireNonNullElse(broker.getAssociatedState(), bhaavBook.getState()), bhaavBook.getPrice()))
                             .state(broker.getAssociatedState())
                             .saudaTermId(null)
