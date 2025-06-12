@@ -225,6 +225,22 @@ public class TransportSaudaService extends BaseService {
                 .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
 
+//    /**
+//     * getAllTransportSaudaById - Retrieves all transport saudas for a specific transport request ID.
+//     * <p>
+//     * Logic: Fetches transport saudas associated with the given transport request ID and maps them to DTOs.
+//     *
+//     * @param transportRequestId The ID of the transport request.
+//     * @return A list of TransportSaudaDTOs.
+//     * @throws Exception If an error occurs during processing.
+//     */
+//    @SneakyThrows
+//    public List<TransportSaudaDTO> getAllTransportSaudaById(Long transportRequestId) {
+//        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+//        return transportSaudaRepo.findAllByTransportRequestIdAndMillIdsInAndDeletedFalse(transportRequestId, millsJson)
+//                .stream().map(this::mapFromTransporterSaudaEntity).toList();
+//    }
+
     /**
      * getAllTransportSaudaById - Retrieves all transport saudas for a specific transport request ID.
      * <p>
@@ -236,8 +252,7 @@ public class TransportSaudaService extends BaseService {
      */
     @SneakyThrows
     public List<TransportSaudaDTO> getAllTransportSaudaById(Long transportRequestId) {
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        return transportSaudaRepo.findAllByTransportRequestIdAndMillIdsInAndDeletedFalse(transportRequestId, millsJson)
+        return transportSaudaRepo.findByTransportRequestIdAndDeletedFalse(transportRequestId)
                 .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
 
