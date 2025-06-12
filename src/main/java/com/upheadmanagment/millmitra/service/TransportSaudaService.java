@@ -198,9 +198,10 @@ public class TransportSaudaService extends BaseService {
         TransporterSauda transporterSauda = transportSaudaRepo.findByTransportRequestIdAndTransporterIdAndDeletedFalse(getTransportRequestId, transporter.getId()).orElse(TransporterSauda.builder()
                 .transporterId(transporter.getId())
                 .transportRequestId(getTransportRequestId)
+                .negotiationCount(0)
                 .build());
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTransporterRequestFreightRate(), transporterSauda::setTransporterRequestFreightRate);
-        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTruckCount(), transporterSauda::setTruckCount);
+        transporterSauda.setNegotiationCount(transporterSauda.getNegotiationCount() + 1);
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
         transporterSauda.setOfficerStatus(ResponseStatus.PENDING);
         transporterSauda = transportSaudaRepo.save(transporterSauda);

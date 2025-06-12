@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
 @Component
 public class TransportWhatsAppEventListener extends BaseService {
     private final String WHATSAPP_INIT_URL = "https://webhooks.botpe.in/webhook/683edc621d1fd0c920aad3fd";
-    private final String WHATSAPP_NEGOTIATE_URL = "https://webhooks.botpe.in/webhook/683f181c1d1fd0c920aaf735";
+    private final String WHATSAPP_NEGOTIATE_URL = "https://webhooks.botpe.in/bot/inbound/684ac0681d1fd0c920aef20a";
     private final String WHATSAPP_ACCEPT_URL = "https://webhooks.botpe.in/webhook/684a85ad1d1fd0c920aeb3e9";
     private final String WHATSAPP_REJECT_URL = "https://webhooks.botpe.in/webhook/684a85ad1d1fd0c920aeb3e9";
 
@@ -238,7 +238,7 @@ public class TransportWhatsAppEventListener extends BaseService {
                         BigDecimalFormat.format(Objects.requireNonNullElse(event.getTransporterSauda().getOfficerRequestFreightRate(), Objects.requireNonNullElse(event.getTransporterSauda().getTransporterRequestFreightRate(), BigDecimal.ZERO))),
                         event.getTransporterSauda().getSaudaTermAdvancePayment() ? "Advance ₹" + BigDecimalFormat.format(event.getTransporterSauda().getSaudaTermAdvancePaymentAmount()) : "No Advance"
                 ), headers);
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_REJECT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.info("Sending Approve massage to transporter Name : {}, Response : {}",
                         transporter.getName(), responseEntity.getBody());
                 if (!transportSMSRecord.getTransportIds().contains(event.getSendTo())) {
