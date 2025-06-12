@@ -99,7 +99,7 @@ public class TransportWhatsAppEventListener extends BaseService {
                     generateRequirementId(event.getTransportRequest().getId(), event.getTransportRequest().getCreatedAt()),
                     transporter.getName(),
                     transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
-                    BigDecimalFormat.format(event.getTransportRequest().getTotalQuantity()),
+                    BigDecimalFormat.format(event.getTransportRequest().getTotalQuantity()) + " metric tons",
                     transportRequestDTO.getRegion().getRegionName(),
                     transportRequestDTO.getMill().getMillName()
             ), headers);
