@@ -56,8 +56,6 @@ public class TransportSaudaService extends BaseService {
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
-    private UserMillRepo userMillRepo;
-    @Autowired
     private UserAuthProvider userAuthProvider;
     @Autowired
     private MassagesUtil massagesUtil;
@@ -72,9 +70,7 @@ public class TransportSaudaService extends BaseService {
      * @param transportRequestDTO The DTO containing updated transport request details.
      * @param transportId         The ID of the transport request to update.
      * @return The updated TransportRequestDTO.
-     * @throws EntityNotFoundException If the transport request or mill is not found.
      */
-    // Update Transport Request For Network
     @SneakyThrows
     @Transactional
     public TransportRequestDTO updateTransportRequest(TransportRequestDTO transportRequestDTO, Long transportId) {
@@ -122,9 +118,8 @@ public class TransportSaudaService extends BaseService {
      *
      * @param requestDate The date for which transport requests are to be retrieved.
      * @return A list of TransportRequestDTOs.
-     * @throws Exception If an error occurs during processing.
      */
-    // Get All Transport Request
+
     @SneakyThrows
     public List<TransportRequestDTO> getAllTransportRequests(LocalDateTime requestDate) {
         LocalDateTime startDate = requestDate.withHour(0).withMinute(0).withSecond(0);
@@ -142,9 +137,7 @@ public class TransportSaudaService extends BaseService {
      *
      * @param transportSaudaDTO The DTO containing details for the direct transport sauda.
      * @return The created or updated TransportSaudaDTO.
-     * @throws Exception If an error occurs during processing.
      */
-    // Direct Transport Sauda
     @Transactional
     public TransportSaudaDTO directTransportSauda(DirectTransportSaudaDTO transportSaudaDTO) {
         transportSaudaDTO.getTransportRequest().setStatus(ResponseStatus.COMMIT);
@@ -201,6 +194,7 @@ public class TransportSaudaService extends BaseService {
                 .negotiationCount(0)
                 .build());
         PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTransporterRequestFreightRate(), transporterSauda::setTransporterRequestFreightRate);
+        PartialUpdateUtil.updateIfNotNull(transportSaudaDTO.getTruckCount(), transporterSauda::setTruckCount);
         transporterSauda.setNegotiationCount(transporterSauda.getNegotiationCount() + 1);
         transporterSauda.setTransporterStatus(ResponseStatus.ACCEPT);
         transporterSauda.setOfficerStatus(ResponseStatus.PENDING);
@@ -215,7 +209,6 @@ public class TransportSaudaService extends BaseService {
      *
      * @param requestDate The date for which transport saudas are to be retrieved.
      * @return A list of TransportSaudaDTOs.
-     * @throws Exception If an error occurs during processing.
      */
     @SneakyThrows
     public List<TransportSaudaDTO> getAllTransportSauda(LocalDateTime requestDate) {
@@ -226,15 +219,6 @@ public class TransportSaudaService extends BaseService {
                 .stream().map(this::mapFromTransporterSaudaEntity).toList();
     }
 
-//    /**
-//     * getAllTransportSaudaById - Retrieves all transport saudas for a specific transport request ID.
-//     * <p>
-//     * Logic: Fetches transport saudas associated with the given transport request ID and maps them to DTOs.
-//     *
-//     * @param transportRequestId The ID of the transport request.
-//     * @return A list of TransportSaudaDTOs.
-//     * @throws Exception If an error occurs during processing.
-//     */
 //    @SneakyThrows
 //    public List<TransportSaudaDTO> getAllTransportSaudaById(Long transportRequestId) {
 //        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
@@ -249,7 +233,6 @@ public class TransportSaudaService extends BaseService {
      *
      * @param transportRequestId The ID of the transport request.
      * @return A list of TransportSaudaDTOs.
-     * @throws Exception If an error occurs during processing.
      */
     @SneakyThrows
     public List<TransportSaudaDTO> getAllTransportSaudaById(Long transportRequestId) {
@@ -264,7 +247,6 @@ public class TransportSaudaService extends BaseService {
      *
      * @param transportRequestId The ID of the transport request.
      * @return The TransportSaudaDTO of the requested transport sauda.
-     * @throws Exception If an error occurs during processing.
      */
     @SneakyThrows
     public TransportSaudaDTO getTransportSaudaById(Long transportRequestId) {
@@ -440,7 +422,6 @@ public class TransportSaudaService extends BaseService {
      * @param cron     Whether the request is triggered by a cron job.
      * @param mills    The list of mill IDs to filter by.
      * @return A list of TransporterRegisterDTOs.
-     * @throws Exception If an error occurs during processing.
      */
     @SneakyThrows
     public List<TransporterRegisterDTO> getTransporterRegister(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> mills) {
@@ -505,7 +486,6 @@ public class TransportSaudaService extends BaseService {
      * Logic: Updates the status of all transporter saudas except the specified one to "REJECT".
      *
      * @param transporterSauda The transporter sauda to exclude from rejection.
-     * @throws Exception If an error occurs during processing.
      */
     @SneakyThrows
     protected void makeOtherReject(TransporterSauda transporterSauda) {
