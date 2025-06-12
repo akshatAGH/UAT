@@ -29,9 +29,11 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -43,8 +45,8 @@ import java.util.stream.Collectors;
 public class TransportWhatsAppEventListener extends BaseService {
     private final String WHATSAPP_INIT_URL = "https://webhooks.botpe.in/webhook/683edc621d1fd0c920aad3fd";
     private final String WHATSAPP_NEGOTIATE_URL = "https://webhooks.botpe.in/webhook/683f181c1d1fd0c920aaf735";
-    private final String WHATSAPP_ACCEPT_URL = "";
-    private final String WHATSAPP_REJECT_URL = "";
+    private final String WHATSAPP_ACCEPT_URL = "https://webhooks.botpe.in/webhook/684a85ad1d1fd0c920aeb3e9";
+    private final String WHATSAPP_REJECT_URL = "https://webhooks.botpe.in/webhook/684a85ad1d1fd0c920aeb3e9";
 
     @Qualifier("whatsAppTemplate")
     @Autowired
@@ -172,12 +174,25 @@ public class TransportWhatsAppEventListener extends BaseService {
                 .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransporterSauda().getTransportRequestId())
                         .transportIds(new ArrayList<>()).build());
 
+        record WpRequestBody(
+                String name,
+                String number,
+                String type
+        ) {
+        }
+
         if (event.getSendTo() != null) {
             transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
-                transportSMSRecord.setTransportIds(updateList(transportSMSRecord.getTransportIds(), transporter.getId()));
-                log.info("Sending Reject massage to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
-
-                // Publish reject event
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                        transporter.getName(),
+                        transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
+                        "reject"
+                ), headers);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_REJECT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                log.info("Sending Reject massage to transporter Name : {}, Response : {}",
+                        transporter.getName(), responseEntity.getBody());
             });
         }
         transportSMSRecordRepo.save(transportSMSRecord);
@@ -198,37 +213,34 @@ public class TransportWhatsAppEventListener extends BaseService {
                 .orElse(TransportSMSRecord.builder().transportRequestId(event.getTransporterSauda().getTransportRequestId())
                         .transportIds(new ArrayList<>()).build());
 
+        record WpRequestBody(
+                String name,
+                String number,
+                String type,
+                String mill,
+                int truck,
+                String freight,
+                String paymentType
+        ) {
+        }
+
+        TransportRequestDTO transportRequestDTO = super.mapFromTransportRequestEntity(transportRequestRepo.findById(event.getTransporterSauda().getTransportRequestId()).orElse(null));
         if (event.getSendTo() != null) {
             transporterRepo.findById(event.getSendTo()).ifPresent(transporter -> {
-                transportSMSRecord.setTransportIds(updateList(transportSMSRecord.getTransportIds(), transporter.getId()));
-                log.info("Sending Approve massage to transporter: {}, Name : {}", transporter.getId(), transporter.getName());
-
-//                record WpRequestBody(
-//                        String reson,
-//                        String quantity,
-//                        String region,
-//                        String deliveryType,
-//                        String price,
-//                        String name,
-//                        String number
-//                ) {
-//                }
-//                String endPoint = "https://webhooks.botpe.in/webhook/67dbe238746dcfd84f642124";
-//                HttpHeaders headers = new HttpHeaders();
-//                headers.setContentType(MediaType.APPLICATION_JSON);
-//                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-//                        "commit",
-//                        event.getProductSaudaResponse().getQuantityPerBag() + "/per bag",
-//                        "Delhi NCR",
-//                        event.getProductSaudaResponse().getDeliveryType().name(),
-//                        BigDecimalFormat.format(event.getProductSaudaResponse().getOfficerNegotiatedPrice()),
-//                        broker.getName(),
-//                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber()
-//                ), headers);
-//
-//                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(endPoint, HttpMethod.POST, requestEntity, JsonNode.class);
-//                log.error("Response from WhatsApp API: {}", responseEntity.getBody());
-
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                        transporter.getName(),
+                        transporter.getWhatsappNumber().length() > 10 && transporter.getWhatsappNumber().contains("91") ? transporter.getWhatsappNumber() : "91" + transporter.getWhatsappNumber(),
+                        "commit",
+                        Objects.nonNull(transportRequestDTO) ? transportRequestDTO.getMill().getMillName() : "--",
+                        event.getTransporterSauda().getTruckCount(),
+                        BigDecimalFormat.format(Objects.requireNonNullElse(event.getTransporterSauda().getOfficerRequestFreightRate(), Objects.requireNonNullElse(event.getTransporterSauda().getTransporterRequestFreightRate(), BigDecimal.ZERO))),
+                        event.getTransporterSauda().getSaudaTermAdvancePayment() ? "Advance ₹" + BigDecimalFormat.format(event.getTransporterSauda().getSaudaTermAdvancePaymentAmount()) : "No Advance"
+                ), headers);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_REJECT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                log.info("Sending Approve massage to transporter Name : {}, Response : {}",
+                        transporter.getName(), responseEntity.getBody());
                 if (!transportSMSRecord.getTransportIds().contains(event.getSendTo())) {
                     transportSMSRecord.setTransportIds(updateList(transportSMSRecord.getTransportIds(), event.getSendTo()));
                     transportSMSRecordRepo.save(transportSMSRecord);
