@@ -101,12 +101,14 @@ public class WhatsAppEventListener extends BaseService {
         String location = Objects.nonNull(event.getBhaavBookDTO()) ? event.getBhaavBookDTO().getMills().stream().map(MillDTO::getMillName).collect(Collectors.joining(",")) : "--";
 //        Objects.nonNull(event.getBhaavBookDTO()) ? Objects.nonNull(event.getBhaavBookDTO().getStateName()) ? StringUtils.hasLength(event.getBhaavBookDTO().getStateName().getStateName()) ? event.getBhaavBookDTO().getStateName().getStateName(): "--" : "--" : "--"
         brokerRepo.findAllById(event.getBrokerIds()).forEach(broker -> {
+            BigDecimal price = event.getBhaavBook().getState().equals(broker.getAssociatedState()) ? event.getBhaavBook().getPrice() : event.getBhaavBook().getPriceBook().get(broker.getAssociatedState());
             smsRecord.setBrokerIds(updateList(smsRecord.getBrokerIds(), broker.getId()));
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                     broker.getName(),
                     broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                     requirementId,
-                    BigDecimalFormat.format(event.getBhaavBook().getPrice()),
+//                    BigDecimalFormat.format(event.getBhaavBook().getPrice()),
+                    BigDecimalFormat.format(price),
                     "",
                     LocalDate.now().toString(),
                     SaudaTermEnums.Freight.EX_WAREHOUSE.name(),
@@ -116,12 +118,14 @@ public class WhatsAppEventListener extends BaseService {
             log.info("Initial WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_INIT_URL, responseEntity.getBody());
         });
         partyRepo.findAllById(event.getPartyIds()).forEach(party -> {
+            BigDecimal price = event.getBhaavBook().getState().equals(party.getAssociatedState()) ? event.getBhaavBook().getPrice() : event.getBhaavBook().getPriceBook().get(party.getAssociatedState());
             smsRecord.setPartiesIds(updateList(smsRecord.getPartiesIds(), party.getId()));
             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                     party.getName(),
                     party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
                     requirementId,
-                    BigDecimalFormat.format(event.getBhaavBook().getPrice()),
+//                    BigDecimalFormat.format(event.getBhaavBook().getPrice()),
+                    BigDecimalFormat.format(price),
                     "",
                     LocalDate.now().toString(),
                     SaudaTermEnums.Freight.EX_WAREHOUSE.name(),
