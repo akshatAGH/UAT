@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.listener;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.dto.MillDTO;
 import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
@@ -331,6 +332,9 @@ public class SalesWhatsAppEventListener extends BaseService {
                 .map(e -> e.getProduct().getProductSku())
                 .collect(Collectors.joining(", "));
 
+        List<MillDTO> mills = millRepo.findAllById(event.getPurchaseOrderInformationDTO().getAssociatedMillIds()).stream().filter(e -> !e.isDeleted())
+                .map(super::mapFromMillEntity).toList();
+
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
@@ -341,7 +345,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
                         event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
                         LocalDate.now().toString(),
-                        productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
+                        mills.isEmpty() ? "--" : mills.get(0).getMillName()
                 ), headers);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.info("Direct WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
@@ -357,11 +361,11 @@ public class SalesWhatsAppEventListener extends BaseService {
                         String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
                         event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
                         LocalDate.now().toString(),
-                        productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
+                        mills.isEmpty() ? "--" : mills.get(0).getMillName()
                 ), headers);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.info("Direct WhatsApp API Called Customer Name: {}, Url: {},  Response: {}", customer.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
-                
+
             });
 
         log.info("Handled handleWhatsAppDirectApproveMessageEvent");
