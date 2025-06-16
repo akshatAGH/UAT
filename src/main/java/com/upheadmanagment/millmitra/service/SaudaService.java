@@ -1237,10 +1237,15 @@ public class SaudaService extends BaseService {
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         dto.setStateName(stateDTO);
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
-            notificationServicePurchase.sendApproveMassageSend(new PurchaseSuppliersId(
-                    finalBhaavResponse.getBrokerId(),
-                    finalBhaavResponse.getPartyId()
-            ), finalBhaavResponse, finalBhaavResponse.getBrokerRequestTruck(), Objects.requireNonNullElse(finalBhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO), Objects.requireNonNullElse(finalBhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now())); // Send success massage
+            notificationServicePurchase.sendDirectApproveMassageSend(
+                    new PurchaseSuppliersId(
+                            bhaavResponse.getBrokerId(),
+                            bhaavResponse.getPartyId()
+                    ),
+                    bhaavResponse,
+                    bhaavResponse.getBrokerRequestTruck(),
+                    Objects.requireNonNullElse(bhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(bhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now()));
         }
         log.info("Sauda Term : {}", dto.getSaudaTerm());
 

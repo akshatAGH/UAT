@@ -602,7 +602,7 @@ public class ProductSaudaService extends BaseService {
         purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(saveProductSaudaResponse.getId());
         productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
         SuppliersId suppliersId = new SuppliersId(purchaseOrderInformationDTO.getBrokerId(), purchaseOrderInformationDTO.getCustomerId());
-        notificationServiceSales.sendDirectDispatchNotification(suppliersId, purchaseOrderInformation);
+        notificationServiceSales.sendDirectApproveNotification(suppliersId, saveProductSaudaResponse);
 
         if (purchaseOrderInformationDTO.getDeliveryType().equals(DeliveryType.FOR)) {
             transportRequestRepo.save(TransportRequest.builder()

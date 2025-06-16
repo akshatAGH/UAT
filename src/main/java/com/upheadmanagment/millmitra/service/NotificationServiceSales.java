@@ -11,11 +11,7 @@ import com.upheadmanagment.millmitra.dto.records.Supplier;
 import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
-import com.upheadmanagment.millmitra.entity.PurchaseOrderInformation;
-import com.upheadmanagment.millmitra.event.SalesWhatsAppApproveMessageEvent;
-import com.upheadmanagment.millmitra.event.SalesWhatsAppNegotiationMessageEvent;
-import com.upheadmanagment.millmitra.event.SalesWhatsAppNetworkMessageEvent;
-import com.upheadmanagment.millmitra.event.SalesWhatsAppRejectMessageEvent;
+import com.upheadmanagment.millmitra.event.*;
 import com.upheadmanagment.millmitra.repository.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.ProductBhaavBookRepo;
@@ -94,6 +90,20 @@ public class NotificationServiceSales {
     }
 
     /**
+     * sendDirectApproveNotification - Sends an approval notification.
+     * Logic: Publishes a Sales WhatsApp approval message event with product and approval details.
+     *
+     * @param suppliersId          The SuppliersId object representing the recipient.
+     * @param productSaudaResponse The ProductSaudaResponse entity containing response details.
+     */
+    @Async
+    public void sendDirectApproveNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
+        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
+        SalesWhatsAppDirectApproveMessageEvent event = new SalesWhatsAppDirectApproveMessageEvent(this, suppliersId, productSaudaResponse, productBhaavBook, 0, BigDecimal.ONE, LocalDateTime.now());
+        applicationEventPublisher.publishEvent(event);
+    }
+
+    /**
      * sendRejectNotification - Sends a rejection notification.
      * Logic: Publishes a Sales WhatsApp rejection message event.
      *
@@ -123,27 +133,6 @@ public class NotificationServiceSales {
         if (suppliersId.customerId() != null) {
             customerRepo.findById(suppliersId.customerId()).ifPresent(customer -> {
                 log.info("Sending Non Active massage to customer: {}, Name : {}", customer.getId(), customer.getName());
-            });
-        }
-    }
-
-    /**
-     * sendDirectDispatchNotification - Sends a direct dispatch notification.
-     * Logic: Logs and sends a direct dispatch message to brokers or customers based on their IDs.
-     *
-     * @param suppliersId              The SuppliersId object containing broker and customer IDs.
-     * @param purchaseOrderInformation The PurchaseOrderInformation entity containing order details.
-     */
-    @Async
-    public void sendDirectDispatchNotification(SuppliersId suppliersId, PurchaseOrderInformation purchaseOrderInformation) {
-        if (suppliersId.brokerId() != null) {
-            brokerRepo.findById(suppliersId.brokerId()).ifPresent(broker -> {
-                log.info("Sending Direct Dispatch massage to broker: {}, Name : {}", broker.getId(), broker.getName());
-            });
-        }
-        if (suppliersId.customerId() != null) {
-            customerRepo.findById(suppliersId.customerId()).ifPresent(customer -> {
-                log.info("Sending Direct Dispatch massage to customer: {}, Name : {}", customer.getId(), customer.getName());
             });
         }
     }

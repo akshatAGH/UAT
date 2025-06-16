@@ -11,10 +11,7 @@ import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.SalesSMSRecord;
-import com.upheadmanagment.millmitra.event.SalesWhatsAppApproveMessageEvent;
-import com.upheadmanagment.millmitra.event.SalesWhatsAppNegotiationMessageEvent;
-import com.upheadmanagment.millmitra.event.SalesWhatsAppNetworkMessageEvent;
-import com.upheadmanagment.millmitra.event.SalesWhatsAppRejectMessageEvent;
+import com.upheadmanagment.millmitra.event.*;
 import com.upheadmanagment.millmitra.repository.SalesSMSRecordRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -47,6 +44,7 @@ public class SalesWhatsAppEventListener extends BaseService {
     //    private final String WHATSAPP_REJECT_URL = "https://webhooks.botpe.in/webhook/683580711eff33b6f1b72124";
     private final String WHATSAPP_REJECT_URL = "https://webhooks.botpe.in/webhook/684043221d1fd0c920ab6bef";
     private final String WHATSAPP_ACCEPT_URL = "https://webhooks.botpe.in/webhook/684043221d1fd0c920ab6bef";
+    private final String WHATSAPP_DIRECT_ACCEPT_URL = "https://webhooks.botpe.in/webhook/684d7aaf1d1fd0c920afb4ca";
 
     @Qualifier("whatsAppTemplate")
     @Autowired
@@ -291,6 +289,85 @@ public class SalesWhatsAppEventListener extends BaseService {
         log.info("Handled WhatsAppApproveMessageEvent");
     }
 
+    /**
+     * Handles the SalesWhatsAppDirectApproveMessageEvent.
+     * Sends approval messages to brokers or customers.
+     *
+     * @param event the SalesWhatsAppDirectApproveMessageEvent containing event details
+     */
+    @Async
+    @EventListener
+    public void handleWhatsAppDirectApproveMessageEvent(SalesWhatsAppDirectApproveMessageEvent event) {
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(event.getProductBhaavBook().getId())
+                .orElse(SalesSMSRecord.builder().productBhaavBookId(event.getProductBhaavBook().getId())
+                        .brokerIds(List.of())
+                        .customerIds(List.of()).build());
+        ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(event.getProductBhaavBook());
+        ProductBagMappingDTO productBagMapping = super.mapFromProductBagMapping(productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId()).orElse(null));
+        record WpRequestBody(
+                String name,
+                String number,
+                String productName,
+                String quantity,
+                String pricePerQuintal,
+                String deliveryType,
+                String date,
+                String mill
+        ) {
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        String quantity = event.getProductSaudaResponse().getType().equalsIgnoreCase("QUINTAL") ?
+                event.getProductSaudaResponse().getQuantityPerQuintal() + " Quintal" :
+                event.getProductSaudaResponse().getQuantityPerBag() + " Bag";
+
+        if (Objects.nonNull(event.getSendTo().brokerId()))
+            brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
+                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                        broker.getName(),
+                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+                        productBagMapping.getProductSKU(),
+                        quantity,
+                        String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
+                        event.getProductSaudaResponse().getDeliveryType().name(),
+                        LocalDate.now().toString(),
+                        productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
+                ), headers);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                log.info("Direct WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
+
+                if (!salesSMSRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
+                    salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), event.getSendTo().brokerId()));
+                    salesSMSRecordRepo.save(salesSMSRecord);
+                }
+            });
+
+        if (Objects.nonNull(event.getSendTo().customerId()))
+            customerRepo.findById(event.getSendTo().customerId()).ifPresent(customer -> {
+                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                        customer.getName(),
+                        customer.getWhatsappNumber().length() > 10 && customer.getWhatsappNumber().contains("91") ? customer.getWhatsappNumber() : "91" + customer.getWhatsappNumber(),
+                        productBagMapping.getProductSKU(),
+                        quantity,
+                        String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
+                        event.getProductSaudaResponse().getDeliveryType().name(),
+                        LocalDate.now().toString(),
+                        productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
+                ), headers);
+                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                log.info("Direct WhatsApp API Called Customer Name: {}, Url: {},  Response: {}", customer.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
+
+                if (!salesSMSRecord.getCustomerIds().contains(event.getSendTo().customerId())) {
+                    salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), event.getSendTo().customerId()));
+                    salesSMSRecordRepo.save(salesSMSRecord);
+                }
+            });
+
+        log.info("Handled handleWhatsAppDirectApproveMessageEvent");
+    }
+    
     /**
      * Updates the list of broker IDs by adding a new broker ID.
      * Ensures that the list remains unique.
