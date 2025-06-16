@@ -6,9 +6,8 @@
 
 package com.upheadmanagment.millmitra.event;
 
+import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.records.SuppliersId;
-import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
-import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
@@ -31,12 +30,7 @@ public class SalesWhatsAppDirectApproveMessageEvent extends ApplicationEvent {
     /**
      * The response details of the product Sauda.
      */
-    private final ProductSaudaResponse productSaudaResponse;
-
-    /**
-     * The Bhaav book details of the product.
-     */
-    private final ProductBhaavBook productBhaavBook;
+    private final PurchaseOrderInformationDTO purchaseOrderInformationDTO;
 
     /**
      * The truck number associated with the sales transaction.
@@ -56,19 +50,17 @@ public class SalesWhatsAppDirectApproveMessageEvent extends ApplicationEvent {
     /**
      * Constructs a new SalesWhatsAppDirectApproveMessageEvent.
      *
-     * @param source               The object on which the event initially occurred (never {@code null}).
-     * @param sendTo               The recipient of the WhatsApp message.
-     * @param productSaudaResponse The response details of the product Sauda.
-     * @param productBhaavBook     The Bhaav book details of the product.
-     * @param truckNumber          The truck number associated with the sales transaction.
-     * @param price                The price of the product as a BigDecimal.
-     * @param DeliveryDate         The delivery date of the product as a LocalDateTime.
+     * @param source                      The object on which the event initially occurred (never {@code null}).
+     * @param sendTo                      The recipient of the WhatsApp message.
+     * @param purchaseOrderInformationDTO The response details of the product Sauda.
+     * @param truckNumber                 The truck number associated with the sales transaction.
+     * @param price                       The price of the product as a BigDecimal.
+     * @param DeliveryDate                The delivery date of the product as a LocalDateTime.
      */
-    public SalesWhatsAppDirectApproveMessageEvent(Object source, SuppliersId sendTo, ProductSaudaResponse productSaudaResponse, ProductBhaavBook productBhaavBook, int truckNumber, BigDecimal price, LocalDateTime DeliveryDate) {
+    public SalesWhatsAppDirectApproveMessageEvent(Object source, SuppliersId sendTo, PurchaseOrderInformationDTO purchaseOrderInformationDTO, int truckNumber, BigDecimal price, LocalDateTime DeliveryDate) {
         super(source);
         this.sendTo = sendTo;
-        this.productSaudaResponse = productSaudaResponse;
-        this.productBhaavBook = productBhaavBook;
+        this.purchaseOrderInformationDTO = purchaseOrderInformationDTO;
         this.truckNumber = truckNumber;
         this.price = BigDecimalFormat.format(price);
         this.DeliveryDate = DeliveryDate.toLocalDate().toString();

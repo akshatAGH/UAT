@@ -616,7 +616,7 @@ public class ProductSaudaService extends BaseService {
         PurchaseOrderInformationDTO responseDto = this.mapFromDirectDispatchEntity(savepurchaseOrderInformation);
         ProductSaudaResponseDTO data = this.mapFromProductSaudaResponseEntity(saveProductSaudaResponse);
         sendCreateSalesSaudaNotification(responseDto, data, DeliveryType.FOR);
-        notificationServiceSales.sendDirectApproveNotification(suppliersId, saveProductSaudaResponse);
+        notificationServiceSales.sendDirectApproveNotification(suppliersId, responseDto);
         return responseDto;
     }
 
