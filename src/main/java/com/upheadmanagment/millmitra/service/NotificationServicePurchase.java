@@ -13,10 +13,7 @@ import com.upheadmanagment.millmitra.entity.BhaavBook;
 import com.upheadmanagment.millmitra.entity.BhaavResponse;
 import com.upheadmanagment.millmitra.entity.SaudaBook;
 import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.event.WhatsAppApproveMessageEvent;
-import com.upheadmanagment.millmitra.event.WhatsAppNegotiationMessageEvent;
-import com.upheadmanagment.millmitra.event.WhatsAppNetworkMessageEvent;
-import com.upheadmanagment.millmitra.event.WhatsAppRejectMessageEvent;
+import com.upheadmanagment.millmitra.event.*;
 import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.SegmentationRepo;
 import com.upheadmanagment.millmitra.utils.ListUtils;
@@ -113,6 +110,23 @@ public class NotificationServicePurchase {
     public void sendApproveMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, int truckNumber, BigDecimal price, LocalDateTime deliveryDate) {
         SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build());
         WhatsAppApproveMessageEvent event = new WhatsAppApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook, truckNumber, price, deliveryDate);
+        applicationEventPublisher.publishEvent(event);
+    }
+
+    /**
+     * sendDirectApproveMassageSend - Sends an approval message.
+     * Logic: Publishes a WhatsApp approval message event with additional details like truck number, price, and delivery date.
+     *
+     * @param sendTo        The PurchaseSuppliersId object representing the recipient.
+     * @param bhaavResponse The BhaavResponse entity containing response details.
+     * @param truckNumber   The number of trucks approved.
+     * @param price         The approved price.
+     * @param deliveryDate  The delivery date for the approved transaction.
+     */
+    @Async
+    public void sendDirectApproveMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, int truckNumber, BigDecimal price, LocalDateTime deliveryDate) {
+        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build());
+        WhatsAppDirectApproveMessageEvent event = new WhatsAppDirectApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook, truckNumber, price, deliveryDate);
         applicationEventPublisher.publishEvent(event);
     }
 
