@@ -299,10 +299,6 @@ public class SalesWhatsAppEventListener extends BaseService {
     @Async
     @EventListener
     public void handleWhatsAppDirectApproveMessageEvent(SalesWhatsAppDirectApproveMessageEvent event) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(event.getPurchaseOrderInformationDTO().getProductBhaavBook().getId())
-                .orElse(SalesSMSRecord.builder().productBhaavBookId(event.getPurchaseOrderInformationDTO().getProductBhaavBook().getId())
-                        .brokerIds(List.of())
-                        .customerIds(List.of()).build());
         ProductBhaavBookDTO productBhaavBookDTO = event.getPurchaseOrderInformationDTO().getProductBhaavBook();
 //        ProductBagMappingDTO productSaudaResponseDTO = super.mapFromProductBagMapping(productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId()).orElse(null));
         record WpRequestBody(
@@ -349,11 +345,6 @@ public class SalesWhatsAppEventListener extends BaseService {
                 ), headers);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.info("Direct WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
-
-                if (!salesSMSRecord.getBrokerIds().contains(event.getSendTo().brokerId())) {
-                    salesSMSRecord.setBrokerIds(updateList(salesSMSRecord.getBrokerIds(), event.getSendTo().brokerId()));
-                    salesSMSRecordRepo.save(salesSMSRecord);
-                }
             });
 
         if (Objects.nonNull(event.getSendTo().customerId()))
@@ -370,11 +361,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                 ), headers);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
                 log.info("Direct WhatsApp API Called Customer Name: {}, Url: {},  Response: {}", customer.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
-
-                if (!salesSMSRecord.getCustomerIds().contains(event.getSendTo().customerId())) {
-                    salesSMSRecord.setCustomerIds(updateList(salesSMSRecord.getCustomerIds(), event.getSendTo().customerId()));
-                    salesSMSRecordRepo.save(salesSMSRecord);
-                }
+                
             });
 
         log.info("Handled handleWhatsAppDirectApproveMessageEvent");
