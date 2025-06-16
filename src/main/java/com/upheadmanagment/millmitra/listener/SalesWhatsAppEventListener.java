@@ -319,7 +319,7 @@ public class SalesWhatsAppEventListener extends BaseService {
 
         String quantity = event.getPurchaseOrderInformationDTO().getProduct().stream().map(
                 e ->
-                        e.getProduct().getProductSku() +
+                        e.getProduct().getProductSku() + " " +
                                 (e.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
                                         e.getProduct().getQuantityPerUnit() + " Quintal" :
                                         e.getProduct().getQuantityPerBag() + " Bag")
