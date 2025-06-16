@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Listener for handling various WhatsApp-related sales events.
@@ -298,12 +299,12 @@ public class SalesWhatsAppEventListener extends BaseService {
     @Async
     @EventListener
     public void handleWhatsAppDirectApproveMessageEvent(SalesWhatsAppDirectApproveMessageEvent event) {
-        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(event.getProductBhaavBook().getId())
-                .orElse(SalesSMSRecord.builder().productBhaavBookId(event.getProductBhaavBook().getId())
+        SalesSMSRecord salesSMSRecord = salesSMSRecordRepo.findByProductBhaavBookId(event.getPurchaseOrderInformationDTO().getProductBhaavBook().getId())
+                .orElse(SalesSMSRecord.builder().productBhaavBookId(event.getPurchaseOrderInformationDTO().getProductBhaavBook().getId())
                         .brokerIds(List.of())
                         .customerIds(List.of()).build());
-        ProductBhaavBookDTO productBhaavBookDTO = super.mapFromProductBookEntity(event.getProductBhaavBook());
-        ProductBagMappingDTO productBagMapping = super.mapFromProductBagMapping(productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId()).orElse(null));
+        ProductBhaavBookDTO productBhaavBookDTO = event.getPurchaseOrderInformationDTO().getProductBhaavBook();
+//        ProductBagMappingDTO productSaudaResponseDTO = super.mapFromProductBagMapping(productBagMappingRepo.findById(event.getProductSaudaResponse().getProductId()).orElse(null));
         record WpRequestBody(
                 String name,
                 String number,
@@ -319,19 +320,30 @@ public class SalesWhatsAppEventListener extends BaseService {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 
-        String quantity = event.getProductSaudaResponse().getType().equalsIgnoreCase("QUINTAL") ?
-                event.getProductSaudaResponse().getQuantityPerQuintal() + " Quintal" :
-                event.getProductSaudaResponse().getQuantityPerBag() + " Bag";
+        String quantity = event.getPurchaseOrderInformationDTO().getProduct().stream().map(
+                e ->
+                        e.getProduct().getProductSku() +
+                                (e.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
+                                        e.getProduct().getQuantityPerUnit() + " Quintal" :
+                                        e.getProduct().getQuantityPerBag() + " Bag")
+        ).collect(Collectors.collectingAndThen(
+                Collectors.joining(", "),
+                str -> str.isEmpty() ? "--" : str
+        ));
+
+        String product = event.getPurchaseOrderInformationDTO().getProduct().stream()
+                .map(e -> e.getProduct().getProductSku())
+                .collect(Collectors.joining(", "));
 
         if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                         broker.getName(),
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        productBagMapping.getProductSKU(),
+                        product,
                         quantity,
-                        String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
-                        event.getProductSaudaResponse().getDeliveryType().name(),
+                        String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
+                        event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
                         LocalDate.now().toString(),
                         productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
                 ), headers);
@@ -349,10 +361,10 @@ public class SalesWhatsAppEventListener extends BaseService {
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                         customer.getName(),
                         customer.getWhatsappNumber().length() > 10 && customer.getWhatsappNumber().contains("91") ? customer.getWhatsappNumber() : "91" + customer.getWhatsappNumber(),
-                        productBagMapping.getProductSKU(),
+                        product,
                         quantity,
-                        String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
-                        event.getProductSaudaResponse().getDeliveryType().name(),
+                        String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
+                        event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
                         LocalDate.now().toString(),
                         productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
                 ), headers);
@@ -367,7 +379,7 @@ public class SalesWhatsAppEventListener extends BaseService {
 
         log.info("Handled handleWhatsAppDirectApproveMessageEvent");
     }
-    
+
     /**
      * Updates the list of broker IDs by adding a new broker ID.
      * Ensures that the list remains unique.

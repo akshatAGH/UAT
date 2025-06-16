@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
+import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.records.Supplier;
 import com.upheadmanagment.millmitra.dto.records.SuppliersId;
 import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
@@ -93,13 +94,12 @@ public class NotificationServiceSales {
      * sendDirectApproveNotification - Sends an approval notification.
      * Logic: Publishes a Sales WhatsApp approval message event with product and approval details.
      *
-     * @param suppliersId          The SuppliersId object representing the recipient.
-     * @param productSaudaResponse The ProductSaudaResponse entity containing response details.
+     * @param suppliersId              The SuppliersId object representing the recipient.
+     * @param purchaseOrderInformation The purchaseOrderInformation entity containing response details.
      */
     @Async
-    public void sendDirectApproveNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
-        ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
-        SalesWhatsAppDirectApproveMessageEvent event = new SalesWhatsAppDirectApproveMessageEvent(this, suppliersId, productSaudaResponse, productBhaavBook, 0, BigDecimal.ONE, LocalDateTime.now());
+    public void sendDirectApproveNotification(SuppliersId suppliersId, PurchaseOrderInformationDTO purchaseOrderInformation) {
+        SalesWhatsAppDirectApproveMessageEvent event = new SalesWhatsAppDirectApproveMessageEvent(this, suppliersId, purchaseOrderInformation, 0, BigDecimal.ONE, LocalDateTime.now());
         applicationEventPublisher.publishEvent(event);
     }
 
