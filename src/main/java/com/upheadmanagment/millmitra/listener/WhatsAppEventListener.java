@@ -8,10 +8,7 @@ package com.upheadmanagment.millmitra.listener;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.MillDTO;
-import com.upheadmanagment.millmitra.entity.BhaavBook;
-import com.upheadmanagment.millmitra.entity.Mill;
-import com.upheadmanagment.millmitra.entity.SMSRecord;
-import com.upheadmanagment.millmitra.entity.UserMill;
+import com.upheadmanagment.millmitra.entity.*;
 import com.upheadmanagment.millmitra.enums.SaudaTermEnums;
 import com.upheadmanagment.millmitra.event.*;
 import com.upheadmanagment.millmitra.repository.*;
@@ -267,6 +264,7 @@ public class WhatsAppEventListener extends BaseService {
                         .brokerIds(List.of())
                         .partiesIds(List.of()).build());
         BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().millIds(List.of()).build());
+        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(event.getBhaavResponse().getId()).orElse(SaudaBook.builder().saudaId("--").build());
 
         List<Long> millIds = new ArrayList<>();
         if (Objects.nonNull(event.getBhaavResponse().getResponseBy())) {
@@ -291,7 +289,7 @@ public class WhatsAppEventListener extends BaseService {
                 String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
                         broker.getName(), broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                         "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
-                        millAddress, millName, event.getSaudaBook().getSaudaId(), event.getTruckNumber(), event.getPrice() + "/quintal"
+                        millAddress, millName, saudaBook.getSaudaId(), event.getTruckNumber(), event.getPrice() + "/quintal"
                 );
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", WHATSAPP_ACCEPT_URL + params);
@@ -308,7 +306,7 @@ public class WhatsAppEventListener extends BaseService {
                 String params = String.format("?name=%s&number=%s&reason=%s&expectedDelivery=%s&millAddress=%s&mill=%s&saudaId=%s&finalTruckQuantity=%d&finalQuotePrice=%s",
                         party.getName(), party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
                         "accepted", Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)),
-                        millAddress, millName, event.getSaudaBook().getSaudaId(), event.getTruckNumber(), event.getPrice() + "/quintal"
+                        millAddress, millName, saudaBook.getSaudaId(), event.getTruckNumber(), event.getPrice() + "/quintal"
                 );
                 HttpEntity<String> requestEntity = new HttpEntity<>(headers);
                 log.info("{}", WHATSAPP_ACCEPT_URL + params);
@@ -359,6 +357,7 @@ public class WhatsAppEventListener extends BaseService {
                         .brokerIds(List.of())
                         .partiesIds(List.of()).build());
         BhaavBook bhaavBook = bhaavBookRepo.findById(event.getBhaavResponse().getBhaavBookId()).orElse(BhaavBook.builder().millIds(List.of()).build());
+        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(event.getBhaavResponse().getId()).orElse(SaudaBook.builder().saudaId("--").build());
 
         List<Long> millIds = new ArrayList<>();
         if (Objects.nonNull(event.getBhaavResponse().getResponseBy())) {
@@ -385,7 +384,7 @@ public class WhatsAppEventListener extends BaseService {
                         broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                         Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)).toString(),
                         millName,
-                        event.getSaudaBook().getSaudaId(),
+                        saudaBook.getSaudaId(),
                         event.getTruckNumber(),
                         event.getPrice() + "/quintal"
                 ), headers);
@@ -405,7 +404,7 @@ public class WhatsAppEventListener extends BaseService {
                         party.getWhatsappNumber().length() > 10 && party.getWhatsappNumber().contains("91") ? party.getWhatsappNumber() : "91" + party.getWhatsappNumber(),
                         Objects.requireNonNullElse(event.getDeliveryDate(), LocalDate.now().plusDays(7)).toString(),
                         millName,
-                        event.getSaudaBook().getSaudaId(),
+                        saudaBook.getSaudaId(),
                         event.getTruckNumber(),
                         event.getPrice() + "/quintal"
                 ), headers);

@@ -602,7 +602,6 @@ public class ProductSaudaService extends BaseService {
         purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(saveProductSaudaResponse.getId());
         productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
         SuppliersId suppliersId = new SuppliersId(purchaseOrderInformationDTO.getBrokerId(), purchaseOrderInformationDTO.getCustomerId());
-        notificationServiceSales.sendDirectApproveNotification(suppliersId, saveProductSaudaResponse);
 
         if (purchaseOrderInformationDTO.getDeliveryType().equals(DeliveryType.FOR)) {
             transportRequestRepo.save(TransportRequest.builder()
@@ -617,6 +616,7 @@ public class ProductSaudaService extends BaseService {
         PurchaseOrderInformationDTO responseDto = this.mapFromDirectDispatchEntity(savepurchaseOrderInformation);
         ProductSaudaResponseDTO data = this.mapFromProductSaudaResponseEntity(saveProductSaudaResponse);
         sendCreateSalesSaudaNotification(responseDto, data, DeliveryType.FOR);
+        notificationServiceSales.sendDirectApproveNotification(suppliersId, saveProductSaudaResponse);
         return responseDto;
     }
 
