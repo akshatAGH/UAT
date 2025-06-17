@@ -970,7 +970,6 @@ public class ProductSaudaService extends BaseService {
      * Logic: Fetches Product Bhaav Books and maps them to SalesProductInformation.
      *
      * @return A SalesProductInformation object containing product details.
-     * @throws EntityNotFoundException  If no Product Bhaav Books are found.
      * @throws InvalidArgumentException If the request is invalid.
      */
     public SalesProductInformation getWhatsAppInitialInformation(String whatsappNumber) throws InvalidArgumentException {
@@ -994,7 +993,7 @@ public class ProductSaudaService extends BaseService {
         Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().collect(Collectors.toMap(
                 ExMillPrice::getProductBagMappingId,
                 ExMillPrice::getUnitPricePerQuintal,
-                BigDecimal::max
+                BigDecimal::min
         ));
 
         if (broker.isPresent() && Objects.nonNull(broker.get().getAssociatedPriceMillForSales())) {
@@ -1002,20 +1001,20 @@ public class ProductSaudaService extends BaseService {
             productUnitPrices = exMillPriceRepo.findAllByMillIdInAndDeletedFalse(List.of(associatedMill)).stream().collect(Collectors.toMap(
                     ExMillPrice::getProductBagMappingId,
                     ExMillPrice::getUnitPricePerQuintal,
-                    BigDecimal::max
+                    BigDecimal::min
             ));
         } else if (customer.isPresent() && Objects.nonNull(customer.get().getAssociatedPriceMillForSales())) {
             associatedMill = customer.get().getAssociatedPriceMillForSales();
             productUnitPrices = exMillPriceRepo.findAllByMillIdInAndDeletedFalse(List.of(associatedMill)).stream().collect(Collectors.toMap(
                     ExMillPrice::getProductBagMappingId,
                     ExMillPrice::getUnitPricePerQuintal,
-                    BigDecimal::max
+                    BigDecimal::min
             ));
         } else {
             productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().collect(Collectors.toMap(
                     ExMillPrice::getProductBagMappingId,
                     ExMillPrice::getUnitPricePerQuintal,
-                    BigDecimal::max
+                    BigDecimal::min
             ));
         }
 
@@ -1051,7 +1050,7 @@ public class ProductSaudaService extends BaseService {
         Map<Long, BigDecimal> productUnitPrices = exMillPriceRepo.findAllByDeletedFalse().stream().collect(Collectors.toMap(
                 ExMillPrice::getProductBagMappingId,
                 ExMillPrice::getUnitPricePerQuintal,
-                BigDecimal::max
+                BigDecimal::min
         ));
         return products.stream().filter(e -> productIds.contains(e.getId())).map(
                 product -> new SalesProductInformation.SalesRequestProduct(String.valueOf(product.getId()),
