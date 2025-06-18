@@ -293,6 +293,7 @@ public class DispatchDeliveryService extends BaseService {
 
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBillWeight(), dispatchDelivery::setBillWeight);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
 
                 DispatchDeliveryDTO mappedDto = mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
                 res.add(mappedDto);
