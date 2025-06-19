@@ -127,7 +127,27 @@ public class WheatStockService extends BaseService {
         }
         WheatStockEntityDTO wheatStockEntityDTO = new WheatStockEntityDTO();
         if (wheatStockEntity.isEmpty()) {
-            return wheatStockEntityDTO;
+            List<WheatStockEntity> wheatStockEntityList;
+            if (Objects.nonNull(millIds)) {
+                String millJson = objectMapper.writeValueAsString(millIds);
+                wheatStockEntityList = wheatStockRepo.findAllByOrderByCreatedAtDescAndMillIdIn(millJson);
+            } else {
+                wheatStockEntityList = wheatStockRepo.findAllByOrderByCreatedAtDesc();
+            }
+            if (wheatStockEntityList.isEmpty()) {
+                return new WheatStockEntityDTO();
+            } else {
+                WheatStockEntity wheatStock = wheatStockEntityList.get(0);
+                return WheatStockEntityDTO.builder()
+                        .opening((wheatStock.getOpening() == null ? BigDecimal.ZERO : wheatStock.getOpening()).add(wheatStock.getReceived() == null ? BigDecimal.ZERO : wheatStock.getReceived()).subtract(wheatStock.getConsumed() == null ? BigDecimal.ZERO : wheatStock.getConsumed()))
+                        .received(Objects.requireNonNullElse(wheatStock.getReceived(), BigDecimal.ZERO))
+                        .consumed(Objects.requireNonNullElse(wheatStock.getConsumed(), BigDecimal.ZERO))
+                        .total(
+                                Objects.requireNonNullElse(wheatStock.getOpening(), BigDecimal.ZERO)
+                                        .add(Objects.requireNonNullElse(wheatStock.getReceived(), BigDecimal.ZERO))
+                        )
+                        .build();
+            }
         } else {
             wheatStockEntityDTO = modelMapper.map(wheatStockEntity.get(0), WheatStockEntityDTO.class);
             wheatStockEntityDTO.setTotal(
