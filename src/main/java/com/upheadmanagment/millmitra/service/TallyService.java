@@ -7,7 +7,8 @@
 package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.upheadmanagment.millmitra.dto.TallyPurchaseVoucher;
+import com.upheadmanagment.millmitra.dto.tally.TallyPurchaseVoucher;
+import com.upheadmanagment.millmitra.dto.tally.TallySalesRequest;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
@@ -15,6 +16,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -61,6 +63,8 @@ public class TallyService {
             return false;
         }
     }
+
+    // Purchase Voucher Methods
 
     /**
      * Method to send purchase vouchers to Tally.
@@ -127,6 +131,23 @@ public class TallyService {
     }
 
     /**
+     * tallyPurchaseFeedbackCollect - Updates feedback for a purchase voucher.
+     * <p>
+     * Logic: Finds the inbound details by ID, updates the Tally status based on feedback, and saves the changes.
+     *
+     * @param id       The ID of the inbound details to update.
+     * @param feedback Boolean indicating whether the upload was successful.
+     */
+    public void tallyPurchaseFeedbackCollect(Long id, boolean feedback) {
+        inboundDetailsRepo.findById(id).ifPresent(details -> {
+            details.setTallyStatus(feedback ? TallyStatus.UPLOAD_SUCCESSFUL : TallyStatus.UPLOAD_FAILED);
+            inboundDetailsRepo.save(details);
+        });
+    }
+
+    // Sales Voucher Methods
+
+    /**
      * tallyLedgerCollect - Collects ledger data from Tally.
      * <p>
      * Logic: Verifies the handshake, sends a GET request to fetch ledger data, and returns the response.
@@ -156,17 +177,51 @@ public class TallyService {
     }
 
     /**
-     * tallyPurchaseFeedbackCollect - Updates feedback for a purchase voucher.
-     * <p>
-     * Logic: Finds the inbound details by ID, updates the Tally status based on feedback, and saves the changes.
+     * Method to send sales vouchers to Tally.
+     * This method sends a list of sales vouchers to Tally and returns the response.
      *
-     * @param id       The ID of the inbound details to update.
-     * @param feedback Boolean indicating whether the upload was successful.
+     * @param tallyPurchaseVouchers List of sales vouchers to be sent to Tally.
+     * @return String indicating the result of the operation.
      */
-    public void tallyPurchaseFeedbackCollect(Long id, boolean feedback) {
-        inboundDetailsRepo.findById(id).ifPresent(details -> {
-            details.setTallyStatus(feedback ? TallyStatus.UPLOAD_SUCCESSFUL : TallyStatus.UPLOAD_FAILED);
-            inboundDetailsRepo.save(details);
-        });
+    @SneakyThrows
+    public String tallySalesVoucherUp(List<TallySalesRequest> tallyPurchaseVouchers) {
+        if (!handShakingCheck()) {
+            throw new AppException("Tally Handshake failed");
+        }
+
+        List<TallySalesRequest> salesInvoiceVoucher = tallyPurchaseVouchers.stream()
+                .filter(TallySalesRequest::isInvoice)
+                .toList();
+
+        List<TallySalesRequest> salesBillVoucher = tallyPurchaseVouchers.stream()
+                .filter(voucher -> !voucher.isInvoice())
+                .toList();
+
+        String salesBillUrl = baseUrl + "/api/v1/tally-system/bill-ho/send-tally-request-sales";
+        String salesInvoiceUrl = baseUrl + "/api/v1/tally-system/invoice-ho/send-tally-request-sales";
+        sendTallyRequest(salesInvoiceVoucher, salesInvoiceUrl);
+        sendTallyRequest(salesBillVoucher, salesBillUrl);
+        return "Tally sales voucher sent successfully";
+    }
+
+    @Async
+    public void sendTallyRequest(List<TallySalesRequest> requestBody, String url) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<List<TallySalesRequest>> requestEntity = new HttpEntity<>(requestBody, headers);
+        try {
+            log.info("Tally salesBillUrl: {}", url);
+            log.info("Tally salesVoucherUp request: {}", Objects.isNull(requestEntity.getBody()) ? "Object is null" : requestEntity.getBody().toString());
+            ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(url, HttpMethod.POST, requestEntity, JsonNode.class);
+            log.info(Objects.isNull(responseEntity.getBody())
+                    ? responseEntity.getStatusCode().toString()
+                    : Objects.requireNonNullElse(responseEntity.getBody().asText(), "No response body"));
+
+            if (!responseEntity.getStatusCode().is2xxSuccessful()) {
+                log.error("Failed to send Tally request: {}", responseEntity.getBody());
+            }
+        } catch (Exception e) {
+            log.error("Error during sending Tally sales voucher: {}", e.getMessage());
+        }
     }
 }

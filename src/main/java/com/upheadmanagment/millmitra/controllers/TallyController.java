@@ -9,7 +9,8 @@ package com.upheadmanagment.millmitra.controllers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.annotation.LogApiRequest;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.TallyPurchaseVoucher;
+import com.upheadmanagment.millmitra.dto.tally.TallyPurchaseVoucher;
+import com.upheadmanagment.millmitra.dto.tally.TallySalesRequest;
 import com.upheadmanagment.millmitra.service.TallyService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,5 +75,17 @@ public class TallyController {
         }
         return GlobalResponse.of(200, Collections.emptyMap(), "Tally Voucher up successfully");
     }
+
+    /**
+     * Endpoint sends a Sales voucher to tally.
+     * This endpoint returns a GlobalResponse indicating the success of sending tally voucher information.
+     *
+     * @return GlobalResponse indicating the success of sending tally voucher information.
+     */
+    @PostMapping("/sales/voucher-up")
+    public GlobalResponse<Object> salesVoucherUp(@RequestBody List<TallySalesRequest> vouchers) {
+        return GlobalResponse.of(200, tallyService.tallySalesVoucherUp(vouchers), "Tally Voucher up successfully");
+    }
+
 
 }

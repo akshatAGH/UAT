@@ -4,18 +4,28 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto;
+package com.upheadmanagment.millmitra.dto.tally;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class Claims {
-    private String claimType;
-    private double claimAmount;
+public class TallySalesRequest {
+    private LocalDateTime date;
+    private List<Products> products;
+    private String brokerCode;
+    private String partyLedger;
+    private String truckNumber;
+    private String transporterName;
+    private String biltyNo;
+    private boolean isInvoice;
 }
+
