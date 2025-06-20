@@ -861,6 +861,7 @@ public class ProductionService {
         response.setSmallPacking(dayShift.getSmallPacking());
         response.setShootingReport(dayShift.getShootingReport());
         response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
+        response.setReprocessing(dayShift.getReprocessing());
 
         List<DownTimeInformation> totalDownTimeInformation = new ArrayList<>();
         totalDownTimeInformation.addAll(Objects.requireNonNullElse(nightShift.getDownTimeInformation(), new ArrayList<>()));
