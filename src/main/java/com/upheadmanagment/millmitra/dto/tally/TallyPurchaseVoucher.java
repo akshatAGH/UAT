@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.tally;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.dto.Claims;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;

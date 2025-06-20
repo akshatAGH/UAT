@@ -4,7 +4,7 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.dto.tally;
+package com.upheadmanagment.millmitra.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
