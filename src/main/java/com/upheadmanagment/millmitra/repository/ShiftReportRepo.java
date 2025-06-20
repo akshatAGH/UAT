@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.*;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -22,6 +24,14 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
     Optional<ShiftReport> findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(ProductBagMapping product, ProductionLine productionLine, TimeFormat timeFormat, String shiftId);
 
     List<ShiftReport> findAllByTimeFormatInAndShiftIdAndDeletedFalse(List<TimeFormat> timeFormat, String shiftId);
+
+    @Query(value = "SELECT * FROM shift_report s WHERE JSON_OVERLAPS(s.associated_mill_ids, CAST(:millIds AS JSON)) AND s.time_format_id IN (" +
+            " SELECT tf.id FROM time_format tf WHERE tf.id IN :timeFormatIds) AND s.shift_id = :shiftId AND s.deleted = false ORDER BY s.created_at DESC ", nativeQuery = true)
+    List<ShiftReport> findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(
+            @Param("timeFormatIds") List<Long> timeFormatIds,
+            @Param("shiftId") String shiftId,
+            @Param("millIds") String millIds);
+
 }
 
 

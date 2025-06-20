@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.records.CollectProductionProduct;
@@ -21,6 +22,7 @@ import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -87,6 +89,8 @@ public class ProductionService {
     private MassagesUtil massagesUtil;
     @Autowired
     private FirebaseService firebaseService;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     /**
      * calculateShiftDuration - Calculates the duration of a shift in hours.
@@ -418,10 +422,13 @@ public class ProductionService {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines;
-        if (isBackendRequest)
+        List<Long> millIds;
+        if (isBackendRequest) {
             productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
-        else {
+            millIds = List.of(millId);
+        } else {
             productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
+            millIds = userAuthProvider.getUserDetails().getMills();
         }
 
         ShiftProperties shiftProperties;
@@ -626,7 +633,7 @@ public class ProductionService {
 //        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
-        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId()));
+        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId(), millIds));
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
@@ -634,9 +641,12 @@ public class ProductionService {
         return tableDTO;
     }
 
-    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId) {
+    @SneakyThrows
+    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId, List<Long> millIds) {
+        List<Long> timeFormatIds = timeFormats.stream().map(TimeFormat::getId).toList();
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
-        return shiftReportRepo.findAllByTimeFormatInAndShiftIdAndDeletedFalse(timeFormats, shiftId).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
+        return shiftReportRepo.findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(timeFormatIds, shiftId, millJson).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
                 e -> {
                     TimeFormatDTO timeFormatDTO = modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class);
                     return new DownTimeInformation(
