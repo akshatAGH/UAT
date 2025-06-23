@@ -1,8 +1,7 @@
 package com.upheadmanagment.millmitra.utils;
 
-import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -58,7 +57,8 @@ public class EncryptionAndDecryption {
      * @param message The encrypted data as a hexadecimal string.
      * @return The decrypted data as a string.
      */
-    public String decrypt(String message) throws AppException, InvalidArgumentException {
+    @SneakyThrows
+    public String decrypt(String message) {
         byte[] encrypted = hexToBytes(message);
 //        IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
         IvParameterSpec iv = new IvParameterSpec(hexToBytes(initVector));
