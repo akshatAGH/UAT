@@ -397,21 +397,51 @@ public class BaseService {
         List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLog.stream().map(DeliveryLog::getId).toList());
 
         DispatchDeliveryDTO dto = modelMapper.map(dispatchDelivery, DispatchDeliveryDTO.class);
-        dto.setDeliveryLog(deliveryLog.stream().map(log -> {
-            DeliveryLogDTO logDTO = modelMapper.map(log, DeliveryLogDTO.class);
-            logDTO.setDispatchProducts(dispatchProductsRecords.stream().filter(record -> record.getDeliveryLogId().equals(log.getId())).map(record -> {
-                Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findById(record.getProductId());
-                return DispatchProductsRecordDTO.builder().productId(record.getProductId()).productName(productBagMapping.isPresent() ? this.mapFromProductBagMapping(productBagMapping.get()).getProductSKU() : "--").quantity(record.getQuantity()).build();
-            }).toList());
-            return logDTO;
-        }).toList());
         if (Objects.nonNull(dispatchDelivery.getProductSaudaResponseId())) {
             ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId()).orElse(null);
             dto.setProductSaudaResponseDTO(this.mapFromProductSaudaResponseEntity(productSaudaResponse));
         }
+        dto.setDeliveryLog(deliveryLog.stream().map(log -> {
+            DeliveryLogDTO logDTO = modelMapper.map(log, DeliveryLogDTO.class);
+            logDTO.setDispatchProducts(dispatchProductsRecords.stream().filter(record -> record.getDeliveryLogId().equals(log.getId())).map(record -> {
+                Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findById(record.getProductId());
+                ProductBagMappingDTO productBagMappingDTO = null;
+                if (Objects.nonNull(dto.getProductSaudaResponseDTO())) {
+                    if (Objects.nonNull(dto.getProductSaudaResponseDTO().getPurchaseOrderInformation())) {
+                        productBagMappingDTO = this.collectProductFromPurchaseInformationForm(dto.getProductSaudaResponseDTO(), record.getProductId());
+                    }
+                }
+                return DispatchProductsRecordDTO.builder()
+                        .productId(record.getProductId())
+                        .productName(productBagMapping.isPresent() ? this.mapFromProductBagMapping(productBagMapping.get()).getProductSKU() : "--")
+                        .quantity(record.getQuantity())
+                        .product(productBagMappingDTO)
+                        .build();
+            }).toList());
+            return logDTO;
+        }).toList());
         dto.setBillWeight(dispatchDelivery.getBillWeight());
         dto.setKathaWeight(dispatchDelivery.getKathaWeight());
         return dto;
+    }
+
+    /**
+     * Maps a `ProductSaudaResponse` entity to a `ProductSaudaResponseDTO`.
+     * This method retrieves additional information from the purchase order information repository.
+     *
+     * @param productSaudaResponseDTO The `ProductSaudaResponse` entity to map.
+     * @param productId               The ID of the product to be collected from the purchase order information.
+     * @return The mapped `ProductBagMappingDTO` object with additional details.
+     */
+    private ProductBagMappingDTO collectProductFromPurchaseInformationForm(ProductSaudaResponseDTO productSaudaResponseDTO, Long productId) {
+        if (Objects.nonNull(productSaudaResponseDTO.getPurchaseOrderInformation().getProduct())) {
+            for (ProductBagMappingDTO productBagMappingDTO : productSaudaResponseDTO.getPurchaseOrderInformation().getProduct()) {
+                if (Objects.nonNull(productBagMappingDTO.getId()) && productBagMappingDTO.getId().equals(productId)) {
+                    return productBagMappingDTO;
+                }
+            }
+        }
+        return null;
     }
 
     /**

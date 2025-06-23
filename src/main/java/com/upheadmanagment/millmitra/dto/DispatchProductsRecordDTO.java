@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DispatchProductsRecordDTO extends BaseDTO {
+    private ProductBagMappingDTO product;
     private Long productId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String productName;
