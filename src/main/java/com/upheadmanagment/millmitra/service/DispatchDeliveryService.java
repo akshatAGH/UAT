@@ -76,7 +76,7 @@ public class DispatchDeliveryService extends BaseService {
      */
     @Transactional
     public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
-        if (dispatchDeliveryDTO.getDeliveryType().name().equalsIgnoreCase(DispatchType.CREDIT.name())) {
+        if (dispatchDeliveryDTO.getDispatchType().equals(DispatchType.CREDIT)) {
             if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
                 throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message", null));
             }
@@ -120,6 +120,7 @@ public class DispatchDeliveryService extends BaseService {
                         continue;
                     }
                     if (dispatchProductsRecordDTO.isPartialDispatch()) {
+                        log.info("Scheduled again");
                         status = ProductResponse.SCHEDULED;
                     }
                     ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
@@ -134,9 +135,11 @@ public class DispatchDeliveryService extends BaseService {
                     dispatchProductsRecords.add(dispatchProductsRecord);
                 }
             }
+            log.info(" Status {}", productSaudaResponse.getOfficerStatus());
             productSaudaResponse.setOfficerStatus(status);
             productSaudaResponseRepo.save(productSaudaResponse);
             saveDispatchProductsRecords(dispatchProductsRecords);
+            log.info(" Update One Status {}", productSaudaResponse.getOfficerStatus());
 
             DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
             sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
