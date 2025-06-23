@@ -317,16 +317,16 @@ public class SalesWhatsAppEventListener extends BaseService {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 
-        String quantity = event.getPurchaseOrderInformationDTO().getProduct().stream().map(
-                e ->
-                        e.getProduct().getProductSku() + " " +
-                                (e.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
-                                        e.getProduct().getQuantityPerUnit() + " Quintal" :
-                                        e.getProduct().getQuantityPerBag() + " Bag")
-        ).collect(Collectors.collectingAndThen(
-                Collectors.joining(", "),
-                str -> str.isEmpty() ? "--" : str
-        ));
+//        String quantity = event.getPurchaseOrderInformationDTO().getProduct().stream().map(
+//                e ->
+//                        e.getProduct().getProductSku() + " " +
+//                                (e.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
+//                                        e.getProduct().getQuantityPerUnit() + " Quintal" :
+//                                        e.getProduct().getQuantityPerBag() + " Bag")
+//        ).collect(Collectors.collectingAndThen(
+//                Collectors.joining(", "),
+//                str -> str.isEmpty() ? "--" : str
+//        ));
 
         String product = event.getPurchaseOrderInformationDTO().getProduct().stream()
                 .map(e -> e.getProduct().getProductSku())
@@ -335,38 +335,48 @@ public class SalesWhatsAppEventListener extends BaseService {
         List<MillDTO> mills = millRepo.findAllById(event.getPurchaseOrderInformationDTO().getAssociatedMillIds()).stream().filter(e -> !e.isDeleted())
                 .map(super::mapFromMillEntity).toList();
 
-        if (Objects.nonNull(event.getSendTo().brokerId()))
-            brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
-                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        broker.getName(),
-                        broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                        product,
-                        quantity,
-                        String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
-                        event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
-                        event.getDeliveryDate(),
-                        mills.isEmpty() ? "--" : mills.get(0).getMillName()
-                ), headers);
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.info("Direct WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
-            });
+        event.getPurchaseOrderInformationDTO().getProduct().forEach(
+                productInfo -> {
+                    String quantity = productInfo.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
+                            productInfo.getProduct().getQuantityPerUnit() + " Quintal" :
+                            productInfo.getProduct().getQuantityPerBag() + " Bag";
 
-        if (Objects.nonNull(event.getSendTo().customerId()))
-            customerRepo.findById(event.getSendTo().customerId()).ifPresent(customer -> {
-                HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
-                        customer.getName(),
-                        customer.getWhatsappNumber().length() > 10 && customer.getWhatsappNumber().contains("91") ? customer.getWhatsappNumber() : "91" + customer.getWhatsappNumber(),
-                        product,
-                        quantity,
-                        String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
-                        event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
-                        event.getDeliveryDate(),
-                        mills.isEmpty() ? "--" : mills.get(0).getMillName()
-                ), headers);
-                ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
-                log.info("Direct WhatsApp API Called Customer Name: {}, Url: {},  Response: {}", customer.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
+                    if (Objects.nonNull(event.getSendTo().brokerId()))
+                        brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
+                            HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                                    broker.getName(),
+                                    broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
+                                    product,
+                                    quantity,
+                                    String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
+                                    event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
+                                    event.getDeliveryDate(),
+                                    mills.isEmpty() ? "--" : mills.get(0).getMillName()
+                            ), headers);
+                            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                            log.info("Direct WhatsApp API Called Broker Name: {}, Url: {},  Response: {}", broker.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
+                        });
 
-            });
+                    if (Objects.nonNull(event.getSendTo().customerId()))
+                        customerRepo.findById(event.getSendTo().customerId()).ifPresent(customer -> {
+                            HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
+                                    customer.getName(),
+                                    customer.getWhatsappNumber().length() > 10 && customer.getWhatsappNumber().contains("91") ? customer.getWhatsappNumber() : "91" + customer.getWhatsappNumber(),
+                                    product,
+                                    quantity,
+                                    String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
+                                    event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
+                                    event.getDeliveryDate(),
+                                    mills.isEmpty() ? "--" : mills.get(0).getMillName()
+                            ), headers);
+                            ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
+                            log.info("Direct WhatsApp API Called Customer Name: {}, Url: {},  Response: {}", customer.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
+
+                        });
+                    
+                }
+        );
+
 
         log.info("Handled handleWhatsAppDirectApproveMessageEvent");
     }

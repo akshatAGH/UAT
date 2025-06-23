@@ -104,8 +104,6 @@ public class DispatchDeliveryService extends BaseService {
             Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
                     .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
-            productSaudaResponse.setOfficerStatus(status);
-            productSaudaResponseRepo.save(productSaudaResponse);
             dispatchDeliveryRepo.save(dispatchDelivery);
 
             for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
@@ -138,7 +136,6 @@ public class DispatchDeliveryService extends BaseService {
             }
             productSaudaResponse.setOfficerStatus(status);
             productSaudaResponseRepo.save(productSaudaResponse);
-
             saveDispatchProductsRecords(dispatchProductsRecords);
 
             DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
@@ -146,7 +143,6 @@ public class DispatchDeliveryService extends BaseService {
             sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
             return deliveryDTO;
         } else {
-            ProductResponse status = ProductResponse.DISPATCHED;
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                     .productSaudaResponseId(dispatchDeliveryDTO.getProductSaudaResponseId())
                     .dispatchType(dispatchDeliveryDTO.getDispatchType())
@@ -180,9 +176,6 @@ public class DispatchDeliveryService extends BaseService {
                 for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
                     if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
                         continue;
-                    }
-                    if (dispatchProductsRecordDTO.isPartialDispatch()) {
-                        status = ProductResponse.SCHEDULED;
                     }
                     ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
                     if (productBagMapping == null) {
@@ -286,8 +279,8 @@ public class DispatchDeliveryService extends BaseService {
 
         List<DispatchDeliveryDTO> res = new ArrayList<>();
 
-        for(DispatchDeliveryDTO dispatchDeliveryDTO : dispatchDeliveryDTOS) {
-            try{
+        for (DispatchDeliveryDTO dispatchDeliveryDTO : dispatchDeliveryDTOS) {
+            try {
                 DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findByIdAndDeletedFalse(dispatchDeliveryDTO.getId())
                         .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DispatchDelivery.Invalid.message")));
 

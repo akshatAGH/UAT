@@ -30,7 +30,8 @@ public class EncryptionAndDecryption {
      */
     public String encrypt(String data) {
         try {
-            IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
+//            IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
+            IvParameterSpec iv = new IvParameterSpec(hexToBytes(initVector));
             SecretKeySpec keySpec = new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "AES");
 
             Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
@@ -51,7 +52,8 @@ public class EncryptionAndDecryption {
      */
     public String decrypt(String message) {
         byte[] encrypted = hexToBytes(message);
-        IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
+//        IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
+        IvParameterSpec iv = new IvParameterSpec(hexToBytes(initVector));
         SecretKeySpec keySpec = new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "AES");
         try {
             Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
