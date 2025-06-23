@@ -8,7 +8,6 @@
 package com.upheadmanagment.millmitra.dto;
 
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
@@ -21,7 +20,6 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-@JsonInclude(JsonInclude.Include.NON_NULL)
 public class DispatchProductsRecordDTO extends BaseDTO {
     private ProductBagMappingDTO product;
     private Long productId;
