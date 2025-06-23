@@ -1,6 +1,5 @@
 package com.upheadmanagment.millmitra.utils;
 
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -17,16 +16,12 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 @Component
 public class EncryptionAndDecryption {
-    private final UserAuthProvider userAuthProvider;
     @Value("${app.cipher.key}")
     private String secretKey;
 
     @Value("${app.cipher.initVector}")
     private String initVector;
 
-    public EncryptionAndDecryption(UserAuthProvider userAuthProvider) {
-        this.userAuthProvider = userAuthProvider;
-    }
 
     /**
      * Encrypts the given data using AES encryption.
