@@ -31,7 +31,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * Listener for handling various WhatsApp-related sales events.
@@ -328,9 +327,9 @@ public class SalesWhatsAppEventListener extends BaseService {
 //                str -> str.isEmpty() ? "--" : str
 //        ));
 
-        String product = event.getPurchaseOrderInformationDTO().getProduct().stream()
-                .map(e -> e.getProduct().getProductSku())
-                .collect(Collectors.joining(", "));
+//        String product = event.getPurchaseOrderInformationDTO().getProduct().stream()
+//                .map(e -> e.getProduct().getProductSku())
+//                .collect(Collectors.joining(", "));
 
         List<MillDTO> mills = millRepo.findAllById(event.getPurchaseOrderInformationDTO().getAssociatedMillIds()).stream().filter(e -> !e.isDeleted())
                 .map(super::mapFromMillEntity).toList();
@@ -346,7 +345,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                                     broker.getName(),
                                     broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
-                                    product,
+                                    productInfo.getProduct().getProductSku(),
                                     quantity,
                                     String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
                                     event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
@@ -362,7 +361,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                             HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                                     customer.getName(),
                                     customer.getWhatsappNumber().length() > 10 && customer.getWhatsappNumber().contains("91") ? customer.getWhatsappNumber() : "91" + customer.getWhatsappNumber(),
-                                    product,
+                                    productInfo.getProduct().getProductSku(),
                                     quantity,
                                     String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
                                     event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
@@ -373,7 +372,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                             log.info("Direct WhatsApp API Called Customer Name: {}, Url: {},  Response: {}", customer.getName(), WHATSAPP_DIRECT_ACCEPT_URL, responseEntity.getBody());
 
                         });
-                    
+
                 }
         );
 
