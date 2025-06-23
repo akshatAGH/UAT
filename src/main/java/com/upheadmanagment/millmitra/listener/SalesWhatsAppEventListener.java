@@ -252,7 +252,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         quantity,
                         String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
                         event.getProductSaudaResponse().getDeliveryType().name(),
-                        LocalDate.now().toString(),
+                        event.getDeliveryDate(),
                         productBagMapping.getProductSKU(),
                         productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
                 ), headers);
@@ -275,7 +275,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         quantity,
                         String.valueOf(Objects.requireNonNullElse(event.getProductSaudaResponse().getOfficerNegotiatedPrice(), Objects.requireNonNullElse(event.getProductSaudaResponse().getSupplierRequestPrice(), BigDecimal.ZERO))),
                         event.getProductSaudaResponse().getDeliveryType().name(),
-                        LocalDate.now().toString(),
+                        event.getDeliveryDate(),
                         productBagMapping.getProductSKU(),
                         productBhaavBookDTO.getMill().isEmpty() ? "--" : productBhaavBookDTO.getMill().get(0).getMillName()
                 ), headers);
@@ -344,7 +344,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         quantity,
                         String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
                         event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
-                        LocalDate.now().toString(),
+                        event.getDeliveryDate(),
                         mills.isEmpty() ? "--" : mills.get(0).getMillName()
                 ), headers);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);
@@ -360,7 +360,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                         quantity,
                         String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
                         event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
-                        LocalDate.now().toString(),
+                        event.getDeliveryDate(),
                         mills.isEmpty() ? "--" : mills.get(0).getMillName()
                 ), headers);
                 ResponseEntity<JsonNode> responseEntity = whatsAppTemplate.exchange(WHATSAPP_DIRECT_ACCEPT_URL, HttpMethod.POST, requestEntity, JsonNode.class);

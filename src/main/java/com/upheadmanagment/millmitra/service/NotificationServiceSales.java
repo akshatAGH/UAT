@@ -24,7 +24,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -86,7 +85,7 @@ public class NotificationServiceSales {
     @Async
     public void sendApproveNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
         ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
-        SalesWhatsAppApproveMessageEvent event = new SalesWhatsAppApproveMessageEvent(this, suppliersId, productSaudaResponse, productBhaavBook, 0, BigDecimal.ONE, LocalDateTime.now());
+        SalesWhatsAppApproveMessageEvent event = new SalesWhatsAppApproveMessageEvent(this, suppliersId, productSaudaResponse, productBhaavBook, 0, BigDecimal.ONE, productSaudaResponse.getExpectedDeliveryDate());
         applicationEventPublisher.publishEvent(event);
     }
 
@@ -99,7 +98,7 @@ public class NotificationServiceSales {
      */
     @Async
     public void sendDirectApproveNotification(SuppliersId suppliersId, PurchaseOrderInformationDTO purchaseOrderInformation) {
-        SalesWhatsAppDirectApproveMessageEvent event = new SalesWhatsAppDirectApproveMessageEvent(this, suppliersId, purchaseOrderInformation, 0, BigDecimal.ONE, LocalDateTime.now());
+        SalesWhatsAppDirectApproveMessageEvent event = new SalesWhatsAppDirectApproveMessageEvent(this, suppliersId, purchaseOrderInformation, 0, BigDecimal.ONE, purchaseOrderInformation.getExpectedDeliveryDate());
         applicationEventPublisher.publishEvent(event);
     }
 
