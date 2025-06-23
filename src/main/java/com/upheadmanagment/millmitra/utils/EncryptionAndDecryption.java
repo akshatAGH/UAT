@@ -1,5 +1,8 @@
 package com.upheadmanagment.millmitra.utils;
 
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -16,11 +19,16 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 @Component
 public class EncryptionAndDecryption {
+    private final UserAuthProvider userAuthProvider;
     @Value("${app.cipher.key}")
     private String secretKey;
 
     @Value("${app.cipher.initVector}")
     private String initVector;
+
+    public EncryptionAndDecryption(UserAuthProvider userAuthProvider) {
+        this.userAuthProvider = userAuthProvider;
+    }
 
     /**
      * Encrypts the given data using AES encryption.
@@ -50,7 +58,7 @@ public class EncryptionAndDecryption {
      * @param message The encrypted data as a hexadecimal string.
      * @return The decrypted data as a string.
      */
-    public String decrypt(String message) {
+    public String decrypt(String message) throws AppException, InvalidArgumentException {
         byte[] encrypted = hexToBytes(message);
 //        IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
         IvParameterSpec iv = new IvParameterSpec(hexToBytes(initVector));
@@ -62,7 +70,7 @@ public class EncryptionAndDecryption {
 
             return new String(original, StandardCharsets.UTF_8);
         } catch (Exception e) {
-            log.error("ERROR in decryption process", e);
+            log.error("ERROR in decryption process. User {} ", userAuthProvider.getUser().getUsername(), e);
             return "";
         }
     }
@@ -76,8 +84,7 @@ public class EncryptionAndDecryption {
     private String bytesToHex(byte[] bytes) {
         StringBuilder hexString = new StringBuilder();
         for (byte b : bytes) {
-            String hex = Integer
-                    .toHexString(0xff & b);
+            String hex = Integer.toHexString(0xff & b);
             if (hex.length() == 1) hexString.append('0');
             hexString.append(hex);
         }
@@ -100,8 +107,7 @@ public class EncryptionAndDecryption {
 
         for (int i = 0; i < length; i += 2) {
             if (i + 1 < length) { // Ensure there are at least two characters left
-                bytes[i / 2] = (byte) ((Character.digit(hexString.charAt(i), 16) << 4)
-                        + Character.digit(hexString.charAt(i + 1), 16));
+                bytes[i / 2] = (byte) ((Character.digit(hexString.charAt(i), 16) << 4) + Character.digit(hexString.charAt(i + 1), 16));
             } else {
                 throw new IllegalArgumentException("Invalid hex string");
             }
