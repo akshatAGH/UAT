@@ -347,7 +347,8 @@ public class SalesWhatsAppEventListener extends BaseService {
                                     broker.getWhatsappNumber().length() > 10 && broker.getWhatsappNumber().contains("91") ? broker.getWhatsappNumber() : "91" + broker.getWhatsappNumber(),
                                     productInfo.getProduct().getProductSku(),
                                     quantity,
-                                    String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
+//                                    String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
+                                    String.valueOf(Objects.requireNonNullElse(productInfo.getProduct().getTotalAmount(), BigDecimal.ZERO)),
                                     event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
                                     event.getDeliveryDate(),
                                     mills.isEmpty() ? "--" : mills.get(0).getMillName()
@@ -363,7 +364,8 @@ public class SalesWhatsAppEventListener extends BaseService {
                                     customer.getWhatsappNumber().length() > 10 && customer.getWhatsappNumber().contains("91") ? customer.getWhatsappNumber() : "91" + customer.getWhatsappNumber(),
                                     productInfo.getProduct().getProductSku(),
                                     quantity,
-                                    String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
+//                                    String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
+                                    String.valueOf(Objects.requireNonNullElse(productInfo.getProduct().getTotalAmount(), BigDecimal.ZERO)),
                                     event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
                                     event.getDeliveryDate(),
                                     mills.isEmpty() ? "--" : mills.get(0).getMillName()
