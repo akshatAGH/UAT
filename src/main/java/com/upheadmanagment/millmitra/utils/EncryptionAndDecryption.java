@@ -1,7 +1,6 @@
 package com.upheadmanagment.millmitra.utils;
 
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -57,7 +56,6 @@ public class EncryptionAndDecryption {
      * @param message The encrypted data as a hexadecimal string.
      * @return The decrypted data as a string.
      */
-    @SneakyThrows
     public String decrypt(String message) {
         byte[] encrypted = hexToBytes(message);
 //        IvParameterSpec iv = new IvParameterSpec(initVector.getBytes(StandardCharsets.UTF_8));
@@ -70,7 +68,7 @@ public class EncryptionAndDecryption {
 
             return new String(original, StandardCharsets.UTF_8);
         } catch (Exception e) {
-            log.error("ERROR in decryption process. User {} ", userAuthProvider.getUser().getUsername(), e);
+            log.error("ERROR in decryption process.", e);
             return "";
         }
     }
