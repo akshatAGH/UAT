@@ -23,5 +23,6 @@ public class ProductSaudaTermDTO extends BaseDTO {
     private LoadingChargesState loadingChargesState;
     private ProductDiscountState productDiscountState;
     private BigDecimal discount;
+    private String discountUnit;
     private String remarks;
 }
