@@ -377,7 +377,7 @@ public class WhatsAppEventListener extends BaseService {
             millAddress = "--";
         }
 
-        if (Objects.nonNull(mill) && Objects.nonNull(event.getSendTo().brokerId()))
+        if (Objects.nonNull(event.getSendTo().brokerId()))
             brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
                 HttpEntity<WpRequestBody> requestEntity = new HttpEntity<>(new WpRequestBody(
                         broker.getName(),
