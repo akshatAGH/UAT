@@ -398,6 +398,8 @@ public class InboundService extends BaseService {
         SaudaBook saudaBook = saudaBookRepo.findById(inboundDetails.getSaudaId()).orElse(null);
         if (saudaBook != null) {
             saudaBook.setTruckDelivered(saudaBook.getTruckDelivered() + 1);
+            if (saudaBook.getTruck() == saudaBook.getTruckDelivered())
+                saudaBook.setStatus(SaudaStatus.CLOSED);
             saudaBookRepo.save(saudaBook);
         }
 
