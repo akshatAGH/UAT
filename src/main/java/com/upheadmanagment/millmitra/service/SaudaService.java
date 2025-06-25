@@ -858,7 +858,7 @@ public class SaudaService extends BaseService {
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
-        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNot(fromDate, toDate, SaudaStatus.CLOSED).stream().filter(
+        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNotAndDeletedFalse(fromDate, toDate, SaudaStatus.CLOSED).stream().filter(
                 saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
         ).map(s -> {
             try {
@@ -1239,13 +1239,13 @@ public class SaudaService extends BaseService {
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             notificationServicePurchase.sendDirectApproveMassageSend(
                     new PurchaseSuppliersId(
-                            bhaavResponse.getBrokerId(),
-                            bhaavResponse.getPartyId()
+                            finalBhaavResponse.getBrokerId(),
+                            finalBhaavResponse.getPartyId()
                     ),
-                    bhaavResponse,
-                    bhaavResponse.getBrokerRequestTruck(),
-                    Objects.requireNonNullElse(bhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO),
-                    Objects.requireNonNullElse(bhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now()));
+                    finalBhaavResponse,
+                    finalBhaavResponse.getBrokerRequestTruck(),
+                    Objects.requireNonNullElse(finalBhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO),
+                    Objects.requireNonNullElse(finalBhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now()));
         }
         log.info("Sauda Term : {}", dto.getSaudaTerm());
 
