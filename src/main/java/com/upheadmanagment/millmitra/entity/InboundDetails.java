@@ -30,16 +30,16 @@ import java.util.List;
 @DynamicUpdate
 @Audited
 public class InboundDetails extends BaseEntity {
-    public Long brokerId;
-    public Long partyId;
-    public Long shipmentId;
-    public Long saudaId;
-    public Long unloadingReportId;
-    public Long initialQualityCheckReportId;
-    public Long intermediateQualityCheckReportId;
-    public Long inwardWeightId;
-    public BigDecimal paymentAmount;
-    public BigDecimal deductedPaymentAmount;
+    private Long brokerId;
+    private Long partyId;
+    private Long shipmentId;
+    private Long saudaId;
+    private Long unloadingReportId;
+    private Long initialQualityCheckReportId;
+    private Long intermediateQualityCheckReportId;
+    private Long inwardWeightId;
+    private BigDecimal paymentAmount;
+    private BigDecimal deductedPaymentAmount;
 
     @Column(columnDefinition = "json")
     @Convert(converter = ListSerializerLong.class)
@@ -61,6 +61,8 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal finalGrossWeight;
     private BigDecimal less;
     private BigDecimal additionalDeduction;
+
+    private LocalDateTime paymentCompletionTime;
 
     @Enumerated(EnumType.STRING)
     private TallyStatus tallyStatus;

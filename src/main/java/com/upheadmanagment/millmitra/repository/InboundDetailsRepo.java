@@ -37,6 +37,15 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate);
 
+    @Query(value = "SELECT * FROM inbound_details b " +
+            "WHERE b.sauda_status IN :saudaStatuses " +
+            "AND b.payment_completion_time BETWEEN :startDate AND :endDate",
+            nativeQuery = true)
+    List<InboundDetails> findAllBySaudaStatusesAndPaymentCompletionTimeBetween(
+            @Param("saudaStatuses") List<String> saudaStatuses,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
+
     Optional<InboundDetails> findByShipmentIdAndSaudaId(Long shipmentId, Long saudaId);
 
     @Query(value = "select id from UnloadingReport where id = :unloadingReportId")
@@ -95,6 +104,21 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             nativeQuery = true
     )
     List<InboundDetails> findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(
+            @Param("saudaStatuses") List<String> saudaStatuses,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("millIds") String millIds
+    );
+
+
+    @Query(
+            value = "SELECT * FROM inbound_details b " +
+                    "WHERE b.sauda_status IN :saudaStatuses " +
+                    "AND b.payment_completion_time BETWEEN :startDate AND :endDate " +
+                    "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )",
+            nativeQuery = true
+    )
+    List<InboundDetails> findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(
             @Param("saudaStatuses") List<String> saudaStatuses,
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
