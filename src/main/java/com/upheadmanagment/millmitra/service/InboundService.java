@@ -250,13 +250,14 @@ public class InboundService extends BaseService {
         }
         Map<Long, List<InboundingDTO>> groupedBySaudaId;
         if (isAdmin) {
-            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream().map(e -> {
+            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream().map(e -> {
                 InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                 inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
                 return inboundingDTO;
             }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
-            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetweenAndMillIdsWithin(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1), millsJson).stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+            groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1), millsJson)
+                    .stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         }
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
@@ -393,6 +394,7 @@ public class InboundService extends BaseService {
         inboundDetails.setPaymentAmount(paymentRequest.amount());
         inboundDetails.setDeductedPaymentAmount(paymentRequest.deductedAmount());
         inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
+        inboundDetails.setPaymentCompletionTime(LocalDateTime.now());
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
 
         SaudaBook saudaBook = saudaBookRepo.findById(inboundDetails.getSaudaId()).orElse(null);
