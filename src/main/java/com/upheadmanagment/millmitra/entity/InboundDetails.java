@@ -66,4 +66,6 @@ public class InboundDetails extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private TallyStatus tallyStatus;
+
+    private String remark;
 }
