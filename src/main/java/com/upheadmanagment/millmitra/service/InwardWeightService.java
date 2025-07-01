@@ -176,21 +176,21 @@ public class InwardWeightService extends BaseService {
                 if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.GROSS)) {
                     if (shipment.getWeight() != null) {
                         if (shipment.getWeight().compareTo(existingInwardWeight.getGrossWeight()) > 0) { // Means shipment weight is greater than inward weight
-                            if (shipment.getWeight().subtract(existingInwardWeight.getGrossWeight()).doubleValue() < ignoredWeight)
+                            if (shipment.getWeight().subtract(existingInwardWeight.getGrossWeight()).doubleValue() > ignoredWeight)
                                 existingInwardWeight.setClaimTrigger(true);
                         }
                     }
                 } else if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.NET)) {
                     if (shipment.getWeight() != null) {
                         if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
-                            if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() < ignoredWeight)
+                            if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() > ignoredWeight)
                                 existingInwardWeight.setClaimTrigger(true);
                         }
                     }
                 } else {
                     if (shipment.getWeight() != null) {
                         if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
-                            if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() < ignoredWeight)
+                            if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() > ignoredWeight)
                                 existingInwardWeight.setClaimTrigger(true);
                         }
                     }
@@ -198,7 +198,7 @@ public class InwardWeightService extends BaseService {
             } else {
                 if (shipment.getWeight() != null) {
                     if (shipment.getWeight().compareTo(existingInwardWeight.getNetWeight()) > 0) { // Means shipment weight is greater than inward weight
-                        if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() < ignoredWeight)
+                        if (shipment.getWeight().subtract(existingInwardWeight.getNetWeight()).doubleValue() > ignoredWeight)
                             existingInwardWeight.setClaimTrigger(true);
                     }
                 }
