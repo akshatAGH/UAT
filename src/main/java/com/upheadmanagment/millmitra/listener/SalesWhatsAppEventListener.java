@@ -339,7 +339,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                     String quantity = productInfo.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
                             productInfo.getProduct().getQuantityPerUnit() + " Quintal" :
                             productInfo.getProduct().getQuantityPerBag() + " Bag";
-                    
+
 
                     if (Objects.nonNull(event.getSendTo().brokerId()))
                         brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {
@@ -349,7 +349,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                                     productInfo.getProduct().getProductSku(),
                                     quantity,
 //                                    String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
-                                    String.valueOf(Objects.requireNonNullElse(productInfo.getProduct().getTotalAmount(), BigDecimal.ZERO)),
+                                    String.valueOf(Objects.requireNonNullElse(productInfo.getProduct().getSaudaAmount(), BigDecimal.ZERO)),
                                     event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
                                     event.getDeliveryDate(),
                                     mills.isEmpty() ? "--" : mills.get(0).getMillName()
@@ -366,7 +366,7 @@ public class SalesWhatsAppEventListener extends BaseService {
                                     productInfo.getProduct().getProductSku(),
                                     quantity,
 //                                    String.valueOf(Objects.requireNonNullElse(event.getPurchaseOrderInformationDTO().getTotalAmount(), BigDecimal.ZERO)),
-                                    String.valueOf(Objects.requireNonNullElse(productInfo.getProduct().getTotalAmount(), BigDecimal.ZERO)),
+                                    String.valueOf(Objects.requireNonNullElse(productInfo.getProduct().getSaudaAmount(), BigDecimal.ZERO)),
                                     event.getPurchaseOrderInformationDTO().getDeliveryType().name(),
                                     event.getDeliveryDate(),
                                     mills.isEmpty() ? "--" : mills.get(0).getMillName()
