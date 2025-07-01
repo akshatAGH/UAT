@@ -336,9 +336,12 @@ public class SalesWhatsAppEventListener extends BaseService {
 
         event.getPurchaseOrderInformationDTO().getProduct().forEach(
                 productInfo -> {
-                    String quantity = productInfo.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
-                            productInfo.getProduct().getQuantityPerUnit() + " Quintal" :
-                            productInfo.getProduct().getQuantityPerBag() + " Bag";
+//                    String quantity = productInfo.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
+//                            productInfo.getProduct().getQuantityPerUnit() + " Quintal" :
+//                            productInfo.getProduct().getQuantityPerBag() + " Bag";
+
+                    String quantity = BigDecimalFormat.format(productInfo.getProduct().getTotalAmount()) + (productInfo.getProduct().getType().equalsIgnoreCase("QUINTAL") ?
+                            " Quintal" : " Bag");
 
                     if (Objects.nonNull(event.getSendTo().brokerId()))
                         brokerRepo.findById(event.getSendTo().brokerId()).ifPresent(broker -> {

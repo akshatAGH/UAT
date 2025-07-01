@@ -311,6 +311,10 @@ public class SaudaService extends BaseService {
             BhaavBookDTO dto = modelMapper.map(s, BhaavBookDTO.class);
             dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
             dto.setMills(millRepo.findAllById(s.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
+            if (s.isDirectSauda()) {
+                if (!bhaavResponseRepo.isAnyApprovedAsCommit(s.getId()))
+                    s.setActive(false);
+            }
             return dto;
         }).toList();
     }
@@ -1162,6 +1166,7 @@ public class SaudaService extends BaseService {
                 .active(true)
                 .millIds(userAuthProvider.getUserDetails().getMills())
                 .priceBook(todayPriceBook)
+                .isDirectSauda(true)
                 .build();
 
         bhaavBook = bhaavBookRepo.save(bhaavBook);
