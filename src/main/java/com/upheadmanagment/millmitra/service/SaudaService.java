@@ -312,7 +312,7 @@ public class SaudaService extends BaseService {
             dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
             dto.setMills(millRepo.findAllById(s.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
             if (s.isDirectSauda()) {
-                if (!bhaavResponseRepo.isAnyApprovedAsCommit(s.getId()))
+                if (!bhaavResponseRepo.isAnyApprovedAsCommit(s.getId(), ResponseStatus.COMMIT))
                     s.setActive(false);
             }
             return dto;
