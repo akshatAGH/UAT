@@ -25,8 +25,8 @@ public interface BhaavResponseRepo extends JpaRepository<BhaavResponse, Long> {
     List<BhaavResponse> findAllByBhaavBookIdAndDeletedFalse(Long bhaavBookId);
 
     @Query("SELECT CASE WHEN COUNT(br) > 0 THEN TRUE ELSE FALSE END FROM " +
-            "BhaavResponse br WHERE br.bhaavBookId = :bhaavBookId AND br.approveStatus = :status AND br.deleted = false")
-    boolean isAnyApprovedAsCommit(@Param("bhaavBookId") Long bhaavBookId, @Param("status") ResponseStatus status);
+            "BhaavResponse br WHERE br.bhaavBookId = :bhaavBookId AND br.approveStatus = com.upheadmanagment.millmitra.enums.ResponseStatus.COMMIT AND br.deleted = false")
+    boolean isAnyApprovedAsCommit(@Param("bhaavBookId") Long bhaavBookId);
 
 
     List<BhaavResponse> findAllByApproveStatus(ResponseStatus approveStatus);
