@@ -50,4 +50,6 @@ public class BhaavBook extends BaseEntity {
     @Column(columnDefinition = "json")
     @Convert(converter = MapSerializerLongAndBigDecimal.class)
     private Map<Long, BigDecimal> priceBook;
+
+    private boolean isDirectSauda;
 }
