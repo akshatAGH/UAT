@@ -313,7 +313,7 @@ public class SaudaService extends BaseService {
             dto.setMills(millRepo.findAllById(s.getMillIds()).stream().map(millService::mapFromMillEntity).toList());
             if (s.isDirectSauda()) {
                 if (!bhaavResponseRepo.isAnyApprovedAsCommit(s.getId()))
-                    s.setActive(false);
+                    dto.setActive(false);
             }
             return dto;
         }).toList();
