@@ -46,6 +46,14 @@ public class WhatsAppDirectApproveMessageEvent extends ApplicationEvent {
      * The delivery date.
      */
     private final String DeliveryDate;
+    /**
+     * The mill ID associated with the sauda.
+     */
+    private final Long millId;
+    /**
+     * The sauda ID associated with the sauda.
+     */
+    private final String saudaId;
 
     /**
      * Constructs a new WhatsAppDirectApproveMessageEvent.
@@ -58,7 +66,9 @@ public class WhatsAppDirectApproveMessageEvent extends ApplicationEvent {
      * @param price         The price of the product.
      * @param DeliveryDate  The delivery date.
      */
-    public WhatsAppDirectApproveMessageEvent(Object source, PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, SaudaBook saudaBook, int truckNumber, BigDecimal price, LocalDateTime DeliveryDate) {
+    public WhatsAppDirectApproveMessageEvent(Object source, PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse,
+                                             SaudaBook saudaBook, int truckNumber, BigDecimal price, LocalDateTime DeliveryDate,
+                                             Long millId, String saudaId) {
         super(source);
         this.sendTo = sendTo;
         this.bhaavResponse = bhaavResponse;
@@ -66,5 +76,7 @@ public class WhatsAppDirectApproveMessageEvent extends ApplicationEvent {
         this.truckNumber = truckNumber;
         this.price = BigDecimalFormat.format(price);
         this.DeliveryDate = DeliveryDate.toLocalDate().toString();
+        this.millId = millId;
+        this.saudaId = saudaId;
     }
 }

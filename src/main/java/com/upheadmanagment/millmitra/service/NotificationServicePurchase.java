@@ -124,9 +124,9 @@ public class NotificationServicePurchase {
      * @param deliveryDate  The delivery date for the approved transaction.
      */
     @Async
-    public void sendDirectApproveMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, int truckNumber, BigDecimal price, LocalDateTime deliveryDate) {
+    public void sendDirectApproveMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, int truckNumber, BigDecimal price, LocalDateTime deliveryDate, String saudaId, Long millId) {
         SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build());
-        WhatsAppDirectApproveMessageEvent event = new WhatsAppDirectApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook, truckNumber, price, deliveryDate);
+        WhatsAppDirectApproveMessageEvent event = new WhatsAppDirectApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook, truckNumber, price, deliveryDate, millId, saudaId);
         applicationEventPublisher.publishEvent(event);
     }
 

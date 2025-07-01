@@ -1164,7 +1164,7 @@ public class SaudaService extends BaseService {
                 .expectedDeliveryDate(bhaavResponseDTO.getDeliveryDate())
                 .state(bhaavResponseDTO.getState())
                 .active(true)
-                .millIds(userAuthProvider.getUserDetails().getMills())
+                .millIds(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()))
                 .priceBook(todayPriceBook)
                 .isDirectSauda(true)
                 .build();
@@ -1211,6 +1211,7 @@ public class SaudaService extends BaseService {
 
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
             // Update Sauda Term
+
             bhaavResponseDTO.getSaudaTerm().setId(bhaavResponse.getSaudaTermId());
             SaudaTerm updateSaudaTerm = updateSaudaTerm(bhaavResponseDTO.getSaudaTerm(), bhaavResponse.getId());
             log.info("Sauda Term In update Process : {}", updateSaudaTerm);
@@ -1242,6 +1243,7 @@ public class SaudaService extends BaseService {
         stateDTO.setStateName(LanguageDetect.getFieldValue(stateDTO, "stateName"));
         dto.setStateName(stateDTO);
         if (finalBhaavResponse.getApproveStatus().equals(ResponseStatus.COMMIT)) {
+            SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(finalBhaavResponse.getId()).orElse(SaudaBook.builder().saudaId("--").build());
             notificationServicePurchase.sendDirectApproveMassageSend(
                     new PurchaseSuppliersId(
                             finalBhaavResponse.getBrokerId(),
@@ -1250,7 +1252,10 @@ public class SaudaService extends BaseService {
                     finalBhaavResponse,
                     finalBhaavResponse.getBrokerRequestTruck(),
                     Objects.requireNonNullElse(finalBhaavResponse.getBrokerRequestPrice(), BigDecimal.ZERO),
-                    Objects.requireNonNullElse(finalBhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now()));
+                    Objects.requireNonNullElse(finalBhaavResponse.getExpectedDeliveryDate(), LocalDateTime.now()),
+                    saudaBook.getSaudaId(),
+                    bhaavBook.getMillIds().isEmpty() ? null : bhaavBook.getMillIds().get(0) // Get first mill id
+            );
         }
         log.info("Sauda Term : {}", dto.getSaudaTerm());
 
@@ -1308,7 +1313,8 @@ public class SaudaService extends BaseService {
         );
     }
 
-    private boolean commitSaudaGenerate(BhaavResponse bhaavResponse) {
+    @Transactional
+    protected boolean commitSaudaGenerate(BhaavResponse bhaavResponse) {
         try {
             DeliveryDate deliveryDate = deliveryDateRepo.findAll().get(0);
             List<String> saudaIds = saudaBookRepo.collectAllSaudaIds();
