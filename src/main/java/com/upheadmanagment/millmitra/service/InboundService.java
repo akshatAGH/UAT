@@ -392,6 +392,7 @@ public class InboundService extends BaseService {
     public InboundingDTO paymentComplete(PaymentRequest paymentRequest) throws EntityNotFoundException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(paymentRequest.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
         inboundDetails.setPaymentAmount(paymentRequest.amount());
+        inboundDetails.setRemark(paymentRequest.remark());
         inboundDetails.setDeductedPaymentAmount(paymentRequest.deductedAmount());
         inboundDetails.setSaudaStatus(SaudaStatus.PAYMENT_COMPLETED);
         inboundDetails.setPaymentCompletionTime(LocalDateTime.now());

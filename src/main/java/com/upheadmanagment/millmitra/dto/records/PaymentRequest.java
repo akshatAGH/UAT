@@ -14,6 +14,7 @@ public record PaymentRequest(
         @RequireField(message = "id is required")
         Long id,
         BigDecimal amount,
-        BigDecimal deductedAmount
+        BigDecimal deductedAmount,
+        String remark
 ) {
 }

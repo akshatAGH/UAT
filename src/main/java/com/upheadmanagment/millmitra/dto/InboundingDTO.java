@@ -72,4 +72,5 @@ public class InboundingDTO extends BaseDTO {
     public UnloadingReportDTO unloadingReport;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public List<Claims> claims;
+    private String remark;
 }
