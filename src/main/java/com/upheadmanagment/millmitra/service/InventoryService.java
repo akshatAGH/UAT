@@ -27,6 +27,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -335,17 +336,28 @@ public class InventoryService extends BaseService {
      *
      * @return List of all inventory DTOs.
      */
-    public List<InventoryDTO> getAllInventory() {
-        return inventoryRepo.findAllByDeletedFalse().stream()
+    public List<InventoryDTO> getAllInventory(Integer count, String search) {
+        List<Inventory> inventories;
+        if (count == null || count == 0) {
+            if (Objects.isNull(search)) {
+                inventories = inventoryRepo.findAllByDeletedFalse();
+            } else {
+                inventories = inventoryRepo.findAllByDeletedFalseAndNameContainingIgnoreCaseOrCategoryContainingIgnoreCase(search, search);
+            }
+        } else {
+            if (Objects.isNull(search)) {
+                inventories = inventoryRepo.findAllByDeletedFalse(Pageable.ofSize(count)).getContent();
+            } else {
+                inventories = inventoryRepo.findAllByDeletedFalseAndNameContainingIgnoreCaseOrCategoryContainingIgnoreCase(search, search, Pageable.ofSize(count)).getContent();
+            }
+        }
+        return inventories.stream()
                 .map(inventory -> {
                     InventoryDTO inventoryDTO = mapFromInventoryEntity(inventory);
-
-                    // Apply Language Detection for category, name, productSpecs, and make
                     inventoryDTO.setCategory(LanguageDetect.getFieldValue(inventory, "category"));
                     inventoryDTO.setName(LanguageDetect.getFieldValue(inventory, "name"));
                     inventoryDTO.setProductSpecs(LanguageDetect.getFieldValue(inventory, "productSpecs"));
                     inventoryDTO.setMake(Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()));
-
                     return inventoryDTO;
                 })
                 .collect(Collectors.toList());

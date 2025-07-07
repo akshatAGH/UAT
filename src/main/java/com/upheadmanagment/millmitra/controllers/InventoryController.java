@@ -43,7 +43,7 @@ public class InventoryController {
     }
 
     @PostMapping("/create-batch")
-    public ResponseEntity<Object> createInventoryBatch(@RequestBody List<InventoryDTO> inventoryDTO) throws InvalidArgumentException {
+    public ResponseEntity<Object> createInventoryBatch(@RequestBody List<InventoryDTO> inventoryDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(inventoryService.createBatchInventory(inventoryDTO));
@@ -52,10 +52,13 @@ public class InventoryController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<Object> getAllInventory() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllInventory(
+            @RequestParam(value = "count", required = false,defaultValue = "0") Integer count,
+            @RequestParam(value = "search", required = false) String search
+    ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getAllInventory());
+        response.setData(inventoryService.getAllInventory(count, search));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
