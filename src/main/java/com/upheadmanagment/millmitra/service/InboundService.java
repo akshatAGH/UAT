@@ -128,12 +128,13 @@ public class InboundService extends BaseService {
     public InboundingDTO updateInboundDetails(InboundUpdateRequest requestDTO) throws EntityNotFoundException {
         InboundDetails inboundDetails = inboundDetailsRepo.findById(requestDTO.id()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.EntityNotFoundException.message", null)));
 
-        if (Objects.nonNull(requestDTO.freight())) {
-            Shipment shipment = shipmentRepo.findById(inboundDetails.getShipmentId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.ShipmentNotFound.message", null)));
-            PartialUpdateUtil.updateIfNotNull(requestDTO.freight(), shipment::setFreightAmount);
-            shipmentRepo.save(shipment);
-        }
+//        if (Objects.nonNull(requestDTO.freight())) {
+//            Shipment shipment = shipmentRepo.findById(inboundDetails.getShipmentId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.updateInboundDetails.ShipmentNotFound.message", null)));
+//            PartialUpdateUtil.updateIfNotNull(requestDTO.freight(), shipment::setFreightAmount);
+//            shipmentRepo.save(shipment);
+//        }
 
+        PartialUpdateUtil.updateIfNotNull(requestDTO.freight(), inboundDetails::setPaymentAmount);
         PartialUpdateUtil.updateIfNotNull(requestDTO.unloadingCharge(), inboundDetails::setUnloadingCharge);
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalWeight(), inboundDetails::setFinalWeight);
         PartialUpdateUtil.updateIfNotNull(requestDTO.less(), inboundDetails::setLess);
