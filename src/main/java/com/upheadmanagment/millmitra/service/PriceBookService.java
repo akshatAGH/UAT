@@ -217,18 +217,20 @@ public class PriceBookService extends BaseService {
                                     if (entity != null) {
                                         dto = mapper.map(entity, PriceBookDTO.class);
                                         dto.setStateName(this.mapFromStateEntity(state));
+                                        dto.setMill(this.mapFromMillEntity(mill));
+                                        return dto;
                                     } else {
-                                        dto = PriceBookDTO.builder()
-                                                .stateId(state.getId())
-                                                .stateName(this.mapFromStateEntity(state))
-                                                .price(BigDecimal.ZERO)
-                                                .build();
-                                        dto.setCreatedAt(LocalDateTime.now());
-                                        dto.setUpdatedAt(LocalDateTime.now());
+//                                        dto = PriceBookDTO.builder()
+//                                                .stateId(state.getId())
+//                                                .stateName(this.mapFromStateEntity(state))
+//                                                .price(BigDecimal.ZERO)
+//                                                .build();
+//                                        dto.setCreatedAt(LocalDateTime.now());
+//                                        dto.setUpdatedAt(LocalDateTime.now());
+//                                        dto.setMill(this.mapFromMillEntity(mill));
+                                        return null;
                                     }
-                                    dto.setMill(this.mapFromMillEntity(mill));
-                                    return dto;
-                                })
+                                }).filter(Objects::nonNull)
                                 .collect(Collectors.toList())
                 ));
 
