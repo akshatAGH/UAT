@@ -257,7 +257,11 @@ public class InboundService extends BaseService {
             }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
             groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1), millsJson)
-                    .stream().map(this::mapFromInboundDetailsEntity).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
+                    .stream().map(e -> {
+                        InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
+                        inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+                        return inboundingDTO;
+                    }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         }
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
