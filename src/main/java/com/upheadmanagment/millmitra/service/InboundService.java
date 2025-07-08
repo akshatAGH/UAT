@@ -1108,7 +1108,8 @@ public class InboundService extends BaseService {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue()).build());
         });
         if (Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
-            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue()).build());
+//            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
         return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
 //        return claims;
     }
