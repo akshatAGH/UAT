@@ -1359,7 +1359,7 @@ public class ProductSaudaService extends BaseService {
                         products.forEach(productDto -> {
                             ProductDTO product = productDto.getProduct();
                             if ("BAG".equalsIgnoreCase(product.getType())) {
-                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), product.getBagWeight());
+                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
                                 product.setSaudaAmount(converted);
                                 product.setType("QUINTAL");
                             }
@@ -1376,7 +1376,7 @@ public class ProductSaudaService extends BaseService {
                         products.forEach(productDto -> {
                             ProductDTO product = productDto.getProduct();
                             if ("BAG".equalsIgnoreCase(product.getType())) {
-                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), product.getBagWeight());
+                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
                                 product.setSaudaAmount(converted);
                                 product.setType("QUINTAL");
                             }
@@ -1549,7 +1549,7 @@ public class ProductSaudaService extends BaseService {
         return totalWeightInKg.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
     }
 
-    private BigDecimal getQuintalPriceFromBagPrice(BigDecimal perBagPrice, double bagWeight) {
-        return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO).divide(BigDecimal.valueOf(bagWeight <= 0 ? 1 : bagWeight), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100));
+    private BigDecimal getQuintalPriceFromBagPrice(BigDecimal perBagPrice, BigDecimal bagWeight) {
+        return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO).divide(Objects.requireNonNullElse(bagWeight, BigDecimal.ONE).equals(BigDecimal.ZERO) ? BigDecimal.ONE : Objects.requireNonNullElse(bagWeight, BigDecimal.ONE), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100));
     }
 }
