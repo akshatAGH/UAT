@@ -707,7 +707,13 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         List<BrokerDTO> brokerDTOList = brokerList.stream().map(broker -> {
             BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
 
-            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatusAndDeletedFalse(broker.getId(), ProductResponse.SCHEDULED).stream().map(super::mapFromProductSaudaResponseEntity).toList();
+            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatusAndDeletedFalse(broker.getId(), ProductResponse.SCHEDULED).stream().map(e -> {
+                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
+                response.getPurchaseOrderInformation().setBroker(null);
+                response.getPurchaseOrderInformation().setCustomer(null);
+                response.setResponseBy(null);
+                return response;
+            }).toList();
 
             brokerDTO.setProductSaudaResponses(saudaResponses);
             return brokerDTO;
@@ -716,7 +722,13 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         List<CustomerDto> customerDTOList = customerList.stream().map(customer -> {
             CustomerDto customerDTO = modelMapper.map(customer, CustomerDto.class);
 
-            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatusAndDeletedFalse(customer.getId(), ProductResponse.SCHEDULED).stream().map(super::mapFromProductSaudaResponseEntity).toList();
+            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatusAndDeletedFalse(customer.getId(), ProductResponse.SCHEDULED).stream().map(e -> {
+                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
+                response.getPurchaseOrderInformation().setBroker(null);
+                response.getPurchaseOrderInformation().setCustomer(null);
+                response.setResponseBy(null);
+                return response;
+            }).toList();
 
             customerDTO.setProductSaudaResponses(saudaResponses);
             return customerDTO;
