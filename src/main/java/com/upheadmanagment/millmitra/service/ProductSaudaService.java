@@ -1550,6 +1550,6 @@ public class ProductSaudaService extends BaseService {
     }
 
     private BigDecimal getQuintalPriceFromBagPrice(BigDecimal perBagPrice, double bagWeight) {
-        return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO).divide(BigDecimal.valueOf(bagWeight), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100));
+        return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO).divide(BigDecimal.valueOf(bagWeight <= 0 ? 1 : bagWeight), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100));
     }
 }
