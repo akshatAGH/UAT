@@ -709,9 +709,11 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 
             List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatusAndDeletedFalse(broker.getId(), ProductResponse.SCHEDULED).stream().map(e -> {
                 ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
-                response.getPurchaseOrderInformation().setBroker(null);
-                response.getPurchaseOrderInformation().setCustomer(null);
-                response.setResponseBy(null);
+                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
+                    response.getPurchaseOrderInformation().setBroker(null);
+                    response.getPurchaseOrderInformation().setCustomer(null);
+                    response.setResponseBy(null);
+                }
                 return response;
             }).toList();
 
@@ -724,9 +726,11 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 
             List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatusAndDeletedFalse(customer.getId(), ProductResponse.SCHEDULED).stream().map(e -> {
                 ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
-                response.getPurchaseOrderInformation().setBroker(null);
-                response.getPurchaseOrderInformation().setCustomer(null);
-                response.setResponseBy(null);
+                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
+                    response.getPurchaseOrderInformation().setBroker(null);
+                    response.getPurchaseOrderInformation().setCustomer(null);
+                    response.setResponseBy(null);
+                }
                 return response;
             }).toList();
 
