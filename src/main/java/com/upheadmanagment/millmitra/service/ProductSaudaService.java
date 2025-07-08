@@ -1349,13 +1349,42 @@ public class ProductSaudaService extends BaseService {
     public List<ProductSaudaResponseDTO> getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate) throws JsonProcessingException {
         List<ProductSaudaResponseDTO> orderInformationDTOS;
         if (!millIds.isEmpty()) {
-            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusWithMill(ProductResponse.SCHEDULED.name(), requestDate, objectMapper.writeValueAsString(millIds))
-                    .stream().map(this::mapFromProductSaudaResponseEntity).filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderInformation())).toList();
+            orderInformationDTOS = productSaudaResponseRepo
+                    .findAllByOfficerStatusWithMill(ProductResponse.SCHEDULED.name(), requestDate, objectMapper.writeValueAsString(millIds))
+                    .stream()
+                    .map(this::mapFromProductSaudaResponseEntity)
+                    .filter(dto -> Objects.nonNull(dto.getPurchaseOrderInformation()))
+                    .peek(dto -> {
+                        List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
+                        products.forEach(productDto -> {
+                            ProductDTO product = productDto.getProduct();
+                            if ("BAG".equalsIgnoreCase(product.getType())) {
+                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), product.getBagWeight());
+                                product.setSaudaAmount(converted);
+                                product.setType("QUINTAL");
+                            }
+                        });
+                    })
+                    .toList();
+
         } else {
             orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse.SCHEDULED, requestDate)
-                    .stream().map(this::mapFromProductSaudaResponseEntity).filter(productSaudaResponse -> Objects.nonNull(productSaudaResponse.getPurchaseOrderInformation()))
+                    .stream().map(this::mapFromProductSaudaResponseEntity)
+                    .filter(dto -> Objects.nonNull(dto.getPurchaseOrderInformation()))
+                    .peek(dto -> {
+                        List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
+                        products.forEach(productDto -> {
+                            ProductDTO product = productDto.getProduct();
+                            if ("BAG".equalsIgnoreCase(product.getType())) {
+                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), product.getBagWeight());
+                                product.setSaudaAmount(converted);
+                                product.setType("QUINTAL");
+                            }
+                        });
+                    })
                     .toList();
         }
+
         return orderInformationDTOS;
     }
 
@@ -1518,5 +1547,9 @@ public class ProductSaudaService extends BaseService {
         // 1 Quintal = 100 Kg
         BigDecimal totalWeightInKg = Objects.requireNonNullElse(value, BigDecimal.ZERO).multiply(BigDecimal.valueOf(bagWeight));
         return totalWeightInKg.divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+    }
+
+    private BigDecimal getQuintalPriceFromBagPrice(BigDecimal perBagPrice, double bagWeight) {
+        return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO).divide(BigDecimal.valueOf(bagWeight), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100));
     }
 }
