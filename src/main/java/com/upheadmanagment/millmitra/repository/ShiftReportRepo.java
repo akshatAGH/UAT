@@ -32,6 +32,19 @@ public interface ShiftReportRepo extends JpaRepository<ShiftReport, Long> {
             @Param("shiftId") String shiftId,
             @Param("millIds") String millIds);
 
+    @Query("""
+                SELECT sr
+                FROM ShiftReport sr
+                WHERE sr.product.id = :productIds
+                  AND sr.mill.id = :millId
+                  AND sr.shiftId = :shiftId
+            """)
+    List<ShiftReport> findAllByProductIdsAndMillAndShiftId(
+            @Param("productIds") Long productId,
+            @Param("millId") Long millId,
+            @Param("shiftId") String shiftId
+    );
+
 }
 
 

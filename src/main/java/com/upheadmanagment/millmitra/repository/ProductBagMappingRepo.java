@@ -8,8 +8,10 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.Products;
+import com.upheadmanagment.millmitra.repository.helper.ProductIdWithBagSize;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -33,4 +35,14 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
 
     @Query(value = "SELECT DISTINCT p FROM ProductBagMapping p WHERE p.id IN :ids AND p.deleted = false")
     List<ProductBagMapping> findAllByIdsAndDeletedFalse(List<Long> ids);
+
+    @Query("""
+                SELECT new com.upheadmanagment.millmitra.repository.helper.ProductIdWithBagSize(pbm.id, pbm.bagWeight)
+                FROM ProductBagMapping pbm
+                WHERE LOWER(pbm.product.productName) LIKE LOWER(CONCAT('%', :productNamePart, '%'))
+            """)
+    List<ProductIdWithBagSize> findProductBagMappingIdsByProductNameContaining(
+            @Param("productNamePart") String productNamePart
+    );
+
 }

@@ -29,6 +29,7 @@ public class Shooting extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapSerializerLongAndBigDecimal.class)

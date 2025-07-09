@@ -13,8 +13,7 @@ import com.upheadmanagment.millmitra.entity.SaudaBook;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.Shift;
-import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.service.ProductionService;
 import com.upheadmanagment.millmitra.service.SmallPackingService;
 import com.upheadmanagment.millmitra.service.WheatStockService;
@@ -41,6 +40,9 @@ public class PurchaseService {
     private final WheatStockService wheatStockService;
     private final ProductionService productionService;
     private final SmallPackingService smallPackingService;
+    private final ShiftReportRepo shiftReportRepo;
+    private final ProductBagMappingRepo productBagMappingRepo;
+    private final SmallPackingShiftReportRepo smallPackingShiftReportRepo;
 
 
     public PurchaseDashboardResponse getPurchaseDashboard(Long millId) {
@@ -60,13 +62,26 @@ public class PurchaseService {
         );
     }
 
+    private ElectricityUsage getElectricityUsage(Long millId) {
+        return ElectricityUsage.builder().build();
+    }
+
+    /**
+     * Retrieves the production response for a given mill.
+     * This method calculates the total production for both day and night shifts,
+     * as well as the total bran produced, and returns it in a ProductionResponse object.
+     *
+     * @param millId The ID of the mill.
+     * @return A ProductionResponse containing production data.
+     */
     @SneakyThrows
     private ProductionResponse getProductionResponse(Long millId) {
-        ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(LocalDateTime.now(), Shift.DAY_SHIFT, "kgs", true, millId);
-        ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(LocalDateTime.now(), Shift.DAY_SHIFT, "kgs", true, millId);
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+        ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
 
-        ProductionTableDTO smallPackagingForNightShift = smallPackingService.getSmallPackingReportTable(LocalDateTime.now(), Shift.NIGHT_SHIFT, "kgs", true, millId);
-        ProductionTableDTO generalProductForNightShift = productionService.getShiftReportTable(LocalDateTime.now(), Shift.NIGHT_SHIFT, "kgs", true, millId);
+        ProductionTableDTO smallPackagingForNightShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+        ProductionTableDTO generalProductForNightShift = productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
 
         BigDecimal totalDayShift = calculateTotalFromFooters(smallPackagingForDayShift);
         totalDayShift = totalDayShift.add(calculateTotalFromFooters(generalProductForDayShift));
@@ -74,13 +89,49 @@ public class PurchaseService {
         BigDecimal totalNightShift = calculateTotalFromFooters(smallPackagingForNightShift);
         totalNightShift = totalNightShift.add(calculateTotalFromFooters(generalProductForNightShift));
 
+        BigDecimal totalBranProduced = productBagMappingRepo
+                .findProductBagMappingIdsByProductNameContaining("Bran")
+                .stream()
+                .map(productIdWithBagSize -> {
+                    BigDecimal largePacking = shiftReportRepo
+                            .findAllByProductIdsAndMillAndShiftId(
+                                    productIdWithBagSize.id(),
+                                    millId,
+                                    generalProductForDayShift.getShiftId()
+                            )
+                            .stream()
+                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                    BigDecimal smallPacking = smallPackingShiftReportRepo
+                            .findAllByProductIdsAndMillAndShiftId(
+                                    productIdWithBagSize.id(),
+                                    millId,
+                                    generalProductForDayShift.getShiftId()
+                            )
+                            .stream()
+                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                    return largePacking.add(smallPacking);
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         return ProductionResponse.builder()
                 .dayShiftProductionInMT(getMetricTonsValue(totalDayShift).doubleValue())
                 .nightShiftProductionInMT(getMetricTonsValue(totalNightShift).doubleValue())
                 .totalProductionInMT(getMetricTonsValue(totalDayShift.add(totalNightShift)).doubleValue())
+                .totalBranProducedInMT(getMetricTonsValue(totalBranProduced).doubleValue())
                 .build();
     }
 
+    /**
+     * Calculates the total production from the footers of a given ProductionTableDTO.
+     * This method sums up all the total amounts from the footer information.
+     *
+     * @param tableDTO The ProductionTableDTO containing footer information.
+     * @return The total production amount as a BigDecimal.
+     */
     private BigDecimal calculateTotalFromFooters(ProductionTableDTO tableDTO) {
         if (tableDTO == null || tableDTO.getFooterInformation() == null) return BigDecimal.ZERO;
 
