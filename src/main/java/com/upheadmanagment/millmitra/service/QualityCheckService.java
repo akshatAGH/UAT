@@ -399,12 +399,21 @@ public class QualityCheckService extends BaseService {
                     BigDecimal upperMargin = entity.getUpperMarginValue();
                     BigDecimal lowerMargin = entity.getLowerMarginValue();
 
-                    boolean withinUpperLimit = (upperMargin == null) || (value.compareTo(upperMargin) <= 0);
-                    boolean withinLowerLimit = (lowerMargin == null) || (value.compareTo(lowerMargin) >= 0);
-
-                    return withinUpperLimit && withinLowerLimit;
+                    if (upperMargin != null && lowerMargin != null) {
+                        // upper > value AND lower < value
+                        return upperMargin.compareTo(value) > 0 && lowerMargin.compareTo(value) < 0;
+                    } else if (upperMargin != null) {
+                        // upper > value
+                        return upperMargin.compareTo(value) > 0;
+                    } else if (lowerMargin != null) {
+                        // lower < value
+                        return lowerMargin.compareTo(value) < 0;
+                    } else {
+                        // no margins = always valid
+                        return true;
+                    }
                 })
-                .orElse(true);
+                .orElse(true); // If no entity found, treat as within limit
     }
 
     /**

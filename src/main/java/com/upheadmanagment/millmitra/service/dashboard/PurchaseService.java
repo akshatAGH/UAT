@@ -6,13 +6,20 @@
 
 package com.upheadmanagment.millmitra.service.dashboard;
 
+import com.upheadmanagment.millmitra.dto.ProductionTableDTO;
+import com.upheadmanagment.millmitra.dto.WheatStockEntityDTO;
 import com.upheadmanagment.millmitra.dto.dashboard.purchase.*;
 import com.upheadmanagment.millmitra.entity.SaudaBook;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.service.ProductionService;
+import com.upheadmanagment.millmitra.service.SmallPackingService;
+import com.upheadmanagment.millmitra.service.WheatStockService;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -31,20 +38,81 @@ public class PurchaseService {
 
     private final StateRepo stateRepo;
     private final SaudaBookRepo saudaBookRepo;
+    private final WheatStockService wheatStockService;
+    private final ProductionService productionService;
+    private final SmallPackingService smallPackingService;
 
 
     public PurchaseDashboardResponse getPurchaseDashboard(Long millId) {
         PurchaseSummaryResponse purchaseSummaryToday = getPurchaseSummary(millId, 0);
+        purchaseSummaryToday.setStartDate(null);
+        purchaseSummaryToday.setEndDate(null);
         PurchaseSummaryResponse purchaseSummaryLastSevenDays = getPurchaseSummary(millId, 7);
+        TodayStockResponse todayStockResponse = getTodayStock(millId);
+        ProductionResponse productionResponse = getProductionResponse(millId);
+
         return new PurchaseDashboardResponse(
-                ProductionResponse.builder().build(), // Assuming ProductionResponse is built elsewhere
+                productionResponse,
                 purchaseSummaryToday,
                 purchaseSummaryLastSevenDays,
                 ElectricityUsage.builder().build(), // Assuming ElectricityUsage is built elsewhere
-                TodayStockResponse.builder().build() // Assuming TodayStockResponse is built elsewhere
+                todayStockResponse
         );
     }
 
+    @SneakyThrows
+    private ProductionResponse getProductionResponse(Long millId) {
+        ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(LocalDateTime.now(), Shift.DAY_SHIFT, "kgs", true, millId);
+        ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(LocalDateTime.now(), Shift.DAY_SHIFT, "kgs", true, millId);
+
+        ProductionTableDTO smallPackagingForNightShift = smallPackingService.getSmallPackingReportTable(LocalDateTime.now(), Shift.NIGHT_SHIFT, "kgs", true, millId);
+        ProductionTableDTO generalProductForNightShift = productionService.getShiftReportTable(LocalDateTime.now(), Shift.NIGHT_SHIFT, "kgs", true, millId);
+
+        BigDecimal totalDayShift = calculateTotalFromFooters(smallPackagingForDayShift);
+        totalDayShift = totalDayShift.add(calculateTotalFromFooters(generalProductForDayShift));
+
+        BigDecimal totalNightShift = calculateTotalFromFooters(smallPackagingForNightShift);
+        totalNightShift = totalNightShift.add(calculateTotalFromFooters(generalProductForNightShift));
+
+        return ProductionResponse.builder()
+                .dayShiftProductionInMT(getMetricTonsValue(totalDayShift).doubleValue())
+                .nightShiftProductionInMT(getMetricTonsValue(totalNightShift).doubleValue())
+                .totalProductionInMT(getMetricTonsValue(totalDayShift.add(totalNightShift)).doubleValue())
+                .build();
+    }
+
+    private BigDecimal calculateTotalFromFooters(ProductionTableDTO tableDTO) {
+        if (tableDTO == null || tableDTO.getFooterInformation() == null) return BigDecimal.ZERO;
+
+        return tableDTO.getFooterInformation().stream()
+                .flatMap(footer -> footer.getTotalAmounts().stream())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * Retrieves the current stock of wheat for a given mill.
+     * This method fetches the wheat stock for today and calculates the total stock
+     * available in metric tons by subtracting the consumed stock from the total stock.
+     *
+     * @param millId The ID of the mill.
+     * @return A TodayStockResponse containing the total wheat stock in metric tons.
+     */
+    @SneakyThrows
+    private TodayStockResponse getTodayStock(Long millId) {
+        WheatStockEntityDTO wheatStockEntityDTO = wheatStockService.getWheatStock(LocalDateTime.now(), List.of(millId));
+        return TodayStockResponse.builder()
+                .totalWheatStockInMT(getMetricTonsValue(Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
+                        .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
+                .build();
+    }
+
+    /**
+     * Retrieves the purchase summary for a given mill and number of days ago.
+     *
+     * @param millId  The ID of the mill.
+     * @param daysAgo The number of days ago to consider for the summary.
+     * @return A PurchaseSummaryResponse containing the summary data.
+     */
     private PurchaseSummaryResponse getPurchaseSummary(Long millId, int daysAgo) {
         LocalDateTime startDay = LocalDate.now().minusDays(daysAgo).atStartOfDay();
         LocalDateTime endDay = LocalDate.now().atTime(LocalTime.MAX);
@@ -92,9 +160,16 @@ public class PurchaseService {
                 .build();
     }
 
+    /**
+     * Converts a quantity in kilograms to metric tons.
+     * 1 metric ton is equal to 1000 kilograms.
+     *
+     * @param quantityInKg The quantity in kilograms.
+     * @return The equivalent quantity in metric tons, rounded down to three decimal places.
+     */
     private BigDecimal getMetricTonsValue(BigDecimal quantityInKg) {
         // Assuming 1 metric ton = 1000 kg, convert quantity to metric tons
-        return quantityInKg.divide(BigDecimal.valueOf(1000), 3, RoundingMode.DOWN);
+        return Objects.requireNonNullElse(quantityInKg, BigDecimal.ZERO).divide(BigDecimal.valueOf(1000), 3, RoundingMode.DOWN);
     }
 
     /**
