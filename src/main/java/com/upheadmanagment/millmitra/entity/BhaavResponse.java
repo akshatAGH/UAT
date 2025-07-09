@@ -65,4 +65,6 @@ public class BhaavResponse extends BaseEntity {
     private Long saudaTermId;
 
     private int negotiationCount;
+
+    private Long millId;
 }

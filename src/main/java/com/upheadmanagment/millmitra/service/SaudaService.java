@@ -538,6 +538,11 @@ public class SaudaService extends BaseService {
         BhaavResponse bhaavResponse = bhaavResponseRepo.findById(bhaavResponseDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
         BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponse.getBhaavBookId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavBook.EntityNotFoundException.message", null)));
         DeliveryDate deliveryDate = deliveryDateRepo.findByMillId(bhaavBook.getMillIds().get(0)).orElse(DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build());
+        List<Long> millIds = findCommonMills(bhaavBook.getMillIds(), userAuthProvider.getUserDetails().getMills());
+        if (millIds.isEmpty()) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.purchaseExecutiveProcess.InvalidArgumentException.message", null));
+        }
+        bhaavResponse.setMillId(millIds.get(0)); // Set the first common mill ID
         bhaavResponse.setApproveStatus(
                 bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.REJECT.name()) ? ResponseStatus.REJECT :
                         bhaavResponseDTO.getApproveStatus().equalsIgnoreCase(ResponseStatus.COMMIT.name()) ? ResponseStatus.COMMIT :
@@ -1157,14 +1162,17 @@ public class SaudaService extends BaseService {
                         PriceBook::getPrice,
                         BigDecimal::max
                 ));
-
+        List<Long> millIds = millRepo.findAllValidMillIds(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        if (millIds.isEmpty()) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("SaudaService.purchaseExecutiveProcess.InvalidArgumentException.message", null));
+        }
         BhaavBook bhaavBook = BhaavBook.builder()
                 .trucks(bhaavResponseDTO.getOfficerNegotiatedTruck())
                 .price(bhaavResponseDTO.getOfficerNegotiatedPrice())
                 .expectedDeliveryDate(bhaavResponseDTO.getDeliveryDate())
                 .state(bhaavResponseDTO.getState())
                 .active(true)
-                .millIds(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()))
+                .millIds(millIds)
                 .priceBook(todayPriceBook)
                 .isDirectSauda(true)
                 .build();
@@ -1194,6 +1202,7 @@ public class SaudaService extends BaseService {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
 
+        bhaavResponse.setMillId(millIds.get(0));
         bhaavResponse.setApproveStatus(ResponseStatus.COMMIT);
         bhaavResponse.setInNegotiationProcess(false);
 
@@ -1497,5 +1506,16 @@ public class SaudaService extends BaseService {
             dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
             return dto;
         }).toList();
+    }
+
+    private List<Long> findCommonMills(List<Long> requestMillIds, List<Long> userMillIds) {
+        if (Objects.nonNull(requestMillIds) || Objects.nonNull(userMillIds)) {
+            List<Long> commonMills = requestMillIds.stream()
+                    .filter(userMillIds::contains)
+                    .toList();
+
+            return millRepo.findAllValidMillIds(commonMills);
+        }
+        return List.of();
     }
 }

@@ -117,7 +117,7 @@ public class WheatStockService extends BaseService {
      * @return a {@link WheatStockEntityDTO} containing the wheat stock details
      * @throws JsonProcessingException if an error occurs while processing JSON data
      */
-    private WheatStockEntityDTO getWheatStock(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
+    public WheatStockEntityDTO getWheatStock(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
         List<WheatStockEntity> wheatStockEntity;
         if (Objects.nonNull(millIds)) {
             String millJson = objectMapper.writeValueAsString(millIds);
