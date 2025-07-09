@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,6 +29,14 @@ public interface ShootingRepo extends JpaRepository<Shooting, Long> {
     )
     Optional<Shooting> findByShiftIdAndAssociatedMillIds(@Param("shiftId") String shiftId,
                                                          @Param("millIds") String millIds);
+
+    @Query(value = """
+            SELECT * FROM shooting s WHERE JSON_OVERLAPS( s.associated_mill_ids, cast(:millIds as JSON) )
+            AND s.deleted = 'false' AND s.created_at BETWEEN :fromDate AND :toDate
+            """,
+            nativeQuery = true
+    )
+    List<Shooting> findAllByCreatedAtBetween(@Param("fromDate") LocalDateTime fromDate, @Param("toDate") LocalDateTime toDate, @Param("millIds") String millIds);
 
     boolean existsByShiftIdAndDeletedFalse(String shiftId);
 

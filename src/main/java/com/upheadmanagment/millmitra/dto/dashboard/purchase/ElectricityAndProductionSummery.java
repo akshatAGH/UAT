@@ -17,6 +17,8 @@ import lombok.NoArgsConstructor;
 @Data
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class ElectricityUsage {
+public class ElectricityAndProductionSummery {
     private double totalKilowattUsed;
+    private double totalProductionInMT;
+    private double totalBranProducedInMT;
 }
