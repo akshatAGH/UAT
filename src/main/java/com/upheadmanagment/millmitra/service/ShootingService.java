@@ -87,7 +87,8 @@ public class ShootingService extends BaseService {
      * @throws InvalidArgumentException If a shooting report already exists for the shift.
      */
     @Transactional
-    public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException {
+    public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException, JsonProcessingException {
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
         if (StringUtils.hasLength(shiftId))
             shootingDTO.setShiftId(shiftId);
@@ -106,7 +107,7 @@ public class ShootingService extends BaseService {
 
         Shooting shooting = getShooting(shootingDTO, millIdToConsumption, bagDetailsMap);
 
-        if (shootingRepo.existsByShiftIdAndDeletedFalse(shooting.getShiftId()))
+        if (shootingRepo.existsByShiftIdAndAssociatedMillIds(shooting.getShiftId(), millJson))
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.shooting.report.exists", null));
 
         WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().withHour(0).withMinute(0).withSecond(0), LocalDateTime.now())
