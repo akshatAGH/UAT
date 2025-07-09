@@ -171,11 +171,11 @@ public class BaseService {
     @Lazy
     protected SchedulerPropertiesRepo schedulerPropertiesRepo;
     @Autowired
+    protected ObjectMapper objectMapper;
+    @Autowired
     private SchedulerRepository schedulerRepository;
     @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
-    @Autowired
-    private ObjectMapper objectMapper;
 
     /**
      * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.

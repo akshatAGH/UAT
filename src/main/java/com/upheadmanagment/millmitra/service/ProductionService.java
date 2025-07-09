@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
@@ -417,7 +418,7 @@ public class ProductionService {
      * @return The shift report table DTO.
      * @throws InvalidArgumentException If the shift is not found.
      */
-    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException {
+    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException, JsonProcessingException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
@@ -430,7 +431,7 @@ public class ProductionService {
             productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
             millIds = userAuthProvider.getUserDetails().getMills();
         }
-
+        String millJson = objectMapper.writeValueAsString(millId);
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
         if (isPastInformation(localDateTime)) {
@@ -634,7 +635,7 @@ public class ProductionService {
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
         tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId(), millIds));
-        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
+        shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), millJson).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         reprocessingRepo.findByShiftId(shiftIdLog.getShiftId()).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
@@ -668,8 +669,9 @@ public class ProductionService {
      * @param millId           The ID of the mill.
      * @return The total shift report table DTO.
      */
-    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) {
+    public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) throws JsonProcessingException {
         // Base List for columns
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(isBackendRequest ? List.of(millId) : userAuthProvider.getUserDetails().getMills(), List.of()));
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines;
         if (isBackendRequest)
@@ -829,7 +831,7 @@ public class ProductionService {
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
 
-        shootingRepo.findByShiftIdAndDeletedFalse(shiftId).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
+        shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftId);
         reprocessingRepo.findByShiftId(shiftId).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
@@ -847,7 +849,7 @@ public class ProductionService {
      * @param millId      The ID of the mill.
      * @return The merged shift report DTO.
      */
-    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId) {
+    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId) throws JsonProcessingException {
         ProductionTableDTO totalShiftReport = getTotalShiftReportTable(requestTime, type, true, millId);
         ProductionTableDTO response = new ProductionTableDTO();
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();

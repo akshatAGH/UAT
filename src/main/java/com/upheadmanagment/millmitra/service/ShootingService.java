@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.BagDetailsDTO;
 import com.upheadmanagment.millmitra.dto.MillUnitConsumtionDTO;
 import com.upheadmanagment.millmitra.dto.ProductionLineDTO;
@@ -20,7 +21,7 @@ import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
-import org.modelmapper.ModelMapper;
+import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -59,15 +60,20 @@ public class ShootingService extends BaseService {
      * @param userIDS  List of user IDs to filter the report.
      * @return List of ShootingDTO containing the shooting report details.
      */
+    @SneakyThrows
     public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
         shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
-            shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> {
-                ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
-                shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
-                shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
-                shootingDTOS.add(shootingDTO);
-            });
+            try {
+                shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()))).ifPresent(shooting -> {
+                    ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
+                    shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
+                    shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
+                    shootingDTOS.add(shootingDTO);
+                });
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
         });
         return shootingDTOS;
     }
@@ -193,7 +199,8 @@ public class ShootingService extends BaseService {
      * @return ShootingInfo containing production line and bag details.
      */
     public ShootingInfo getShootingInformation() {
-        List<ProductionLineDTO> productionLineDTOS = productionLineRepo.findAllByDeletedFalse().stream().map(productionLineService::mapFromProductionLineEntity).toList();
+
+        List<ProductionLineDTO> productionLineDTOS = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()).stream().map(productionLineService::mapFromProductionLineEntity).toList();
         List<Shooting> shootings = shootingRepo.findAllByDeletedFalse();
         Set<BigDecimal> bags = shootings.stream().map(Shooting::getBagDetails).flatMap(map -> map.values().stream()).collect(Collectors.toSet());
         return new ShootingInfo(productionLineDTOS, List.copyOf(bags));

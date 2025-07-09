@@ -6,15 +6,16 @@
 
 package com.upheadmanagment.millmitra.service.dashboard;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.ProductionTableDTO;
 import com.upheadmanagment.millmitra.dto.WheatStockEntityDTO;
 import com.upheadmanagment.millmitra.dto.dashboard.purchase.*;
 import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.entity.Shooting;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.Shift;
-import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.service.ProductionService;
 import com.upheadmanagment.millmitra.service.SmallPackingService;
 import com.upheadmanagment.millmitra.service.WheatStockService;
@@ -41,6 +42,11 @@ public class PurchaseService {
     private final WheatStockService wheatStockService;
     private final ProductionService productionService;
     private final SmallPackingService smallPackingService;
+    private final ShiftReportRepo shiftReportRepo;
+    private final ProductBagMappingRepo productBagMappingRepo;
+    private final SmallPackingShiftReportRepo smallPackingShiftReportRepo;
+    private final ShootingRepo shootingRepo;
+    private final ObjectMapper objectMapper;
 
 
     public PurchaseDashboardResponse getPurchaseDashboard(Long millId) {
@@ -55,18 +61,89 @@ public class PurchaseService {
                 productionResponse,
                 purchaseSummaryToday,
                 purchaseSummaryLastSevenDays,
-                ElectricityUsage.builder().build(), // Assuming ElectricityUsage is built elsewhere
+                ElectricityAndProductionSummery.builder().build(), // Assuming ElectricityUsage is built elsewhere
                 todayStockResponse
         );
     }
 
     @SneakyThrows
-    private ProductionResponse getProductionResponse(Long millId) {
-        ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(LocalDateTime.now(), Shift.DAY_SHIFT, "kgs", true, millId);
-        ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(LocalDateTime.now(), Shift.DAY_SHIFT, "kgs", true, millId);
+    private ElectricityAndProductionSummery getElectricityUsage(Long millId) {
+        String millJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
+        List<Shooting> shootings = shootingRepo.findAllByCreatedAtBetween(
+                LocalDate.now().atStartOfDay(),
+                LocalDate.now().atTime(LocalTime.MAX),
+                millJson
+        );
 
-        ProductionTableDTO smallPackagingForNightShift = smallPackingService.getSmallPackingReportTable(LocalDateTime.now(), Shift.NIGHT_SHIFT, "kgs", true, millId);
-        ProductionTableDTO generalProductForNightShift = productionService.getShiftReportTable(LocalDateTime.now(), Shift.NIGHT_SHIFT, "kgs", true, millId);
+//        BigDecimal totalKilowattUsed = shootings.stream()
+//                .map(shooting -> {
+//                    shooting.get
+//                })
+//                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        List<String> shiftIds = shootings.stream()
+                .map(Shooting::getShiftId)
+                .distinct()
+                .toList();
+
+        BigDecimal totalBranProduced = BigDecimal.ZERO;
+
+        if (!shiftIds.isEmpty()) {
+            totalBranProduced = productBagMappingRepo
+                    .findProductBagMappingIdsByProductNameContaining("Bran")
+                    .stream()
+                    .map(productIdWithBagSize -> {
+                        // Sum of (large + small) packing per shift for current product
+                        return shiftIds.stream()
+                                .map(shiftId -> {
+                                    BigDecimal largePacking = shiftReportRepo
+                                            .findAllByProductIdsAndMillAndShiftId(
+                                                    productIdWithBagSize.id(),
+                                                    millId,
+                                                    shiftId
+                                            )
+                                            .stream()
+                                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+                                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                                    BigDecimal smallPacking = smallPackingShiftReportRepo
+                                            .findAllByProductIdsAndMillAndShiftId(
+                                                    productIdWithBagSize.id(),
+                                                    millId,
+                                                    shiftId
+                                            )
+                                            .stream()
+                                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+                                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                                    return largePacking.add(smallPacking);
+                                })
+                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    })
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        return ElectricityAndProductionSummery.builder()
+                .totalBranProducedInMT(getMetricTonsValue(totalBranProduced).doubleValue())
+                .build();
+    }
+
+    /**
+     * Retrieves the production response for a given mill.
+     * This method calculates the total production for both day and night shifts,
+     * as well as the total bran produced, and returns it in a ProductionResponse object.
+     *
+     * @param millId The ID of the mill.
+     * @return A ProductionResponse containing production data.
+     */
+    @SneakyThrows
+    private ProductionResponse getProductionResponse(Long millId) {
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+        ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+
+        ProductionTableDTO smallPackagingForNightShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+        ProductionTableDTO generalProductForNightShift = productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
 
         BigDecimal totalDayShift = calculateTotalFromFooters(smallPackagingForDayShift);
         totalDayShift = totalDayShift.add(calculateTotalFromFooters(generalProductForDayShift));
@@ -74,13 +151,49 @@ public class PurchaseService {
         BigDecimal totalNightShift = calculateTotalFromFooters(smallPackagingForNightShift);
         totalNightShift = totalNightShift.add(calculateTotalFromFooters(generalProductForNightShift));
 
+        BigDecimal totalBranProduced = productBagMappingRepo
+                .findProductBagMappingIdsByProductNameContaining("Bran")
+                .stream()
+                .map(productIdWithBagSize -> {
+                    BigDecimal largePacking = shiftReportRepo
+                            .findAllByProductIdsAndMillAndShiftId(
+                                    productIdWithBagSize.id(),
+                                    millId,
+                                    generalProductForDayShift.getShiftId()
+                            )
+                            .stream()
+                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                    BigDecimal smallPacking = smallPackingShiftReportRepo
+                            .findAllByProductIdsAndMillAndShiftId(
+                                    productIdWithBagSize.id(),
+                                    millId,
+                                    generalProductForDayShift.getShiftId()
+                            )
+                            .stream()
+                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                    return largePacking.add(smallPacking);
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         return ProductionResponse.builder()
                 .dayShiftProductionInMT(getMetricTonsValue(totalDayShift).doubleValue())
                 .nightShiftProductionInMT(getMetricTonsValue(totalNightShift).doubleValue())
                 .totalProductionInMT(getMetricTonsValue(totalDayShift.add(totalNightShift)).doubleValue())
+                .totalBranProducedInMT(getMetricTonsValue(totalBranProduced).doubleValue())
                 .build();
     }
 
+    /**
+     * Calculates the total production from the footers of a given ProductionTableDTO.
+     * This method sums up all the total amounts from the footer information.
+     *
+     * @param tableDTO The ProductionTableDTO containing footer information.
+     * @return The total production amount as a BigDecimal.
+     */
     private BigDecimal calculateTotalFromFooters(ProductionTableDTO tableDTO) {
         if (tableDTO == null || tableDTO.getFooterInformation() == null) return BigDecimal.ZERO;
 
@@ -176,17 +289,17 @@ public class PurchaseService {
      * Represents the response for the purchase dashboard, containing production data,
      * purchase summaries for today and the last seven days, electricity usage, and today's stock.
      *
-     * @param production                   The production data for the mill.
-     * @param purchaseSummaryToday         The purchase summary for today.
-     * @param purchaseSummaryLastSevenDays The purchase summary for the last seven days.
-     * @param electricityUsage             The electricity usage data.
-     * @param todayStock                   The stock data for today.
+     * @param production                      The production data for the mill.
+     * @param purchaseSummaryToday            The purchase summary for today.
+     * @param purchaseSummaryLastSevenDays    The purchase summary for the last seven days.
+     * @param electricityAndProductionSummery The electricity usage data.
+     * @param todayStock                      The stock data for today.
      */
     public record PurchaseDashboardResponse(
             ProductionResponse production,
             PurchaseSummaryResponse purchaseSummaryToday,
             PurchaseSummaryResponse purchaseSummaryLastSevenDays,
-            ElectricityUsage electricityUsage,
+            ElectricityAndProductionSummery electricityAndProductionSummery,
             TodayStockResponse todayStock
     ) {
     }

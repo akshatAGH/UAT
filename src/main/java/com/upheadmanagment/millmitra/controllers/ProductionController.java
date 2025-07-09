@@ -46,7 +46,7 @@ public class ProductionController {
     public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                                 @RequestParam(name = "shiftType", required = false) String shift,
                                                                 @RequestParam(name = "type", required = false) String type,
-                                                                @RequestParam(name = "smallPacking", required = false, defaultValue = "false") boolean smallPacking) throws InvalidArgumentException {
+                                                                @RequestParam(name = "smallPacking", required = false, defaultValue = "false") boolean smallPacking) throws InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -72,7 +72,7 @@ public class ProductionController {
                                                       @RequestParam(name = "shiftType", required = false) String shift,
                                                       @RequestParam(name = "type", required = false) String type,
                                                       @RequestParam(name = "smallPacking", required = false, defaultValue = "false") boolean smallPacking,
-                                                      @RequestParam(name = "millId") Long millId) throws InvalidArgumentException {
+                                                      @RequestParam(name = "millId") Long millId) throws InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -174,7 +174,7 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(wheatStockService.getWheatStockSummery(requestDate,null));
+        response.setData(wheatStockService.getWheatStockSummery(requestDate, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -216,7 +216,7 @@ public class ProductionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(wheatStockService.getReprocessing(LocalDateTime.now(),null));
+        response.setData(wheatStockService.getReprocessing(LocalDateTime.now(), null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
