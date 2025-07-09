@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.SaudaBook;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -40,4 +41,20 @@ public interface SaudaBookRepo extends JpaRepository<SaudaBook, Long> {
 
     List<SaudaBook> findAllByBhaavIdAndDeletedFalse(Long bhaavBookId);
 
+    @Query("""
+                select s from SaudaBook s
+                join BhaavResponse br on br.id = s.bhaavResponseId and br.deleted = false
+                where br.millId = :millId
+                  and s.status not in :status
+                  and s.createdAt between :startDate and :endDate
+                  and s.deleted = false
+                  and s.state = :stateId
+            """)
+    List<SaudaBook> findAllSummery(@Param("millId") Long millId,
+                                   @Param("startDate") LocalDateTime startDate,
+                                   @Param("endDate") LocalDateTime endDate,
+                                   @Param("status") List<SaudaStatus> status,
+                                   @Param("stateId") Long stateId
+
+    );
 }

@@ -30,4 +30,5 @@ public interface PriceBookRepo extends JpaRepository<PriceBook, Long> {
     List<PriceBook> findAllByStateId(Long stateId);
 
     Optional<PriceBook> findByStateIdAndMillId(Long stateId, Long millId);
+    
 }
