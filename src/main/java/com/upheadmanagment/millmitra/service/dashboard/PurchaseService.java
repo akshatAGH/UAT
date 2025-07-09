@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.ProductionTableDTO;
 import com.upheadmanagment.millmitra.dto.WheatStockEntityDTO;
 import com.upheadmanagment.millmitra.dto.dashboard.purchase.*;
 import com.upheadmanagment.millmitra.entity.SaudaBook;
+import com.upheadmanagment.millmitra.entity.ShiftProperties;
 import com.upheadmanagment.millmitra.entity.Shooting;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
@@ -47,6 +48,8 @@ public class PurchaseService {
     private final SmallPackingShiftReportRepo smallPackingShiftReportRepo;
     private final ShootingRepo shootingRepo;
     private final ObjectMapper objectMapper;
+    private final ShiftPropertiesRepo shiftPropertiesRepo;
+    private final TimeFormatRepo timeFormatRepo;
 
 
     public PurchaseDashboardResponse getPurchaseDashboard(Long millId) {
@@ -74,12 +77,6 @@ public class PurchaseService {
                 LocalDate.now().atTime(LocalTime.MAX),
                 millJson
         );
-
-//        BigDecimal totalKilowattUsed = shootings.stream()
-//                .map(shooting -> {
-//                    shooting.get
-//                })
-//                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         List<String> shiftIds = shootings.stream()
                 .map(Shooting::getShiftId)
@@ -124,7 +121,7 @@ public class PurchaseService {
         }
 
         return ElectricityAndProductionSummery.builder()
-                .totalBranProducedInMT(getMetricTonsValue(totalBranProduced).doubleValue())
+                .totalKilowattUsed(0)
                 .build();
     }
 
@@ -138,7 +135,10 @@ public class PurchaseService {
      */
     @SneakyThrows
     private ProductionResponse getProductionResponse(Long millId) {
-        LocalDateTime currentDateTime = LocalDateTime.now();
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(ShiftProperties.builder()
+                .toHour(LocalTime.MAX)
+                .build());
+        LocalDateTime currentDateTime = LocalDate.now().atTime(shiftProperties.getToHour().minusSeconds(1));
         ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
         ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
 
