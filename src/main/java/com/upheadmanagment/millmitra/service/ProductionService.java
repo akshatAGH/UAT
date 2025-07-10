@@ -797,8 +797,29 @@ public class ProductionService {
                         } else {
                             reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
-                    } else
+                    } else {
                         reportInformation.add("--");
+                    }
+                    if (report.getId() == null) {
+                        SmallPackingTotalShiftReport reportForSmallPacking = smallPackingTotalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, mill).orElse(SmallPackingTotalShiftReport.builder().build());
+                        if (reportForSmallPacking.getQuantity() != null) {
+                            if (type.equalsIgnoreCase("kgs")) {
+                                reportInformation.add(String.valueOf(reportForSmallPacking.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                                BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, mill).stream()
+                                        .map(TotalShiftReport::getQuantity)
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                                if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                                    reportInformation.add(String.valueOf(reportForSmallPacking.getQuantity()));
+                                } else {
+                                    reportInformation.add(String.valueOf(reportForSmallPacking.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
+                                }
+                            } else {
+                                reportInformation.add(String.valueOf(reportForSmallPacking.getQuantity().toBigInteger()));
+                            }
+                        } else
+                            reportInformation.add("--");
+                    }
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
@@ -858,6 +879,32 @@ public class ProductionService {
                 } else {
                     adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
                     total.add(totalQuantity);
+                }
+
+                if (totalQuantity.compareTo(BigDecimal.ZERO) == 0) {
+                    totalQuantity = smallPackingTotalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
+                            .stream()
+                            .map(SmallPackingTotalShiftReport::getQuantity)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                    if (type.equalsIgnoreCase("kgs")) {
+                        adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                        total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                    } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                        BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
+                                .map(Adjustment::getQuantity)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                            adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
+                            total.add(totalAmount);
+                        } else {
+                            adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().divide(totalAdjustment, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
+                            total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
+                        }
+                    } else {
+                        adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
+                        total.add(totalQuantity);
+                    }
                 }
             });
 

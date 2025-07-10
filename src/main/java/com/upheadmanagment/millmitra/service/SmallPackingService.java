@@ -620,8 +620,32 @@ public class SmallPackingService extends BaseService {
                         } else {
                             reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
-                    } else
+                    } else {
                         reportInformation.add("--");
+                    }
+
+                    if (report.getId() == null) {
+                        TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, mill)
+                                .orElse(TotalShiftReport.builder().build());
+                        if (totalShiftReport.getQuantity() != null) {
+                            if (type.equalsIgnoreCase("kgs")) {
+                                reportInformation.add(String.valueOf(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                                BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, mill).stream()
+                                        .map(TotalShiftReport::getQuantity)
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                                if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                                    reportInformation.add(String.valueOf(totalShiftReport.getQuantity()));
+                                } else {
+                                    reportInformation.add(String.valueOf(totalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
+                                }
+                            } else {
+                                reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
+                            }
+                        } else {
+                            reportInformation.add("--");
+                        }
+                    }
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
@@ -660,6 +684,21 @@ public class SmallPackingService extends BaseService {
                     }
                 } else {
                     total.add(totalQuantity);
+                }
+                if (BigDecimal.ZERO.compareTo(totalQuantity) == 0) {
+                    totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, mill).stream()
+                            .map(TotalShiftReport::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
+                    if (type.equalsIgnoreCase("kgs")) {
+                        total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                    } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                            total.add(totalAmount);
+                        } else {
+                            total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
+                        }
+                    } else {
+                        total.add(totalQuantity);
+                    }
                 }
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
@@ -711,12 +750,11 @@ public class SmallPackingService extends BaseService {
         response.setHeaderInformation(dayShift.getHeaderInformation());
         response.setFooterInformation(totalProductionTable.getFooterInformation());
         response.setBodyInformation(allShiftInformation);
-        response.setAdjustmentRequest(List.of());
-        response.setSmallPacking(smallPackingRepo.findAllByShiftIdAndDeletedFalse(dayShift.getShiftId()).stream()
-                .map(this::mapFromSmallPackingEntity)
-                .toList());
+        response.setAdjustmentRequest(dayShift.getAdjustmentRequest());
+        response.setSmallPacking(dayShift.getSmallPacking());
         response.setShootingReport(dayShift.getShootingReport());
         response.setAdjustmentInformation(dayShift.getAdjustmentInformation());
+        response.setReprocessing(Objects.isNull(dayShift.getReprocessing()) ? Objects.isNull(nightShift.getReprocessing()) ? null : nightShift.getReprocessing() : dayShift.getReprocessing());
 
         List<DownTimeInformation> totalDownTimeInformation = new ArrayList<>();
         totalDownTimeInformation.addAll(Objects.requireNonNullElse(nightShift.getDownTimeInformation(), new ArrayList<>()));
