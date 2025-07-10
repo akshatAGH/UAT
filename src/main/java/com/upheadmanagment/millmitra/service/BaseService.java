@@ -1611,4 +1611,15 @@ public class BaseService {
         response.setName(response.getName().strip());
         return response;
     }
+
+    /**
+     * mapFromReprocessingEntity - Maps a reprocessing entity to a DTO.
+     * Logic: Converts the reprocessing entity to a DTO.
+     *
+     * @param reprocessing The reprocessing entity.
+     * @return The reprocessing DTO.
+     */
+    protected ReprocessingDTO mapFromReprocessingEntity(Reprocessing reprocessing) {
+        return modelMapper.map(reprocessing, ReprocessingDTO.class);
+    }
 }

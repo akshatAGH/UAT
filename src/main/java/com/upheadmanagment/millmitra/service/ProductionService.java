@@ -522,8 +522,25 @@ public class ProductionService {
                         } else {
                             reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
-                    } else
+                    } else {
                         reportInformation.add("--");
+                    }
+                    SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(null);
+                    if (smallPackingShiftReport != null & report.getId() == null) {
+                        if (type.equalsIgnoreCase("kgs")) {
+                            reportInformation.add(String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
+                        } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                            SmallPackingTotalShiftReport totalSmallPacking = smallPackingTotalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
+                                    .orElse(SmallPackingTotalShiftReport.builder().quantity(BigDecimal.ONE).build());
+                            if (totalSmallPacking.getQuantity().compareTo(BigDecimal.ZERO) == 0) {
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity())));
+                            } else {
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity().divide(totalSmallPacking.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
+                            }
+                        } else {
+                            reportInformation.add(String.valueOf(smallPackingShiftReport.getQuantity().toBigInteger()));
+                        }
+                    }
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
@@ -570,6 +587,22 @@ public class ProductionService {
                     }
                 } else {
                     total.add(totalShiftReport.getQuantity());
+                }
+                if (totalShiftReport.getId() == null) {
+                    SmallPackingTotalShiftReport smallPackingTotalShiftReport = smallPackingTotalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
+                            .orElse(SmallPackingTotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
+                    productionLineIds.add(productionLine.getId());
+                    if (type.equalsIgnoreCase("kgs")) {
+                        total.add(smallPackingTotalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                    } else if (type.equalsIgnoreCase("PERCENTAGE")) {
+                        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                            total.add(smallPackingTotalShiftReport.getQuantity());
+                        } else {
+                            total.add(smallPackingTotalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
+                        }
+                    } else {
+                        total.add(totalShiftReport.getQuantity());
+                    }
                 }
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
@@ -622,9 +655,7 @@ public class ProductionService {
 
 
         tableDTO.setFooterInformation(footerInformation);
-
         tableDTO.setAdjustmentInformation(adjustmentInfo);
-
         tableDTO.setBodyInformation(bodyInformation);
 
         List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
@@ -634,7 +665,16 @@ public class ProductionService {
 //        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
-        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId(), millIds));
+        List<DownTimeInformation> downTimeInformationForSmallPacking = collectDownTimeInfoForSmallPacking(timeFormats, shiftIdLog.getShiftId(), millIds);
+        List<DownTimeInformation> downTimeInformationForGenaralProduct = collectDownTimeInfoForGenaralProduct(timeFormats, shiftIdLog.getShiftId(), millIds);
+        List<DownTimeInformation> collectDownTimeInformationFormat = new ArrayList<>();
+        if (!downTimeInformationForSmallPacking.isEmpty()) {
+            collectDownTimeInformationFormat.addAll(downTimeInformationForSmallPacking);
+        }
+        if (!downTimeInformationForGenaralProduct.isEmpty()) {
+            collectDownTimeInformationFormat.addAll(downTimeInformationForGenaralProduct);
+        }
+        tableDTO.setDownTimeInformation(collectDownTimeInformationFormat);
         shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), millJson).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
@@ -643,11 +683,28 @@ public class ProductionService {
     }
 
     @SneakyThrows
-    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId, List<Long> millIds) {
+    public List<DownTimeInformation> collectDownTimeInfoForGenaralProduct(List<TimeFormat> timeFormats, String shiftId, List<Long> millIds) {
         List<Long> timeFormatIds = timeFormats.stream().map(TimeFormat::getId).toList();
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         return shiftReportRepo.findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(timeFormatIds, shiftId, millJson).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
+                e -> {
+                    TimeFormatDTO timeFormatDTO = modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class);
+                    return new DownTimeInformation(
+                            e.getTimeFormat().getFromHour().format(formatter) + " - " + e.getTimeFormat().getToHour().format(formatter),
+                            timeFormatDTO,
+                            e.getRemarks()
+                    );
+                }
+        ).toList();
+    }
+
+    @SneakyThrows
+    public List<DownTimeInformation> collectDownTimeInfoForSmallPacking(List<TimeFormat> timeFormats, String shiftId, List<Long> millIds) {
+        List<Long> timeFormatIds = timeFormats.stream().map(TimeFormat::getId).toList();
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
+        return smallPackingShiftReportRepo.findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(timeFormatIds, shiftId, millJson).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
                 e -> {
                     TimeFormatDTO timeFormatDTO = modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class);
                     return new DownTimeInformation(
