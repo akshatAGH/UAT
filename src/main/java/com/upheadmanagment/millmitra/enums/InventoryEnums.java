@@ -65,7 +65,11 @@ public class InventoryEnums {
         HOUR,     // Work hours
         MINUTE,   // Work minutes
         DAY,      // Work days
-        SHIFT     // Factory shift
+        SHIFT,     // Factory shift
+
+        // Other units
+        SET,      // Set of items
+        PAIR       // Pair of items
     }
 
 }
