@@ -25,6 +25,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -393,23 +394,20 @@ public class QualityCheckService extends BaseService {
      * @param value     The value to be checked.
      * @return True if the value is within the limits, otherwise false.
      */
-    private boolean isWithinLimit(String accessKey, BigDecimal value) {
+    @Lazy(value = false)
+    public boolean isWithinLimit(String accessKey, BigDecimal value) {
         return qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
                 .map(entity -> {
                     BigDecimal upperMargin = entity.getUpperMarginValue();
                     BigDecimal lowerMargin = entity.getLowerMarginValue();
 
                     if (upperMargin != null && lowerMargin != null) {
-                        // upper > value AND lower < value
-                        return upperMargin.compareTo(value) > 0 && lowerMargin.compareTo(value) < 0;
+                        return upperMargin.compareTo(value) >= 0 && lowerMargin.compareTo(value) <= 0;
                     } else if (upperMargin != null) {
-                        // upper > value
-                        return upperMargin.compareTo(value) > 0;
+                        return upperMargin.compareTo(value) >= 0;
                     } else if (lowerMargin != null) {
-                        // lower < value
-                        return lowerMargin.compareTo(value) < 0;
+                        return lowerMargin.compareTo(value) <= 0;
                     } else {
-                        // no margins = always valid
                         return true;
                     }
                 })
