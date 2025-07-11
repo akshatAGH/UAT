@@ -337,30 +337,8 @@ public class SmallPackingService extends BaseService {
                         } else {
                             reportInformation.add(String.valueOf((report.getQuantity().toBigInteger())));
                         }
-                    } else {
+                    } else
                         reportInformation.add("--");
-                    }
-
-                    if (report.getId() == null) {
-                        ShiftReport shiftReportGenaralProduct = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
-                        if (shiftReportGenaralProduct.getQuantity() != null) {
-                            if (type.equalsIgnoreCase("kgs")) {
-                                reportInformation.add(String.valueOf(BigDecimalFormat.format(shiftReportGenaralProduct.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
-                            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                                TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
-                                        .orElse(TotalShiftReport.builder().quantity(BigDecimal.ONE).build());
-                                if (totalShiftReport.getQuantity().compareTo(BigDecimal.ZERO) == 0) {
-                                    reportInformation.add(String.valueOf(BigDecimalFormat.format(shiftReportGenaralProduct.getQuantity())));
-                                } else {
-                                    reportInformation.add(String.valueOf(BigDecimalFormat.format(shiftReportGenaralProduct.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
-                                }
-                            } else {
-                                reportInformation.add(String.valueOf((shiftReportGenaralProduct.getQuantity().toBigInteger())));
-                            }
-                        } else {
-                            reportInformation.add("--");
-                        }
-                    }
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
@@ -405,21 +383,6 @@ public class SmallPackingService extends BaseService {
                     }
                 } else {
                     total.add(totalShiftReport.getQuantity());
-                }
-                if (totalShiftReport.getId() == null) {
-                    TotalShiftReport totalShiftReportForGenralProduct = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
-                            .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
-                    if (type.equalsIgnoreCase("kgs")) {
-                        total.add(totalShiftReportForGenralProduct.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                    } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-                            total.add(totalShiftReportForGenralProduct.getQuantity());
-                        } else {
-                            total.add(totalShiftReportForGenralProduct.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                        }
-                    } else {
-                        total.add(totalShiftReportForGenralProduct.getQuantity());
-                    }
                 }
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
@@ -620,32 +583,8 @@ public class SmallPackingService extends BaseService {
                         } else {
                             reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
-                    } else {
+                    } else
                         reportInformation.add("--");
-                    }
-
-                    if (report.getId() == null) {
-                        TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, mill)
-                                .orElse(TotalShiftReport.builder().build());
-                        if (totalShiftReport.getQuantity() != null) {
-                            if (type.equalsIgnoreCase("kgs")) {
-                                reportInformation.add(String.valueOf(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
-                            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                                BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, mill).stream()
-                                        .map(TotalShiftReport::getQuantity)
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                                if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-                                    reportInformation.add(String.valueOf(totalShiftReport.getQuantity()));
-                                } else {
-                                    reportInformation.add(String.valueOf(totalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
-                                }
-                            } else {
-                                reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
-                            }
-                        } else {
-                            reportInformation.add("--");
-                        }
-                    }
                 });
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
@@ -684,21 +623,6 @@ public class SmallPackingService extends BaseService {
                     }
                 } else {
                     total.add(totalQuantity);
-                }
-                if (BigDecimal.ZERO.compareTo(totalQuantity) == 0) {
-                    totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, mill).stream()
-                            .map(TotalShiftReport::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-                    if (type.equalsIgnoreCase("kgs")) {
-                        total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                    } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-                            total.add(totalAmount);
-                        } else {
-                            total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                        }
-                    } else {
-                        total.add(totalQuantity);
-                    }
                 }
             });
             FooterInformation productDetailsDTO = FooterInformation.builder()
