@@ -418,7 +418,7 @@ public class ProductionService {
      * @return The shift report table DTO.
      * @throws InvalidArgumentException If the shift is not found.
      */
-    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException, JsonProcessingException {
+    public ProductionTableDTO getShiftReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
@@ -431,7 +431,7 @@ public class ProductionService {
             productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
             millIds = userAuthProvider.getUserDetails().getMills();
         }
-        String millJson = objectMapper.writeValueAsString(millIds);
+
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
         if (isPastInformation(localDateTime)) {
@@ -634,17 +634,8 @@ public class ProductionService {
 //        List<SmallPackingRecord> smallPackings = smallPackingRepo.findAllByTotalSmallPackingIds(totalitarianism).stream().map(smallPackingService::mapFromSmallPackingEntity).toList();
 //        tableDTO.setSmallPacking(smallPackings);
         tableDTO.setSmallPacking(List.of());
-        List<DownTimeInformation> downTimeInformationForSmallPacking = collectDownTimeInfoForSmallPacking(timeFormats, shiftIdLog.getShiftId(), millIds);
-        List<DownTimeInformation> downTimeInformationForGenaralProduct = collectDownTimeInfoForGenaralProduct(timeFormats, shiftIdLog.getShiftId(), millIds);
-        List<DownTimeInformation> collectDownTimeInformationFormat = new ArrayList<>();
-        if (!downTimeInformationForSmallPacking.isEmpty()) {
-            collectDownTimeInformationFormat.addAll(downTimeInformationForSmallPacking);
-        }
-        if (!downTimeInformationForGenaralProduct.isEmpty()) {
-            collectDownTimeInformationFormat.addAll(downTimeInformationForGenaralProduct);
-        }
-        tableDTO.setDownTimeInformation(collectDownTimeInformationFormat);
-        shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), millJson).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
+        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId(), millIds));
+        shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         reprocessingRepo.findByShiftId(shiftIdLog.getShiftId()).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
@@ -652,28 +643,11 @@ public class ProductionService {
     }
 
     @SneakyThrows
-    public List<DownTimeInformation> collectDownTimeInfoForGenaralProduct(List<TimeFormat> timeFormats, String shiftId, List<Long> millIds) {
+    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId, List<Long> millIds) {
         List<Long> timeFormatIds = timeFormats.stream().map(TimeFormat::getId).toList();
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         return shiftReportRepo.findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(timeFormatIds, shiftId, millJson).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
-                e -> {
-                    TimeFormatDTO timeFormatDTO = modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class);
-                    return new DownTimeInformation(
-                            e.getTimeFormat().getFromHour().format(formatter) + " - " + e.getTimeFormat().getToHour().format(formatter),
-                            timeFormatDTO,
-                            e.getRemarks()
-                    );
-                }
-        ).toList();
-    }
-
-    @SneakyThrows
-    public List<DownTimeInformation> collectDownTimeInfoForSmallPacking(List<TimeFormat> timeFormats, String shiftId, List<Long> millIds) {
-        List<Long> timeFormatIds = timeFormats.stream().map(TimeFormat::getId).toList();
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
-        return smallPackingShiftReportRepo.findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(timeFormatIds, shiftId, millJson).stream().filter(e -> StringUtils.hasLength(e.getRemarks())).map(
                 e -> {
                     TimeFormatDTO timeFormatDTO = modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class);
                     return new DownTimeInformation(
@@ -707,7 +681,7 @@ public class ProductionService {
             productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
             millIds = userAuthProvider.getUserDetails().getMills();
         }
-        String millJson = objectMapper.writeValueAsString(millIds);
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
         String shiftId = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
 
