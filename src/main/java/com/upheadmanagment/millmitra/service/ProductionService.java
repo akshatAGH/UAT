@@ -431,7 +431,7 @@ public class ProductionService {
             productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
             millIds = userAuthProvider.getUserDetails().getMills();
         }
-        String millJson = objectMapper.writeValueAsString(millId);
+        String millJson = objectMapper.writeValueAsString(millIds);
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
         if (isPastInformation(localDateTime)) {
@@ -504,58 +504,27 @@ public class ProductionService {
             productBagMappings.forEach(productBagMapping -> {
                 String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
                 List<String> reportInformation = new ArrayList<>();
-                Map<Long, String> productionLineTotals = new LinkedHashMap<>();
                 List<Long> productionLineIds = new ArrayList<>();
-                productionLines.forEach(productionLine -> {
-                    productionLineIds.add(productionLine.getId());
-                    ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
+                productionLines.forEach(mill -> {
+                    productionLineIds.add(mill.getId());
+                    ShiftReport report = shiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, mill, timeFrame, shiftIdLog.getShiftId()).orElse(ShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
-//                            reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
-                            productionLineTotals.put(productionLine.getId(), String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
+                            reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
                         } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                            TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
+                            TotalShiftReport totalShiftReport = totalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, mill)
                                     .orElse(TotalShiftReport.builder().quantity(BigDecimal.ONE).build());
                             if (totalShiftReport.getQuantity().compareTo(BigDecimal.ZERO) == 0) {
-//                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity())));
-                                productionLineTotals.put(productionLine.getId(), String.valueOf(BigDecimalFormat.format(report.getQuantity())));
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity())));
                             } else {
-//                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
-                                productionLineTotals.put(productionLine.getId(), String.valueOf(BigDecimalFormat.format(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
+                                reportInformation.add(String.valueOf(BigDecimalFormat.format(report.getQuantity().divide(totalShiftReport.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
                             }
                         } else {
-//                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
-                            productionLineTotals.put(productionLine.getId(), String.valueOf(report.getQuantity().toBigInteger()));
+                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
-                    } else {
-//                        reportInformation.add("--");
-                        productionLineTotals.put(productionLine.getId(), "--");
-                    }
-                    SmallPackingShiftReport smallPackingShiftReport = smallPackingShiftReportRepo.findByProductAndProductionLineAndTimeFormatAndShiftIdAndDeletedFalse(productBagMapping, productionLine, timeFrame, shiftIdLog.getShiftId()).orElse(null);
-                    if (smallPackingShiftReport != null & report.getId() == null) {
-                        if (type.equalsIgnoreCase("kgs")) {
-//                            reportInformation.add(String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
-                            productionLineTotals.put(productionLine.getId(), String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())))));
-                        } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                            SmallPackingTotalShiftReport totalSmallPacking = smallPackingTotalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
-                                    .orElse(SmallPackingTotalShiftReport.builder().quantity(BigDecimal.ONE).build());
-                            if (totalSmallPacking.getQuantity().compareTo(BigDecimal.ZERO) == 0) {
-//                                reportInformation.add(String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity())));
-                                productionLineTotals.put(productionLine.getId(), String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity())));
-                            } else {
-//                                reportInformation.add(String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity().divide(totalSmallPacking.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
-                                productionLineTotals.put(productionLine.getId(), String.valueOf(BigDecimalFormat.format(smallPackingShiftReport.getQuantity().divide(totalSmallPacking.getQuantity(), 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)))));
-                            }
-                        } else {
-//                            reportInformation.add(String.valueOf(smallPackingShiftReport.getQuantity().toBigInteger()));
-                            productionLineTotals.put(productionLine.getId(), String.valueOf(smallPackingShiftReport.getQuantity().toBigInteger()));
-                        }
-                    } else {
-//                        reportInformation.add("--");
-                        productionLineTotals.put(productionLine.getId(), "--");
-                    }
+                    } else
+                        reportInformation.add("--");
                 });
-                reportInformation = new ArrayList<>(productionLineTotals.values());
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
                         .productId(productBagMapping.getId())
@@ -585,7 +554,6 @@ public class ProductionService {
 
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
-            Map<Long, BigDecimal> productionLineTotals = new LinkedHashMap<>();
             List<BigDecimal> total = new ArrayList<>();
             List<Long> productionLineIds = new ArrayList<>();
             productionLines.forEach(productionLine -> {
@@ -593,42 +561,17 @@ public class ProductionService {
                         .orElse(TotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
                 productionLineIds.add(productionLine.getId());
                 if (type.equalsIgnoreCase("kgs")) {
-//                    total.add(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                    productionLineTotals.put(productionLine.getId(), totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                    total.add(totalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
                 } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                     if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-//                        total.add(totalShiftReport.getQuantity());
-                        productionLineTotals.put(productionLine.getId(), totalShiftReport.getQuantity());
+                        total.add(totalShiftReport.getQuantity());
                     } else {
-//                        total.add(totalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                        productionLineTotals.put(productionLine.getId(), totalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
+                        total.add(totalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
                     }
                 } else {
-//                    total.add(totalShiftReport.getQuantity());
-                    productionLineTotals.put(productionLine.getId(), totalShiftReport.getQuantity());
-                }
-                if (totalShiftReport.getId() == null) {
-                    SmallPackingTotalShiftReport smallPackingTotalShiftReport = smallPackingTotalShiftReportRepo.findByShiftAndShiftIdAndProductAndProductionLineAndDeletedFalse(shiftProperties.getShift(), shiftIdLog.getShiftId(), productBagMapping, productionLine)
-                            .orElse(SmallPackingTotalShiftReport.builder().quantity(BigDecimal.ZERO).build());
-                    productionLineIds.add(productionLine.getId());
-                    if (type.equalsIgnoreCase("kgs")) {
-//                        total.add(smallPackingTotalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                        productionLineTotals.put(productionLine.getId(), smallPackingTotalShiftReport.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                    } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-//                            total.add(smallPackingTotalShiftReport.getQuantity());
-                            productionLineTotals.put(productionLine.getId(), smallPackingTotalShiftReport.getQuantity());
-                        } else {
-//                            total.add(smallPackingTotalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                            productionLineTotals.put(productionLine.getId(), smallPackingTotalShiftReport.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                        }
-                    } else {
-//                        total.add(totalShiftReport.getQuantity());
-                        productionLineTotals.put(productionLine.getId(), totalShiftReport.getQuantity());
-                    }
+                    total.add(totalShiftReport.getQuantity());
                 }
             });
-            total = new ArrayList<>(productionLineTotals.values());
             FooterInformation productDetailsDTO = FooterInformation.builder()
                     .footerName(productName)
                     .productionLines(productionLineIds)
@@ -679,7 +622,9 @@ public class ProductionService {
 
 
         tableDTO.setFooterInformation(footerInformation);
+
         tableDTO.setAdjustmentInformation(adjustmentInfo);
+
         tableDTO.setBodyInformation(bodyInformation);
 
         List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(shiftIdLog.getShiftId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
@@ -752,14 +697,17 @@ public class ProductionService {
      */
     public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) throws JsonProcessingException {
         // Base List for columns
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(isBackendRequest ? List.of(millId) : userAuthProvider.getUserDetails().getMills(), List.of()));
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines;
-        if (isBackendRequest)
+        List<Long> millIds;
+        if (isBackendRequest) {
             productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
-        else {
+            millIds = List.of(millId);
+        } else {
             productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
+            millIds = userAuthProvider.getUserDetails().getMills();
         }
+        String millJson = objectMapper.writeValueAsString(millIds);
         String shiftId = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
 
@@ -804,59 +752,26 @@ public class ProductionService {
             productBagMappings.forEach(productBagMapping -> {
                 String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
                 List<String> reportInformation = new ArrayList<>();
-                Map<Long, String> productionLineTotals = new LinkedHashMap<>();
-                productionLines.forEach(productionLine -> {
-                    TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, productionLine).orElse(TotalShiftReport.builder().build());
+                productionLines.forEach(mill -> {
+                    TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
                     if (report.getQuantity() != null) {
                         if (type.equalsIgnoreCase("kgs")) {
-//                            reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
-                            productionLineTotals.put(productionLine.getId(), String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
+                            reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
                         } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                            BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine).stream()
+                            BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, mill).stream()
                                     .map(TotalShiftReport::getQuantity)
                                     .reduce(BigDecimal.ZERO, BigDecimal::add);
                             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-//                                reportInformation.add(String.valueOf(report.getQuantity()));
-                                productionLineTotals.put(productionLine.getId(), String.valueOf(report.getQuantity()));
+                                reportInformation.add(String.valueOf(report.getQuantity()));
                             } else {
-//                                reportInformation.add(String.valueOf(report.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
-                                productionLineTotals.put(productionLine.getId(), String.valueOf(report.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
+                                reportInformation.add(String.valueOf(report.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
                             }
                         } else {
-//                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
-                            productionLineTotals.put(productionLine.getId(), String.valueOf(report.getQuantity().toBigInteger()));
+                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
                         }
-                    } else {
-//                        reportInformation.add("--");
-                        productionLineTotals.put(productionLine.getId(), "--");
-                    }
-                    if (report.getId() == null) {
-                        SmallPackingTotalShiftReport reportForSmallPacking = smallPackingTotalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, productionLine).orElse(SmallPackingTotalShiftReport.builder().build());
-                        if (reportForSmallPacking.getQuantity() != null) {
-                            if (type.equalsIgnoreCase("kgs")) {
-//                                reportInformation.add(String.valueOf(reportForSmallPacking.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
-                                productionLineTotals.put(productionLine.getId(), String.valueOf(reportForSmallPacking.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
-                            } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                                BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine).stream()
-                                        .map(TotalShiftReport::getQuantity)
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                                if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-//                                    reportInformation.add(String.valueOf(reportForSmallPacking.getQuantity()));
-                                    productionLineTotals.put(productionLine.getId(), String.valueOf(reportForSmallPacking.getQuantity()));
-                                } else {
-//                                    reportInformation.add(String.valueOf(reportForSmallPacking.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
-                                    productionLineTotals.put(productionLine.getId(), String.valueOf(reportForSmallPacking.getQuantity().divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
-                                }
-                            } else {
-//                                reportInformation.add(String.valueOf(reportForSmallPacking.getQuantity().toBigInteger()));
-                                productionLineTotals.put(productionLine.getId(), String.valueOf(reportForSmallPacking.getQuantity().toBigInteger()));
-                            }
-                        } else
-//                            reportInformation.add("--");
-                            productionLineTotals.put(productionLine.getId(), "--");
-                    }
+                    } else
+                        reportInformation.add("--");
                 });
-                reportInformation = new ArrayList<>(productionLineTotals.values());
                 ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
                         .products(productName)
                         .totalWeight(reportInformation)
@@ -887,7 +802,6 @@ public class ProductionService {
         productBagMappings.forEach(productBagMapping -> {
             String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
             List<BigDecimal> total = new ArrayList<>();
-            Map<Long, BigDecimal> productionLineTotals = new LinkedHashMap<>();
             List<String> adjustmentProductInfo = new ArrayList<>();
 
             productionLines.forEach(productionLine -> {
@@ -901,58 +815,24 @@ public class ProductionService {
 
                 if (type.equalsIgnoreCase("kgs")) {
                     adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
-//                    total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                    productionLineTotals.put(productionLine.getId(), totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
+                    total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
                 } else if (type.equalsIgnoreCase("PERCENTAGE")) {
                     BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                             .map(Adjustment::getQuantity)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
                     if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
                         adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
-//                        total.add(totalAmount);
-                        productionLineTotals.put(productionLine.getId(), totalAmount);
+                        total.add(totalAmount);
                     } else {
                         adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().divide(totalAdjustment, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
-//                        total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                        productionLineTotals.put(productionLine.getId(), totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
+                        total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
                     }
                 } else {
                     adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
-//                    total.add(totalQuantity);
-                    productionLineTotals.put(productionLine.getId(), totalQuantity);
-                }
-
-                if (totalQuantity.compareTo(BigDecimal.ZERO) == 0) {
-                    totalQuantity = smallPackingTotalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
-                            .stream()
-                            .map(SmallPackingTotalShiftReport::getQuantity)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                    if (type.equalsIgnoreCase("kgs")) {
-                        adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
-//                        total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                        productionLineTotals.put(productionLine.getId(), totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                    } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                        BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
-                                .map(Adjustment::getQuantity)
-                                .reduce(BigDecimal.ZERO, BigDecimal::add);
-                        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-                            adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
-//                            total.add(totalAmount);
-                            productionLineTotals.put(productionLine.getId(), totalAmount);
-                        } else {
-                            adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().divide(totalAdjustment, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
-//                            total.add(totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                            productionLineTotals.put(productionLine.getId(), totalQuantity.divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                        }
-                    } else {
-                        adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
-//                        total.add(totalQuantity);
-                        productionLineTotals.put(productionLine.getId(), totalQuantity);
-                    }
+                    total.add(totalQuantity);
                 }
             });
-            total = new ArrayList<>(productionLineTotals.values());
+
             ProductDetailsDTO adjustmentProductDetail = ProductDetailsDTO.builder()
                     .products(productName)
                     .totalWeight(adjustmentProductInfo)
