@@ -32,7 +32,8 @@ import java.util.Objects;
 @Service
 public class TallyService {
 
-    private final String baseUrl = "http://4.213.183.184:52454";
+    //    private final String baseUrl = "http://4.213.183.184:52454";
+    private final String baseUrl = "http://104.211.115.9:52454";
 
     @Autowired
     private RestTemplate restTemplate;
