@@ -394,7 +394,7 @@ public class QualityCheckService extends BaseService {
      * @return True if the value is within the limits, otherwise false.
      */
     private boolean isWithinLimit(String accessKey, BigDecimal value) {
-        return qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
+        return !(qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
                 .map(entity -> {
                     BigDecimal upperMargin = entity.getUpperMarginValue();
                     BigDecimal lowerMargin = entity.getLowerMarginValue();
@@ -413,7 +413,7 @@ public class QualityCheckService extends BaseService {
                         return true;
                     }
                 })
-                .orElse(true); // If no entity found, treat as within limit
+                .orElse(true)); // If no entity found, treat as within limit
     }
 
     /**

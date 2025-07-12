@@ -1039,7 +1039,6 @@ public class SaudaService extends BaseService {
         AtomicLong archivedTruck = new AtomicLong();
 
         saudaBookRepo.findAllByBhaavIdAndDeletedFalse(bhaavBookId).forEach(saudaBook -> archivedTruck.addAndGet(saudaBook.getTruck()));
-
         return Map.of(
                 "targetTruck", bhaavBook.getTrucks(),
                 "archivedTruck", archivedTruck.get()
