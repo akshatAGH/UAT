@@ -1346,6 +1346,7 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
+    // TODO: subtract amount which is dispatched already
     public List<ProductSaudaResponseDTO> getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate) throws JsonProcessingException {
         List<ProductSaudaResponseDTO> orderInformationDTOS;
         if (!millIds.isEmpty()) {

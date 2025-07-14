@@ -138,7 +138,7 @@
             <artifactId>commons-io</artifactId>
             <version>2.14.0</version> <!-- or latest -->
         </dependency>
-        
+
         <!-- Security and JWT -->
         <dependency>
             <groupId>com.auth0</groupId>
@@ -229,6 +229,14 @@
                             <artifactId>lombok</artifactId>
                         </exclude>
                     </excludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>19</source>
+                    <target>19</target>
                 </configuration>
             </plugin>
         </plugins>

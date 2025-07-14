@@ -29,11 +29,11 @@ public class Shooting extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
+
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapSerializerLongAndBigDecimal.class)
-    private Map<Long, BigDecimal> millBagsQuantity;
+    private Map<Long, BigDecimal> millBagsQuantity; // Production Line wise electricity consumption.Like: { MillA: 100, MillB: 150 }
 
     private BigDecimal wholeMeal;
     private BigDecimal cleaning;
