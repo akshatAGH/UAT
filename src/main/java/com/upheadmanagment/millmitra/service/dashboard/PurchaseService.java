@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.helper.InwardWeightSummery;
 import com.upheadmanagment.millmitra.repository.helper.QCClaimSummery;
 import com.upheadmanagment.millmitra.repository.helper.QualityCheckReportSummery;
 import com.upheadmanagment.millmitra.service.ProductionService;
@@ -54,6 +55,7 @@ public class PurchaseService {
     private final ShiftPropertiesRepo shiftPropertiesRepo;
     private final QualityCheckReportRepo qualityCheckReportRepo;
     private final QCClaimRepo qCClaimRepo;
+    private final InwardWeightRepo inwardWeightRepo;
 
     public PurchaseDashboardResponse getPurchaseDashboard(Long millId, LocalDateTime userSelectedTime, int count) {
         PurchaseSummaryResponse purchaseSummaryToday = getPurchaseSummary(millId, 0, userSelectedTime);
@@ -76,6 +78,16 @@ public class PurchaseService {
         );
     }
 
+    /**
+     * Retrieves the electricity usage and production summary for a given mill and time.
+     *
+     * @param millId           The ID of the mill for which the electricity usage is to be calculated.
+     * @param userSelectedTime The time for which the electricity usage is to be calculated.
+     * @return ElectricityAndProductionSummery containing the total kilowatt used.
+     * @implNote This method calculates the total kilowatt used based on the shootings recorded
+     * @author SUNIT MAL
+     * @since 14-07-25
+     */
     @SneakyThrows
     private ElectricityAndProductionSummery getElectricityUsage(Long millId, LocalDateTime userSelectedTime) {
         String millJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
@@ -205,6 +217,17 @@ public class PurchaseService {
         LocalDateTime endDay = userSelectedTime.toLocalDate().atTime(LocalTime.MAX);
 
         List<State> allStates = stateRepo.findAllByDeletedFalse();
+        Map<Long, InwardWeightSummery> inwardWeightSummaries = inwardWeightRepo.findAllByCreatedAtBetweenAndDeletedFalseNative(
+                startDay,
+                endDay,
+                millId,
+                List.of(SaudaStatus.UNLOADING_COMPLETE.name(), SaudaStatus.PAYMENT_COMPLETED.name())
+        ).stream().map(
+                obj -> new InwardWeightSummery(
+                        ((Number) obj[0]).longValue(),
+                        (BigDecimal) obj[1]
+                )
+        ).collect(Collectors.toMap(InwardWeightSummery::stateId, inwardWeightSummery -> inwardWeightSummery));
 
         List<RegionSummary> regionSummaries = allStates.stream()
                 .map(state -> {
@@ -224,6 +247,10 @@ public class PurchaseService {
                             .mapToInt(SaudaBook::getTruck)
                             .sum();
 
+                    int totalDeliveredTruck = saudaBooks.stream()
+                            .mapToInt(SaudaBook::getTruckDelivered)
+                            .sum();
+
                     double totalQuantityInMT = saudaBooks.stream()
                             .map(SaudaBook::getQuantity)
                             .map(qty -> qty.multiply(BigDecimal.valueOf(100)))
@@ -235,7 +262,8 @@ public class PurchaseService {
                             .regionName(state.getStateName())
                             .totalTrucks(totalTrucks)
                             .quantityInMetricTons(totalQuantityInMT)
-                            .totalDueInMetricTons(BigDecimal.ONE)
+                            .totalDueTrucks(totalTrucks - totalDeliveredTruck)
+                            .totalDueInMetricTons(getMetricTonsValue(inwardWeightSummaries.get(state.getId()).netWeight()))
                             .build();
                 })
                 .filter(Objects::nonNull)
@@ -260,10 +288,20 @@ public class PurchaseService {
         return Objects.requireNonNullElse(quantityInKg, BigDecimal.ZERO).divide(BigDecimal.valueOf(1000), 3, RoundingMode.DOWN);
     }
 
+    /**
+     * Retrieves the quality check report summary for a given time and count of days.
+     *
+     * @param userSelectedTime The time selected by the user for the report.
+     * @param count            The number of days to look back for the report.
+     * @return A list of QCSummaries containing the quality check report summaries for each state.
+     * @implNote This method fetches quality check reports and claims for the specified time range,
+     * @author SUNIT MAL
+     * @since 14-07-25
+     */
     private List<QCSummaries> getQualityCheckReportSummery(LocalDateTime userSelectedTime, int count) {
         LocalDateTime startDate = userSelectedTime.toLocalDate().minusDays(count).atStartOfDay();
         LocalDateTime endDate = userSelectedTime.toLocalDate().atTime(LocalTime.MAX);
-
+        //TODO: MIll Mapping
         Map<Long, QualityCheckReportSummery> qualityCheckReports = qualityCheckReportRepo.findAllByCreatedAtBetween(startDate, endDate)
                 .stream()
                 .collect(Collectors.groupingBy(
