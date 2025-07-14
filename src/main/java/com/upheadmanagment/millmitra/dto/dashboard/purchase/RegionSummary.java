@@ -23,5 +23,6 @@ public class RegionSummary {
     private String regionName;
     private double quantityInMetricTons;
     private int totalTrucks;
+    private int totalDueTrucks;
     private BigDecimal totalDueInMetricTons;
 }

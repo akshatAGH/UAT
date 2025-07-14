@@ -8,6 +8,8 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.InwardWeight;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -22,5 +24,21 @@ public interface InwardWeightRepo extends JpaRepository<InwardWeight, Long> {
 
 
     List<InwardWeight> findAllByNetWeightIsNotNullAndNetWeightGreaterThanAndCreatedAtBetweenAndDeletedFalse(BigDecimal netWeight, LocalDateTime fromDate, LocalDateTime toDate);
+
+    @Query(value = """
+            SELECT sb.state AS state_id, SUM(iw.net_weight) AS net_weight
+            FROM inward_weight iw
+            JOIN inbound_details ib ON ib.shipment_id = iw.shipment_id
+            JOIN sauda_book sb ON sb.id = ib.sauda_id
+            WHERE iw.created_at BETWEEN :startDate AND :endDate
+              AND ib.sauda_status IN (:status)
+              AND JSON_CONTAINS(ib.mill_ids, CAST(:millId AS JSON), '$')
+            GROUP BY sb.state
+            """, nativeQuery = true)
+    List<Object[]> findAllByCreatedAtBetweenAndDeletedFalseNative(
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("millId") Long millId,
+            @Param("status") List<String> status);
 
 }
