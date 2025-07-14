@@ -17,6 +17,8 @@ import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.Shift;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.helper.QCClaimSummery;
+import com.upheadmanagment.millmitra.repository.helper.QualityCheckReportSummery;
 import com.upheadmanagment.millmitra.service.ProductionService;
 import com.upheadmanagment.millmitra.service.SmallPackingService;
 import com.upheadmanagment.millmitra.service.WheatStockService;
@@ -27,11 +29,12 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -49,96 +52,67 @@ public class PurchaseService {
     private final ShootingRepo shootingRepo;
     private final ObjectMapper objectMapper;
     private final ShiftPropertiesRepo shiftPropertiesRepo;
-    private final TimeFormatRepo timeFormatRepo;
+    private final QualityCheckReportRepo qualityCheckReportRepo;
+    private final QCClaimRepo qCClaimRepo;
 
-
-    public PurchaseDashboardResponse getPurchaseDashboard(Long millId) {
-        PurchaseSummaryResponse purchaseSummaryToday = getPurchaseSummary(millId, 0);
+    public PurchaseDashboardResponse getPurchaseDashboard(Long millId, LocalDateTime userSelectedTime, int count) {
+        PurchaseSummaryResponse purchaseSummaryToday = getPurchaseSummary(millId, 0, userSelectedTime);
         purchaseSummaryToday.setStartDate(null);
         purchaseSummaryToday.setEndDate(null);
-        PurchaseSummaryResponse purchaseSummaryLastSevenDays = getPurchaseSummary(millId, 7);
-        TodayStockResponse todayStockResponse = getTodayStock(millId);
-        ProductionResponse productionResponse = getProductionResponse(millId);
+        PurchaseSummaryResponse purchaseSummaryLastSevenDays = getPurchaseSummary(millId, count, userSelectedTime);
+        TodayStockResponse todayStockResponse = getTodayStock(millId, userSelectedTime);
+        ProductionResponse productionResponse = getProductionResponse(millId, userSelectedTime);
+        ElectricityAndProductionSummery electricityAndProductionSummery = getElectricityUsage(millId, userSelectedTime);
+        electricityAndProductionSummery.setTotalProductionInMT(productionResponse.getTotalProductionInMT());
+        electricityAndProductionSummery.setTotalBranProducedInMT(productionResponse.getTotalBranProducedInMT());
 
         return new PurchaseDashboardResponse(
                 productionResponse,
                 purchaseSummaryToday,
                 purchaseSummaryLastSevenDays,
-                ElectricityAndProductionSummery.builder().build(), // Assuming ElectricityUsage is built elsewhere
-                todayStockResponse
+                electricityAndProductionSummery,
+                todayStockResponse,
+                getQualityCheckReportSummery(userSelectedTime, count)
         );
     }
 
     @SneakyThrows
-    private ElectricityAndProductionSummery getElectricityUsage(Long millId) {
+    private ElectricityAndProductionSummery getElectricityUsage(Long millId, LocalDateTime userSelectedTime) {
         String millJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
         List<Shooting> shootings = shootingRepo.findAllByCreatedAtBetween(
-                LocalDate.now().atStartOfDay(),
-                LocalDate.now().atTime(LocalTime.MAX),
+                userSelectedTime.toLocalDate().atStartOfDay(),
+                userSelectedTime.toLocalDate().atTime(LocalTime.MAX),
                 millJson
         );
 
-        List<String> shiftIds = shootings.stream()
-                .map(Shooting::getShiftId)
-                .distinct()
-                .toList();
+        BigDecimal totalKilowattUsed = shootings.stream()
+                .map(shooting ->
+                        shooting.getMillBagsQuantity().values().stream().filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add)
+                                .add(Objects.requireNonNullElse(shooting.getWholeMeal(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(shooting.getCleaning(), BigDecimal.ZERO))
+                                .add(Objects.requireNonNullElse(shooting.getLight(), BigDecimal.ZERO))
 
-        BigDecimal totalBranProduced = BigDecimal.ZERO;
-
-        if (!shiftIds.isEmpty()) {
-            totalBranProduced = productBagMappingRepo
-                    .findProductBagMappingIdsByProductNameContaining("Bran")
-                    .stream()
-                    .map(productIdWithBagSize -> {
-                        // Sum of (large + small) packing per shift for current product
-                        return shiftIds.stream()
-                                .map(shiftId -> {
-                                    BigDecimal largePacking = shiftReportRepo
-                                            .findAllByProductIdsAndMillAndShiftId(
-                                                    productIdWithBagSize.id(),
-                                                    millId,
-                                                    shiftId
-                                            )
-                                            .stream()
-                                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
-                                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                                    BigDecimal smallPacking = smallPackingShiftReportRepo
-                                            .findAllByProductIdsAndMillAndShiftId(
-                                                    productIdWithBagSize.id(),
-                                                    millId,
-                                                    shiftId
-                                            )
-                                            .stream()
-                                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
-                                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                                    return largePacking.add(smallPacking);
-                                })
-                                .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    })
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-        }
+                )
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return ElectricityAndProductionSummery.builder()
-                .totalKilowattUsed(0)
+                .totalKilowattUsed(totalKilowattUsed.setScale(5, RoundingMode.HALF_UP).doubleValue())
                 .build();
     }
 
     /**
      * Retrieves the production response for a given mill.
      * This method calculates the total production for both day and night shifts,
-     * as well as the total bran produced, and returns it in a ProductionResponse object.
+     * and the total bran produced, and returns it in a ProductionResponse object.
      *
      * @param millId The ID of the mill.
      * @return A ProductionResponse containing production data.
      */
     @SneakyThrows
-    private ProductionResponse getProductionResponse(Long millId) {
+    private ProductionResponse getProductionResponse(Long millId, LocalDateTime userSelectedTime) {
         ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(ShiftProperties.builder()
                 .toHour(LocalTime.MAX)
                 .build());
-        LocalDateTime currentDateTime = LocalDate.now().atTime(shiftProperties.getToHour().minusSeconds(1));
+        LocalDateTime currentDateTime = userSelectedTime.toLocalDate().atTime(shiftProperties.getToHour().minusSeconds(1));
         ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
         ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
 
@@ -211,8 +185,8 @@ public class PurchaseService {
      * @return A TodayStockResponse containing the total wheat stock in metric tons.
      */
     @SneakyThrows
-    private TodayStockResponse getTodayStock(Long millId) {
-        WheatStockEntityDTO wheatStockEntityDTO = wheatStockService.getWheatStock(LocalDateTime.now(), List.of(millId));
+    private TodayStockResponse getTodayStock(Long millId, LocalDateTime userSelectedTime) {
+        WheatStockEntityDTO wheatStockEntityDTO = wheatStockService.getWheatStock(userSelectedTime, List.of(millId));
         return TodayStockResponse.builder()
                 .totalWheatStockInMT(getMetricTonsValue(Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
                         .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
@@ -226,9 +200,9 @@ public class PurchaseService {
      * @param daysAgo The number of days ago to consider for the summary.
      * @return A PurchaseSummaryResponse containing the summary data.
      */
-    private PurchaseSummaryResponse getPurchaseSummary(Long millId, int daysAgo) {
-        LocalDateTime startDay = LocalDate.now().minusDays(daysAgo).atStartOfDay();
-        LocalDateTime endDay = LocalDate.now().atTime(LocalTime.MAX);
+    private PurchaseSummaryResponse getPurchaseSummary(Long millId, int daysAgo, LocalDateTime userSelectedTime) {
+        LocalDateTime startDay = userSelectedTime.minusDays(daysAgo).toLocalDate().atStartOfDay();
+        LocalDateTime endDay = userSelectedTime.toLocalDate().atTime(LocalTime.MAX);
 
         List<State> allStates = stateRepo.findAllByDeletedFalse();
 
@@ -252,7 +226,7 @@ public class PurchaseService {
 
                     double totalQuantityInMT = saudaBooks.stream()
                             .map(SaudaBook::getQuantity)
-                            .map(qty -> qty.multiply(BigDecimal.valueOf(100))) // convert to kg
+                            .map(qty -> qty.multiply(BigDecimal.valueOf(100)))
                             .map(this::getMetricTonsValue)
                             .mapToDouble(BigDecimal::doubleValue)
                             .sum();
@@ -261,6 +235,7 @@ public class PurchaseService {
                             .regionName(state.getStateName())
                             .totalTrucks(totalTrucks)
                             .quantityInMetricTons(totalQuantityInMT)
+                            .totalDueInMetricTons(BigDecimal.ONE)
                             .build();
                 })
                 .filter(Objects::nonNull)
@@ -285,6 +260,93 @@ public class PurchaseService {
         return Objects.requireNonNullElse(quantityInKg, BigDecimal.ZERO).divide(BigDecimal.valueOf(1000), 3, RoundingMode.DOWN);
     }
 
+    private List<QCSummaries> getQualityCheckReportSummery(LocalDateTime userSelectedTime, int count) {
+        LocalDateTime startDate = userSelectedTime.toLocalDate().minusDays(count).atStartOfDay();
+        LocalDateTime endDate = userSelectedTime.toLocalDate().atTime(LocalTime.MAX);
+
+        Map<Long, QualityCheckReportSummery> qualityCheckReports = qualityCheckReportRepo.findAllByCreatedAtBetween(startDate, endDate)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        QualityCheckReportSummery::stateId,
+                        Collectors.reducing(
+                                new QualityCheckReportSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
+                                (a, b) -> new QualityCheckReportSummery(
+                                        a.stateId() != 0L ? a.stateId() : b.stateId(),
+                                        safeAverage(a.moisture(), b.moisture()),
+                                        safeAverage(a.gluten(), b.gluten()),
+                                        safeAverage(a.refraction(), b.refraction()),
+                                        safeAverage(a.hectorLiter(), b.hectorLiter()),
+                                        safeAverage(a.sedimentationValue(), b.sedimentationValue())
+                                )
+                        )
+                ));
+
+        Map<Long, QCClaimSummery> qcClaims = qCClaimRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        QCClaimSummery::stateId,
+                        Collectors.reducing(
+                                new QCClaimSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
+                                (a, b) -> new QCClaimSummery(
+                                        a.stateId() != 0L ? a.stateId() : b.stateId(),
+                                        safeAverage(a.moisturePercentage(), b.moisturePercentage()),
+                                        safeAverage(a.glutenPercentage(), b.glutenPercentage()),
+                                        safeAverage(a.refractionPercentage(), b.refractionPercentage()),
+                                        safeAverage(a.hectorLiterPercentage(), b.hectorLiterPercentage()),
+                                        safeAverage(a.sedimentationValuePercentage(), b.sedimentationValuePercentage())
+                                )
+                        )
+                ));
+
+        return qualityCheckReports.entrySet().stream()
+                .map(entry -> {
+                    State state = stateRepo.findById(entry.getKey()).orElse(null);
+                    if (state == null) return null;
+
+                    QualityCheckReportSummery total = entry.getValue();
+                    QCClaimSummery claim = qcClaims.getOrDefault(entry.getKey(), new QCClaimSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
+
+                    return new QCSummaries(
+                            state.getStateName(),
+                            new AverageValues(
+                                    total.moisture(),
+                                    total.gluten(),
+                                    total.refraction(),
+                                    total.hectorLiter(),
+                                    total.sedimentationValue()
+                            ),
+                            new ClaimValues(
+                                    claim.moisturePercentage().doubleValue(),
+                                    claim.glutenPercentage().doubleValue(),
+                                    claim.refractionPercentage().doubleValue(),
+                                    claim.hectorLiterPercentage().doubleValue(),
+                                    claim.sedimentationValuePercentage().doubleValue()
+                            )
+                    );
+                })
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    /**
+     * Safely calculates the average of two BigDecimal values.
+     * If both values are null, returns BigDecimal.ZERO.
+     * If one value is null, returns the other value.
+     * If both values are non-null, returns their average rounded to three decimal places.
+     *
+     * @param a The first BigDecimal value.
+     * @param b The second BigDecimal value.
+     * @return The average of the two values or BigDecimal.ZERO if both are null.
+     * @author SUNIT MAL
+     */
+    private BigDecimal safeAverage(BigDecimal a, BigDecimal b) {
+        if (Objects.nonNull(a) && Objects.nonNull(b))
+            return a.add(b).divide(BigDecimal.valueOf(2), 3, RoundingMode.HALF_UP);
+        else if (Objects.isNull(a) && Objects.nonNull(b)) return b;
+        else if (Objects.nonNull(a)) return a;
+        else return BigDecimal.ZERO;
+    }
+
     /**
      * Represents the response for the purchase dashboard, containing production data,
      * purchase summaries for today and the last seven days, electricity usage, and today's stock.
@@ -300,7 +362,8 @@ public class PurchaseService {
             PurchaseSummaryResponse purchaseSummaryToday,
             PurchaseSummaryResponse purchaseSummaryLastSevenDays,
             ElectricityAndProductionSummery electricityAndProductionSummery,
-            TodayStockResponse todayStock
+            TodayStockResponse todayStock,
+            List<QCSummaries> qualityCheckSummery
     ) {
     }
 }

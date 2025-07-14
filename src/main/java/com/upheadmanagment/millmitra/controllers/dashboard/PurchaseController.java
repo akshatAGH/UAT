@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 @RestController
 @RequestMapping("/api/v1/mill-mitra/dashboard/purchase")
 @RequiredArgsConstructor
@@ -21,7 +24,9 @@ public class PurchaseController {
     private final PurchaseService purchaseService;
 
     @GetMapping("/get-purchase-dashboard")
-    public ResponseEntity<Object> getPurchaseDashboard(@RequestParam(name = "millId") Long millId) {
-        return ResponseEntity.ok(purchaseService.getPurchaseDashboard(millId));
+    public ResponseEntity<Object> getPurchaseDashboard(@RequestParam(name = "millId") Long millId,
+                                                       @RequestParam(name = "requestDate") LocalDate requestDate,
+                                                       @RequestParam(name = "count", required = false, defaultValue = "7") int count) {
+        return ResponseEntity.ok(purchaseService.getPurchaseDashboard(millId, requestDate.atTime(LocalTime.now()), count));
     }
 }
