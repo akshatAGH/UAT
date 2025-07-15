@@ -198,8 +198,16 @@ public class PurchaseService {
      */
     @SneakyThrows
     private TodayStockResponse getTodayStock(Long millId, LocalDateTime userSelectedTime) {
+        BigDecimal pendingStock = inwardWeightRepo.findAllByCreatedAtBetweenAndDeletedFalseNative(
+                        userSelectedTime.toLocalDate().atStartOfDay(),
+                        millId,
+                        List.of(SaudaStatus.UNLOADING_COMPLETE.name(), SaudaStatus.PAYMENT_COMPLETED.name())
+                ).stream()
+                .map(obj -> (BigDecimal) obj[1])
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         WheatStockEntityDTO wheatStockEntityDTO = wheatStockService.getWheatStock(userSelectedTime, List.of(millId));
         return TodayStockResponse.builder()
+                .pendingPurchaseQuantityInMT(getMetricTonsValue(pendingStock))
                 .totalWheatStockInMT(getMetricTonsValue(Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
                         .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
                 .build();
