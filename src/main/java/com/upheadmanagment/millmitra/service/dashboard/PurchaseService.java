@@ -74,7 +74,7 @@ public class PurchaseService {
                 purchaseSummaryLastSevenDays,
                 electricityAndProductionSummery,
                 todayStockResponse,
-                getQualityCheckReportSummery(userSelectedTime, count)
+                getQualityCheckReportSummery(userSelectedTime, count, millId)
         );
     }
 
@@ -301,33 +301,45 @@ public class PurchaseService {
      *
      * @param userSelectedTime The time selected by the user for the report.
      * @param count            The number of days to look back for the report.
+     * @param millId           The ID of the mill for which the report is generated.
      * @return A list of QCSummaries containing the quality check report summaries for each state.
      * @implNote This method fetches quality check reports and claims for the specified time range,
      * @author SUNIT MAL
      * @since 14-07-25
      */
-    private List<QCSummaries> getQualityCheckReportSummery(LocalDateTime userSelectedTime, int count) {
+    @SneakyThrows
+    private List<QCSummaries> getQualityCheckReportSummery(LocalDateTime userSelectedTime, int count, Long millId) {
         LocalDateTime startDate = userSelectedTime.toLocalDate().minusDays(count).atStartOfDay();
         LocalDateTime endDate = userSelectedTime.toLocalDate().atTime(LocalTime.MAX);
-        //TODO: MIll Mapping
-        Map<Long, QualityCheckReportSummery> qualityCheckReports = qualityCheckReportRepo.findAllByCreatedAtBetween(startDate, endDate)
-                .stream()
-                .collect(Collectors.groupingBy(
-                        QualityCheckReportSummery::stateId,
-                        Collectors.reducing(
-                                new QualityCheckReportSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
-                                (a, b) -> new QualityCheckReportSummery(
-                                        a.stateId() != 0L ? a.stateId() : b.stateId(),
-                                        safeAverage(a.moisture(), b.moisture()),
-                                        safeAverage(a.gluten(), b.gluten()),
-                                        safeAverage(a.refraction(), b.refraction()),
-                                        safeAverage(a.hectorLiter(), b.hectorLiter()),
-                                        safeAverage(a.sedimentationValue(), b.sedimentationValue())
+        String millJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
+        Map<Long, QualityCheckReportSummery> qualityCheckReports =
+                qualityCheckReportRepo.findAllByCreatedAtBetweenNative(startDate, endDate, millJson)
+                        .stream()
+                        .map(row -> new QualityCheckReportSummery(
+                                row[0] != null ? ((Number) row[0]).longValue() : 0L,
+                                (BigDecimal) Objects.requireNonNullElse(row[1], BigDecimal.ZERO),
+                                (BigDecimal) Objects.requireNonNullElse(row[2], BigDecimal.ZERO),
+                                (BigDecimal) Objects.requireNonNullElse(row[3], BigDecimal.ZERO),
+                                (BigDecimal) Objects.requireNonNullElse(row[4], BigDecimal.ZERO),
+                                (BigDecimal) Objects.requireNonNullElse(row[5], BigDecimal.ZERO)
+                        ))
+                        .collect(Collectors.groupingBy(
+                                QualityCheckReportSummery::stateId,
+                                Collectors.reducing(
+                                        new QualityCheckReportSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
+                                        (a, b) -> new QualityCheckReportSummery(
+                                                a.stateId() != 0L ? a.stateId() : b.stateId(),
+                                                safeAverage(a.moisture(), b.moisture()),
+                                                safeAverage(a.gluten(), b.gluten()),
+                                                safeAverage(a.hectorLiter(), b.hectorLiter()),
+                                                safeAverage(a.sedimentationValue(), b.sedimentationValue()),
+                                                safeAverage(a.refraction(), b.refraction())
+                                        )
                                 )
-                        )
-                ));
+                        ));
 
-        Map<Long, QCClaimSummery> qcClaims = qCClaimRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate)
+
+        Map<Long, QCClaimSummery> qcClaims = qCClaimRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate, millId)
                 .stream()
                 .collect(Collectors.groupingBy(
                         QCClaimSummery::stateId,

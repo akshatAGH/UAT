@@ -7,7 +7,6 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.QualityCheckReport;
-import com.upheadmanagment.millmitra.repository.helper.QualityCheckReportSummery;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,15 +18,28 @@ import java.util.List;
 @Repository
 public interface QualityCheckReportRepo extends JpaRepository<QualityCheckReport, Long> {
 
-    @Query("""
-            select new com.upheadmanagment.millmitra.repository.helper.QualityCheckReportSummery(
-                s.state,
-                qcr.moisture,
-                qcr.gluten,
-                qcr.hectorLiter,
-                qcr.sedimentationValue,
-                qcr.refraction
-               ) from QualityCheckReport qcr join SaudaBook s on s.id = qcr.saudaId where qcr .createdAt between :startDate and :endDate and qcr.deleted = false
-            """)
-    List<QualityCheckReportSummery> findAllByCreatedAtBetween(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+    @Query(value = """
+            SELECT
+                sb.state AS state,
+                qcr.moisture AS moisture,
+                qcr.gluten AS gluten,
+                qcr.hector_liter AS hectorLiter,
+                qcr.sedimentation_value AS sedimentationValue,
+                qcr.refraction AS refraction
+            FROM
+                `quality-check-report` qcr
+            JOIN
+                sauda_book sb ON sb.id = qcr.sauda_id
+            JOIN
+                shipment s ON s.id = qcr.shipment_id
+            WHERE
+                qcr.created_at BETWEEN :startDate AND :endDate
+                AND qcr.deleted = false
+                AND JSON_CONTAINS(s.associated_mill_ids, CAST(:millIds AS JSON), '$')
+            """, nativeQuery = true)
+    List<Object[]> findAllByCreatedAtBetweenNative(
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("millIds") String millIds
+    );
 }

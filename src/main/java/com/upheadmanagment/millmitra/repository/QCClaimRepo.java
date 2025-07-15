@@ -27,8 +27,10 @@ public interface QCClaimRepo extends JpaRepository<QCClaim, Long> {
                     qc.refractionClaimPercentage,
                     qc.hectorLiterClaimPercentage,
                     qc.sedimentationValueClaimPercentage
-                ) from QCClaim qc join QualityCheckReport qcr on qcr.id = qc.qualityCheckReportId join SaudaBook s on s.id = qcr.saudaId
-                where qc.createdAt between :startDate and :endDate and qc.deleted = false
+                ) from QCClaim qc join QualityCheckReport qcr on qcr.id = qc.qualityCheckReportId join SaudaBook s on s.id = qcr.saudaId join BhaavResponse br on br.id = s.bhaavResponseId
+                where qc.createdAt between :startDate and :endDate and qc.deleted = false and br.millId = :millIds
             """)
-    List<QCClaimSummery> findAllByCreatedAtBetweenAndDeletedFalse(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+    List<QCClaimSummery> findAllByCreatedAtBetweenAndDeletedFalse(@Param("startDate") LocalDateTime startDate,
+                                                                  @Param("endDate") LocalDateTime endDate,
+                                                                  @Param("millIds") Long millIds);
 }

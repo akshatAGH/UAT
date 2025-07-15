@@ -19,9 +19,9 @@ public record QualityCheckReportSummery(
         Long stateId,
         BigDecimal moisture,
         BigDecimal gluten,
-        BigDecimal refraction,
         BigDecimal hectorLiter,
-        BigDecimal sedimentationValue
+        BigDecimal sedimentationValue,
+        BigDecimal refraction
 ) {
     /**
      * Constructs a new QualityCheckReportSummery with the specified parameters.
@@ -29,18 +29,18 @@ public record QualityCheckReportSummery(
      * @param stateId            the ID of the state
      * @param moisture           the moisture content
      * @param gluten             the gluten content
-     * @param refraction         the refraction value
      * @param hectorLiter        the hectoliters value
      * @param sedimentationValue the sedimentation value
+     * @param refraction         the refraction value
      * @author SUNIT MAL
      */
     public QualityCheckReportSummery(
             Long stateId,
             BigDecimal moisture,
             BigDecimal gluten,
-            BigDecimal refraction,
             BigDecimal hectorLiter,
-            BigDecimal sedimentationValue
+            BigDecimal sedimentationValue,
+            BigDecimal refraction
     ) {
         this.stateId = stateId;
         this.moisture = moisture;
