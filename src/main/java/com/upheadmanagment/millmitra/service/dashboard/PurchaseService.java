@@ -225,31 +225,33 @@ public class PurchaseService {
         LocalDateTime endDay = userSelectedTime.toLocalDate().atTime(LocalTime.MAX);
 
         List<State> allStates = stateRepo.findAllByDeletedFalse();
-        Map<Long, InwardWeightSummery> inwardWeightSummaries = inwardWeightRepo.findAllByCreatedAtBetweenAndDeletedFalseNative(
-                startDay,
-                endDay,
-                millId,
-                List.of(SaudaStatus.UNLOADING_COMPLETE.name(), SaudaStatus.PAYMENT_COMPLETED.name())
-        ).stream().map(
-                obj -> new InwardWeightSummery(
-                        ((Number) obj[0]).longValue(),
-                        (BigDecimal) obj[1]
-                )
-        ).collect(Collectors.toMap(InwardWeightSummery::stateId, inwardWeightSummery -> inwardWeightSummery));
-
         List<RegionSummary> regionSummaries = allStates.stream()
                 .map(state -> {
                     List<SaudaBook> saudaBooks = saudaBookRepo.findAllSummery(
                             millId,
                             startDay,
                             endDay,
-                            List.of(SaudaStatus.CLOSED),  // Assuming only closed saudas are not needed
+                            List.of(),  // Assuming only closed saudas are not needed
                             state.getId()
                     );
 
                     if (saudaBooks.isEmpty()) {
                         return null;
                     }
+
+                    Map<Long, InwardWeightSummery> inwardWeightSummaries = inwardWeightRepo.findAllByCreatedAtBetweenAndDeletedFalseNative(
+                            startDay,
+                            endDay,
+                            millId,
+                            saudaBooks.stream().map(SaudaBook::getId).collect(Collectors.toList()),
+                            List.of(SaudaStatus.UNLOADING_COMPLETE.name(), SaudaStatus.PAYMENT_COMPLETED.name())
+                    ).stream().map(
+                            obj -> new InwardWeightSummery(
+                                    ((Number) obj[0]).longValue(),
+                                    (BigDecimal) obj[1]
+                            )
+                    ).collect(Collectors.toMap(InwardWeightSummery::stateId, inwardWeightSummery -> inwardWeightSummery));
+
 
                     int totalTrucks = saudaBooks.stream()
                             .mapToInt(SaudaBook::getTruck)
@@ -259,20 +261,24 @@ public class PurchaseService {
                             .mapToInt(SaudaBook::getTruckDelivered)
                             .sum();
 
-                    double totalQuantityInMT = saudaBooks.stream()
+                    BigDecimal totalQuantityInMT = saudaBooks.stream()
                             .map(SaudaBook::getQuantity)
-                            .map(qty -> qty.multiply(BigDecimal.valueOf(100)))
-                            .map(this::getMetricTonsValue)
-                            .mapToDouble(BigDecimal::doubleValue)
-                            .sum();
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-                    return RegionSummary.builder()
+                    BigDecimal deliveredQuantity = getMetricTonsValue(inwardWeightSummaries.getOrDefault(state.getId(), new InwardWeightSummery(state.getId(), BigDecimal.ZERO))
+                            .netWeight());
+
+                    RegionSummary regionSummary = RegionSummary.builder()
                             .regionName(state.getStateName())
                             .totalTrucks(totalTrucks)
-                            .quantityInMetricTons(totalQuantityInMT)
+                            .quantityInMetricTons(totalQuantityInMT.doubleValue())
                             .totalDueTrucks(totalTrucks - totalDeliveredTruck)
-                            .totalDueInMetricTons(getMetricTonsValue(inwardWeightSummaries.get(state.getId()).netWeight()))
+                            .totalDueInMetricTons(totalQuantityInMT.subtract(deliveredQuantity).setScale(3, RoundingMode.DOWN))
                             .build();
+                    if (regionSummary.getTotalDueTrucks() <= 0) {
+                        regionSummary.setTotalDueInMetricTons(BigDecimal.ZERO);
+                    }
+                    return regionSummary;
                 })
                 .filter(Objects::nonNull)
                 .toList();
