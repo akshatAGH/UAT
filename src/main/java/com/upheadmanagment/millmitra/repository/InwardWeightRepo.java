@@ -41,4 +41,19 @@ public interface InwardWeightRepo extends JpaRepository<InwardWeight, Long> {
             @Param("millId") Long millId,
             @Param("status") List<String> status);
 
+
+    @Query(value = """
+            SELECT sb.state AS state_id, SUM(iw.net_weight) AS net_weight
+            FROM inward_weight iw
+            JOIN inbound_details ib ON ib.shipment_id = iw.shipment_id
+            JOIN sauda_book sb ON sb.id = ib.sauda_id
+            WHERE iw.created_at <= :requestTime
+              AND ib.sauda_status IN (:status)
+              AND JSON_CONTAINS(ib.mill_ids, CAST(:millId AS JSON), '$')
+            GROUP BY sb.state
+            """, nativeQuery = true)
+    List<Object[]> findAllByCreatedAtBetweenAndDeletedFalseNative(
+            @Param("requestTime") LocalDateTime requestTime,
+            @Param("millId") Long millId,
+            @Param("status") List<String> status);
 }
