@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.entity.Shooting;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.Shift;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.repository.helper.InwardWeightSummery;
 import com.upheadmanagment.millmitra.repository.helper.QCClaimSummery;
@@ -32,6 +33,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,7 +64,7 @@ public class PurchaseService {
         purchaseSummaryToday.setStartDate(null);
         purchaseSummaryToday.setEndDate(null);
         PurchaseSummaryResponse purchaseSummaryLastSevenDays = getPurchaseSummary(millId, count, userSelectedTime);
-        TodayStockResponse todayStockResponse = getTodayStock(millId, userSelectedTime);
+        TodayStockResponse todayStockResponse = getTodayStock(millId, userSelectedTime, count);
         ProductionResponse productionResponse = getProductionResponse(millId, userSelectedTime);
         ElectricityAndProductionSummery electricityAndProductionSummery = getElectricityUsage(millId, userSelectedTime);
         electricityAndProductionSummery.setTotalProductionInMT(productionResponse.getTotalProductionInMT());
@@ -197,7 +199,7 @@ public class PurchaseService {
      * @return A TodayStockResponse containing the total wheat stock in metric tons.
      */
     @SneakyThrows
-    private TodayStockResponse getTodayStock(Long millId, LocalDateTime userSelectedTime) {
+    private TodayStockResponse getTodayStock(Long millId, LocalDateTime userSelectedTime, int count) {
         BigDecimal pendingStock = inwardWeightRepo.findAllByCreatedAtBetweenAndDeletedFalseNative(
                         userSelectedTime.toLocalDate().atStartOfDay(),
                         millId,
@@ -205,11 +207,20 @@ public class PurchaseService {
                 ).stream()
                 .map(obj -> (BigDecimal) obj[1])
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+
+        double totalProduction = 0;
+        for (int i = 0; i < count; i++) {
+            totalProduction =+ getProductionResponse(millId, userSelectedTime.minusDays(i)).getTotalProductionInMT();
+        }
+
+
         WheatStockEntityDTO wheatStockEntityDTO = wheatStockService.getWheatStock(userSelectedTime, List.of(millId));
         return TodayStockResponse.builder()
                 .pendingPurchaseQuantityInMT(getMetricTonsValue(pendingStock))
                 .totalWheatStockInMT(getMetricTonsValue(Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
                         .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
+                .averageProductionInMT(totalProduction / count)
                 .build();
     }
 
