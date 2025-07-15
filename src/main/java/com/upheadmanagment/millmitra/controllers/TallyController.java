@@ -11,7 +11,7 @@ import com.upheadmanagment.millmitra.annotation.LogApiRequest;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.tally.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.dto.tally.TallySalesRequest;
-import com.upheadmanagment.millmitra.service.TallyService;
+import com.upheadmanagment.millmitra.service.tally.TallyService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -86,6 +86,5 @@ public class TallyController {
     public GlobalResponse<Object> salesVoucherUp(@RequestBody List<TallySalesRequest> vouchers) {
         return GlobalResponse.of(200, tallyService.tallySalesVoucherUp(vouchers), "Tally Voucher up successfully");
     }
-
-
+    
 }

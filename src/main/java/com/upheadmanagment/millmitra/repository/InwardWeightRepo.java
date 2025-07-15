@@ -33,12 +33,14 @@ public interface InwardWeightRepo extends JpaRepository<InwardWeight, Long> {
             WHERE iw.created_at BETWEEN :startDate AND :endDate
               AND ib.sauda_status IN (:status)
               AND JSON_CONTAINS(ib.mill_ids, CAST(:millId AS JSON), '$')
+              AND ib.sauda_id IN (:saudaIds)
             GROUP BY sb.state
             """, nativeQuery = true)
     List<Object[]> findAllByCreatedAtBetweenAndDeletedFalseNative(
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
             @Param("millId") Long millId,
+            @Param("saudaIds") List<Long> saudaIds,
             @Param("status") List<String> status);
 
 

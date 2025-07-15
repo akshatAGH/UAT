@@ -4,7 +4,7 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.service;
+package com.upheadmanagment.millmitra.service.tally;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.dto.tally.TallyPurchaseVoucher;
@@ -225,4 +225,5 @@ public class TallyService {
             log.error("Error during sending Tally sales voucher: {}", e.getMessage());
         }
     }
+    
 }
