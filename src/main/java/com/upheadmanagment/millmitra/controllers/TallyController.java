@@ -86,5 +86,5 @@ public class TallyController {
     public GlobalResponse<Object> salesVoucherUp(@RequestBody List<TallySalesRequest> vouchers) {
         return GlobalResponse.of(200, tallyService.tallySalesVoucherUp(vouchers), "Tally Voucher up successfully");
     }
-    
+
 }

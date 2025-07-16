@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -1628,6 +1629,7 @@ public class BaseService {
         return modelMapper.map(reprocessing, ReprocessingDTO.class);
     }
 
+    @Async
     protected void saveToFile(String fileName, JsonNode data) {
         try {
             ObjectMapper mapper = new ObjectMapper();
@@ -1637,7 +1639,9 @@ public class BaseService {
         } catch (IOException | NullPointerException e) {
             log.info("Failed to save ledger data to file: {}", e.getMessage());
         }
-    }protected JsonNode readFromFile(String fileName) {
+    }
+
+    protected JsonNode readFromFile(String fileName) {
         try {
             ObjectMapper mapper = new ObjectMapper();
             // Read from classpath resource under /data
