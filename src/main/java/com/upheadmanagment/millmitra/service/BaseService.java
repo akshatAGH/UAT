@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
@@ -21,12 +22,15 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.StateInformationFromCache;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -41,6 +45,7 @@ import java.util.stream.Stream;
  * BaseService class provides common functionalities and mappings for various entities and DTOs.
  * It uses ModelMapper for object mapping and interacts with multiple repositories to fetch related data.
  */
+@Slf4j
 @Lazy
 @Component
 public class BaseService {
@@ -1622,4 +1627,26 @@ public class BaseService {
     protected ReprocessingDTO mapFromReprocessingEntity(Reprocessing reprocessing) {
         return modelMapper.map(reprocessing, ReprocessingDTO.class);
     }
+
+    protected void saveToFile(String fileName, JsonNode data) {
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            // Save to classpath resource under /data
+            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), fileName);
+            mapper.writeValue(file, data);
+        } catch (IOException | NullPointerException e) {
+            log.info("Failed to save ledger data to file: {}", e.getMessage());
+        }
+    }protected JsonNode readFromFile(String fileName) {
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            // Read from classpath resource under /data
+            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), fileName);
+            return mapper.readTree(file);
+        } catch (IOException | NullPointerException e) {
+            log.error("Failed to read ledger data from file: {}", e.getMessage());
+            return null;
+        }
+    }
+
 }

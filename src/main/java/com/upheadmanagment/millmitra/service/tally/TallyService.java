@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.tally.TallySalesRequest;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
+import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Service class for Tally operations.
@@ -30,7 +32,7 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
-public class TallyService {
+public class TallyService extends BaseService {
 
     private final String baseUrl = "http://4.213.183.184:52454";
 //    private final String baseUrl = "http://104.211.115.9:52454";
@@ -155,26 +157,33 @@ public class TallyService {
      *
      * @return JsonNode containing the ledger data or null if the request fails.
      */
+    @Async
     @SneakyThrows
-    public JsonNode tallyLedgerCollectForSales() {
+    public CompletableFuture<JsonNode> tallyLedgerCollectForSales() {
         if (!handShakingCheck()) {
             throw new AppException("Tally Handshake failed");
         }
+
+        String url = baseUrl + "/api/v1/tally-system/ledger/fetch-all?parent-name=Sundry Creditors";
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<List<TallyPurchaseVoucher>> requestEntity = new HttpEntity<>(headers);
-        String purchaseVoucherUpUrl = baseUrl + "/api/v1/tally-system/ledger/fetch-all?parent-name=Sundry Debtors";
+        HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
+
         try {
-            ResponseEntity<JsonNode> responseEntity = restTemplate.exchange(purchaseVoucherUpUrl, HttpMethod.GET, requestEntity, JsonNode.class);
-            if (responseEntity.getStatusCode().is2xxSuccessful()) {
-                return responseEntity.getBody();
-            } else {
-                return null;
+            ResponseEntity<JsonNode> response = restTemplate.exchange(url, HttpMethod.GET, requestEntity, JsonNode.class);
+            if (response.getStatusCode().is2xxSuccessful()) {
+                JsonNode data = response.getBody();
+                if(response.getBody().get("response") == null){
+                    return CompletableFuture.completedFuture(super.readFromFile("purchase-ledger.json"));
+                }
+                super.saveToFile("purchase-ledger.json", data);
+                return CompletableFuture.completedFuture(data);
             }
         } catch (Exception e) {
-            log.error("Error during sending Tally ledger collect: {}", e.getMessage());
-            return null;
+            log.error("Tally fetch failed, reading from file. Error: {}", e.getMessage());
         }
+
+        return CompletableFuture.completedFuture(super.readFromFile("purchase-ledger.json"));
     }
 
     /**
