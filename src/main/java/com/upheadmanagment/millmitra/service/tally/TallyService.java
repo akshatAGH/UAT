@@ -23,7 +23,6 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Service class for Tally operations.
@@ -157,9 +156,8 @@ public class TallyService extends BaseService {
      *
      * @return JsonNode containing the ledger data or null if the request fails.
      */
-    @Async
     @SneakyThrows
-    public CompletableFuture<JsonNode> tallyLedgerCollectForSales() {
+    public JsonNode tallyLedgerCollectForSales() {
         if (!handShakingCheck()) {
             throw new AppException("Tally Handshake failed");
         }
@@ -173,17 +171,17 @@ public class TallyService extends BaseService {
             ResponseEntity<JsonNode> response = restTemplate.exchange(url, HttpMethod.GET, requestEntity, JsonNode.class);
             if (response.getStatusCode().is2xxSuccessful()) {
                 JsonNode data = response.getBody();
-                if(response.getBody().get("response") == null){
-                    return CompletableFuture.completedFuture(super.readFromFile("purchase-ledger.json"));
+                if (response.getBody() == null || response.getBody().get("response") == null) {
+                    return super.readFromFile("purchase-ledger.json");
                 }
                 super.saveToFile("purchase-ledger.json", data);
-                return CompletableFuture.completedFuture(data);
+                return data;
             }
         } catch (Exception e) {
             log.error("Tally fetch failed, reading from file. Error: {}", e.getMessage());
         }
 
-        return CompletableFuture.completedFuture(super.readFromFile("purchase-ledger.json"));
+        return super.readFromFile("purchase-ledger.json");
     }
 
     /**
@@ -234,5 +232,5 @@ public class TallyService extends BaseService {
             log.error("Error during sending Tally sales voucher: {}", e.getMessage());
         }
     }
-    
+
 }
