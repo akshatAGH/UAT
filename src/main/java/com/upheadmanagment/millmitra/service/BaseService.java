@@ -1631,17 +1631,19 @@ public class BaseService {
     protected void saveToFile(String fileName, JsonNode data) {
         try {
             ObjectMapper mapper = new ObjectMapper();
-            mapper.writeValue(new File(fileName), data);
-        } catch (IOException e) {
+            // Save to classpath resource under /data
+            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), fileName);
+            mapper.writeValue(file, data);
+        } catch (IOException | NullPointerException e) {
             log.info("Failed to save ledger data to file: {}", e.getMessage());
         }
-    }
-
-    protected JsonNode readFromFile(String fileName) {
+    }protected JsonNode readFromFile(String fileName) {
         try {
             ObjectMapper mapper = new ObjectMapper();
-            return mapper.readTree(new File(fileName));
-        } catch (IOException e) {
+            // Read from classpath resource under /data
+            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), fileName);
+            return mapper.readTree(file);
+        } catch (IOException | NullPointerException e) {
             log.error("Failed to read ledger data from file: {}", e.getMessage());
             return null;
         }

@@ -173,6 +173,9 @@ public class TallyService extends BaseService {
             ResponseEntity<JsonNode> response = restTemplate.exchange(url, HttpMethod.GET, requestEntity, JsonNode.class);
             if (response.getStatusCode().is2xxSuccessful()) {
                 JsonNode data = response.getBody();
+                if(response.getBody().get("response") == null){
+                    return CompletableFuture.completedFuture(super.readFromFile("purchase-ledger.json"));
+                }
                 super.saveToFile("purchase-ledger.json", data);
                 return CompletableFuture.completedFuture(data);
             }
