@@ -16,7 +16,6 @@ import com.upheadmanagment.millmitra.entity.Shooting;
 import com.upheadmanagment.millmitra.entity.State;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.Shift;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
 import com.upheadmanagment.millmitra.repository.helper.InwardWeightSummery;
 import com.upheadmanagment.millmitra.repository.helper.QCClaimSummery;
@@ -33,7 +32,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -209,9 +207,14 @@ public class PurchaseService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
 
+        int dayCount = count;
         double totalProduction = 0;
         for (int i = 0; i < count; i++) {
-            totalProduction =+ getProductionResponse(millId, userSelectedTime.minusDays(i)).getTotalProductionInMT();
+            double productionInKg = getProductionResponse(millId, userSelectedTime.minusDays(i)).getTotalProductionInMT();
+            totalProduction += getProductionResponse(millId, userSelectedTime.minusDays(i)).getTotalProductionInMT();
+            if (productionInKg <= 0) {
+                dayCount = dayCount - 1;
+            }
         }
 
 
@@ -220,7 +223,7 @@ public class PurchaseService {
                 .pendingPurchaseQuantityInMT(getMetricTonsValue(pendingStock))
                 .totalWheatStockInMT(getMetricTonsValue(Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
                         .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
-                .averageProductionInMT(totalProduction / count)
+                .averageProductionInMT(totalProduction / dayCount)
                 .build();
     }
 
