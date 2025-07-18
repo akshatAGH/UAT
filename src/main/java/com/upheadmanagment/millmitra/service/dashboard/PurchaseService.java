@@ -217,6 +217,9 @@ public class PurchaseService {
             }
         }
 
+        if (dayCount <= 0) {
+            dayCount = 1; // Avoid division by zero
+        }
 
         WheatStockEntityDTO wheatStockEntityDTO = wheatStockService.getWheatStock(userSelectedTime, List.of(millId));
         return TodayStockResponse.builder()
