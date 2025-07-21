@@ -220,6 +220,13 @@ public class ProductionService {
             }
             shiftReport.setRemarks(productionDetailsDTO.getRemarks());
             shiftReportRepo.save(shiftReport);
+
+            SmallPackingShiftReport smallPackingShiftReport = new SmallPackingShiftReport();
+            smallPackingShiftReport.setShiftId(productionDetailsDTO.getShiftId());
+            smallPackingShiftReport.setShiftProperties(shiftProperties);
+            smallPackingShiftReport.setTimeFormat(timeFormat);
+            smallPackingShiftReport.setRemarks(productionDetailsDTO.getRemarks());
+            smallPackingShiftReportRepo.save(smallPackingShiftReport);
             return productionDetailsDTO;
         }
         for (CollectProductionProduct collectProductionProduct : productionDetailsDTO.getProductionDetails()) {
