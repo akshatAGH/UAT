@@ -27,11 +27,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -83,7 +81,19 @@ public class DispatchDeliveryService extends BaseService {
             ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
                     .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)));
 
-            ProductResponse status = ProductResponse.DISPATCHED;
+            ValidRequest validRequest = isValidDispatchRequest(dispatchDeliveryDTO, productSaudaResponse);
+            if (!validRequest.allMatch) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.badRequest.message"));
+            }
+
+            ProductResponse status;
+            if (validRequest.partialDispatch) {
+                log.info("Partial Dispatch");
+                status = ProductResponse.SCHEDULED;
+            } else {
+                log.info("Full Dispatch");
+                status = ProductResponse.DISPATCHED;
+            }
 
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
                     .productSaudaResponseId(productSaudaResponse.getId())
@@ -410,4 +420,60 @@ public class DispatchDeliveryService extends BaseService {
         }
     }
 
+    private ValidRequest isValidDispatchRequest(DispatchDeliveryDTO dispatchDeliveryDTO, ProductSaudaResponse productSaudaResponse) {
+        // 1. Extract expected products and quantities from ProductSaudaResponse
+        Map<Long, BigDecimal> expectedQuantities = new HashMap<>();
+        // (Assumption: This is a simplified example, adapt based on your domain structure)
+        // If multiple products per sauda, retrieve accordingly.
+        if (productSaudaResponse.getProductId() != null) {
+            // For single product
+            expectedQuantities.put(productSaudaResponse.getProductId(), productSaudaResponse.getQuantityPerBag());
+        }
+        // If ProductSaudaResponse contains a list, loop and add here
+
+        // 2. Extract dispatched products and quantities from request (DTO)
+        Map<Long, BigDecimal> dispatchedQuantities = new HashMap<>();
+        if (dispatchDeliveryDTO.getDeliveryLog() != null) {
+            for (DeliveryLogDTO log : dispatchDeliveryDTO.getDeliveryLog()) {
+                if (log.getDispatchProducts() != null) {
+                    for (DispatchProductsRecordDTO dp : log.getDispatchProducts()) {
+                        Long productId = dp.getProductId();
+                        BigDecimal qty = dp.getQuantity();
+                        dispatchedQuantities.merge(productId, qty, BigDecimal::add);
+                    }
+                }
+            }
+        }
+
+        // 3. Check all expected products are present and the quantity matches
+        boolean allMatch = true;
+        boolean partialDispatch = false;
+        for (Map.Entry<Long, BigDecimal> expected : expectedQuantities.entrySet()) {
+            Long productId = expected.getKey();
+            BigDecimal expectedQty = expected.getValue();
+
+            BigDecimal dispatchedQty = dispatchedQuantities.getOrDefault(productId, BigDecimal.ZERO);
+
+            if (dispatchedQty.compareTo(expectedQty) < 0) {
+                partialDispatch = true; // less than expected, so is partial
+                allMatch = false;       // Does not match full expected
+            } else if (dispatchedQty.compareTo(expectedQty) > 0) {
+                // Over-dispatch, invalid case
+                return new ValidRequest(false, partialDispatch);
+            }
+        }
+
+        // If any product is missing from dispatched list but present in expected, also partial/invalid.
+        if (!dispatchedQuantities.keySet().containsAll(expectedQuantities.keySet())) {
+            partialDispatch = true;
+            allMatch = false;
+        }
+
+        // Optionally, you may also want to return a result object with both booleans
+        // For now: valid means allMatch, else false
+        return new ValidRequest(allMatch, partialDispatch);
+    }
+
+    private record ValidRequest(boolean allMatch, boolean partialDispatch) {
+    }
 }
