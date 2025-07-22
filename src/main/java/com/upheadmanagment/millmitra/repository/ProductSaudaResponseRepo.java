@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
+import com.upheadmanagment.millmitra.repository.helper.ProductQuantity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -61,12 +62,12 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
     List<String> findAllSaudaIdsWhichAreNotNull();
 
     @Query(value = """
-    SELECT * FROM product_sauda_response b
-    WHERE b.officer_status = :officerStatus
-      AND b.deleted = 'false'
-      AND b.created_at BETWEEN :startDate AND :endDate
-      AND JSON_OVERLAPS(b.mill_ids, cast(:millIds as JSON)) 
-    """, nativeQuery = true)
+            SELECT * FROM product_sauda_response b
+            WHERE b.officer_status = :officerStatus
+              AND b.deleted = 'false'
+              AND b.created_at BETWEEN :startDate AND :endDate
+              AND JSON_OVERLAPS(b.mill_ids, cast(:millIds as JSON)) 
+            """, nativeQuery = true)
     List<ProductSaudaResponse> findAllPendingSaudaWithMillBetweenFinancialYear(
             @Param("officerStatus") String officerStatus,
             @Param("startDate") LocalDateTime startDate,
@@ -82,5 +83,17 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
     );
 
 
+    @Query("""
+                SELECT new com.upheadmanagment.millmitra.repository.helper.ProductQuantity(
+                    dp.productId,
+                    SUM(dp.productQuantityPerQuintal),
+                    SUM(dp.productQuantityPerBag)
+                )
+                FROM DirectSaudaProduct dp
+                WHERE dp.purchaseOrderInformationId.productSaudaResponseId = :saudaResponseId AND
+                      dp.deleted = false
+                GROUP BY dp.productId
+            """)
+    List<ProductQuantity> findAllGroupedProductQuantitiesBySaudaResponseId(@Param("saudaResponseId") Long saudaResponseId);
 
 }

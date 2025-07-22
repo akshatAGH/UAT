@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.helper.ProductQuantity;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -420,59 +421,96 @@ public class DispatchDeliveryService extends BaseService {
         }
     }
 
-    private ValidRequest isValidDispatchRequest(DispatchDeliveryDTO dispatchDeliveryDTO, ProductSaudaResponse productSaudaResponse) {
-        // 1. Extract expected products and quantities from ProductSaudaResponse
-        Map<Long, BigDecimal> expectedQuantities = new HashMap<>();
-        // (Assumption: This is a simplified example, adapt based on your domain structure)
-        // If multiple products per sauda, retrieve accordingly.
-        if (productSaudaResponse.getProductId() != null) {
-            // For single product
-            expectedQuantities.put(productSaudaResponse.getProductId(), productSaudaResponse.getQuantityPerBag());
-        }
-        // If ProductSaudaResponse contains a list, loop and add here
+    private ValidRequest isValidDispatchRequest(
+            DispatchDeliveryDTO dispatchDeliveryDTO,
+            ProductSaudaResponse productSaudaResponse
+    ) throws InvalidArgumentException {
+        // 1. Accumulate already delivered quantities for this sauda response
+        Map<Long, BigDecimal> alreadyDelivered = getDeliveredQuantityByProduct(productSaudaResponse.getId());
 
-        // 2. Extract dispatched products and quantities from request (DTO)
-        Map<Long, BigDecimal> dispatchedQuantities = new HashMap<>();
-        if (dispatchDeliveryDTO.getDeliveryLog() != null) {
-            for (DeliveryLogDTO log : dispatchDeliveryDTO.getDeliveryLog()) {
-                if (log.getDispatchProducts() != null) {
-                    for (DispatchProductsRecordDTO dp : log.getDispatchProducts()) {
-                        Long productId = dp.getProductId();
-                        BigDecimal qty = dp.getQuantity();
-                        dispatchedQuantities.merge(productId, qty, BigDecimal::add);
-                    }
-                }
+        // 2. Accumulate available (pending) quantities per product
+        Map<Long, BigDecimal> pendingQtyByProduct = productSaudaResponseRepo
+                .findAllGroupedProductQuantitiesBySaudaResponseId(productSaudaResponse.getId())
+                .stream()
+                .collect(Collectors.toMap(
+                        ProductQuantity::productId,
+                        pq -> {
+                            BigDecimal delivered = alreadyDelivered.getOrDefault(pq.productId(), BigDecimal.ZERO);
+                            BigDecimal pending = pq.quantityPerBag().subtract(delivered);
+                            return pending.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : pending;
+                        }
+                ));
+
+        // 3. Accumulate request quantities per product
+        Map<Long, BigDecimal> requestQtyByProduct = new HashMap<>();
+        for (DeliveryLogDTO log : dispatchDeliveryDTO.getDeliveryLog()) {
+            for (DispatchProductsRecordDTO rec : log.getDispatchProducts()) {
+                requestQtyByProduct.merge(rec.getProductId(), rec.getQuantity(), BigDecimal::add);
             }
         }
 
-        // 3. Check all expected products are present and the quantity matches
+        // 4. Check: (a) all request products must be present in pendingQtyByProduct;
+        //           (b) requestQty <= pending for each product;
         boolean allMatch = true;
         boolean partialDispatch = false;
-        for (Map.Entry<Long, BigDecimal> expected : expectedQuantities.entrySet()) {
-            Long productId = expected.getKey();
-            BigDecimal expectedQty = expected.getValue();
 
-            BigDecimal dispatchedQty = dispatchedQuantities.getOrDefault(productId, BigDecimal.ZERO);
+        for (Map.Entry<Long, BigDecimal> entry : requestQtyByProduct.entrySet()) {
+            Long pid = entry.getKey();
+            BigDecimal reqQty = entry.getValue();
+            BigDecimal pendingQty = pendingQtyByProduct.get(pid);
 
-            if (dispatchedQty.compareTo(expectedQty) < 0) {
-                partialDispatch = true; // less than expected, so is partial
-                allMatch = false;       // Does not match full expected
-            } else if (dispatchedQty.compareTo(expectedQty) > 0) {
-                // Over-dispatch, invalid case
-                return new ValidRequest(false, partialDispatch);
+            if (pendingQty == null) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.product.notFound.message", null));
+            }
+            if (reqQty.compareTo(pendingQty) > 0) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
+            }
+            if (reqQty.compareTo(pendingQty) < 0) {
+                partialDispatch = true;
             }
         }
 
-        // If any product is missing from dispatched list but present in expected, also partial/invalid.
-        if (!dispatchedQuantities.keySet().containsAll(expectedQuantities.keySet())) {
-            partialDispatch = true;
-            allMatch = false;
-        }
+        // 5. allMatch is true **only when**: all request products accounted for AND no request is partial
+        // But per your requirement, allMatch should be true even if partial (as long as not over-dispatched and all products present)
+        // If strict "full only" dispatch: add `!partialDispatch` to logic
 
-        // Optionally, you may also want to return a result object with both booleans
-        // For now: valid means allMatch, else false
+        // Optionally: If you want to check that all products in the order must be dispatched fully, add:
+        // if (pendingQtyByProduct.size() != requestQtyByProduct.size()) allMatch = false;
+
         return new ValidRequest(allMatch, partialDispatch);
     }
+
+
+    private Map<Long, BigDecimal> getDeliveredQuantityByProduct(Long productSaudaResponseId) {
+        // 1. Fetch all non-deleted DispatchDeliveries for the given SaudaResponse
+        List<DispatchDelivery> dispatchDeliveries =
+                dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseId);
+
+        // 2. Prepare an accumulator map
+        Map<Long, BigDecimal> deliveredQuantityByProduct = new HashMap<>();
+
+        // 3. For each delivery, fetch delivery logs, then dispatch products, and sum up per product
+        for (DispatchDelivery delivery : dispatchDeliveries) {
+            List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryId(delivery.getId());
+            if (deliveryLogs.isEmpty()) continue;
+
+            List<Long> deliveryLogIds = deliveryLogs.stream()
+                    .map(DeliveryLog::getId)
+                    .toList();
+
+            List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLogIds);
+
+            for (DispatchProductsRecord record : productsRecords) {
+                // Defensive null checks
+                Long productId = record.getProductId();
+                BigDecimal qty = record.getQuantity() != null ? record.getQuantity() : BigDecimal.ZERO;
+
+                deliveredQuantityByProduct.merge(productId, qty, BigDecimal::add);
+            }
+        }
+        return deliveredQuantityByProduct;
+    }
+
 
     private record ValidRequest(boolean allMatch, boolean partialDispatch) {
     }
