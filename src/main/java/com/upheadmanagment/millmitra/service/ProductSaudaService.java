@@ -93,6 +93,8 @@ public class ProductSaudaService extends BaseService {
     private ObjectMapper objectMapper;
     @Autowired
     private FirebaseService firebaseService;
+    @Autowired
+    private DispatchDeliveryRepo dispatchDeliveryRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -1553,4 +1555,46 @@ public class ProductSaudaService extends BaseService {
     private BigDecimal getQuintalPriceFromBagPrice(BigDecimal perBagPrice, BigDecimal bagWeight) {
         return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO).divide(Objects.requireNonNullElse(bagWeight, BigDecimal.ONE).equals(BigDecimal.ZERO) ? BigDecimal.ONE : Objects.requireNonNullElse(bagWeight, BigDecimal.ONE), 5, RoundingMode.CEILING).multiply(BigDecimal.valueOf(100));
     }
+
+    private ProductSaudaResponseDTO subTrackDeliveredQuantity(ProductSaudaResponseDTO productSaudaResponseDTO) {
+        // Find all non-deleted dispatch deliveries for the given SaudaResponse
+        List<DispatchDelivery> dispatchDeliveries = dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseDTO.getId());
+
+        // Map: productId -> totalDelivered (BigDecimal)
+        Map<Long, BigDecimal> deliveredQuantityByProduct = new HashMap<>();
+
+        // Iterate through DispatchDeliveries & their logs/products
+        for (DispatchDelivery delivery : dispatchDeliveries) {
+            List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryId(delivery.getId());
+            List<Long> deliveryLogIds = deliveryLogs.stream().map(DeliveryLog::getId).toList();
+            List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLogIds);
+
+            for (DispatchProductsRecord record : productsRecords) {
+                deliveredQuantityByProduct.merge(
+                        record.getProductId(),
+                        record.getQuantity() != null ? record.getQuantity() : BigDecimal.ZERO,
+                        BigDecimal::add
+                );
+            }
+        }
+
+        // Update the DTO's PurchaseOrderInformation products to subtract delivered
+        if (productSaudaResponseDTO.getPurchaseOrderInformation() != null &&
+                productSaudaResponseDTO.getPurchaseOrderInformation().getProduct() != null) {
+
+            productSaudaResponseDTO.getPurchaseOrderInformation().getProduct().forEach(product -> {
+                BigDecimal delivered = deliveredQuantityByProduct.getOrDefault(product.getId(), BigDecimal.ZERO);
+//                product.setDeliveredQuantity(delivered);
+
+                // Subtract from quantity fields as needed (example: quantityPerUnit)
+                if (product.getProduct() != null && product.getProduct().getQuantityPerUnit() != null) {
+                    product.getProduct().setQuantityPerUnit(
+                            product.getProduct().getQuantityPerUnit().subtract(delivered)
+                    );
+                }
+            });
+        }
+        return productSaudaResponseDTO;
+    }
+
 }
