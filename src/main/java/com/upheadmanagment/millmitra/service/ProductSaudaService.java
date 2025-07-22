@@ -1367,7 +1367,7 @@ public class ProductSaudaService extends BaseService {
                                 product.setType("QUINTAL");
                             }
                         });
-                    })
+                    }).map(this::subTrackDeliveredQuantity)
                     .toList();
 
         } else {
@@ -1384,7 +1384,7 @@ public class ProductSaudaService extends BaseService {
                                 product.setType("QUINTAL");
                             }
                         });
-                    })
+                    }).map(this::subTrackDeliveredQuantity)
                     .toList();
         }
 
@@ -1587,9 +1587,9 @@ public class ProductSaudaService extends BaseService {
 //                product.setDeliveredQuantity(delivered);
 
                 // Subtract from quantity fields as needed (example: quantityPerUnit)
-                if (product.getProduct() != null && product.getProduct().getQuantityPerUnit() != null) {
-                    product.getProduct().setQuantityPerUnit(
-                            product.getProduct().getQuantityPerUnit().subtract(delivered)
+                if (product.getProduct() != null && product.getProduct().getQuantityPerBag() != null) {
+                    product.getProduct().setQuantityPerBag(
+                            product.getProduct().getQuantityPerBag().subtract(delivered)
                     );
                 }
             });
