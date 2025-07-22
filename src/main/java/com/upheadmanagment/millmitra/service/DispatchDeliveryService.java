@@ -425,10 +425,10 @@ public class DispatchDeliveryService extends BaseService {
             DispatchDeliveryDTO dispatchDeliveryDTO,
             ProductSaudaResponse productSaudaResponse
     ) throws InvalidArgumentException {
-        // 1. Accumulate already delivered quantities for this sauda response
+        // 1. Delivered so far
         Map<Long, BigDecimal> alreadyDelivered = getDeliveredQuantityByProduct(productSaudaResponse.getId());
 
-        // 2. Accumulate available (pending) quantities per product
+        // 2. Grouped order amounts, for completeness
         Map<Long, BigDecimal> pendingQtyByProduct = productSaudaResponseRepo
                 .findAllGroupedProductQuantitiesBySaudaResponseId(productSaudaResponse.getId())
                 .stream()
@@ -441,7 +441,7 @@ public class DispatchDeliveryService extends BaseService {
                         }
                 ));
 
-        // 3. Accumulate request quantities per product
+        // 3. This-request: ProductId to total requested qty
         Map<Long, BigDecimal> requestQtyByProduct = new HashMap<>();
         for (DeliveryLogDTO log : dispatchDeliveryDTO.getDeliveryLog()) {
             for (DispatchProductsRecordDTO rec : log.getDispatchProducts()) {
@@ -449,33 +449,48 @@ public class DispatchDeliveryService extends BaseService {
             }
         }
 
-        // 4. Check: (a) all request products must be present in pendingQtyByProduct;
-        //           (b) requestQty <= pending for each product;
         boolean allMatch = true;
         boolean partialDispatch = false;
 
+        // 4. Standard partial check: under-request on available to deliver
         for (Map.Entry<Long, BigDecimal> entry : requestQtyByProduct.entrySet()) {
             Long pid = entry.getKey();
             BigDecimal reqQty = entry.getValue();
-            BigDecimal pendingQty = pendingQtyByProduct.get(pid);
 
+            BigDecimal pendingQty = pendingQtyByProduct.get(pid);
+            // For business safety, pendingQty null means not an order product
             if (pendingQty == null) {
                 throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.product.notFound.message", null));
             }
             if (reqQty.compareTo(pendingQty) > 0) {
                 throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
             }
+            // 5. SPECIAL LOGIC: request quantity < already delivered triggers partial
+            BigDecimal deliveredQty = alreadyDelivered.getOrDefault(pid, BigDecimal.ZERO);
+            if (reqQty.compareTo(deliveredQty) < 0) {
+                partialDispatch = true;
+            }
+            // Also, if request is not filling remaining qty, could also count as partial (business-specific)
             if (reqQty.compareTo(pendingQty) < 0) {
                 partialDispatch = true;
             }
         }
 
-        // 5. allMatch is true **only when**: all request products accounted for AND no request is partial
-        // But per your requirement, allMatch should be true even if partial (as long as not over-dispatched and all products present)
-        // If strict "full only" dispatch: add `!partialDispatch` to logic
+        // 6. SPECIAL LOGIC: If any delivered product is missing in the request, also partial
+        for (Long deliveredProductId : alreadyDelivered.keySet()) {
+            if (!requestQtyByProduct.containsKey(deliveredProductId)) {
+                partialDispatch = true;
+                break;
+            }
+        }
 
-        // Optionally: If you want to check that all products in the order must be dispatched fully, add:
-        // if (pendingQtyByProduct.size() != requestQtyByProduct.size()) allMatch = false;
+        // 7. allMatch: only if no product over-dispatched and all present
+        for (Long reqProdId : requestQtyByProduct.keySet()) {
+            if (!pendingQtyByProduct.containsKey(reqProdId)) {
+                allMatch = false;
+                break;
+            }
+        }
 
         return new ValidRequest(allMatch, partialDispatch);
     }
