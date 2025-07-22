@@ -32,6 +32,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -111,42 +112,115 @@ public class PurchaseService {
                 .build();
     }
 
+//    /**
+//     * Retrieves the production response for a given mill.
+//     * This method calculates the total production for both day and night shifts,
+//     * and the total bran produced, and returns it in a ProductionResponse object.
+//     *
+//     * @param millId The ID of the mill.
+//     * @return A ProductionResponse containing production data.
+//     */
+//    @SneakyThrows
+//    private ProductionResponse getProductionResponse(Long millId, LocalDateTime userSelectedTime) {
+//        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(ShiftProperties.builder()
+//                .toHour(LocalTime.MAX)
+//                .build());
+//        LocalDateTime currentDateTime = userSelectedTime.toLocalDate().atTime(shiftProperties.getToHour().minusSeconds(1));
+//        ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+//        ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+//
+//        ProductionTableDTO smallPackagingForNightShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+//        ProductionTableDTO generalProductForNightShift = productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+//
+//        BigDecimal totalDayShift = calculateTotalFromFooters(smallPackagingForDayShift);
+//        totalDayShift = totalDayShift.add(calculateTotalFromFooters(generalProductForDayShift));
+//
+//        BigDecimal totalNightShift = calculateTotalFromFooters(smallPackagingForNightShift);
+//        totalNightShift = totalNightShift.add(calculateTotalFromFooters(generalProductForNightShift));
+//
+//        BigDecimal totalBranProduced = productBagMappingRepo
+//                .findProductBagMappingIdsByProductNameContaining("Bran")
+//                .stream()
+//                .map(productIdWithBagSize -> {
+//                    BigDecimal largePacking = shiftReportRepo
+//                            .findAllByProductIdsAndMillAndShiftId(
+//                                    productIdWithBagSize.id(),
+//                                    millId,
+//                                    generalProductForDayShift.getShiftId()
+//                            )
+//                            .stream()
+//                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+//                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+//
+//                    BigDecimal smallPacking = smallPackingShiftReportRepo
+//                            .findAllByProductIdsAndMillAndShiftId(
+//                                    productIdWithBagSize.id(),
+//                                    millId,
+//                                    generalProductForDayShift.getShiftId()
+//                            )
+//                            .stream()
+//                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+//                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+//
+//                    return largePacking.add(smallPacking);
+//                })
+//                .reduce(BigDecimal.ZERO, BigDecimal::add);
+//
+//        return ProductionResponse.builder()
+//                .dayShiftProductionInMT(getMetricTonsValue(totalDayShift).doubleValue())
+//                .nightShiftProductionInMT(getMetricTonsValue(totalNightShift).doubleValue())
+//                .totalProductionInMT(getMetricTonsValue(totalDayShift.add(totalNightShift)).doubleValue())
+//                .totalBranProducedInMT(getMetricTonsValue(totalBranProduced).doubleValue())
+//                .build();
+//    }
+
     /**
-     * Retrieves the production response for a given mill.
-     * This method calculates the total production for both day and night shifts,
-     * and the total bran produced, and returns it in a ProductionResponse object.
+     * Retrieves the production response for a given mill and date.
+     * <p>
+     * Optimization:
+     * - Current code is optimal for a single-day/shift computation.
+     * - To further scale for N days, consider moving to batch queries in the underlying ProductionService and SmallPackingService
+     * (i.e., fetch data for all required days/shifts at once, then map per day in memory).
      *
-     * @param millId The ID of the mill.
+     * @param millId           The ID of the mill.
+     * @param userSelectedTime The selected time for which production is calculated.
      * @return A ProductionResponse containing production data.
      */
     @SneakyThrows
     private ProductionResponse getProductionResponse(Long millId, LocalDateTime userSelectedTime) {
-        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse().orElse(ShiftProperties.builder()
-                .toHour(LocalTime.MAX)
-                .build());
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse()
+                .orElse(ShiftProperties.builder().toHour(LocalTime.MAX).build());
         LocalDateTime currentDateTime = userSelectedTime.toLocalDate().atTime(shiftProperties.getToHour().minusSeconds(1));
-        ProductionTableDTO smallPackagingForDayShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
-        ProductionTableDTO generalProductForDayShift = productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
 
-        ProductionTableDTO smallPackagingForNightShift = smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
-        ProductionTableDTO generalProductForNightShift = productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+        // 1. Single-day fetches (current logic, efficient for individual dates)
+        ProductionTableDTO smallPackagingForDayShift =
+                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+        ProductionTableDTO generalProductForDayShift =
+                productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
 
-        BigDecimal totalDayShift = calculateTotalFromFooters(smallPackagingForDayShift);
-        totalDayShift = totalDayShift.add(calculateTotalFromFooters(generalProductForDayShift));
+        ProductionTableDTO smallPackagingForNightShift =
+                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+        ProductionTableDTO generalProductForNightShift =
+                productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
 
-        BigDecimal totalNightShift = calculateTotalFromFooters(smallPackagingForNightShift);
-        totalNightShift = totalNightShift.add(calculateTotalFromFooters(generalProductForNightShift));
+        // 2. Aggregate totals
+        BigDecimal totalDayShift = calculateTotalFromFooters(smallPackagingForDayShift)
+                .add(calculateTotalFromFooters(generalProductForDayShift));
 
+        BigDecimal totalNightShift = calculateTotalFromFooters(smallPackagingForNightShift)
+                .add(calculateTotalFromFooters(generalProductForNightShift));
+
+        // 3. Total Bran Produced
         BigDecimal totalBranProduced = productBagMappingRepo
                 .findProductBagMappingIdsByProductNameContaining("Bran")
                 .stream()
                 .map(productIdWithBagSize -> {
+                    // For each "Bran" type, aggregate both large & small packing for this day/shift.
                     BigDecimal largePacking = shiftReportRepo
                             .findAllByProductIdsAndMillAndShiftId(
                                     productIdWithBagSize.id(),
                                     millId,
-                                    generalProductForDayShift.getShiftId()
-                            )
+                                    generalProductForDayShift.getShiftId())
                             .stream()
                             .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -155,8 +229,7 @@ public class PurchaseService {
                             .findAllByProductIdsAndMillAndShiftId(
                                     productIdWithBagSize.id(),
                                     millId,
-                                    generalProductForDayShift.getShiftId()
-                            )
+                                    generalProductForDayShift.getShiftId())
                             .stream()
                             .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -165,6 +238,7 @@ public class PurchaseService {
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // 4. Build response object
         return ProductionResponse.builder()
                 .dayShiftProductionInMT(getMetricTonsValue(totalDayShift).doubleValue())
                 .nightShiftProductionInMT(getMetricTonsValue(totalNightShift).doubleValue())
@@ -172,6 +246,7 @@ public class PurchaseService {
                 .totalBranProducedInMT(getMetricTonsValue(totalBranProduced).doubleValue())
                 .build();
     }
+
 
     /**
      * Calculates the total production from the footers of a given ProductionTableDTO.
@@ -207,26 +282,37 @@ public class PurchaseService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
 
-        int dayCount = count;
+//        int dayCount = count;
+//        double totalProduction = 0;
+//        for (int i = 0; i < count; i++) {
+//            double productionInKg = getProductionResponse(millId, userSelectedTime.minusDays(i)).getTotalProductionInMT();
+//            totalProduction += getProductionResponse(millId, userSelectedTime.minusDays(i)).getTotalProductionInMT();
+//            if (productionInKg <= 0) {
+//                dayCount = dayCount - 1;
+//            }
+//        }
+//
+//        if (dayCount <= 0) {
+//            dayCount = 1; // Avoid division by zero
+//        }
         double totalProduction = 0;
+        int validDays = 0;
+        Map<LocalDateTime, ProductionResponse> cachedResponses = new HashMap<>();
         for (int i = 0; i < count; i++) {
-            double productionInKg = getProductionResponse(millId, userSelectedTime.minusDays(i)).getTotalProductionInMT();
-            totalProduction += getProductionResponse(millId, userSelectedTime.minusDays(i)).getTotalProductionInMT();
-            if (productionInKg <= 0) {
-                dayCount = dayCount - 1;
-            }
+            LocalDateTime day = userSelectedTime.minusDays(i);
+            ProductionResponse pr = cachedResponses.computeIfAbsent(day, d -> getProductionResponse(millId, d));
+            double productionInKg = pr.getTotalProductionInMT();
+            totalProduction += productionInKg;
+            if (productionInKg > 0) validDays++;
         }
-
-        if (dayCount <= 0) {
-            dayCount = 1; // Avoid division by zero
-        }
+        if (validDays <= 0) validDays = 1;
 
         WheatStockEntityDTO wheatStockEntityDTO = wheatStockService.getWheatStock(userSelectedTime, List.of(millId));
         return TodayStockResponse.builder()
                 .pendingPurchaseQuantityInMT(getMetricTonsValue(pendingStock))
                 .totalWheatStockInMT(getMetricTonsValue(Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
                         .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
-                .averageProductionInMT(totalProduction / dayCount)
+                .averageProductionInMT(totalProduction / validDays)
                 .build();
     }
 
@@ -242,7 +328,7 @@ public class PurchaseService {
         LocalDateTime endDay = userSelectedTime.toLocalDate().atTime(LocalTime.MAX);
 
         List<State> allStates = stateRepo.findAllByDeletedFalse();
-        List<RegionSummary> regionSummaries = allStates.stream()
+        List<RegionSummary> regionSummaries = allStates.parallelStream()
                 .map(state -> {
                     List<SaudaBook> saudaBooks = saudaBookRepo.findAllSummery(
                             millId,
@@ -379,7 +465,7 @@ public class PurchaseService {
                         )
                 ));
 
-        return qualityCheckReports.entrySet().stream()
+        return qualityCheckReports.entrySet().parallelStream()
                 .map(entry -> {
                     State state = stateRepo.findById(entry.getKey()).orElse(null);
                     if (state == null) return null;
