@@ -6,7 +6,6 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.DispatchDelivery;
-import com.upheadmanagment.millmitra.enums.DispatchStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -35,7 +34,7 @@ public interface DispatchDeliveryRepo extends JpaRepository<DispatchDelivery, Lo
     )
     List<DispatchDelivery> findAllByMillIds(@Param("millIds") String millIds);
 
-    List<DispatchDelivery> findAllByStatus(DispatchStatus status);
+    List<DispatchDelivery> findAllByProductSaudaResponseIdAndDeletedFalse(Long productSaudaResponseId);
 
     Optional<DispatchDelivery> findByIdAndDeletedFalse(Long id);
 }
