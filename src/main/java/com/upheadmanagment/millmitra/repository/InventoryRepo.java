@@ -7,10 +7,12 @@
 package com.upheadmanagment.millmitra.repository;
 
 import com.upheadmanagment.millmitra.entity.Inventory;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +32,23 @@ public interface InventoryRepo extends JpaRepository<Inventory, Long> {
     Optional<Inventory> findByStockKeepingUnit(String productSku);
 
     Page<Inventory> findAllByDeletedFalse(Pageable pageable);
+
+    @Query("""
+                SELECT i FROM Inventory i
+                WHERE i.deleted = false
+                  AND (
+                       :search IS NULL OR
+                       lower(i.name) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.nameHindi) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.category) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.categoryHindi) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.productSpecs) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.productSpecsHindi) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.stockKeepingUnit) LIKE lower(concat('%', :search, '%'))
+                  )
+            """)
+    List<Inventory> collectAllBySearching(@Param("search") String search);
+
 
     List<Inventory> findAllByDeletedFalseAndNameContainingIgnoreCaseOrCategoryContainingIgnoreCase(String search, String search1);
 

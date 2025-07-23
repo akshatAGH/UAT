@@ -211,13 +211,13 @@ public class InventoryService extends BaseService {
                     .orElse(null);
             List<InventoryStockReport> reports;
 
-            if (Objects.nonNull(millIds)){
+            if (Objects.nonNull(millIds)) {
                 String millJson = objectMapper.writeValueAsString(millIds);
                 reports = inventoryStockReportRepo.findAllByMillIdsAndDeletedFalseAndCreatedAtBetweenAndStockKeepingUnit(
                         startDateTime, endDateTime, productSku, millJson
                 );
             } else {
-                reports  = inventoryStockReportRepo.findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(
+                reports = inventoryStockReportRepo.findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(
                         startDateTime, endDateTime, productSku
                 );
             }
@@ -336,9 +336,9 @@ public class InventoryService extends BaseService {
      *
      * @return List of all inventory DTOs.
      */
-    public List<InventoryDTO> getAllInventory(Integer count, String search) {
+    public List<InventoryDTO> getAllInventory(int count, String search) {
         List<Inventory> inventories;
-        if (count == null || count == 0) {
+        if (count == 0) {
             if (Objects.isNull(search)) {
                 inventories = inventoryRepo.findAllByDeletedFalse();
             } else {

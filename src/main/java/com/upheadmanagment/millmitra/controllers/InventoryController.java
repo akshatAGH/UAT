@@ -10,7 +10,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.InventoryStockReportDTO;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.InventoryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,8 +52,8 @@ public class InventoryController {
 
     @GetMapping("/all")
     public ResponseEntity<Object> getAllInventory(
-            @RequestParam(value = "count", required = false,defaultValue = "0") Integer count,
-            @RequestParam(value = "search", required = false) String search
+            @RequestParam(value = "count", required = false, defaultValue = "0") int count,
+            @RequestParam(value = "search", required = false, defaultValue = "") String search
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -134,7 +133,7 @@ public class InventoryController {
                                                           @RequestParam(value = "productSku") String productSku) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getInventoryMonthlyConsumptionReport(fromDate, toDate, productSku,null));
+        response.setData(inventoryService.getInventoryMonthlyConsumptionReport(fromDate, toDate, productSku, null));
         response.setMessage(massagesUtil.languageProcess(successMessage));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
