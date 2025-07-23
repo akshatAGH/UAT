@@ -1359,46 +1359,88 @@ public class ProductSaudaService extends BaseService {
      * @author SUNIT MAL
      * @since 23-07-25
      */
+//    public List<ProductSaudaResponseDTO> getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate) throws JsonProcessingException {
+//        List<ProductSaudaResponseDTO> orderInformationDTOS;
+//        if (!millIds.isEmpty()) {
+//            orderInformationDTOS = productSaudaResponseRepo
+//                    .findAllByOfficerStatusWithMill(ProductResponse.SCHEDULED.name(), requestDate, objectMapper.writeValueAsString(millIds))
+//                    .stream()
+//                    .map(this::mapFromProductSaudaResponseEntity)
+//                    .filter(dto -> Objects.nonNull(dto.getPurchaseOrderInformation()))
+//                    .peek(dto -> {
+//                        List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
+//                        products.forEach(productDto -> {
+//                            ProductDTO product = productDto.getProduct();
+//                            if ("BAG".equalsIgnoreCase(product.getType())) {
+//                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
+//                                product.setSaudaAmount(converted);
+//                                product.setType("QUINTAL");
+//                            }
+//                        });
+//                    }).map(this::subTrackDeliveredQuantity)
+//                    .toList();
+//
+//        } else {
+//            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse.SCHEDULED, requestDate)
+//                    .stream().map(this::mapFromProductSaudaResponseEntity)
+//                    .filter(dto -> Objects.nonNull(dto.getPurchaseOrderInformation()))
+//                    .peek(dto -> {
+//                        List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
+//                        products.forEach(productDto -> {
+//                            ProductDTO product = productDto.getProduct();
+//                            if ("BAG".equalsIgnoreCase(product.getType())) {
+//                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
+//                                product.setSaudaAmount(converted);
+//                                product.setType("QUINTAL");
+//                            }
+//                        });
+//                    }).map(this::subTrackDeliveredQuantity)
+//                    .toList();
+//        }
+//
+//        return orderInformationDTOS;
+//    }
     public List<ProductSaudaResponseDTO> getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate) throws JsonProcessingException {
-        List<ProductSaudaResponseDTO> orderInformationDTOS;
+        // 1. Fetch ProductSaudaResponse entities in a single batch query
+        List<ProductSaudaResponse> responses;
         if (!millIds.isEmpty()) {
-            orderInformationDTOS = productSaudaResponseRepo
-                    .findAllByOfficerStatusWithMill(ProductResponse.SCHEDULED.name(), requestDate, objectMapper.writeValueAsString(millIds))
-                    .stream()
-                    .map(this::mapFromProductSaudaResponseEntity)
-                    .filter(dto -> Objects.nonNull(dto.getPurchaseOrderInformation()))
-                    .peek(dto -> {
-                        List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
-                        products.forEach(productDto -> {
-                            ProductDTO product = productDto.getProduct();
-                            if ("BAG".equalsIgnoreCase(product.getType())) {
-                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
-                                product.setSaudaAmount(converted);
-                                product.setType("QUINTAL");
-                            }
-                        });
-                    }).map(this::subTrackDeliveredQuantity)
-                    .toList();
-
+            // Use JSON for millIds only if required by DB schema
+            String millIdsJson = objectMapper.writeValueAsString(millIds);
+            responses = productSaudaResponseRepo.findAllByOfficerStatusWithMill(
+                    ProductResponse.SCHEDULED.name(),
+                    requestDate,
+                    millIdsJson
+            );
         } else {
-            orderInformationDTOS = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse.SCHEDULED, requestDate)
-                    .stream().map(this::mapFromProductSaudaResponseEntity)
-                    .filter(dto -> Objects.nonNull(dto.getPurchaseOrderInformation()))
-                    .peek(dto -> {
-                        List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
-                        products.forEach(productDto -> {
-                            ProductDTO product = productDto.getProduct();
-                            if ("BAG".equalsIgnoreCase(product.getType())) {
-                                BigDecimal converted = getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
-                                product.setSaudaAmount(converted);
-                                product.setType("QUINTAL");
-                            }
-                        });
-                    }).map(this::subTrackDeliveredQuantity)
-                    .toList();
+            responses = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(
+                    ProductResponse.SCHEDULED, requestDate
+            );
         }
 
-        return orderInformationDTOS;
+        // 2. Process responses efficiently
+        // - Avoid multiple passes (combine filtering, mapping, and product conversion).
+        // - Use parallelStream ONLY if steps are thread-safe and DB/IO is not involved per DTO.
+        return responses
+                .stream() // Use parallelStream() if this block is CPU-bound AND thread-safe
+                .map(entity -> {
+                    ProductSaudaResponseDTO dto = mapFromProductSaudaResponseEntity(entity);
+                    if (dto == null || dto.getPurchaseOrderInformation() == null) return null;
+
+                    // Product unit conversion (BAG → QUINTAL) in same mapping
+                    List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
+                    for (ProductBagMappingDTO productDto : products) {
+                        ProductDTO product = productDto.getProduct();
+                        if ("BAG".equalsIgnoreCase(product.getType())) {
+                            product.setSaudaAmount(getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight()));
+                            product.setType("QUINTAL");
+                        }
+                    }
+
+                    // Apply subTrackDeliveredQuantity logic here if possible; avoid separate .map()
+                    return subTrackDeliveredQuantity(dto); // Make sure this is in-memory only!
+                })
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     /**
