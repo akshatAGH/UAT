@@ -96,4 +96,8 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             """)
     List<ProductQuantity> findAllGroupedProductQuantitiesBySaudaResponseId(@Param("saudaResponseId") Long saudaResponseId);
 
+    List<ProductSaudaResponse> findAllByCustomerIdInAndOfficerStatusAndDeletedFalse(
+            List<Long> customerIds,
+            ProductResponse officerStatus
+    );
 }
