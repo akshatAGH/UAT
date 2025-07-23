@@ -49,6 +49,22 @@ public interface InventoryRepo extends JpaRepository<Inventory, Long> {
             """)
     List<Inventory> collectAllBySearching(@Param("search") String search);
 
+    @Query("""
+                SELECT i FROM Inventory i
+                WHERE i.deleted = false
+                  AND (
+                       :search IS NULL OR
+                       lower(i.name) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.nameHindi) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.category) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.categoryHindi) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.productSpecs) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.productSpecsHindi) LIKE lower(concat('%', :search, '%')) OR
+                       lower(i.stockKeepingUnit) LIKE lower(concat('%', :search, '%'))
+                  )
+            """)
+    Page<Inventory> collectAllBySearching(@Param("search") String search, Pageable pageable);
+
 
     List<Inventory> findAllByDeletedFalseAndNameContainingIgnoreCaseOrCategoryContainingIgnoreCase(String search, String search1);
 

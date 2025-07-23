@@ -338,19 +338,21 @@ public class InventoryService extends BaseService {
      */
     public List<InventoryDTO> getAllInventory(int count, String search) {
         List<Inventory> inventories;
-        if (count == 0) {
-            if (Objects.isNull(search)) {
-                inventories = inventoryRepo.findAllByDeletedFalse();
+
+        if (StringUtils.hasLength(search)) {
+            if (count > 0) {
+                inventories = inventoryRepo.collectAllBySearching(search, Pageable.ofSize(count)).getContent();
             } else {
-                inventories = inventoryRepo.findAllByDeletedFalseAndNameContainingIgnoreCaseOrCategoryContainingIgnoreCase(search, search);
+                inventories = inventoryRepo.collectAllBySearching(search);
             }
         } else {
-            if (Objects.isNull(search)) {
+            if (count > 0) {
                 inventories = inventoryRepo.findAllByDeletedFalse(Pageable.ofSize(count)).getContent();
             } else {
-                inventories = inventoryRepo.findAllByDeletedFalseAndNameContainingIgnoreCaseOrCategoryContainingIgnoreCase(search, search, Pageable.ofSize(count)).getContent();
+                inventories = inventoryRepo.findAllByDeletedFalse();
             }
         }
+        
         return inventories.stream()
                 .map(inventory -> {
                     InventoryDTO inventoryDTO = mapFromInventoryEntity(inventory);
