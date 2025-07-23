@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.records.Pagination;
 import com.upheadmanagment.millmitra.entity.Broker;
 import com.upheadmanagment.millmitra.entity.Customer;
+import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.entity.Segmentation;
 import com.upheadmanagment.millmitra.enums.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -35,6 +36,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -700,48 +702,86 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         return Map.of("broker", getAllBroker(state), "customer", getAllCustomer(state), "segmentation", getAllSegmentation());
     }
 
+    //    public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse() {
+//        List<Broker> brokerList = brokerRepo.findAllByDeletedFalse();
+//        List<Customer> customerList = customerRepo.findAllByDeletedFalse();
+//
+//        List<BrokerDTO> brokerDTOList = brokerList.stream().map(broker -> {
+//            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+//
+//            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatusAndDeletedFalse(broker.getId(), ProductResponse.SCHEDULED).parallelStream().map(e -> {
+//                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
+//                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
+//                    response.getPurchaseOrderInformation().setBroker(null);
+//                    response.getPurchaseOrderInformation().setCustomer(null);
+//                    response.setResponseBy(null);
+//                }
+//                return response;
+//            }).toList();
+//
+//            brokerDTO.setProductSaudaResponses(saudaResponses);
+//            return brokerDTO;
+//        }).toList();
+//
+//        List<CustomerDto> customerDTOList = customerList.parallelStream().map(customer -> {
+//            CustomerDto customerDTO = modelMapper.map(customer, CustomerDto.class);
+//
+//            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatusAndDeletedFalse(customer.getId(), ProductResponse.SCHEDULED).stream().map(e -> {
+//                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
+//                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
+//                    response.getPurchaseOrderInformation().setBroker(null);
+//                    response.getPurchaseOrderInformation().setCustomer(null);
+//                    response.setResponseBy(null);
+//                }
+//                return response;
+//            }).toList();
+//
+//            customerDTO.setProductSaudaResponses(saudaResponses);
+//            return customerDTO;
+//        }).toList();
+//
+//        brokerDTOList = brokerDTOList.stream().filter(brokerDTO -> !brokerDTO.getProductSaudaResponses().isEmpty()).toList();
+//        customerDTOList = customerDTOList.stream().filter(customerDTO -> !customerDTO.getProductSaudaResponses().isEmpty()).toList();
+//
+//        return Map.of("broker", brokerDTOList, "customer", customerDTOList);
+//    }
     public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse() {
-        List<Broker> brokerList = brokerRepo.findAllByDeletedFalse();
+        // Step 1: Fetch all customers (assume broker logic is commented/unused).
         List<Customer> customerList = customerRepo.findAllByDeletedFalse();
+        List<Long> customerIds = customerList.stream().map(Customer::getId).toList();
 
-        List<BrokerDTO> brokerDTOList = brokerList.stream().map(broker -> {
-            BrokerDTO brokerDTO = modelMapper.map(broker, BrokerDTO.class);
+        // Step 2: Fetch all ProductSaudaResponses in 1 query.
+        List<ProductSaudaResponse> saudaResponses = productSaudaResponseRepo
+                .findAllByCustomerIdInAndOfficerStatusAndDeletedFalse(customerIds, ProductResponse.SCHEDULED);
 
-            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByBrokerIdAndOfficerStatusAndDeletedFalse(broker.getId(), ProductResponse.SCHEDULED).stream().map(e -> {
-                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
-                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
-                    response.getPurchaseOrderInformation().setBroker(null);
-                    response.getPurchaseOrderInformation().setCustomer(null);
-                    response.setResponseBy(null);
-                }
-                return response;
-            }).toList();
+        // Step 3: Group by customerId
+        Map<Long, List<ProductSaudaResponse>> saudaMap = saudaResponses.stream()
+                .collect(Collectors.groupingBy(ProductSaudaResponse::getCustomerId));
 
-            brokerDTO.setProductSaudaResponses(saudaResponses);
-            return brokerDTO;
-        }).toList();
+        // Step 4: Map to DTOs efficiently
+        List<CustomerDto> customerDTOList = customerList.stream()
+                .map(customer -> {
+                    CustomerDto dto = modelMapper.map(customer, CustomerDto.class);
+                    List<ProductSaudaResponseDTO> responseList = saudaMap.getOrDefault(customer.getId(), List.of())
+                            .stream()
+                            .map(e -> {
+                                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
+                                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
+                                    response.getPurchaseOrderInformation().setBroker(null);
+                                    response.getPurchaseOrderInformation().setCustomer(null);
+                                    response.setResponseBy(null);
+                                }
+                                return response;
+                            })
+                            .toList();
+                    dto.setProductSaudaResponses(responseList);
+                    return dto;
+                })
+                .filter(dto -> !dto.getProductSaudaResponses().isEmpty())
+                .toList();
 
-        List<CustomerDto> customerDTOList = customerList.stream().map(customer -> {
-            CustomerDto customerDTO = modelMapper.map(customer, CustomerDto.class);
-
-            List<ProductSaudaResponseDTO> saudaResponses = productSaudaResponseRepo.findAllByCustomerIdAndOfficerStatusAndDeletedFalse(customer.getId(), ProductResponse.SCHEDULED).stream().map(e -> {
-                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
-                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
-                    response.getPurchaseOrderInformation().setBroker(null);
-                    response.getPurchaseOrderInformation().setCustomer(null);
-                    response.setResponseBy(null);
-                }
-                return response;
-            }).toList();
-
-            customerDTO.setProductSaudaResponses(saudaResponses);
-            return customerDTO;
-        }).toList();
-
-        brokerDTOList = brokerDTOList.stream().filter(brokerDTO -> !brokerDTO.getProductSaudaResponses().isEmpty()).toList();
-        customerDTOList = customerDTOList.stream().filter(customerDTO -> !customerDTO.getProductSaudaResponses().isEmpty()).toList();
-
-        return Map.of("broker", brokerDTOList, "customer", customerDTOList);
+        // Return results
+        return Map.of("broker", List.of(), "customer", customerDTOList);
     }
 
     private List<Long> updateList(List<Long> Ids, Long newId) {

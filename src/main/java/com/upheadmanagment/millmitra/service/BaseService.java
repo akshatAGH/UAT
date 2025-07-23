@@ -1618,17 +1618,6 @@ public class BaseService {
         return response;
     }
 
-    /**
-     * mapFromReprocessingEntity - Maps a reprocessing entity to a DTO.
-     * Logic: Converts the reprocessing entity to a DTO.
-     *
-     * @param reprocessing The reprocessing entity.
-     * @return The reprocessing DTO.
-     */
-    protected ReprocessingDTO mapFromReprocessingEntity(Reprocessing reprocessing) {
-        return modelMapper.map(reprocessing, ReprocessingDTO.class);
-    }
-
     @Async
     protected void saveToFile(String fileName, JsonNode data) {
         try {
