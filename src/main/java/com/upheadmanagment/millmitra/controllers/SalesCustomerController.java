@@ -11,7 +11,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.SalesBrokerCustomerAndSegmentationService;
+import com.upheadmanagment.millmitra.service.sale.SalesBrokerCustomerAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;

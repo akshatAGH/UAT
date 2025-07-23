@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Listener for handling various WhatsApp-related sales events.
+ * Listener for handling various WhatsApp-related sale events.
  * This class listens to events and sends appropriate WhatsApp messages
  * to brokers and customers based on the event type.
  */

@@ -14,8 +14,8 @@ import org.springframework.context.ApplicationEvent;
 import java.util.List;
 
 /**
- * Event representing a message to be sent via WhatsApp for sales purposes.
- * This event is triggered when a sales message is created for sending.
+ * Event representing a message to be sent via WhatsApp for sale purposes.
+ * This event is triggered when a sale message is created for sending.
  */
 @Getter
 public class SalesWhatsAppNetworkMessageEvent extends ApplicationEvent {
@@ -28,11 +28,11 @@ public class SalesWhatsAppNetworkMessageEvent extends ApplicationEvent {
      */
     private final ProductBhaavBook productBhaavBook;
     /**
-     * The list of broker IDs associated with the sales transaction.
+     * The list of broker IDs associated with the sale transaction.
      */
     private final List<Long> brokerIds;
     /**
-     * The list of customer IDs associated with the sales transaction.
+     * The list of customer IDs associated with the sale transaction.
      */
     private final List<Long> customerIds;
 
@@ -42,8 +42,8 @@ public class SalesWhatsAppNetworkMessageEvent extends ApplicationEvent {
      * @param source              The object on which the event initially occurred (never {@code null}).
      * @param productBhaavBookDTO The details of the product Bhaav book.
      * @param productBhaavBook    The Bhaav book details of the product.
-     * @param brokerIds           The list of broker IDs associated with the sales transaction.
-     * @param customerIds         The list of customer IDs associated with the sales transaction.
+     * @param brokerIds           The list of broker IDs associated with the sale transaction.
+     * @param customerIds         The list of customer IDs associated with the sale transaction.
      */
     public SalesWhatsAppNetworkMessageEvent(Object source,
                                             ProductBhaavBookDTO productBhaavBookDTO,

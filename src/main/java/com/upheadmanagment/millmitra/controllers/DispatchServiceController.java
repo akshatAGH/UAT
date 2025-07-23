@@ -12,7 +12,7 @@ import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.DispatchDeliveryService;
+import com.upheadmanagment.millmitra.service.sale.DispatchDeliveryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +56,7 @@ public class DispatchServiceController {
             @RequestParam(value = "date", required = false) LocalDateTime date
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date,null));
+        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date, null));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -83,7 +83,7 @@ public class DispatchServiceController {
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         if (Objects.nonNull(date)) {
-            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date,null));
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date, null));
         } else {
             response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate, false, null));
         }

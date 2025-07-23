@@ -9,7 +9,7 @@ package com.upheadmanagment.millmitra.controllers;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.records.ConsumptionContain;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.ConsumptionServe;
+import com.upheadmanagment.millmitra.service.production.ConsumptionServe;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

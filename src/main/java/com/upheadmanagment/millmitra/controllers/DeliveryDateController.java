@@ -11,7 +11,7 @@ import com.upheadmanagment.millmitra.dto.DeliveryDateDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.DeliveryDateService;
+import com.upheadmanagment.millmitra.service.purchase.DeliveryDateService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

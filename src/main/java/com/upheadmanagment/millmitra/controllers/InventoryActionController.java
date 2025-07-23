@@ -12,7 +12,7 @@ import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
 import com.upheadmanagment.millmitra.dto.records.InventoryRequestBody;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.InventoryActionService;
+import com.upheadmanagment.millmitra.service.inventory.InventoryActionService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -82,7 +82,7 @@ public class InventoryActionController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate, toDate,null));
+        response.setData(inventoryActionService.getAllInventoryReportByDateAccept(requestDate, toDate, null));
         return ResponseEntity.ok(response);
     }
 

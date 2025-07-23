@@ -1206,7 +1206,7 @@ public class BaseService {
     }
 
     /**
-     * Retrieves a summary of sauda reports for sales based on the merchant ID and broker status.
+     * Retrieves a summary of sauda reports for sale based on the merchant ID and broker status.
      *
      * @param merchantId The ID of the merchant.
      * @param isBroker   Indicates if the report is for a broker.
