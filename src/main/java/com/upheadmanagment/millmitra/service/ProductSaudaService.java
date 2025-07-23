@@ -1348,7 +1348,17 @@ public class ProductSaudaService extends BaseService {
         }
     }
 
-    // TODO: subtract amount which is dispatched already
+    /**
+     * getSalesPendingSauda - Retrieves pending sales Sauda information.
+     *
+     * @param millIds     List of mill IDs to filter the Sauda responses.
+     * @param requestDate The date before which the Sauda responses were created.
+     * @return A list of ProductSaudaResponseDTOs containing the pending sales Sauda information.
+     * @throws JsonProcessingException If there is an error processing JSON data.
+     * @implNote This method fetches all sales Sauda responses that are in the scheduled state and maps them to DTOs.
+     * @author SUNIT MAL
+     * @since 23-07-25
+     */
     public List<ProductSaudaResponseDTO> getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate) throws JsonProcessingException {
         List<ProductSaudaResponseDTO> orderInformationDTOS;
         if (!millIds.isEmpty()) {
@@ -1389,6 +1399,25 @@ public class ProductSaudaService extends BaseService {
         }
 
         return orderInformationDTOS;
+    }
+
+    /**
+     * cancelSalesSauda - Cancels a sales Sauda by updating its status to REJECT.
+     *
+     * @param productSaudaResponseId The ID of the ProductSaudaResponse to be cancelled.
+     * @return ProductSaudaResponseDTO containing the updated Sauda response information.
+     * @throws EntityNotFoundException If the ProductSaudaResponse with the given ID is not found.
+     * @implNote This method retrieves a ProductSaudaResponse by its ID, updates its status to REJECT, and saves the changes.
+     * @author SUNIT MAL
+     * @since 23-07-25
+     */
+    @Transactional
+    public ProductSaudaResponseDTO cancelSalesSauda(Long productSaudaResponseId) throws EntityNotFoundException {
+        ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(productSaudaResponseId)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.ProductBhaav.EntityNotFound.message")));
+        productSaudaResponse.setOfficerStatus(ProductResponse.REJECT);
+        productSaudaResponseRepo.save(productSaudaResponse);
+        return mapFromProductSaudaResponseEntity(productSaudaResponse);
     }
 
     /**

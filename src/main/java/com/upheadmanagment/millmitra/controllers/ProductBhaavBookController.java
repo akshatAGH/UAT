@@ -209,6 +209,11 @@ public class ProductBhaavBookController {
         return new ResponseEntity<>(productSaudaService.getWhatsAppProductInformation(productInformationItem.product_ids()), HttpStatus.OK);
     }
 
+    @PutMapping("/sauda/close")
+    public ResponseEntity<Object> productSaudaCancel(@RequestParam(name = "product_sauda_id") Long product_sauda_id) throws EntityNotFoundException {
+        return new ResponseEntity<>(productSaudaService.cancelSalesSauda(product_sauda_id), HttpStatus.OK);
+    }
+
     public record NegotiationInfoItem(
             String requirement_id,
             String mobile_number
