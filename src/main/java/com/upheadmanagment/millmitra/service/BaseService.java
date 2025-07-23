@@ -647,6 +647,19 @@ public class BaseService {
                 .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
 
         response.setStockQuantity(closingStock);
+        if (!StringUtils.hasLength(response.getProductSpecs()))
+            response.setProductSpecs("N/A");
+        if (!StringUtils.hasLength(response.getProductSpecsHindi()))
+            response.setProductSpecsHindi("N/A");
+        if (!StringUtils.hasLength(response.getName()))
+            response.setName("N/A");
+        if (!StringUtils.hasLength(response.getNameHindi()))
+            response.setNameHindi("N/A");
+        if (!StringUtils.hasLength(response.getCategory()))
+            response.setCategory("N/A");
+        if (!StringUtils.hasLength(response.getCategoryHindi()))
+            response.setCategoryHindi("N/A");
+
         if (Objects.isNull(response.getMake())) response.setMake(new ArrayList<>());
         return response;
     }

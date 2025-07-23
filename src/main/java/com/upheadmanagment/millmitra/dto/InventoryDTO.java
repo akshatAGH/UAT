@@ -20,22 +20,15 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 public class InventoryDTO extends BaseDTO {
-    @Builder.Default
-    private String name = "N/A";
-    @Builder.Default
-    private String nameHindi = "N/A";
-    @Builder.Default
-    private String category = "N/A";
-    @Builder.Default
-    private String categoryHindi = "N/A";
-    @Builder.Default
-    private String productSpecs = "N/A";
-    @Builder.Default
-    private String productSpecsHindi = "N/A";
+    private String name = "";
+    private String nameHindi = "";
+    private String category = "";
+    private String categoryHindi = "";
+    private String productSpecs = "";
+    private String productSpecsHindi = "";
     private List<String> make;
     private List<String> makeHindi;
-    @Builder.Default
-    private String stockKeepingUnit = "N/A";
+    private String stockKeepingUnit = "";
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal stockQuantity;
     private InventoryEnums.QuantityType quantityType;
