@@ -100,4 +100,9 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             List<Long> customerIds,
             ProductResponse officerStatus
     );
+
+    List<ProductSaudaResponse> findAllByBrokerIdInAndOfficerStatusAndDeletedFalse(
+            List<Long> brokerIds,
+            ProductResponse officerStatus
+    );
 }
