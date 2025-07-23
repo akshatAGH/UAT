@@ -185,10 +185,10 @@ public class TallyService extends BaseService {
     }
 
     /**
-     * Method to send sales vouchers to Tally.
-     * This method sends a list of sales vouchers to Tally and returns the response.
+     * Method to send sale vouchers to Tally.
+     * This method sends a list of sale vouchers to Tally and returns the response.
      *
-     * @param tallyPurchaseVouchers List of sales vouchers to be sent to Tally.
+     * @param tallyPurchaseVouchers List of sale vouchers to be sent to Tally.
      * @return String indicating the result of the operation.
      */
     @SneakyThrows
@@ -205,11 +205,11 @@ public class TallyService extends BaseService {
                 .filter(voucher -> !voucher.isInvoice())
                 .toList();
 
-        String salesBillUrl = baseUrl + "/api/v1/tally-system/bill-ho/send-tally-request-sales";
-        String salesInvoiceUrl = baseUrl + "/api/v1/tally-system/invoice-ho/send-tally-request-sales";
+        String salesBillUrl = baseUrl + "/api/v1/tally-system/bill-ho/send-tally-request-sale";
+        String salesInvoiceUrl = baseUrl + "/api/v1/tally-system/invoice-ho/send-tally-request-sale";
         sendTallyRequest(salesInvoiceVoucher, salesInvoiceUrl);
         sendTallyRequest(salesBillVoucher, salesBillUrl);
-        return "Tally sales voucher sent successfully";
+        return "Tally sale voucher sent successfully";
     }
 
     @Async
@@ -229,7 +229,7 @@ public class TallyService extends BaseService {
                 log.error("Failed to send Tally request: {}", responseEntity.getBody());
             }
         } catch (Exception e) {
-            log.error("Error during sending Tally sales voucher: {}", e.getMessage());
+            log.error("Error during sending Tally sale voucher: {}", e.getMessage());
         }
     }
 

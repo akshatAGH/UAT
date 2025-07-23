@@ -5,7 +5,7 @@ import com.upheadmanagment.millmitra.dto.ProductSaudaIdParamsDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.ProductSaudaIdParamsService;
+import com.upheadmanagment.millmitra.service.sale.ProductSaudaIdParamsService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;

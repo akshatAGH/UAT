@@ -4,7 +4,7 @@ import com.upheadmanagment.millmitra.dto.FreightDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.FreightService;
+import com.upheadmanagment.millmitra.service.sale.FreightService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;

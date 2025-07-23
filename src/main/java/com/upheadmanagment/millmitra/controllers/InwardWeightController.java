@@ -12,7 +12,7 @@ import com.upheadmanagment.millmitra.dto.InwardWeightDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.InwardWeightService;
+import com.upheadmanagment.millmitra.service.purchase.InwardWeightService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;

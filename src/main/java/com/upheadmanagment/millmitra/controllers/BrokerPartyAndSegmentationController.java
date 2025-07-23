@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.controllers;
 
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.service.BrokerPartyAndSegmentationService;
+import com.upheadmanagment.millmitra.service.purchase.BrokerPartyAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

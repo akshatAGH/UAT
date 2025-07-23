@@ -15,7 +15,7 @@ import com.upheadmanagment.millmitra.dto.records.InboundUpdateRequest;
 import com.upheadmanagment.millmitra.dto.records.PaymentRequest;
 import com.upheadmanagment.millmitra.enums.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.service.InboundService;
+import com.upheadmanagment.millmitra.service.purchase.InboundService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

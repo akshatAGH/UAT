@@ -12,8 +12,8 @@ import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
 /**
- * Event representing the rejection of a sales message to be sent via WhatsApp.
- * This event is triggered when a sales message is rejected for sending.
+ * Event representing the rejection of a sale message to be sent via WhatsApp.
+ * This event is triggered when a sale message is rejected for sending.
  */
 @Getter
 public class SalesWhatsAppRejectMessageEvent extends ApplicationEvent {

@@ -16,8 +16,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Event representing the approval of a sales message to be sent via WhatsApp.
- * This event is triggered when a sales message is approved for sending.
+ * Event representing the approval of a sale message to be sent via WhatsApp.
+ * This event is triggered when a sale message is approved for sending.
  */
 @Getter
 public class SalesWhatsAppDirectApproveMessageEvent extends ApplicationEvent {
@@ -33,7 +33,7 @@ public class SalesWhatsAppDirectApproveMessageEvent extends ApplicationEvent {
     private final PurchaseOrderInformationDTO purchaseOrderInformationDTO;
 
     /**
-     * The truck number associated with the sales transaction.
+     * The truck number associated with the sale transaction.
      */
     private final int truckNumber;
 
@@ -53,7 +53,7 @@ public class SalesWhatsAppDirectApproveMessageEvent extends ApplicationEvent {
      * @param source                      The object on which the event initially occurred (never {@code null}).
      * @param sendTo                      The recipient of the WhatsApp message.
      * @param purchaseOrderInformationDTO The response details of the product Sauda.
-     * @param truckNumber                 The truck number associated with the sales transaction.
+     * @param truckNumber                 The truck number associated with the sale transaction.
      * @param price                       The price of the product as a BigDecimal.
      * @param DeliveryDate                The delivery date of the product as a LocalDateTime.
      */
