@@ -42,6 +42,21 @@ public class ProductionController {
     @Autowired
     private WheatStockService wheatStockService;
 
+    /**
+     * Retrieves production shift information based on the provided parameters.
+     *
+     * @param requestTime   the time for which the production shift information is requested
+     * @param shift         the type of shift (e.g., DAY_SHIFT, NIGHT_SHIFT, ALL_DAY)
+     * @param type          the type of report (optional)
+     * @param smallPacking  whether to retrieve small packing information (default is false)
+     * @return ResponseEntity containing a GlobalResponse with the production shift information
+     * @implNote This endpoint fetches production shift information based on the specified parameters.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get?requestTime={requestTime}&shiftType={shift}&type={type}&smallPacking={smallPacking}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws JsonProcessingException   if there is an error processing JSON data
+     */
     @GetMapping("/get")
     public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                                 @RequestParam(name = "shiftType", required = false) String shift,
@@ -67,6 +82,22 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves production report based on the provided parameters.
+     *
+     * @param requestTime   the time for which the production report is requested
+     * @param shift         the type of shift (e.g., DAY_SHIFT, NIGHT_SHIFT, ALL_DAY)
+     * @param type          the type of report (optional)
+     * @param smallPacking  whether to retrieve small packing information (default is false)
+     * @param millId        the ID of the mill for which the report is requested
+     * @return ResponseEntity containing a GlobalResponse with the production report data
+     * @implNote This endpoint fetches production report data based on the specified parameters.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-production-report?requestTime={requestTime}&shiftType={shift}&type={type}&smallPacking={smallPacking}&millId={millId}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws JsonProcessingException   if there is an error processing JSON data
+     */
     @GetMapping("/get-production-report")
     public ResponseEntity<Object> getProductionReport(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                       @RequestParam(name = "shiftType", required = false) String shift,
@@ -94,6 +125,19 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves the Chakki report based on the provided parameters.
+     *
+     * @param requestTime the time for which the Chakki report is requested
+     * @param shift       the type of shift (e.g., DAY_SHIFT, NIGHT_SHIFT, ALL_DAY)
+     * @param type        the type of report (optional)
+     * @return ResponseEntity containing a GlobalResponse with the Chakki report data
+     * @implNote This endpoint fetches Chakki report data based on the specified parameters.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-chakki-report?requestTime={requestTime}&shiftType={shift}&type={type}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @GetMapping("/get-chakki-report")
     public ResponseEntity<Object> getChakkiReport(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                   @RequestParam(name = "shiftType", required = false) String shift,
@@ -110,6 +154,18 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Updates small packing details based on the provided production details.
+     *
+     * @param productionDetailsDTO the list of production details to be updated
+     * @return ResponseEntity containing a GlobalResponse with the updated small packing details
+     * @implNote This endpoint allows updating small packing details in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/production/update-small-packing}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException if an application-specific error occurs
+     */
     @PutMapping("/update-small-packing")
     public ResponseEntity<Object> updateSmallPacking(@RequestBody @Valid List<ProductionDetailsDTO> productionDetailsDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -119,7 +175,15 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-
+    /**
+     * Retrieves adjustment field information.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the adjustment field information
+     * @implNote This endpoint fetches adjustment field information from the system.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get/adjustment-field-info}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/get/adjustment-field-info")
     public ResponseEntity<Object> getAdjustmentFieldInformation() {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -129,6 +193,17 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Saves a new adjustment report.
+     *
+     * @param adjustmentDTO the DTO containing details for the adjustment report to be saved
+     * @return ResponseEntity containing a GlobalResponse with the created adjustment report data
+     * @implNote This endpoint allows saving a new adjustment report in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/production/save/adjustment}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     */
     @PostMapping("/save/adjustment")
     public ResponseEntity<Object> saveAdjustment(
             @RequestBody AdjustmentRequestDTO adjustmentDTO
@@ -140,6 +215,17 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Updates an existing adjustment report.
+     *
+     * @param adjustmentDTO the DTO containing updated details for the adjustment report
+     * @return ResponseEntity containing a GlobalResponse with the updated adjustment report data
+     * @implNote This endpoint allows updating an existing adjustment report in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/production/update/adjustment}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     */
     @PostMapping("/update/adjustment")
     public ResponseEntity<Object> updateAdjustment(
             @RequestBody AdjustmentRequestDTO adjustmentDTO
@@ -151,6 +237,15 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves production details.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the production details
+     * @implNote This endpoint fetches production details from the system.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-details}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/get-details")
     public ResponseEntity<Object> getProductionDetails() throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -160,6 +255,15 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves default report display information.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the default report display information
+     * @implNote This endpoint fetches the default report display information from the system.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-default-info}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/get-default-info")
     public ResponseEntity<Object> getDefaultReportDisplayInfo() throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -169,6 +273,17 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves the wheat stock summary.
+     *
+     * @param requestDate the date for which the wheat stock summary is requested (optional)
+     * @return ResponseEntity containing a GlobalResponse with the wheat stock summary data
+     * @implNote This endpoint fetches the wheat stock summary based on the provided date.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-wheat-stock-summary?requestDate={requestDate}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws JsonProcessingException if there is an error processing JSON data
+     */
     @GetMapping("/get-wheat-stock-summary")
     public ResponseEntity<Object> getWheatStockSummary(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -178,6 +293,18 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Saves production details.
+     *
+     * @param productionDetailsDTO the DTO containing details for the production to be saved
+     * @return ResponseEntity containing a GlobalResponse with the saved production details
+     * @implNote This endpoint allows saving production details in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/production/save}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException if an application-specific error occurs
+     */
     @PostMapping("/save")
     public ResponseEntity<Object> saveProductionDetails(
             @RequestBody ProductionDetailsDTO productionDetailsDTO
@@ -189,6 +316,16 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Creates a new reprocessing record.
+     *
+     * @param reprocessingDTO the DTO containing details for the reprocessing to be created
+     * @return ResponseEntity containing a GlobalResponse with the created reprocessing details
+     * @implNote This endpoint allows the creation of a new reprocessing record in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/production/create-reprocessing}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @PostMapping("/create-reprocessing")
     public ResponseEntity<Object> createReprocessing(
             @RequestBody ReprocessingDTO reprocessingDTO
@@ -200,6 +337,16 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves reprocessing details by ID.
+     *
+     * @param id the ID of the reprocessing record to retrieve
+     * @return ResponseEntity containing a GlobalResponse with the reprocessing details
+     * @implNote This endpoint fetches reprocessing details based on the provided ID.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-reprocessing?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/get-reprocessing")
     public ResponseEntity<Object> updateReprocessing(
             @RequestParam Long id
@@ -211,6 +358,16 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves a list of reprocessing records.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the list of reprocessing records
+     * @implNote This endpoint fetches all reprocessing records from the system.
+     * @apiNote {@code GET /api/v1/mill-mitra/production/get-reprocessing-list}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws JsonProcessingException if there is an error processing JSON data
+     */
     @GetMapping("/get-reprocessing-list")
     public ResponseEntity<Object> getReprocessingList() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -220,6 +377,16 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Updates reprocessing details.
+     *
+     * @param reprocessingDTO the DTO containing updated details for reprocessing
+     * @return ResponseEntity containing a GlobalResponse with the updated reprocessing details
+     * @implNote This endpoint allows updating an existing reprocessing record in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/production/update-reprocessing}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @PutMapping("/update-reprocessing")
     public ResponseEntity<Object> updateReprocessing(
             @RequestBody ReprocessingDTO reprocessingDTO
@@ -231,6 +398,18 @@ public class ProductionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Updates production details in bulk.
+     *
+     * @param productionDetailsList the list of ProductionDetailsDTO to be updated
+     * @return ResponseEntity containing a GlobalResponse with the updated production details
+     * @implNote This endpoint allows batch updating of multiple production details in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/production/update}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException if an application-specific error occurs
+     */
     @PutMapping("/update")
     public ResponseEntity<Object> updateProductionDetails(@RequestBody @Valid List<ProductionDetailsDTO> productionDetailsList) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();

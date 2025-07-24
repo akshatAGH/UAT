@@ -32,6 +32,17 @@ public class InventoryController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Creates a new inventory record.
+     *
+     * @param inventoryDTO the inventory data transfer object containing details for the inventory to be created
+     * @return ResponseEntity containing a GlobalResponse with the created inventory details
+     * @implNote This endpoint allows the creation of a new inventory record in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/inventory/create}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws JsonProcessingException if there is an error processing JSON
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -41,6 +52,16 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    /**
+     * Creates a batch of inventory records.
+     *
+     * @param inventoryDTO the list of inventory data transfer objects containing details for the inventories to be created
+     * @return ResponseEntity containing a GlobalResponse with the created inventories details
+     * @implNote This endpoint allows the creation of multiple inventory records in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/inventory/create-batch}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @PostMapping("/create-batch")
     public ResponseEntity<Object> createInventoryBatch(@RequestBody List<InventoryDTO> inventoryDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -50,6 +71,17 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    /**
+     * Retrieves all inventory records with optional pagination and search functionality.
+     *
+     * @param count  the number of records to retrieve (default is 0, which means no limit)
+     * @param search the search term to filter inventory records (default is an empty string)
+     * @return ResponseEntity containing a GlobalResponse with the list of inventory records
+     * @implNote This endpoint retrieves all inventory records, allowing for pagination and search.
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/all?count={count}&search={search}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/all")
     public ResponseEntity<Object> getAllInventory(
             @RequestParam(value = "count", required = false, defaultValue = "0") int count,
@@ -62,6 +94,16 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves product information.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the product information
+     * @implNote This endpoint retrieves general product information.
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/product/info}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws JsonProcessingException if there is an error processing JSON
+     */
     @GetMapping("/product/info")
     public ResponseEntity<Object> getProductInfo() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -71,6 +113,16 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves inventory information.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the inventory information
+     * @implNote This endpoint retrieves general inventory information.
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/info}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws JsonProcessingException if there is an error processing JSON
+     */
     @GetMapping("/info")
     public ResponseEntity<Object> getInventoryInfo() throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -80,6 +132,15 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves inventory information for production.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the inventory information for production
+     * @implNote This endpoint retrieves inventory information specifically for production purposes.
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/production/info}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/production/info")
     public ResponseEntity<Object> getInventoryInfoForProduction() {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -89,6 +150,16 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Updates an existing inventory record.
+     *
+     * @param inventoryDTO the inventory data transfer object containing details for the inventory to be updated
+     * @return ResponseEntity containing a GlobalResponse with the updated inventory details
+     * @implNote This endpoint allows the update of an existing inventory record in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/inventory/update}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @PutMapping("/update")
     public ResponseEntity<Object> updateInventory(
             @RequestBody InventoryDTO inventoryDTO
@@ -100,6 +171,16 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Deletes an inventory record by its ID.
+     *
+     * @param id the ID of the inventory record to be deleted
+     * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @implNote This endpoint allows the deletion of an inventory record based on the provided ID.
+     * @apiNote {@code DELETE /api/v1/mill-mitra/inventory/delete?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteInventory(@RequestParam Long id) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -109,6 +190,19 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves the inventory stock report for a specific date or date range.
+     *
+     * @param date      the specific date for the report (optional)
+     * @param fromDate  the start date of the report (optional)
+     * @param toDate    the end date of the report (optional)
+     * @param productSku the SKU of the product for which the report is generated
+     * @return ResponseEntity containing a GlobalResponse with the inventory stock report details
+     * @implNote This endpoint retrieves the inventory stock report for a specific date or date range.
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/get/inventory/stock/report?date={date}&from-date={fromDate}&to-date={toDate}&productSku={productSku}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/get/inventory/stock/report")
     public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date,
                                                           @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
@@ -127,6 +221,18 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Retrieves the inventory stock report for a specific product SKU within a date range.
+     *
+     * @param fromDate  the start date of the report (optional)
+     * @param toDate    the end date of the report (optional)
+     * @param productSku the SKU of the product for which the report is generated
+     * @return ResponseEntity containing a GlobalResponse with the inventory stock report details
+     * @implNote This endpoint retrieves the inventory stock report for a specific product SKU within a given date range.
+     * @apiNote {@code GET /api/v1/mill-mitra/inventory/get/inventory/stock/monthly-report?from-date={fromDate}&to-date={toDate}&productSku={productSku}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/get/inventory/stock/monthly-report")
     public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "from-date", required = false) LocalDate fromDate,
                                                           @RequestParam(value = "to-date", required = false) LocalDate toDate,
@@ -138,6 +244,16 @@ public class InventoryController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Updates the inventory stock report.
+     *
+     * @param inventoryStockReportDTO the list of inventory stock report data transfer objects containing details for the stock report to be updated
+     * @return ResponseEntity containing a GlobalResponse with the updated inventory stock report details
+     * @implNote This endpoint allows the update of an existing inventory stock report in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/inventory/update/stock}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @PutMapping("/update/stock")
     public ResponseEntity<Object> updateInventoryStock(@RequestBody List<InventoryStockReportDTO> inventoryStockReportDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();

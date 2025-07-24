@@ -29,6 +29,17 @@
         @Autowired
         private MassagesUtil massagesUtil;
 
+        /**
+         * Retrieves all products.
+         *
+         * @param internalProduct flag to filter internal products (default is false)
+         * @return ResponseEntity containing a GlobalResponse with the list of all products
+         * @implNote This endpoint fetches all products from the system.
+         * @apiNote {@code GET /api/v1/mill-mitra/product/get-all?internalProduct=false}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided arguments are invalid
+         */
         @GetMapping("/get-all")
         public ResponseEntity<Object> getAllProduct(@RequestParam(name = "internalProduct",
                 required = false, defaultValue = "false") boolean internalProduct) throws InvalidArgumentException {
@@ -39,6 +50,16 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        /**
+         * Retrieves all product SKUs.
+         *
+         * @return ResponseEntity containing a GlobalResponse with the list of all product SKUs
+         * @implNote This endpoint fetches all product SKUs from the system.
+         * @apiNote {@code GET /api/v1/mill-mitra/product/get-productSku}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided arguments are invalid
+         */
         @GetMapping("/get-productSku")
         public ResponseEntity<Object> getAllProductSku() throws InvalidArgumentException {
             GlobalResponse<Object> response = new GlobalResponse<>();
@@ -48,6 +69,17 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        /**
+         * Creates a new product.
+         *
+         * @param productDTO the ProductDTO containing details for the product to be created
+         * @return ResponseEntity containing a GlobalResponse with the created product details
+         * @implNote This endpoint allows the creation of a new product in the system.
+         * @apiNote {@code POST /api/v1/mill-mitra/product/create}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided arguments are invalid
+         */
         @PostMapping("/create")
         public ResponseEntity<Object> createProduct(@RequestBody ProductDTO productDTO) throws InvalidArgumentException {
             GlobalResponse<Object> response = new GlobalResponse<>();
@@ -57,6 +89,18 @@
             return new ResponseEntity<>(response, HttpStatus.CREATED);
         }
 
+        /**
+         * Updates an existing product.
+         *
+         * @param productDTO the ProductDTO containing updated details for the product
+         * @return ResponseEntity containing a GlobalResponse with the updated product details
+         * @implNote This endpoint allows the update of an existing product in the system.
+         * @apiNote {@code PUT /api/v1/mill-mitra/product/update}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided arguments are invalid
+         * @throws EntityNotFoundException if the product to be updated is not found
+         */
         @PutMapping("/update")
         public ResponseEntity<Object> updateProduct(@RequestBody ProductDTO productDTO) throws InvalidArgumentException, EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
@@ -66,6 +110,17 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        /**
+         * Bulk updates a list of products.
+         *
+         * @param productDTO the list of ProductDTO containing details for the products to be updated
+         * @return ResponseEntity containing a GlobalResponse with the updated product details
+         * @implNote This endpoint allows batch updating of multiple products in the system.
+         * @apiNote {@code PUT /api/v1/mill-mitra/product/update-all}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided arguments are invalid
+         */
         @PutMapping("/update-all")
         public ResponseEntity<Object> updateBulkProduct(@RequestBody List<ProductDTO> productDTO) throws InvalidArgumentException {
             GlobalResponse<Object> response = new GlobalResponse<>();
@@ -75,6 +130,18 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        /**
+         * Retrieves a product by its ID.
+         *
+         * @param requestId the ID of the product to be retrieved
+         * @return ResponseEntity containing a GlobalResponse with the product details
+         * @implNote This endpoint fetches a product record based on the provided ID.
+         * @apiNote {@code GET /api/v1/mill-mitra/product/get-by-id?requestId={requestId}}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided ID is invalid
+         * @throws EntityNotFoundException if no product is found with the given ID
+         */
         @GetMapping("/get-by-id")
         public ResponseEntity<Object> getProductById(@RequestParam Long requestId) throws InvalidArgumentException, EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
@@ -84,6 +151,18 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        /**
+         * Deletes a product by its ID.
+         *
+         * @param productId the ID of the product to be deleted
+         * @return ResponseEntity containing a GlobalResponse with the deletion status
+         * @implNote This endpoint allows the deletion of a product record in the system.
+         * @apiNote {@code DELETE /api/v1/mill-mitra/product/delete?productId={productId}}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided ID is invalid
+         * @throws EntityNotFoundException if no product is found with the given ID
+         */
         @DeleteMapping("/delete")
         public ResponseEntity<Object> deleteProduct(@RequestParam Long productId) throws InvalidArgumentException, EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
@@ -93,6 +172,16 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        /**
+         * Retrieves logs grouped by date.
+         *
+         * @return ResponseEntity containing a GlobalResponse with the logs grouped by date
+         * @implNote This endpoint fetches logs and groups them by date.
+         * @apiNote {@code GET /api/v1/mill-mitra/product/get-logs-grouped-by-date}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided arguments are invalid
+         */
         @GetMapping("/get-logs-grouped-by-date")
         public ResponseEntity<Object> getLogsGroupedByDate() throws InvalidArgumentException {
             GlobalResponse<Object> response = new GlobalResponse<>();
@@ -102,6 +191,16 @@
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
 
+        /**
+         * Retrieves all product categories.
+         *
+         * @return ResponseEntity containing a GlobalResponse with the list of all product categories
+         * @implNote This endpoint fetches all product categories from the system.
+         * @apiNote {@code GET /api/v1/mill-mitra/product/get-all-product-categories}
+         * @author SUNIT MAL
+         * @since 21-07-25
+         * @throws InvalidArgumentException if the provided arguments are invalid
+         */
         @GetMapping("/get-all-product-categories")
         public ResponseEntity<Object> getAllProductCategories() throws InvalidArgumentException {
             GlobalResponse<Object> response = new GlobalResponse<>();

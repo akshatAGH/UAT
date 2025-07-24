@@ -28,6 +28,18 @@ public class PartyController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Retrieves all brokers with optional pagination and state filtering.
+     *
+     * @param page  the page number to retrieve (default is 0)
+     * @param size  the number of records per page (default is 0, which means no pagination)
+     * @param state the state to filter brokers by (optional)
+     * @return ResponseEntity containing a GlobalResponse with the list of brokers
+     * @implNote This endpoint fetches all brokers, optionally paginated and filtered by state.
+     * @apiNote {@code GET /api/v1/mill-mitra/party/get?page={page}&size={size}&state={state}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/get")
     public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                             @RequestParam(name = "size", defaultValue = "0", required = false) int size,
@@ -42,6 +54,18 @@ public class PartyController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves a broker by its ID.
+     *
+     * @param id the ID of the broker to retrieve
+     * @return ResponseEntity containing a GlobalResponse with the broker details
+     * @implNote This endpoint fetches a broker based on the provided ID.
+     * @apiNote {@code GET /api/v1/mill-mitra/party/get-by-id?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if the provided ID is invalid
+     * @throws EntityNotFoundException if no broker is found with the given ID
+     */
     @GetMapping("/get-by-id")
     public ResponseEntity<Object> getById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -51,6 +75,18 @@ public class PartyController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Creates a new broker.
+     *
+     * @param partyDto the DTO containing details for the broker to be created
+     * @return ResponseEntity containing a GlobalResponse with the created broker details
+     * @implNote This endpoint allows the creation of a new broker record in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/party/create}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     * @throws EntityNotFoundException if the broker to be created is not found
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createBroker(@RequestBody @Valid PartyDto partyDto) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -60,6 +96,18 @@ public class PartyController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    /**
+     * Updates an existing broker.
+     *
+     * @param partyDto the DTO containing updated details for the broker
+     * @return ResponseEntity containing a GlobalResponse with the updated broker details
+     * @implNote This endpoint allows updating an existing broker record in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/party/update}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     * @throws EntityNotFoundException if the broker to be updated is not found
+     */
     @PutMapping("/update")
     public ResponseEntity<Object> updateBroker(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -69,6 +117,17 @@ public class PartyController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Deletes a broker by its ID.
+     *
+     * @param id the ID of the broker to delete
+     * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @implNote This endpoint deletes a broker based on the provided ID.
+     * @apiNote {@code DELETE /api/v1/mill-mitra/party/delete?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws EntityNotFoundException if no broker is found with the given ID
+     */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteBroker(@RequestParam(name = "id") Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -78,6 +137,18 @@ public class PartyController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Adds a party to segments.
+     *
+     * @param partyDto the DTO containing details of the party to be added to segments
+     * @return ResponseEntity containing a GlobalResponse with the updated party details
+     * @implNote This endpoint allows adding a party to specified segments.
+     * @apiNote {@code PUT /api/v1/mill-mitra/party/add-in-segment}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     * @throws EntityNotFoundException if the party to be added is not found
+     */
     @PutMapping("/add-in-segment")
     public ResponseEntity<Object> addInSegment(@RequestBody PartyDto partyDto) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();

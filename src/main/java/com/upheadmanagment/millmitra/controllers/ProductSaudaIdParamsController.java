@@ -23,6 +23,18 @@ public class ProductSaudaIdParamsController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Creates a new ProductSaudaIdParams record.
+     *
+     * @param productSaudaIdParamsDTO the DTO containing details for the ProductSaudaIdParams to be created
+     * @return ResponseEntity containing a GlobalResponse with the created ProductSaudaIdParams details
+     * @implNote This endpoint allows the creation of a new ProductSaudaIdParams record in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/productSaudaIdParams/create}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createProductSaudaIdParams(@RequestBody @Valid ProductSaudaIdParamsDTO productSaudaIdParamsDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -32,6 +44,16 @@ public class ProductSaudaIdParamsController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    /**
+     * Retrieves all ProductSaudaIdParams records.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the list of all ProductSaudaIdParams records
+     * @implNote This endpoint fetches all ProductSaudaIdParams records from the system.
+     * @apiNote {@code GET /api/v1/mill-mitra/productSaudaIdParams/getAll}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if an error occurs while fetching the data
+     */
     @GetMapping("/getAll")
     public ResponseEntity<Object> getAllProductSaudaIdParams() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -41,6 +63,19 @@ public class ProductSaudaIdParamsController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Updates an existing ProductSaudaIdParams record.
+     *
+     * @param productSaudaIdParamsDTO the DTO containing updated details for the ProductSaudaIdParams
+     * @return ResponseEntity containing a GlobalResponse with the updated ProductSaudaIdParams details
+     * @implNote This endpoint allows the update of an existing ProductSaudaIdParams record in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/productSaudaIdParams/update}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws EntityNotFoundException if no ProductSaudaIdParams is found with the given ID
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException if an application-specific error occurs
+     */
     @PutMapping("/update")
     public ResponseEntity<Object> updateProductSaudaIdParams(@RequestBody @Valid ProductSaudaIdParamsDTO productSaudaIdParamsDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -50,6 +85,18 @@ public class ProductSaudaIdParamsController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Deletes a ProductSaudaIdParams record by its ID.
+     *
+     * @param id the ID of the ProductSaudaIdParams to be deleted
+     * @return ResponseEntity containing a GlobalResponse indicating success
+     * @implNote This endpoint allows deletion of a ProductSaudaIdParams record based on the provided ID.
+     * @apiNote {@code DELETE /api/v1/mill-mitra/productSaudaIdParams/delete?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws EntityNotFoundException if no ProductSaudaIdParams is found with the given ID
+     * @throws InvalidArgumentException if the provided ID is invalid
+     */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteProductSaudaIdParams(@Valid @RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
         productSaudaIdParamsService.deleteProductSaudaIdParams(id);
