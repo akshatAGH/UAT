@@ -114,6 +114,14 @@ public class InboundController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Get all inbound details without mill information.
+     *
+     * @param fromDate the date from which to retrieve inbound details
+     * @return ResponseEntity containing the status, message, and list of inbound details
+     * @throws JsonProcessingException if there is an error processing JSON data
+     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?requestDate={requestDate}}
+     */
     @GetMapping("/getInboundDetailsWithoutMill")
     public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "requestDate", required = false) LocalDateTime fromDate) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -124,6 +132,16 @@ public class InboundController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Update the payment status of an inbound request.
+     *
+     * @param paymentRequest the payment request containing the details of the payment
+     * @return ResponseEntity with the status and message of the operation
+     * @throws EntityNotFoundException if the inbound request is not found
+     * @apiNote {@code PUT /api/v1/mill-mitra/inbounding/payment-complete}
+     * @author SUNIT MAL
+     * @since 24-07-25
+     */
     @PutMapping("/payment-complete")
     public ResponseEntity<Object> updatePaymentStatus(@RequestBody PaymentRequest paymentRequest) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
