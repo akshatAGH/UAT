@@ -226,20 +226,31 @@ public class SmallPackingService extends BaseService {
      * @return ProductionTableDTO containing the report table details.
      * @throws InvalidArgumentException If shift properties are not found.
      */
-    public ProductionTableDTO getSmallPackingReportTable(LocalDateTime localDateTime, Shift shift, String type, boolean isBackendRequest, Long millId) throws InvalidArgumentException {
+    public ProductionTableDTO getSmallPackingReportTable(LocalDateTime localDateTime,
+                                                         Shift shift,
+                                                         String type,
+                                                         boolean isBackendRequest,
+                                                         Long millId,
+                                                         Boolean chakkiRequest
+    ) throws InvalidArgumentException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(displayFormat);
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines;
-        if (isBackendRequest)
-            productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
-        else {
-            productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
-        }
+        if (isBackendRequest) {
+            if (Objects.nonNull(chakkiRequest)) {
+                productionLines = productionLineRepo.findAllByMillIdAndChakkiLineAndDeletedFalse(millId, chakkiRequest);
+            } else {
 
-        /**
-         *  1. check is request past information or not
-         **/
+                productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
+            }
+        } else {
+            if (Objects.nonNull(chakkiRequest)) {
+                productionLines = productionLineRepo.findAllByMillIdInAndChakkiLineAndDeletedFalse(userAuthProvider.getUserDetails().getMills(), chakkiRequest);
+            } else {
+                productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills());
+            }
+        }
 
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
@@ -431,16 +442,25 @@ public class SmallPackingService extends BaseService {
      * @param millId           The ID of the mill.
      * @return ProductionTableDTO containing the total report table details.
      */
-    public ProductionTableDTO getTotalSmallPackingReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId) throws JsonProcessingException {
+    public ProductionTableDTO getTotalSmallPackingReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId, Boolean chakkiRequest) throws JsonProcessingException {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse(); // Stage 1 find all products
         List<ProductionLine> productionLines; // Stage 2 find all mills
         List<Long> millIds;
         if (isBackendRequest) {
-            productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
+            if (Objects.nonNull(chakkiRequest)) {
+                productionLines = productionLineRepo.findAllByMillIdAndChakkiLineAndDeletedFalse(millId, chakkiRequest);
+            } else {
+
+                productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
+            }
             millIds = List.of(millId);
         } else {
-            productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills()); // Stage 2 find all mills
+            if (Objects.nonNull(chakkiRequest)) {
+                productionLines = productionLineRepo.findAllByMillIdInAndChakkiLineAndDeletedFalse(userAuthProvider.getUserDetails().getMills(), chakkiRequest);
+            } else {
+                productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills());
+            }
             millIds = userAuthProvider.getUserDetails().getMills();
         }
         String millJson = objectMapper.writeValueAsString(millIds);
@@ -624,9 +644,9 @@ public class SmallPackingService extends BaseService {
      * @param millId      The ID of the mill.
      * @return ProductionTableDTO containing the merged report details.
      */
-    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId) throws JsonProcessingException {
+    public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId, Boolean chakkiReport) throws JsonProcessingException {
 
-        ProductionTableDTO totalProductionTable = getTotalSmallPackingReportTable(requestTime, type, true, millId);
+        ProductionTableDTO totalProductionTable = getTotalSmallPackingReportTable(requestTime, type, true, millId, chakkiReport);
         ProductionTableDTO response = new ProductionTableDTO();
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
         allShiftInformation.addAll(nightShift.getBodyInformation());

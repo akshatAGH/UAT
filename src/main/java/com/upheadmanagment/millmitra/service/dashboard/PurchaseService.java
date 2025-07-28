@@ -194,14 +194,14 @@ public class PurchaseService {
 
         // 1. Single-day fetches (current logic, efficient for individual dates)
         ProductionTableDTO smallPackagingForDayShift =
-                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId, null);
         ProductionTableDTO generalProductForDayShift =
-                productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+                productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId, null);
 
         ProductionTableDTO smallPackagingForNightShift =
-                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId, null);
         ProductionTableDTO generalProductForNightShift =
-                productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+                productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId, null);
 
         // 2. Aggregate totals
         BigDecimal totalDayShift = calculateTotalFromFooters(smallPackagingForDayShift)

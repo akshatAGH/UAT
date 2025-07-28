@@ -46,21 +46,23 @@ public class ProductionController {
     public ResponseEntity<Object> getProductionShiftInformation(@RequestParam(name = "requestTime") LocalDateTime requestTime,
                                                                 @RequestParam(name = "shiftType", required = false) String shift,
                                                                 @RequestParam(name = "type", required = false) String type,
-                                                                @RequestParam(name = "smallPacking", required = false, defaultValue = "false") boolean smallPacking) throws InvalidArgumentException, JsonProcessingException {
+                                                                @RequestParam(name = "smallPacking", required = false, defaultValue = "false") boolean smallPacking,
+                                                                @RequestParam(name = "chakkiRequest", required = false, defaultValue = "false") boolean chakkiRequest
+    ) throws InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (smallPacking) {
             if (shift.equalsIgnoreCase("ALL_DAY")) {
-                response.setData(smallPackingService.getTotalSmallPackingReportTable(requestTime, type, false, 0L));
+                response.setData(smallPackingService.getTotalSmallPackingReportTable(requestTime, type, false, 0L, null));
             } else {
-                response.setData(smallPackingService.getSmallPackingReportTable(requestTime, Shift.valueOf(shift), type, false, 0L));
+                response.setData(smallPackingService.getSmallPackingReportTable(requestTime, Shift.valueOf(shift), type, false, 0L, null));
             }
         } else {
             if (shift.equalsIgnoreCase("ALL_DAY")) {
-                response.setData(productionService.getTotalShiftReportTable(requestTime, type, false, 0L));
+                response.setData(productionService.getTotalShiftReportTable(requestTime, type, false, 0L, null));
             } else {
-                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, false, 0L));
+                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, false, 0L, null));
             }
         }
 
@@ -72,23 +74,25 @@ public class ProductionController {
                                                       @RequestParam(name = "shiftType", required = false) String shift,
                                                       @RequestParam(name = "type", required = false) String type,
                                                       @RequestParam(name = "smallPacking", required = false, defaultValue = "false") boolean smallPacking,
-                                                      @RequestParam(name = "millId") Long millId) throws InvalidArgumentException, JsonProcessingException {
+                                                      @RequestParam(name = "millId") Long millId,
+                                                      @RequestParam(name = "chakkiRequest", required = false, defaultValue = "false") boolean chakkiRequest
+    ) throws InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (smallPacking) {
             if (shift.equalsIgnoreCase("ALL_DAY")) {
-                response.setData(smallPackingService.mergeBothShift(smallPackingService.getSmallPackingReportTable(requestTime, Shift.NIGHT_SHIFT, type, true, millId),
-                        smallPackingService.getSmallPackingReportTable(requestTime, Shift.DAY_SHIFT, type, true, millId), requestTime, type, millId));
+                response.setData(smallPackingService.mergeBothShift(smallPackingService.getSmallPackingReportTable(requestTime, Shift.NIGHT_SHIFT, type, true, millId, chakkiRequest),
+                        smallPackingService.getSmallPackingReportTable(requestTime, Shift.DAY_SHIFT, type, true, millId, chakkiRequest), requestTime, type, millId, chakkiRequest));
             } else {
-                response.setData(smallPackingService.getSmallPackingReportTable(requestTime, Shift.valueOf(shift), type, true, millId));
+                response.setData(smallPackingService.getSmallPackingReportTable(requestTime, Shift.valueOf(shift), type, true, millId, chakkiRequest));
             }
         } else {
             if (shift.equalsIgnoreCase("ALL_DAY")) {
-                response.setData(productionService.mergeBothShift(productionService.getShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type, true, millId),
-                        productionService.getShiftReportTable(requestTime, Shift.DAY_SHIFT, type, true, millId), requestTime, type, millId));
+                response.setData(productionService.mergeBothShift(productionService.getShiftReportTable(requestTime, Shift.NIGHT_SHIFT, type, true, millId, chakkiRequest),
+                        productionService.getShiftReportTable(requestTime, Shift.DAY_SHIFT, type, true, millId, chakkiRequest), requestTime, type, millId, chakkiRequest));
             } else {
-                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, true, millId));
+                response.setData(productionService.getShiftReportTable(requestTime, Shift.valueOf(shift), type, true, millId, chakkiRequest));
             }
         }
         return new ResponseEntity<>(response, HttpStatus.OK);
