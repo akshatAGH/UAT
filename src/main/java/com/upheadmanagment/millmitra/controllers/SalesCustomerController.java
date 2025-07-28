@@ -28,6 +28,19 @@ public class SalesCustomerController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Retrieves all customers with optional pagination and state filtering.
+     *
+     * @param page  the page number to retrieve (default is 0)
+     * @param size  the number of records per page (default is 0, which retrieves all records)
+     * @param state the state to filter the results (optional)
+     * @return ResponseEntity containing a GlobalResponse with the list of customers
+     * @implNote This endpoint fetches all customer information, optionally paginated and filtered by state.
+     * @apiNote {@code GET /api/v1/mill-mitra/sales-customer/get?page={page}&size={size}&state={state}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if an error occurs while fetching the data
+     */
     @GetMapping("/get")
     public ResponseEntity<Object> getCustomer(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                               @RequestParam(name = "size", defaultValue = "0", required = false) int size,
@@ -42,6 +55,18 @@ public class SalesCustomerController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves customer information by ID.
+     *
+     * @param id the ID of the customer to retrieve
+     * @return ResponseEntity containing a GlobalResponse with the customer details
+     * @implNote This endpoint fetches customer information based on the provided ID.
+     * @apiNote {@code GET /api/v1/mill-mitra/sales-customer/get-by-id?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if an error occurs while fetching the data
+     * @throws EntityNotFoundException if the customer with the specified ID is not found
+     */
     @GetMapping("/get-by-id")
     public ResponseEntity<Object> getById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -51,6 +76,19 @@ public class SalesCustomerController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Creates a new customer.
+     *
+     * @param customerDto the DTO containing customer details
+     * @return ResponseEntity containing a GlobalResponse with the created customer details
+     * @implNote This endpoint allows the creation of a new customer in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/sales-customer/create}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     * @throws EntityNotFoundException if the provided data references an entity that does not exist
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createCustomer(@RequestBody @Valid CustomerDto customerDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -60,6 +98,19 @@ public class SalesCustomerController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    /**
+     * Updates an existing customer.
+     *
+     * @param customerDto the DTO containing updated customer details
+     * @return ResponseEntity containing a GlobalResponse with the updated customer details
+     * @implNote This endpoint allows updating an existing customer's information.
+     * @apiNote {@code PUT /api/v1/mill-mitra/sales-customer/update}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     * @throws EntityNotFoundException if the customer with the specified ID is not found
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PutMapping("/update")
     public ResponseEntity<Object> updateCustomer(@RequestBody CustomerDto customerDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -69,6 +120,18 @@ public class SalesCustomerController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Deletes a customer by ID.
+     *
+     * @param id the ID of the customer to delete
+     * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @implNote This endpoint allows the deletion of a customer from the system.
+     * @apiNote {@code DELETE /api/v1/mill-mitra/sales-customer/delete?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws EntityNotFoundException if the customer with the specified ID is not found
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteCustomer(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -78,6 +141,19 @@ public class SalesCustomerController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Adds a customer to segments.
+     *
+     * @param customerDto the DTO containing customer details
+     * @return ResponseEntity containing a GlobalResponse with the updated customer details
+     * @implNote This endpoint allows adding a customer to specified segments.
+     * @apiNote {@code PUT /api/v1/mill-mitra/sales-customer/add-in-segment}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     * @throws EntityNotFoundException if the customer or segment is not found
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PutMapping("/add-in-segment")
     public ResponseEntity<Object> addInSegment(@RequestBody CustomerDto customerDto) throws AppException, EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

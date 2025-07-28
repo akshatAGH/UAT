@@ -33,6 +33,15 @@ public class TemporaryLeaderController {
 
     /**
      * Create TemporaryLeader.
+     *
+     * @param temporaryLeaderDTO the DTO containing details of the temporary leader to be created
+     * @return ResponseEntity containing a GlobalResponse with the created TemporaryLeaderDTO details
+     * @implNote This endpoint allows the creation of a new temporary leader.
+     * @apiNote {@code POST /api/v1/mill-mitra/temporary-leader/create}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException if an application-specific error occurs
      */
     @PostMapping("/create")
     public ResponseEntity<Object> createTemporaryLeader(@RequestBody TemporaryLeaderDTO temporaryLeaderDTO) throws InvalidArgumentException, AppException {
@@ -45,6 +54,14 @@ public class TemporaryLeaderController {
 
     /**
      * Update TemporaryLeader.
+     *
+     * @param temporaryLeaderDTO the DTO containing details of the temporary leader to be updated
+     * @return ResponseEntity containing a GlobalResponse with the updated TemporaryLeaderDTO details
+     * @implNote This endpoint allows the update of an existing temporary leader.
+     * @apiNote {@code PUT /api/v1/mill-mitra/temporary-leader/update}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     * @throws EntityNotFoundException if the temporary leader to be updated is not found
      */
     @PutMapping("/update")
     public ResponseEntity<Object> updateTemporaryLeader(@RequestBody TemporaryLeaderDTO temporaryLeaderDTO) throws EntityNotFoundException {
@@ -56,7 +73,13 @@ public class TemporaryLeaderController {
     }
 
     /**
-     * Fetch all TemporaryLeaders.
+     * Get all TemporaryLeaders.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the list of all temporary leaders
+     * @implNote This endpoint fetches all temporary leaders.
+     * @apiNote {@code GET /api/v1/mill-mitra/temporary-leader/get}
+     * @author SUNIT MAL
+     * @since 24-06-25
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getAllTemporaryLeader() {
@@ -68,7 +91,16 @@ public class TemporaryLeaderController {
     }
 
     /**
-     * Delete TemporaryLeader.
+     * Delete TemporaryLeader by ID.
+     *
+     * @param id the ID of the temporary leader to be deleted
+     * @return ResponseEntity containing a GlobalResponse with the status of the deletion
+     * @implNote This endpoint allows the deletion of a temporary leader by its ID.
+     * @apiNote {@code DELETE /api/v1/mill-mitra/temporary-leader/delete}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     * @throws InvalidArgumentException if the provided ID is invalid
+     * @throws EntityNotFoundException if no temporary leader is found for the given ID
      */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteTemporaryLeader(@Valid @RequestParam(name = "id", required = true) Long id) throws InvalidArgumentException, EntityNotFoundException {

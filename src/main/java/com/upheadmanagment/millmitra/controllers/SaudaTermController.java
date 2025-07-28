@@ -32,7 +32,18 @@ public class SaudaTermController {
     @Autowired
     private MassagesUtil massagesUtil;
 
-
+    /**
+     * Retrieves a SaudaTermDTO by the specified Bhaav Response ID.
+     *
+     * @param bhaavResponseId the ID of the Bhaav Response to fetch the SaudaTerm for
+     * @return ResponseEntity containing a GlobalResponse with the SaudaTermDTO data
+     * @implNote This endpoint fetches SaudaTerm details based on Bhaav Response ID.
+     * @apiNote {@code GET /api/v1/mill-mitra/SaudaTerm/get-by-bhaav-response-id?bhaavResponseId={id}}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     * @throws EntityNotFoundException if no SaudaTerm is found for the given Bhaav Response ID
+     * @throws InvalidArgumentException if the provided Bhaav Response ID is invalid
+     */
     @GetMapping("/get-by-bhaav-response-id")
     public ResponseEntity<GlobalResponse<SaudaTermDTO>> getByBhaavResponseId(@RequestParam(name = "bhaavResponseId", required = true) Long bhaavResponseId) throws EntityNotFoundException, InvalidArgumentException {
         SaudaTermDTO saudaTermDTO = saudaTermService.getByBhaavResponseId(bhaavResponseId);
@@ -47,7 +58,15 @@ public class SaudaTermController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-
+    /**
+     * Retrieves all Sauda terms including PaymentTerm, Weightment, FinalWeightment, Packing, and Freight.
+     *
+     * @return Map containing all Sauda terms categorized by their type
+     * @implNote This endpoint fetches all Sauda terms and returns them in a structured format.
+     * @apiNote {@code GET /api/v1/mill-mitra/SaudaTerm/get-sauda-term}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     */
     @GetMapping("/get-sauda-term")
     public Map<String, Object> getAllSaudaTermEnums() {
         return Map.of(
@@ -59,6 +78,18 @@ public class SaudaTermController {
         );
     }
 
+    /**
+     * Edits an existing Sauda term by its ID.
+     *
+     * @param saudaTermDTO the DTO containing updated details for the Sauda term
+     * @return ResponseEntity containing a GlobalResponse with the updated Sauda term details
+     * @implNote This endpoint allows the update of an existing Sauda term in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/SaudaTerm/edit-sauda-term}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     * @throws EntityNotFoundException if no Sauda term is found with the given ID
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PutMapping("/edit-sauda-term")
     public ResponseEntity<GlobalResponse<Object>> editSaudaTermById(@RequestBody SaudaTermDTO saudaTermDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

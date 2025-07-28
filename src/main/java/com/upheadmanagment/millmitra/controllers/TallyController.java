@@ -37,16 +37,29 @@ public class TallyController {
     private TallyService tallyService;
 
     /**
-     * Endpoint sends a purchase voucher to tally.
-     * This endpoint returns a GlobalResponse indicating the success of sending tally voucher information.
+     * Uploads a list of purchase vouchers to Tally.
      *
-     * @return GlobalResponse indicating the success of sending tally voucher information.
+     * @param vouchers the list of TallyPurchaseVoucher objects to be uploaded
+     * @return GlobalResponse containing the result of the upload operation
+     * @implNote This endpoint allows uploading purchase vouchers to Tally.
+     * @apiNote {@code POST /api/v1/mill-mitra/tally/voucher-up}
+     * @author SUNIT MAL
+     * @since 24-06-25
      */
     @PostMapping("/voucher-up")
     public GlobalResponse<Object> purchaseVoucherUp(@RequestBody List<TallyPurchaseVoucher> vouchers) {
         return GlobalResponse.of(200, tallyService.tallyPurchaseVoucherUp(vouchers), "Tally Voucher up successfully");
     }
 
+    /**
+     * Retrieves Tally vouchers for purchase.
+     *
+     * @return ResponseEntity containing the Tally vouchers for purchase
+     * @implNote This endpoint fetches Tally vouchers related to purchases.
+     * @apiNote {@code GET /api/v1/mill-mitra/tally/ledger}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     */
     @GetMapping("/ledger")
     public ResponseEntity<Object> getTallyVouchersForPurchase() {
         JsonNode response = tallyService.tallyLedgerCollectForPurchase();
@@ -57,6 +70,15 @@ public class TallyController {
         }
     }
 
+    /**
+     * Retrieves Tally vouchers for sales.
+     *
+     * @return ResponseEntity containing the Tally vouchers for sales
+     * @implNote This endpoint fetches Tally vouchers related to sales.
+     * @apiNote {@code GET /api/v1/mill-mitra/tally/ledger-sales}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     */
     @GetMapping("/ledger-sales")
     public ResponseEntity<Object> getTallyVouchersForSales() {
         JsonNode response = tallyService.tallyLedgerCollectForSales();
@@ -67,6 +89,18 @@ public class TallyController {
         }
     }
 
+    /**
+     * Collects feedback for a purchase in Tally.
+     * This endpoint updates the status of a purchase feedback in Tally.
+     *
+     * @param status     the status of the feedback (true for success, false for failure)
+     * @param inboundId  the ID of the inbound record to update
+     * @return GlobalResponse indicating the success of the operation
+     * @implNote This endpoint collects feedback for a purchase in Tally.
+     * @apiNote {@code GET /api/v1/mill-mitra/tally/feedBack}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     */
     @LogApiRequest(type = "Get Tally feedback")
     @GetMapping("/feedBack")
     public GlobalResponse<Object> purchaseFeedbackCollect(@RequestParam("status") boolean status, @RequestParam(name = "inboundId") Long inboundId) {

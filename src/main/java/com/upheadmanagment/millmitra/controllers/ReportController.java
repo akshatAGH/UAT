@@ -28,6 +28,18 @@ public class ReportController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Generates a grouped sauda report based on the provided date range.
+     *
+     * @param startDate the start date of the report (optional)
+     * @param endDate   the end date of the report (optional)
+     * @return ResponseEntity containing a GlobalResponse with the generated report data
+     * @implNote This endpoint generates a grouped sauda report for the specified date range.
+     * @apiNote {@code GET /api/v1/mill-mitra/reporting/generate?startDate={startDate}&endDate={endDate}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if an error occurs while generating the report
+     */
     @GetMapping("/generate")
     public ResponseEntity<Object> generateSaudaReport(
             @RequestParam(value = "startDate", required = false) LocalDateTime startDate,

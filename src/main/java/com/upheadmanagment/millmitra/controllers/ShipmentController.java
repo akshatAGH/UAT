@@ -31,6 +31,18 @@ public class ShipmentController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Creates a new shipment.
+     *
+     * @param requestDTO the DTO containing details of the shipment to be created
+     * @return ResponseEntity containing a GlobalResponse with the created ShipmentDTO details
+     * @implNote This endpoint allows the creation of a new shipment.
+     * @apiNote {@code POST /api/v1/mill-mitra/shipment/create}
+     * @author SUNIT MAL
+     * @since 24-06-25
+     * @throws AppException if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createShipment(@RequestBody ShipmentDTO requestDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
