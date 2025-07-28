@@ -548,6 +548,12 @@ public class ProductSaudaService extends BaseService {
     public PurchaseOrderInformationDTO standardLoanSauda(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         log.info("Direct Dispatch Information region: {}", purchaseOrderInformationDTO.getRegion());
+        if (purchaseOrderInformationDTO.getBrokerId() <= 0L) {
+            purchaseOrderInformationDTO.setBrokerId(null);
+        }
+        if (purchaseOrderInformationDTO.getCustomerId() <= 0L) {
+            purchaseOrderInformationDTO.setCustomerId(null);
+        }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
 
