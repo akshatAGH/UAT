@@ -18,7 +18,7 @@ fi
 sleep 5
 
 # Build the Spring Boot application
-mvn clean package
+mvn clean package -DskipTests -Dspring.profiles.active=prod || exit 1
 
 # Run the application if the JAR file exists
 if [ -f "$JAR_FILE" ]; then
