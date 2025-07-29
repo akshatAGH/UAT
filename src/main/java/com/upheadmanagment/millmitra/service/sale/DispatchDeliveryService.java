@@ -300,7 +300,7 @@ public class DispatchDeliveryService extends BaseService {
     }
 
     @Transactional
-    public List<DispatchDeliveryDTO> batchUpdateDispatchReport(List<DispatchDeliveryDTO> dispatchDeliveryDTOS) throws EntityNotFoundException {
+    public List<DispatchDeliveryDTO> batchUpdateDispatchReport(List<DispatchDeliveryDTO> dispatchDeliveryDTOS) {
 
         List<DispatchDeliveryDTO> res = new ArrayList<>();
 
