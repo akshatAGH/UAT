@@ -199,7 +199,7 @@ public class ProductBhaavBookController {
     }
 
     @GetMapping("/get-init/whatsapp")
-    public ResponseEntity<Object> initialInformationForWhatsApp(@RequestHeader("wa") String whatsappNumber) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> initialInformationForWhatsApp(@RequestHeader("wa") String whatsappNumber) throws InvalidArgumentException {
 //        get a header from the request and from that get whatsapp number and send to service
         return new ResponseEntity<>(productSaudaService.getWhatsAppInitialInformation(whatsappNumber), HttpStatus.OK);
     }

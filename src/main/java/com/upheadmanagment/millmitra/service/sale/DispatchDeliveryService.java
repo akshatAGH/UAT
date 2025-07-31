@@ -286,7 +286,7 @@ public class DispatchDeliveryService extends BaseService {
         return mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
     }
 
-    @Transactional // TODO: add endpoint and massage properties.
+    @Transactional
     public DeliveryLogDTO dispatchUpdate(DeliveryLogDTO deliveryLogDTO) throws EntityNotFoundException {
         DeliveryLog deliveryLog = deliveryLogRepo.findById(deliveryLogDTO.getId()).orElseThrow(
                 () -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DeliveryLog.Invalid.message"))
@@ -317,7 +317,6 @@ public class DispatchDeliveryService extends BaseService {
                 res.add(mappedDto);
             } catch (Exception e) {
                 System.err.println("Skipping ID: " + dispatchDeliveryDTO.getId() + " due to error: " + e.getMessage());
-                continue;
             }
         }
         return res;
