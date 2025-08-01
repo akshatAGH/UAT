@@ -8,11 +8,24 @@ package com.upheadmanagment.millmitra.repository.helper;
 
 import com.upheadmanagment.millmitra.entity.*;
 
-public record ClaimInformation(
+public record InboundInfoWithClaim(
         InboundDetails inboundDetails,
         Shipment shipment,
         QCClaim qcClaim,
         InwardWeight inwardWeight,
         UnloadingReport unloadingReport
 ) {
+    public InboundInfoWithClaim(
+            InboundDetails inboundDetails,
+            Shipment shipment,
+            QCClaim qcClaim,
+            InwardWeight inwardWeight,
+            UnloadingReport unloadingReport
+    ) {
+        this.inboundDetails = inboundDetails;
+        this.shipment = shipment;
+        this.qcClaim = qcClaim;
+        this.inwardWeight = inwardWeight;
+        this.unloadingReport = unloadingReport;
+    }
 }

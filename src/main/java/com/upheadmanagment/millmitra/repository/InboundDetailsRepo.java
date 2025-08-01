@@ -6,9 +6,8 @@
 
 package com.upheadmanagment.millmitra.repository;
 
-import com.upheadmanagment.millmitra.dto.purchase.ClaimReport;
 import com.upheadmanagment.millmitra.entity.InboundDetails;
-import com.upheadmanagment.millmitra.repository.helper.ClaimInformation;
+import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,7 +25,7 @@ import java.util.Optional;
 public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
 
     @Query(value = """
-                SELECT new com.upheadmanagment.millmitra.repository.helper.ClaimInformation(
+                SELECT new com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim(
                     b, s, qc, iw, ur
                 )
             FROM InboundDetails b
@@ -37,11 +36,11 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             WHERE b.createdAt BETWEEN :createdAtAfter AND :createdAtBefore
             AND b.deleted = false
             """)
-    Page<ClaimInformation> findAllByCreatedAtBetweenAndDeletedFalse(
-            @Param("fromDate") LocalDateTime createdAtAfter, @Param("toDate") LocalDateTime createdAtBefore, Pageable pageable);
+    Page<InboundInfoWithClaim> findAllByCreatedAtBetweenAndDeletedFalse(
+            @Param("createdAtAfter") LocalDateTime createdAtAfter, @Param("createdAtBefore") LocalDateTime createdAtBefore, Pageable pageable);
 
     @Query(value = """
-                SELECT new com.upheadmanagment.millmitra.repository.helper.ClaimInformation(
+                SELECT new com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim(
                     b, s, qc, iw, ur
                 )
             FROM InboundDetails b
@@ -52,8 +51,8 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             WHERE b.createdAt BETWEEN :createdAtAfter AND :createdAtBefore
             AND b.deleted = false
             """)
-    List<ClaimInformation> findAllByCreatedAtBetweenAndDeletedFalse(
-            @Param("fromDate") LocalDateTime createdAtAfter, @Param("toDate") LocalDateTime createdAtBefore);
+    List<InboundInfoWithClaim> findAllByCreatedAtBetweenAndDeletedFalse(
+            @Param("createdAtAfter") LocalDateTime createdAtAfter, @Param("createdAtBefore") LocalDateTime createdAtBefore);
 
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.id = :id " +

@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.enums.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.FirebaseService;
@@ -717,12 +718,20 @@ public class InboundService extends BaseService {
         }
     }
 
-    //Todo: @Akshat TODO
+    /**
+     * getClaimReport
+     *
+     * @param fromDate from date for the report
+     * @param toDate   to date for the report
+     * @param count    number of records to fetch
+     * @return List of ClaimReport objects containing claim information
+     * @implNote This method retrieves claim reports for a specified date range and count.
+     * @since 01-08-25
+     */
     public List<ClaimReport> getClaimReport(LocalDateTime fromDate, LocalDateTime toDate, int count) {
-
-        if(count > 0){
-            Page<com.upheadmanagment.millmitra.repository.helper.ClaimInformation> claimInformationsPage = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
-            return claimInformationsPage.stream()
+        if (count > 0) {
+            Page<InboundInfoWithClaim> claimInformationsPage = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+            return claimInformationsPage.getContent().parallelStream()
                     .map(info -> {
                         InboundDetails b = info.inboundDetails();
                         Shipment s = info.shipment();
@@ -757,8 +766,8 @@ public class InboundService extends BaseService {
                     .collect(Collectors.toList());
 
         } else {
-            List<com.upheadmanagment.millmitra.repository.helper.ClaimInformation> claimInformations = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate);
-            return claimInformations.parallelStream()
+            List<InboundInfoWithClaim> inboundInfoWithClaims = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate);
+            return inboundInfoWithClaims.parallelStream()
                     .map(info -> {
                         InboundDetails b = info.inboundDetails();
                         Shipment s = info.shipment();
