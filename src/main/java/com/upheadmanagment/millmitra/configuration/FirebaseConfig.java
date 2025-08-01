@@ -33,7 +33,7 @@ public class FirebaseConfig {
      * @throws IOException if there is an error loading the credentials
      */
     @Bean
-    @Lazy
+    @Lazy(value = false)
     public GoogleCredentials googleCredentials() throws IOException {
         // Load the service account file using ClassPathResource
         String resource = System.getenv("GOOGLE_APPLICATION_CREDENTIALS");

@@ -7,6 +7,7 @@
 
 package com.upheadmanagment.millmitra.controllers;
 
+import com.upheadmanagment.millmitra.dto.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -176,9 +177,18 @@ public class DispatchServiceController {
      * @throws EntityNotFoundException if any of the provided DispatchDeliveryDTOs do not exist
      */
     @PutMapping("/batch-update")
-    public ResponseEntity<Object> batchUpdateDispatchDelivery(@RequestBody List<DispatchDeliveryDTO> dispatchDeliveryDTOs) throws EntityNotFoundException {
+    public ResponseEntity<Object> batchUpdateDispatchDelivery(@RequestBody List<DispatchDeliveryDTO> dispatchDeliveryDTOs) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.batchUpdateDispatchReport(dispatchDeliveryDTOs));
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess(successMessage));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/information-update")
+    public ResponseEntity<Object> batchUpdateDispatchDeliveryByMill(@RequestBody DeliveryLogDTO deliveryLogDTO) throws EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setData(dispatchDeliveryService.dispatchUpdate(deliveryLogDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage));
         return new ResponseEntity<>(response, HttpStatus.OK);

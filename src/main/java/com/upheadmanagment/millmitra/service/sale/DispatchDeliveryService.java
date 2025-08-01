@@ -20,7 +20,6 @@ import com.upheadmanagment.millmitra.repository.helper.ProductQuantity;
 import com.upheadmanagment.millmitra.security.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.FirebaseService;
-import com.upheadmanagment.millmitra.service.ProductService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -44,8 +43,6 @@ public class DispatchDeliveryService extends BaseService {
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
     @Autowired
-    private UserMillRepo userMillRepo;
-    @Autowired
     private DeliveryLogRepo deliveryLogRepo;
     @Autowired
     private ProductBagMappingRepo productBagMappingRepo;
@@ -57,8 +54,6 @@ public class DispatchDeliveryService extends BaseService {
     private MassagesUtil massagesUtil;
     @Autowired
     private FirebaseService firebaseService;
-    @Autowired
-    private ProductService productService;
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -281,6 +276,7 @@ public class DispatchDeliveryService extends BaseService {
      * @param dispatchDeliveryDTO The DispatchDelivery entity to map.
      * @return The mapped DispatchDeliveryDTO.
      */
+    @Transactional
     public DispatchDeliveryDTO updateDispatchReport(DispatchDeliveryDTO dispatchDeliveryDTO) throws EntityNotFoundException {
         DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findById(dispatchDeliveryDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DispatchDelivery.Invalid.message")));
@@ -291,7 +287,20 @@ public class DispatchDeliveryService extends BaseService {
     }
 
     @Transactional
-    public List<DispatchDeliveryDTO> batchUpdateDispatchReport(List<DispatchDeliveryDTO> dispatchDeliveryDTOS) throws EntityNotFoundException {
+    public DeliveryLogDTO dispatchUpdate(DeliveryLogDTO deliveryLogDTO) throws EntityNotFoundException {
+        DeliveryLog deliveryLog = deliveryLogRepo.findById(deliveryLogDTO.getId()).orElseThrow(
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DeliveryLog.Invalid.message"))
+        );
+        PartialUpdateUtil.updateIfNotNull(deliveryLogDTO.getTransporterName(), deliveryLog::setTransporterName);
+        PartialUpdateUtil.updateIfNotNull(deliveryLogDTO.getTruckName(), deliveryLog::setTruckName);
+        PartialUpdateUtil.updateIfNotNull(deliveryLogDTO.getInTime(), deliveryLog::setInTime);
+        PartialUpdateUtil.updateIfNotNull(deliveryLogDTO.getOutTime(), deliveryLog::setOutTime);
+        deliveryLog = deliveryLogRepo.save(deliveryLog);
+        return modelMapper.map(deliveryLog, DeliveryLogDTO.class);
+    }
+
+    @Transactional
+    public List<DispatchDeliveryDTO> batchUpdateDispatchReport(List<DispatchDeliveryDTO> dispatchDeliveryDTOS) {
 
         List<DispatchDeliveryDTO> res = new ArrayList<>();
 
@@ -308,7 +317,6 @@ public class DispatchDeliveryService extends BaseService {
                 res.add(mappedDto);
             } catch (Exception e) {
                 System.err.println("Skipping ID: " + dispatchDeliveryDTO.getId() + " due to error: " + e.getMessage());
-                continue;
             }
         }
         return res;

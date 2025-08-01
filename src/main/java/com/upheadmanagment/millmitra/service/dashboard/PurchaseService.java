@@ -32,10 +32,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @Service
@@ -59,24 +57,61 @@ public class PurchaseService {
     private final InwardWeightRepo inwardWeightRepo;
 
     public PurchaseDashboardResponse getPurchaseDashboard(Long millId, LocalDateTime userSelectedTime, int count) {
-        PurchaseSummaryResponse purchaseSummaryToday = getPurchaseSummary(millId, 0, userSelectedTime);
-        purchaseSummaryToday.setStartDate(null);
-        purchaseSummaryToday.setEndDate(null);
-        PurchaseSummaryResponse purchaseSummaryLastSevenDays = getPurchaseSummary(millId, count, userSelectedTime);
-        TodayStockResponse todayStockResponse = getTodayStock(millId, userSelectedTime, count);
-        ProductionResponse productionResponse = getProductionResponse(millId, userSelectedTime);
-        ElectricityAndProductionSummery electricityAndProductionSummery = getElectricityUsage(millId, userSelectedTime);
-        electricityAndProductionSummery.setTotalProductionInMT(productionResponse.getTotalProductionInMT());
-        electricityAndProductionSummery.setTotalBranProducedInMT(productionResponse.getTotalBranProducedInMT());
+        // Execute ALL major operations in parallel - including quality check report
+        CompletableFuture<PurchaseSummaryResponse> purchaseSummaryTodayFuture = CompletableFuture.supplyAsync(() -> {
+            PurchaseSummaryResponse response = getPurchaseSummary(millId, 0, userSelectedTime);
+            response.setStartDate(null);
+            response.setEndDate(null);
+            return response;
+        });
 
-        return new PurchaseDashboardResponse(
-                productionResponse,
-                purchaseSummaryToday,
-                purchaseSummaryLastSevenDays,
-                electricityAndProductionSummery,
-                todayStockResponse,
-                getQualityCheckReportSummery(userSelectedTime, count, millId)
-        );
+        CompletableFuture<PurchaseSummaryResponse> purchaseSummaryLastSevenDaysFuture = CompletableFuture.supplyAsync(() ->
+                getPurchaseSummary(millId, count, userSelectedTime));
+
+        CompletableFuture<TodayStockResponse> todayStockResponseFuture = CompletableFuture.supplyAsync(() ->
+                getTodayStockParallel(millId, userSelectedTime, count));
+
+        CompletableFuture<ProductionResponse> productionResponseFuture = CompletableFuture.supplyAsync(() ->
+                getProductionResponseParallel(millId, userSelectedTime));
+
+        CompletableFuture<ElectricityAndProductionSummery> electricityAndProductionSummeryFuture = CompletableFuture.supplyAsync(() ->
+                getElectricityUsage(millId, userSelectedTime));
+
+        CompletableFuture<List<QCSummaries>> qualityCheckReportFuture = CompletableFuture.supplyAsync(() ->
+                getQualityCheckReportSummeryParallel(userSelectedTime, count, millId));
+
+        // Use thenCombine pattern for faster result merging
+        CompletableFuture<PurchaseDashboardResponse> dashboardFuture = CompletableFuture.allOf(
+                purchaseSummaryTodayFuture,
+                purchaseSummaryLastSevenDaysFuture,
+                todayStockResponseFuture,
+                productionResponseFuture,
+                electricityAndProductionSummeryFuture,
+                qualityCheckReportFuture
+        ).thenApply(v -> {
+            // Get all results
+            PurchaseSummaryResponse purchaseSummaryToday = purchaseSummaryTodayFuture.join();
+            PurchaseSummaryResponse purchaseSummaryLastSevenDays = purchaseSummaryLastSevenDaysFuture.join();
+            TodayStockResponse todayStockResponse = todayStockResponseFuture.join();
+            ProductionResponse productionResponse = productionResponseFuture.join();
+            ElectricityAndProductionSummery electricityAndProductionSummery = electricityAndProductionSummeryFuture.join();
+            List<QCSummaries> qualityCheckReport = qualityCheckReportFuture.join();
+
+            // Merge production data into electricity summary
+            electricityAndProductionSummery.setTotalProductionInMT(productionResponse.getTotalProductionInMT());
+            electricityAndProductionSummery.setTotalBranProducedInMT(productionResponse.getTotalBranProducedInMT());
+
+            return new PurchaseDashboardResponse(
+                    productionResponse,
+                    purchaseSummaryToday,
+                    purchaseSummaryLastSevenDays,
+                    electricityAndProductionSummery,
+                    todayStockResponse,
+                    qualityCheckReport
+            );
+        });
+
+        return dashboardFuture.join();
     }
 
     /**
@@ -194,14 +229,14 @@ public class PurchaseService {
 
         // 1. Single-day fetches (current logic, efficient for individual dates)
         ProductionTableDTO smallPackagingForDayShift =
-                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId, null);
         ProductionTableDTO generalProductForDayShift =
-                productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId);
+                productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId, null);
 
         ProductionTableDTO smallPackagingForNightShift =
-                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+                smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId, null);
         ProductionTableDTO generalProductForNightShift =
-                productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId);
+                productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId, null);
 
         // 2. Aggregate totals
         BigDecimal totalDayShift = calculateTotalFromFooters(smallPackagingForDayShift)
@@ -512,6 +547,289 @@ public class PurchaseService {
         else if (Objects.isNull(a) && Objects.nonNull(b)) return b;
         else if (Objects.nonNull(a)) return a;
         else return BigDecimal.ZERO;
+    }
+
+    /**
+     * Parallel optimized version of getProductionResponse with maximum concurrency
+     * Executes all shift data fetching and calculations concurrently for fastest performance
+     */
+    @SneakyThrows
+    private ProductionResponse getProductionResponseParallel(Long millId, LocalDateTime userSelectedTime) {
+        ShiftProperties shiftProperties = shiftPropertiesRepo.findByStatingShiftFalseAndDeletedFalse()
+                .orElse(ShiftProperties.builder().toHour(LocalTime.MAX).build());
+        LocalDateTime currentDateTime = userSelectedTime.toLocalDate().atTime(shiftProperties.getToHour().minusSeconds(1));
+
+        // Execute all shift data fetching in parallel with proper exception handling
+        CompletableFuture<ProductionTableDTO> smallPackagingDayFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                return smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId, null);
+            } catch (Exception e) {
+                log.error("Error fetching small packaging day shift data: {}", e.getMessage());
+                return new ProductionTableDTO(); // Return empty DTO on error
+            }
+        });
+
+        CompletableFuture<ProductionTableDTO> generalProductDayFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                return productionService.getShiftReportTable(currentDateTime, Shift.DAY_SHIFT, "kgs", true, millId, null);
+            } catch (Exception e) {
+                log.error("Error fetching general product day shift data: {}", e.getMessage());
+                return new ProductionTableDTO(); // Return empty DTO on error
+            }
+        });
+
+        CompletableFuture<ProductionTableDTO> smallPackagingNightFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                return smallPackingService.getSmallPackingReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId, null);
+            } catch (Exception e) {
+                log.error("Error fetching small packaging night shift data: {}", e.getMessage());
+                return new ProductionTableDTO(); // Return empty DTO on error
+            }
+        });
+
+        CompletableFuture<ProductionTableDTO> generalProductNightFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                return productionService.getShiftReportTable(currentDateTime, Shift.NIGHT_SHIFT, "kgs", true, millId, null);
+            } catch (Exception e) {
+                log.error("Error fetching general product night shift data: {}", e.getMessage());
+                return new ProductionTableDTO(); // Return empty DTO on error
+            }
+        });
+
+        // Fetch bran products in parallel with correct type
+        CompletableFuture<List<?>> branProductsFuture = CompletableFuture.supplyAsync(() ->
+                productBagMappingRepo.findProductBagMappingIdsByProductNameContaining("Bran"));
+
+        // Wait for all data to be available then process calculations in parallel
+        return CompletableFuture.allOf(smallPackagingDayFuture, generalProductDayFuture,
+                        smallPackagingNightFuture, generalProductNightFuture, branProductsFuture)
+                .thenCompose(v -> {
+                    // Get results
+                    ProductionTableDTO smallPackagingForDayShift = smallPackagingDayFuture.join();
+                    ProductionTableDTO generalProductForDayShift = generalProductDayFuture.join();
+                    ProductionTableDTO smallPackagingForNightShift = smallPackagingNightFuture.join();
+                    ProductionTableDTO generalProductForNightShift = generalProductNightFuture.join();
+                    List<?> branProducts = branProductsFuture.join();
+
+                    // Calculate totals in parallel
+                    CompletableFuture<BigDecimal> dayShiftFuture = CompletableFuture.supplyAsync(() ->
+                            calculateTotalFromFooters(smallPackagingForDayShift)
+                                    .add(calculateTotalFromFooters(generalProductForDayShift)));
+
+                    CompletableFuture<BigDecimal> nightShiftFuture = CompletableFuture.supplyAsync(() ->
+                            calculateTotalFromFooters(smallPackagingForNightShift)
+                                    .add(calculateTotalFromFooters(generalProductForNightShift)));
+
+                    // Calculate bran production in parallel with error handling
+                    CompletableFuture<BigDecimal> branProductionFuture = CompletableFuture.supplyAsync(() ->
+                            branProducts.parallelStream()
+                                    .map(productIdWithBagSize -> {
+                                        try {
+                                            // Use reflection to access id() and bagSize() methods with proper type handling
+                                            Long id = (Long) productIdWithBagSize.getClass().getMethod("id").invoke(productIdWithBagSize);
+                                            Object bagSizeObj = productIdWithBagSize.getClass().getMethod("bagSize").invoke(productIdWithBagSize);
+
+                                            // Handle both Integer and Double types for bagSize
+                                            int bagSize;
+                                            if (bagSizeObj instanceof Integer) {
+                                                bagSize = (Integer) bagSizeObj;
+                                            } else if (bagSizeObj instanceof Double) {
+                                                bagSize = ((Double) bagSizeObj).intValue();
+                                            } else if (bagSizeObj instanceof Number) {
+                                                bagSize = ((Number) bagSizeObj).intValue();
+                                            } else {
+                                                bagSize = 1; // Default fallback
+                                            }
+
+                                            CompletableFuture<BigDecimal> largePackingFuture = CompletableFuture.supplyAsync(() ->
+                                                    shiftReportRepo.findAllByProductIdsAndMillAndShiftId(id, millId, generalProductForDayShift.getShiftId())
+                                                            .parallelStream()
+                                                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(bagSize)))
+                                                            .reduce(BigDecimal.ZERO, BigDecimal::add));
+
+                                            CompletableFuture<BigDecimal> smallPackingFuture = CompletableFuture.supplyAsync(() ->
+                                                    smallPackingShiftReportRepo.findAllByProductIdsAndMillAndShiftId(id, millId, generalProductForDayShift.getShiftId())
+                                                            .parallelStream()
+                                                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(bagSize)))
+                                                            .reduce(BigDecimal.ZERO, BigDecimal::add));
+
+                                            return largePackingFuture.join().add(smallPackingFuture.join());
+                                        } catch (Exception e) {
+                                            log.error("Error processing bran product: {}", e.getMessage());
+                                            return BigDecimal.ZERO;
+                                        }
+                                    })
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    );
+
+                    // Combine all results
+                    return CompletableFuture.allOf(dayShiftFuture, nightShiftFuture, branProductionFuture)
+                            .thenApply(vv -> {
+                                BigDecimal totalDayShift = dayShiftFuture.join();
+                                BigDecimal totalNightShift = nightShiftFuture.join();
+                                BigDecimal totalBranProduced = branProductionFuture.join();
+
+                                return ProductionResponse.builder()
+                                        .dayShiftProductionInMT(getMetricTonsValue(totalDayShift).doubleValue())
+                                        .nightShiftProductionInMT(getMetricTonsValue(totalNightShift).doubleValue())
+                                        .totalProductionInMT(getMetricTonsValue(totalDayShift.add(totalNightShift)).doubleValue())
+                                        .totalBranProducedInMT(getMetricTonsValue(totalBranProduced).doubleValue())
+                                        .build();
+                            });
+                }).join();
+    }
+
+    /**
+     * Parallel optimized version of getTodayStock with concurrent data fetching
+     */
+    @SneakyThrows
+    private TodayStockResponse getTodayStockParallel(Long millId, LocalDateTime userSelectedTime, int count) {
+        // Execute multiple database operations in parallel
+        CompletableFuture<BigDecimal> pendingStockFuture = CompletableFuture.supplyAsync(() ->
+                inwardWeightRepo.findAllByCreatedAtBetweenAndDeletedFalseNative(
+                                userSelectedTime.toLocalDate().atStartOfDay(),
+                                millId,
+                                List.of(SaudaStatus.UNLOADING_COMPLETE.name(), SaudaStatus.PAYMENT_COMPLETED.name())
+                        ).parallelStream()
+                        .map(obj -> (BigDecimal) obj[1])
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+
+        CompletableFuture<WheatStockEntityDTO> wheatStockFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                return wheatStockService.getWheatStock(userSelectedTime, List.of(millId));
+            } catch (Exception e) {
+                log.error("Error fetching wheat stock: {}", e.getMessage());
+                return new WheatStockEntityDTO(); // Return empty DTO on error
+            }
+        });
+
+        // Calculate average production in parallel for multiple days
+        CompletableFuture<Double> averageProductionFuture = CompletableFuture.supplyAsync(() -> {
+            List<CompletableFuture<Double>> productionFutures = new ArrayList<>();
+
+            for (int i = 0; i < count; i++) {
+                LocalDateTime day = userSelectedTime.minusDays(i);
+                productionFutures.add(CompletableFuture.supplyAsync(() ->
+                        getProductionResponse(millId, day).getTotalProductionInMT()));
+            }
+
+            List<Double> productions = productionFutures.stream()
+                    .map(CompletableFuture::join)
+                    .toList();
+
+            double totalProduction = productions.stream().mapToDouble(Double::doubleValue).sum();
+            long validDays = productions.stream().filter(p -> p > 0).count();
+
+            return validDays > 0 ? totalProduction / validDays : 0.0;
+        });
+
+        // Wait for all operations and build response
+        return CompletableFuture.allOf(pendingStockFuture, wheatStockFuture, averageProductionFuture)
+                .thenApply(v -> {
+                    BigDecimal pendingStock = pendingStockFuture.join();
+                    WheatStockEntityDTO wheatStockEntityDTO = wheatStockFuture.join();
+                    Double averageProduction = averageProductionFuture.join();
+
+                    return TodayStockResponse.builder()
+                            .pendingPurchaseQuantityInMT(getMetricTonsValue(pendingStock))
+                            .totalWheatStockInMT(getMetricTonsValue(
+                                    Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
+                                            .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
+                            .averageProductionInMT(averageProduction)
+                            .build();
+                }).join();
+    }
+
+    /**
+     * Parallel optimized version of getQualityCheckReportSummery with concurrent database operations
+     */
+    @SneakyThrows
+    private List<QCSummaries> getQualityCheckReportSummeryParallel(LocalDateTime userSelectedTime, int count, Long millId) {
+        LocalDateTime startDate = userSelectedTime.toLocalDate().minusDays(count).atStartOfDay();
+        LocalDateTime endDate = userSelectedTime.toLocalDate().atTime(LocalTime.MAX);
+        String millJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
+
+        // Execute database queries in parallel
+        CompletableFuture<Map<Long, QualityCheckReportSummery>> qualityReportsFuture = CompletableFuture.supplyAsync(() ->
+                qualityCheckReportRepo.findAllByCreatedAtBetweenNative(startDate, endDate, millJson)
+                        .parallelStream()
+                        .map(row -> new QualityCheckReportSummery(
+                                row[0] != null ? ((Number) row[0]).longValue() : 0L,
+                                (BigDecimal) Objects.requireNonNullElse(row[1], BigDecimal.ZERO),
+                                (BigDecimal) Objects.requireNonNullElse(row[2], BigDecimal.ZERO),
+                                (BigDecimal) Objects.requireNonNullElse(row[3], BigDecimal.ZERO),
+                                (BigDecimal) Objects.requireNonNullElse(row[4], BigDecimal.ZERO),
+                                (BigDecimal) Objects.requireNonNullElse(row[5], BigDecimal.ZERO)
+                        ))
+                        .collect(Collectors.groupingBy(
+                                QualityCheckReportSummery::stateId,
+                                Collectors.reducing(
+                                        new QualityCheckReportSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
+                                        (a, b) -> new QualityCheckReportSummery(
+                                                a.stateId() != 0L ? a.stateId() : b.stateId(),
+                                                safeAverage(a.moisture(), b.moisture()),
+                                                safeAverage(a.gluten(), b.gluten()),
+                                                safeAverage(a.hectorLiter(), b.hectorLiter()),
+                                                safeAverage(a.sedimentationValue(), b.sedimentationValue()),
+                                                safeAverage(a.refraction(), b.refraction())
+                                        )
+                                )
+                        )));
+
+        CompletableFuture<Map<Long, QCClaimSummery>> qcClaimsFuture = CompletableFuture.supplyAsync(() ->
+                qCClaimRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate, millId)
+                        .parallelStream()
+                        .collect(Collectors.groupingBy(
+                                QCClaimSummery::stateId,
+                                Collectors.reducing(
+                                        new QCClaimSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO),
+                                        (a, b) -> new QCClaimSummery(
+                                                a.stateId() != 0L ? a.stateId() : b.stateId(),
+                                                safeAverage(a.moisturePercentage(), b.moisturePercentage()),
+                                                safeAverage(a.glutenPercentage(), b.glutenPercentage()),
+                                                safeAverage(a.refractionPercentage(), b.refractionPercentage()),
+                                                safeAverage(a.hectorLiterPercentage(), b.hectorLiterPercentage()),
+                                                safeAverage(a.sedimentationValuePercentage(), b.sedimentationValuePercentage())
+                                        )
+                                )
+                        )));
+
+        // Process results in parallel
+        return CompletableFuture.allOf(qualityReportsFuture, qcClaimsFuture)
+                .thenApply(v -> {
+                    Map<Long, QualityCheckReportSummery> qualityCheckReports = qualityReportsFuture.join();
+                    Map<Long, QCClaimSummery> qcClaims = qcClaimsFuture.join();
+
+                    return qualityCheckReports.entrySet().parallelStream()
+                            .map(entry -> {
+                                State state = stateRepo.findById(entry.getKey()).orElse(null);
+                                if (state == null) return null;
+
+                                QualityCheckReportSummery total = entry.getValue();
+                                QCClaimSummery claim = qcClaims.getOrDefault(entry.getKey(),
+                                        new QCClaimSummery(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
+
+                                return new QCSummaries(
+                                        state.getStateName(),
+                                        new AverageValues(
+                                                total.moisture(),
+                                                total.gluten(),
+                                                total.refraction(),
+                                                total.hectorLiter(),
+                                                total.sedimentationValue()
+                                        ),
+                                        new ClaimValues(
+                                                claim.moisturePercentage().doubleValue(),
+                                                claim.glutenPercentage().doubleValue(),
+                                                claim.refractionPercentage().doubleValue(),
+                                                claim.hectorLiterPercentage().doubleValue(),
+                                                claim.sedimentationValuePercentage().doubleValue()
+                                        )
+                                );
+                            })
+                            .filter(Objects::nonNull)
+                            .toList();
+                }).join();
     }
 
     /**

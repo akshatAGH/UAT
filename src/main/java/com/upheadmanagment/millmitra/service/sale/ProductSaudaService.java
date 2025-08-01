@@ -548,6 +548,12 @@ public class ProductSaudaService extends BaseService {
     public PurchaseOrderInformationDTO standardLoanSauda(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         log.info("Direct Dispatch Information region: {}", purchaseOrderInformationDTO.getRegion());
+        if (purchaseOrderInformationDTO.getBrokerId() <= 0L) {
+            purchaseOrderInformationDTO.setBrokerId(null);
+        }
+        if (purchaseOrderInformationDTO.getCustomerId() <= 0L) {
+            purchaseOrderInformationDTO.setCustomerId(null);
+        }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
 
@@ -640,6 +646,7 @@ public class ProductSaudaService extends BaseService {
     /**
      * saudaStatusReport - Generates a Sauda status report for a given date range.
      * Logic: Fetches Purchase Order Information and product details within the date range.
+     * Returns data like getSalesPendingSauda() - quantity in Bag & price in quintal.
      *
      * @param fromDate The start date of the report.
      * @param toDate   The end date of the report.
@@ -648,13 +655,35 @@ public class ProductSaudaService extends BaseService {
     public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+
+        // Fetch data and apply conversion in a single stream for optimization
+        List<PurchaseOrderInformationDTO> reportData = purchaseOrderInformationRepo
+                .findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate)
+                .parallelStream()
+                .map(entity -> {
+                    PurchaseOrderInformationDTO dto = this.mapFromDirectDispatchEntity(entity);
+                    if (dto != null && dto.getProduct() != null) {
+                        // Apply BAG to QUINTAL conversion like getSalesPendingSauda()
+                        dto.getProduct().forEach(productDto -> {
+                            ProductDTO product = productDto.getProduct();
+                            if ("BAG".equalsIgnoreCase(product.getType())) {
+                                // Convert price from BAG to QUINTAL
+                                BigDecimal convertedPrice = getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
+                                product.setSaudaAmount(convertedPrice);
+                                product.setType("QUINTAL");
+                            }
+                        });
+                    }
+                    return dto;
+                })
+                .filter(Objects::nonNull)
+                .toList();
+
         return Map.of(
-                "report", purchaseOrderInformationRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate).stream().map(this::mapFromDirectDispatchEntity).toList(),
+                "report", reportData,
                 "productList", productBagMappingRepo.findAllByDeletedFalse().stream().map(productService::mapFromProductBagMapping).toList()
         );
     }
-
-    // swapping method.
 
     /**
      * swapForToExMill - Swaps a FOR Sauda to Ex-Mill.
