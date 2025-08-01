@@ -6,8 +6,12 @@
 
 package com.upheadmanagment.millmitra.repository;
 
+import com.upheadmanagment.millmitra.dto.purchase.ClaimReport;
 import com.upheadmanagment.millmitra.entity.InboundDetails;
+import com.upheadmanagment.millmitra.repository.helper.ClaimInformation;
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +24,37 @@ import java.util.Optional;
 
 @Repository
 public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> {
+
+    @Query(value = """
+                SELECT new com.upheadmanagment.millmitra.repository.helper.ClaimInformation(
+                    b, s, qc, iw, ur
+                )
+            FROM InboundDetails b
+            LEFT JOIN Shipment s ON b.shipmentId = s.id
+            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
+            LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
+            WHERE b.createdAt BETWEEN :createdAtAfter AND :createdAtBefore
+            AND b.deleted = false
+            """)
+    Page<ClaimInformation> findAllByCreatedAtBetweenAndDeletedFalse(
+            @Param("fromDate") LocalDateTime createdAtAfter, @Param("toDate") LocalDateTime createdAtBefore, Pageable pageable);
+
+    @Query(value = """
+                SELECT new com.upheadmanagment.millmitra.repository.helper.ClaimInformation(
+                    b, s, qc, iw, ur
+                )
+            FROM InboundDetails b
+            LEFT JOIN Shipment s ON b.shipmentId = s.id
+            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
+            LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
+            WHERE b.createdAt BETWEEN :createdAtAfter AND :createdAtBefore
+            AND b.deleted = false
+            """)
+    List<ClaimInformation> findAllByCreatedAtBetweenAndDeletedFalse(
+            @Param("fromDate") LocalDateTime createdAtAfter, @Param("toDate") LocalDateTime createdAtBefore);
+
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.id = :id " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +

@@ -34,6 +34,8 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -718,7 +720,78 @@ public class InboundService extends BaseService {
     //Todo: @Akshat TODO
     public List<ClaimReport> getClaimReport(LocalDateTime fromDate, LocalDateTime toDate, int count) {
 
-        return null;
+        if(count > 0){
+            Page<com.upheadmanagment.millmitra.repository.helper.ClaimInformation> claimInformationsPage = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+            return claimInformationsPage.stream()
+                    .map(info -> {
+                        InboundDetails b = info.inboundDetails();
+                        Shipment s = info.shipment();
+                        QCClaim qc = info.qcClaim();
+                        InwardWeight iw = info.inwardWeight();
+                        UnloadingReport ur = info.unloadingReport();
+
+                        ClaimReport.ClaimInformation claimData = new ClaimReport.ClaimInformation(
+                                qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--",
+                                qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--",
+                                qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--",
+                                qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--",
+                                qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--",
+                                iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--",
+                                iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--"
+                        );
+
+                        return new ClaimReport(
+                                b.getId(),
+                                s != null ? s.getSupplier() : "--",
+                                s != null ? s.getTruckNumber() : "--",
+                                b.getCreatedAt(),
+                                b.getSaudaStatus(),
+                                claimData
+                        );
+                    })
+                    .collect(Collectors.toList());
+
+        } else {
+            List<com.upheadmanagment.millmitra.repository.helper.ClaimInformation> claimInformations = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate);
+            return claimInformations.parallelStream()
+                    .map(info -> {
+                        InboundDetails b = info.inboundDetails();
+                        Shipment s = info.shipment();
+                        QCClaim qc = info.qcClaim();
+                        InwardWeight iw = info.inwardWeight();
+                        UnloadingReport ur = info.unloadingReport();
+
+                        ClaimReport.ClaimInformation claimData = new ClaimReport.ClaimInformation(
+                                qc != null ? String.valueOf(qc.getMoistureClaimAmount()) : "--",
+                                qc != null ? String.valueOf(qc.getHectorLiterClaimAmount()) : "--",
+                                qc != null ? String.valueOf(qc.getRefractionClaimAmount()) : "--",
+                                qc != null ? String.valueOf(qc.getGlutenClaimAmount()) : "--",
+                                qc != null ? String.valueOf(qc.getSedimentationValueClaimAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getDankiDamageAcceptedAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getRezaAcceptedAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getMixedBagsAcceptedAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getPlasticBagsAcceptedAmount()) : "--",
+                                ur != null ? String.valueOf(ur.getWetBagsAcceptedAmount()) : "--",
+                                iw != null ? String.valueOf(iw.getAcceptedAmount()) : "--",
+                                iw != null ? String.valueOf(iw.getDriverClaimAmount()) : "--"
+                        );
+
+                        return new ClaimReport(
+                                b.getId(),
+                                s != null ? s.getSupplier() : "--",
+                                s != null ? s.getTruckNumber() : "--",
+                                b.getCreatedAt(),
+                                b.getSaudaStatus(),
+                                claimData
+                        );
+                    })
+                    .collect(Collectors.toList());
+        }
     }
 
     /**
