@@ -24,7 +24,16 @@ public class FreightController {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    // Get Freight with Pagination
+    /**
+     * Retrieves a list of freight records.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the list of freight records
+     * @implNote This endpoint retrieves all freight records.
+     * @apiNote {@code GET /api/v1/mill-mitra/freight/get}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @GetMapping("/get")
     public ResponseEntity<Object> getFreight() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -34,7 +43,15 @@ public class FreightController {
         return ResponseEntity.ok(response);
     }
 
-    // Get Freight with Pagination
+    /**
+     * Retrieves a formatted list of freight records.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the formatted list of freight records
+     * @implNote This endpoint retrieves all freight records in a formatted manner.
+     * @apiNote {@code GET /api/v1/mill-mitra/freight/get-formatted}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     */
     @GetMapping("/get-formatted")
     public ResponseEntity<Object> getFreightFormat() {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -44,7 +61,18 @@ public class FreightController {
         return ResponseEntity.ok(response);
     }
 
-    // Create Freight
+    /**
+     * Creates a new freight record.
+     *
+     * @param freightDTO the FreightDTO object containing the details of the freight to be created
+     * @return ResponseEntity containing a GlobalResponse with the created freight record
+     * @implNote This endpoint allows the creation of a new freight record.
+     * @apiNote {@code POST /api/v1/mill-mitra/freight/create}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     * @throws EntityNotFoundException if no entity is found for the given ID
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createFreight(@RequestBody @Valid FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -54,7 +82,18 @@ public class FreightController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    // Update Freight
+    /**
+     * Updates an existing freight record.
+     *
+     * @param freightDTO the FreightDTO object containing the updated details
+     * @return ResponseEntity containing a GlobalResponse with the updated freight record
+     * @implNote This endpoint allows updating an existing freight record.
+     * @apiNote {@code PUT /api/v1/mill-mitra/freight/update}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     * @throws EntityNotFoundException if no freight record is found for the given ID
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PutMapping("/update")
     public ResponseEntity<Object> updateFreight(@RequestBody FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -64,6 +103,17 @@ public class FreightController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Updates multiple freight records in bulk.
+     *
+     * @param freightDTO List of FreightDTO objects to be updated
+     * @return ResponseEntity containing a GlobalResponse with the updated freight records
+     * @implNote This endpoint allows bulk updating of freight records.
+     * @apiNote {@code PUT /api/v1/mill-mitra/freight/update-all}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PutMapping("/update-all")
     public ResponseEntity<Object> updateBulkFreight(@RequestBody List<FreightDTO> freightDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -73,7 +123,18 @@ public class FreightController {
         return ResponseEntity.ok(response);
     }
 
-    // Delete Freight
+    /**
+     * Deletes a freight record by its ID.
+     *
+     * @param id the ID of the freight record to be deleted
+     * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @implNote This endpoint allows the deletion of a freight record based on the provided ID.
+     * @apiNote {@code DELETE /api/v1/mill-mitra/freight/delete?id={id}}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     * @throws EntityNotFoundException if no freight record is found for the given ID
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteFreight(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

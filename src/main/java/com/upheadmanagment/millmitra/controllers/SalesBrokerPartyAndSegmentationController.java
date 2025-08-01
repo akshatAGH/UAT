@@ -27,6 +27,17 @@ public class SalesBrokerPartyAndSegmentationController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Retrieves all favorite broker party and segmentation information.
+     *
+     * @param state the state to filter the results (optional)
+     * @return ResponseEntity containing a GlobalResponse with the list of favorite broker party and segmentation
+     * @implNote This endpoint fetches all favorite broker party and segmentation information, optionally filtered by state.
+     * @apiNote {@code GET /api/v1/mill-mitra/sales-broker-party/get-All-favourite?state={state}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if an error occurs while fetching the data
+     */
     @GetMapping("/get-All-favourite")
     public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -36,6 +47,17 @@ public class SalesBrokerPartyAndSegmentationController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves all broker party and segmentation information.
+     *
+     * @param state the state to filter the results (optional)
+     * @return ResponseEntity containing a GlobalResponse with the list of all broker party and segmentation
+     * @implNote This endpoint fetches all broker party and segmentation information, optionally filtered by state.
+     * @apiNote {@code GET /api/v1/mill-mitra/sales-broker-party/get-All?state={state}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if an error occurs while fetching the data
+     */
     @GetMapping("/get-All")
     public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -45,6 +67,16 @@ public class SalesBrokerPartyAndSegmentationController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves all broker party and segmentation information with product sauda response.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the list of all broker party and segmentation with product sauda response
+     * @implNote This endpoint fetches all broker party and segmentation information with product sauda response.
+     * @apiNote {@code GET /api/v1/mill-mitra/sales-broker-party/get-all-product-sauda-response}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if an error occurs while fetching the data
+     */
     @GetMapping("/get-all-product-sauda-response")
     public ResponseEntity<Object> getAllBrokerPartyAndSegmentation() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

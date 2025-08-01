@@ -30,7 +30,15 @@ public class MillController {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    // 1. Get All Mill
+    /**
+     * Retrieves all mills.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the list of all mills
+     * @implNote This endpoint fetches all mills from the system.
+     * @apiNote {@code GET /api/v1/mill-mitra/Mill/getAll}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/getAll")
     public ResponseEntity<Object> getAllMill() {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -40,6 +48,17 @@ public class MillController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves all mills with pagination.
+     *
+     * @param page the page number to retrieve (default is 0)
+     * @param size the number of records per page (default is 10)
+     * @return ResponseEntity containing a GlobalResponse with the list of mills
+     * @implNote This endpoint fetches all mills with pagination support.
+     * @apiNote {@code GET /api/v1/mill-mitra/Mill/get-all-mill?page={page}&size={size}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/get-all-mill")
     public ResponseEntity<Object> getAllMill(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                              @RequestParam(name = "size", defaultValue = "10", required = false) int size) {
@@ -50,7 +69,18 @@ public class MillController {
         return ResponseEntity.ok(response);
     }
 
-
+    /**
+     * Creates a new mill.
+     *
+     * @param millDTO the DTO containing details for the mill to be created
+     * @return ResponseEntity containing a GlobalResponse with the created mill details
+     * @implNote This endpoint allows the creation of a new mill record in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/Mill/createMill}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException if an application-specific error occurs
+     */
     @PostMapping("/createMill")
     public ResponseEntity<GlobalResponse<Object>> createMill(@RequestBody @Valid MillDTO millDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -61,6 +91,17 @@ public class MillController {
 
     }
 
+    /**
+     * Retrieves a mill by its ID.
+     *
+     * @param id the ID of the mill to be retrieved
+     * @return ResponseEntity containing a GlobalResponse with the mill details
+     * @implNote This endpoint fetches a mill record based on the provided ID.
+     * @apiNote {@code GET /api/v1/mill-mitra/Mill/getMillById?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws EntityNotFoundException if the mill with the specified ID is not found
+     */
     @DeleteMapping("/deleteMill")
     public ResponseEntity<GlobalResponse<Object>> deleteMill(@RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -70,8 +111,17 @@ public class MillController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-
-    // 4. Edit State
+    /**
+     * Edits an existing mill by its ID.
+     *
+     * @param millDTO the DTO containing details for the mill to be edited
+     * @return ResponseEntity containing a GlobalResponse with the updated mill details
+     * @implNote This endpoint allows the editing of an existing mill record in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/Mill/editMill}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws EntityNotFoundException if the mill with the specified ID is not found
+     */
     @PutMapping("/editMill")
     public ResponseEntity<GlobalResponse<Object>> editMillById(@RequestBody MillDTO millDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();

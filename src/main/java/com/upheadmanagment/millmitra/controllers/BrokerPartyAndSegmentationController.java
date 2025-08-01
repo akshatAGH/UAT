@@ -25,6 +25,16 @@ public class BrokerPartyAndSegmentationController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Retrieves all broker party and segmentation records, optionally filtered by state.
+     *
+     * @param state the state to filter records by (optional)
+     * @return a ResponseEntity containing a GlobalResponse with the list of broker party and segmentation records
+     * @implNote This endpoint retrieves all broker party and segmentation records.
+     * @apiNote {@code GET /api/v1/mill-mitra/broker-party/get-All-favourite?state={state}}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     */
     @GetMapping("/get-All-favourite")
     public ResponseEntity<Object> getAllFavoriteBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -34,6 +44,16 @@ public class BrokerPartyAndSegmentationController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves all broker party and segmentation records, optionally filtered by state.
+     *
+     * @param state the state to filter records by (optional)
+     * @return a ResponseEntity containing a GlobalResponse with the list of broker party and segmentation records
+     * @implNote This endpoint retrieves all broker party and segmentation records.
+     * @apiNote {@code GET /api/v1/mill-mitra/broker-party/get-All?state={state}}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     */
     @GetMapping("/get-All")
     public ResponseEntity<Object> getAllBrokerPartyAndSegmentation(@RequestParam(name = "state", required = false) String state) {
         GlobalResponse<Object> response = new GlobalResponse<>();

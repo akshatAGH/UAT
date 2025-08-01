@@ -24,6 +24,15 @@ public class ConsumptionController {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    /**
+     * Retrieves the consumption report.
+     *
+     * @return a ResponseEntity containing a GlobalResponse with the consumption report data
+     * @implNote This endpoint retrieves the consumption report.
+     * @apiNote {@code GET /api/v1/mill-mitra/consumption-report/get-report}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     */
     @GetMapping("/get-report")
     public ResponseEntity<Object> getReport() {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -33,6 +42,18 @@ public class ConsumptionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    /**
+     * Creates a new consumption record.
+     *
+     * @param productId the ID of the product for which the consumption is being created
+     * @param consumptionContain the details of the consumption to be created
+     * @return a ResponseEntity containing a GlobalResponse with the created consumption data
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @implNote This endpoint allows the creation of a new consumption record.
+     * @apiNote {@code POST /api/v1/mill-mitra/consumption-report/create?productId={productId}}
+     * @author SUNIT MAL
+     * @since 24-10-23
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createConsumption(@RequestParam(name = "productId") Long productId, @RequestBody ConsumptionContain consumptionContain) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

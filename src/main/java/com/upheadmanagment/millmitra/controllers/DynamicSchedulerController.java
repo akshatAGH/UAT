@@ -24,9 +24,14 @@ public class DynamicSchedulerController {
     private DynamicSchedulerService schedulerService;
 
     /**
-     * Get All Dynamic Schedulers Status
+     * Get All Dynamic Scheduler Status
+     *
+     * @return ResponseEntity with status OK and data containing all scheduler statuses
+     * @implNote This endpoint retrieves the status of all dynamic schedulers.
+     * @apiNote {@code GET /api/v1/mill-mitra/scheduler-manager/get-all}
+     * @author SUNIT MAL
+     * @since 24-10-23
      */
-
     @GetMapping("/get-all")
     public ResponseEntity<Object> getAllSchedulerStatus() {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -37,7 +42,14 @@ public class DynamicSchedulerController {
     }
 
     /**
-     * Update Dynamic Scheduler Status
+     * Start Dynamic Scheduler
+     *
+     * @param schedulerName the name of the scheduler to start
+     * @return ResponseEntity with status OK and a success message
+     * @implNote This endpoint starts a specified dynamic scheduler.
+     * @apiNote {@code PUT /api/v1/mill-mitra/scheduler-manager/run?schedulerName={schedulerName}}
+     * @author SUNIT MAL
+     * @since 24-10-23
      */
     @PutMapping("/run")
     public ResponseEntity<Object> startSchedule(@RequestParam(value = "schedulerName") SchedulerPropertyEnum schedulerName) {
@@ -50,6 +62,13 @@ public class DynamicSchedulerController {
 
     /**
      * Stop Dynamic Scheduler
+     *
+     * @param schedulerName the name of the scheduler to stop
+     * @return ResponseEntity with status OK and a success message
+     * @implNote This endpoint stops a specified dynamic scheduler.
+     * @apiNote {@code PUT /api/v1/mill-mitra/scheduler-manager/stop?schedulerName={schedulerName}}
+     * @author SUNIT MAL
+     * @since 24-10-23
      */
     @PutMapping("/stop")
     public ResponseEntity<Object> stopSchedule(@RequestParam(value = "schedulerName") SchedulerPropertyEnum schedulerName) {

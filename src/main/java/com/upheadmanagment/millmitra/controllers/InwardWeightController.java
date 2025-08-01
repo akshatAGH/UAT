@@ -28,7 +28,18 @@ public class InwardWeightController {
     @Autowired
     private MassagesUtil massagesUtil;
 
-    // Create InwardWeight ---------------------------------------'
+    /**
+     * Creates a new inward weight record.
+     *
+     * @param inwardWeightDTO the DTO containing details for the inward weight to be created
+     * @return ResponseEntity containing a GlobalResponse with the created inward weight details
+     * @implNote This endpoint allows the creation of a new inward weight record in the system.
+     * @apiNote {@code POST /api/v1/mill-mitra/inbounding-weights/create}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws AppException if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createInwardWeight(
             @RequestBody @Valid InwardWeightDTO inwardWeightDTO
@@ -42,8 +53,15 @@ public class InwardWeightController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-
-    // Get All InwardWeights ---------------------------------------
+    /**
+     * Retrieves all inward weight records.
+     *
+     * @return ResponseEntity containing a GlobalResponse with the list of all inward weight records
+     * @implNote This endpoint fetches all inward weight records from the system.
+     * @apiNote {@code GET /api/v1/mill-mitra/inbounding-weights/getAll}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     */
     @GetMapping("/getAll")
     public ResponseEntity<Object> getAllInwardWeights() {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -53,8 +71,18 @@ public class InwardWeightController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-
-    // Update InwardWeight ---------------------------------------
+    /**
+     * Updates an existing inward weight record.
+     *
+     * @param inwardWeightDTO the DTO containing updated details for the inward weight
+     * @return ResponseEntity containing a GlobalResponse with the updated inward weight details
+     * @implNote This endpoint allows updating an existing inward weight record in the system.
+     * @apiNote {@code PUT /api/v1/mill-mitra/inbounding-weights/update}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws EntityNotFoundException if the inward weight record to be updated is not found
+     * @throws JsonProcessingException if there is an error processing JSON data
+     */
     @PutMapping("/update")
     public ResponseEntity<Object> updateInwardWeight(
             @RequestBody @Valid InwardWeightDTO inwardWeightDTO
@@ -66,8 +94,17 @@ public class InwardWeightController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-
-    // Delete InwardWeight ---------------------------------------
+    /**
+     * Deletes an inward weight record by its ID.
+     *
+     * @param id the ID of the inward weight record to be deleted
+     * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @implNote This endpoint deletes an inward weight record based on the provided ID.
+     * @apiNote {@code DELETE /api/v1/mill-mitra/inbounding-weights/delete?id={id}}
+     * @author SUNIT MAL
+     * @since 21-07-25
+     * @throws EntityNotFoundException if the inward weight record with the specified ID is not found
+     */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteInwardWeight(@Valid @RequestParam(name = "id", required = true) Long id
     ) throws EntityNotFoundException {
