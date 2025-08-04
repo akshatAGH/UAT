@@ -15,7 +15,7 @@ jobs:
       - name: Run JAR on Server
         run: |
           ssh ${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }} << 'EOF'
-          pkill -f 'java -jar' || true
+          lsof -ti:8080 | xargs -r kill -9 || true
           nohup java -jar ${{ secrets.REMOTE_DIR }}/app.jar \
             --spring.profiles.active=dev \
             --spring.datasource.username=tomkuser \
