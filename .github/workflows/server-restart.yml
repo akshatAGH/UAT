@@ -1,0 +1,24 @@
+name: server-restart.yml
+on:
+  workflow_dispatch:
+jobs:
+  Restart_Server:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH access
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.REMOTE_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Run JAR on Server
+        run: |
+          ssh ${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }} << 'EOF'
+          pkill -f 'java -jar' || true
+          nohup java -jar ${{ secrets.REMOTE_DIR }}/app.jar \
+            --spring.profiles.active=dev \
+            --spring.datasource.username=tomkuser \
+            --spring.datasource.password=Xazbghdyu76543@zap \
+            > ${{ secrets.REMOTE_DIR }}/app.log 2>&1 &
+          EOF
