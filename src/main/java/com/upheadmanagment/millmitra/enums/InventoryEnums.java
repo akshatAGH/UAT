@@ -69,7 +69,9 @@ public class InventoryEnums {
 
         // Other units
         SET,      // Set of items
-        PAIR       // Pair of items
+        PAIR,       // Pair of items
+        RIM,     // RIM - typically used for paper or similar products
+        DISTA   // Distance measurement
     }
 
 }
