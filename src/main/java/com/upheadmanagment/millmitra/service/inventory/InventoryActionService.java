@@ -159,6 +159,7 @@ public class InventoryActionService extends BaseService {
             request.setPurpose(purpose);
             request.setEmployeeName(employeeName);
             request.setDepartment(department);
+            request.setQuantityType(Objects.isNull(inventory) ? InventoryEnums.QuantityType.NONE : inventory.getQuantityType());
             e.setDeliveryQuantity(e.getQuantity());
             try {
                 storeLog(request, e);
@@ -754,7 +755,7 @@ public class InventoryActionService extends BaseService {
         InventoryLog inventoryLog = InventoryLog.builder()
                 .inventoryRequest(inventoryRequest)
                 .deliveredQuantity(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO))
-                .quantityType(inventoryRequestDTO.getQuantityType())
+                .quantityType(inventoryRequest.getQuantityType())
                 .build();
         inventoryLogRepo.save(inventoryLog);
         String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(inventoryRequest.getMillIds(), List.of()));
