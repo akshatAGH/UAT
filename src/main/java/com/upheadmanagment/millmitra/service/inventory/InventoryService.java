@@ -399,17 +399,22 @@ public class InventoryService extends BaseService {
     public List<InventoryDTO> createBatchInventory(List<InventoryDTO> inventoryDTOList) {
         List<InventoryDTO> inventoryDtos = new ArrayList<>();
         inventoryDTOList.forEach(inventoryDTO -> {
-            Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
-            Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
-            InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
-                    .inventory(inventory)
-                    .millIds(userAuthProvider.getUserDetails().getMills())
-                    .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
-                    .build();
-            inventoryStockReportRepo.save(inventoryStockReport);
-            newInventory.setStockKeepingUnit(createSKUKey(newInventory));
-            newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
-            inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
+            try {
+                Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
+                Inventory newInventory = inventoryRepo.save(inventory);
+                InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
+                        .inventory(inventory)
+                        .millIds(userAuthProvider.getUserDetails().getMills())
+                        .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
+                        .build();
+                inventoryStockReportRepo.save(inventoryStockReport);
+                newInventory.setStockKeepingUnit(createSKUKey(newInventory));
+                newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
+                inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
+            } catch (Exception e) {
+                log.error("Error creating inventory {} : {}", inventoryDTO.getName(), e.getMessage());
+                throw new RuntimeException(massagesUtil.languageProcess("inventory.creation.error", null));
+            }
         });
         return inventoryDtos;
     }
