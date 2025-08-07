@@ -115,6 +115,7 @@ public class InventoryActionService extends BaseService {
                     request.setType(InventoryEnums.StockType.BUY);
                     request.setMillIds(millIds);
                     request.setUrgent(urgent);
+                    request.setQuantityType(Objects.isNull(inventory) ? InventoryEnums.QuantityType.NONE : inventory.getQuantityType());
                     request.setPurpose(purpose);
                     return request;
                 }).toList());
@@ -233,6 +234,7 @@ public class InventoryActionService extends BaseService {
                     request.setMillIds(millIds);
                     request.setUrgent(urgent);
                     request.setPurpose(purpose);
+                    request.setQuantityType(Objects.isNull(inventory) ? InventoryEnums.QuantityType.NONE : inventory.getQuantityType());
                     return request;
                 }).toList());
         return this.mapInInventoryGroupRequest(inventoryRequest, requisitionID, inventoryRequest.get(0).getType(), inventoryRequest.get(0).getRequestStatus());
@@ -287,6 +289,7 @@ public class InventoryActionService extends BaseService {
                             request.setMillIds(millIds);
                             request.setUrgent(urgent);
                             request.setPurpose(purpose);
+                            request.setQuantityType(Objects.isNull(inventory) ? InventoryEnums.QuantityType.NONE : inventory.getQuantityType());
                             return request;
                         }).toList()).stream().map(InventoryRequest::getId).toList();
         inventoryRequestRepo.deleteAll(inventoryRequestRepo.findAllByRequisitionIDAndIdsNotIn(requisitionID, keepIds));
@@ -535,6 +538,7 @@ public class InventoryActionService extends BaseService {
                             .orElse(null);
 
                     e.setQuantity(matchingDTO != null ? matchingDTO.getQuantity() : null);
+                    e.setQuantityType(Objects.isNull(e.getInventory()) ? InventoryEnums.QuantityType.NONE : e.getInventory().getQuantityType());
                 })
                 .collect(Collectors.toList());
         inventoryRequestRepo.saveAllAndFlush(inventoryRequests);

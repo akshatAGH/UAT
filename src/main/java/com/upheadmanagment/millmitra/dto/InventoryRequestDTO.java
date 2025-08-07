@@ -31,7 +31,7 @@ public class InventoryRequestDTO extends BaseDTO {
     private String stockKeepingUnit;
     private InventoryDTO inventory;
     private BigDecimal quantity;
-    private InventoryEnums.QuantityType quantityType;
+    private String quantityType;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private BigDecimal deliveryQuantity;
