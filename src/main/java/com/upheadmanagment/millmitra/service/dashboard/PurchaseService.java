@@ -511,18 +511,18 @@ public class PurchaseService {
                     return new QCSummaries(
                             state.getStateName(),
                             new AverageValues(
-                                    total.moisture().setScale(5, RoundingMode.DOWN),
-                                    total.gluten().setScale(5, RoundingMode.DOWN),
-                                    total.refraction().setScale(5, RoundingMode.DOWN),
-                                    total.hectorLiter().setScale(5, RoundingMode.DOWN),
-                                    total.sedimentationValue().setScale(5, RoundingMode.DOWN)
+                                    total.moisture().setScale(3, RoundingMode.DOWN),
+                                    total.gluten().setScale(3, RoundingMode.DOWN),
+                                    total.refraction().setScale(3, RoundingMode.DOWN),
+                                    total.hectorLiter().setScale(3, RoundingMode.DOWN),
+                                    total.sedimentationValue().setScale(3, RoundingMode.DOWN)
                             ),
                             new ClaimValues(
-                                    claim.moisturePercentage().setScale(5, RoundingMode.DOWN).doubleValue(),
-                                    claim.glutenPercentage().setScale(5, RoundingMode.DOWN).doubleValue(),
-                                    claim.refractionPercentage().setScale(5, RoundingMode.DOWN).doubleValue(),
-                                    claim.hectorLiterPercentage().setScale(5, RoundingMode.DOWN).doubleValue(),
-                                    claim.sedimentationValuePercentage().setScale(5, RoundingMode.DOWN).doubleValue()
+                                    claim.moisturePercentage().setScale(3, RoundingMode.DOWN).doubleValue(),
+                                    claim.glutenPercentage().setScale(3, RoundingMode.DOWN).doubleValue(),
+                                    claim.refractionPercentage().setScale(3, RoundingMode.DOWN).doubleValue(),
+                                    claim.hectorLiterPercentage().setScale(3, RoundingMode.DOWN).doubleValue(),
+                                    claim.sedimentationValuePercentage().setScale(3, RoundingMode.DOWN).doubleValue()
                             )
                     );
                 })
