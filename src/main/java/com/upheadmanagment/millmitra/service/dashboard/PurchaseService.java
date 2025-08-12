@@ -511,18 +511,18 @@ public class PurchaseService {
                     return new QCSummaries(
                             state.getStateName(),
                             new AverageValues(
-                                    total.moisture().setScale(5, RoundingMode.DOWN),
-                                    total.gluten().setScale(5, RoundingMode.DOWN),
-                                    total.refraction().setScale(5, RoundingMode.DOWN),
-                                    total.hectorLiter().setScale(5, RoundingMode.DOWN),
-                                    total.sedimentationValue().setScale(5, RoundingMode.DOWN)
+                                    total.moisture(),
+                                    total.gluten(),
+                                    total.refraction(),
+                                    total.hectorLiter(),
+                                    total.sedimentationValue()
                             ),
                             new ClaimValues(
-                                    claim.moisturePercentage().setScale(5, RoundingMode.DOWN).doubleValue(),
-                                    claim.glutenPercentage().setScale(5, RoundingMode.DOWN).doubleValue(),
-                                    claim.refractionPercentage().setScale(5, RoundingMode.DOWN).doubleValue(),
-                                    claim.hectorLiterPercentage().setScale(5, RoundingMode.DOWN).doubleValue(),
-                                    claim.sedimentationValuePercentage().setScale(5, RoundingMode.DOWN).doubleValue()
+                                    claim.moisturePercentage().doubleValue(),
+                                    claim.glutenPercentage().doubleValue(),
+                                    claim.refractionPercentage().doubleValue(),
+                                    claim.hectorLiterPercentage().doubleValue(),
+                                    claim.sedimentationValuePercentage().doubleValue()
                             )
                     );
                 })
@@ -542,8 +542,9 @@ public class PurchaseService {
      * @author SUNIT MAL
      */
     private BigDecimal safeAverage(BigDecimal a, BigDecimal b) {
-        if (Objects.nonNull(a) && Objects.nonNull(b))
-            return a.add(b).divide(BigDecimal.valueOf(2), 10, RoundingMode.DOWN);
+        if (Objects.nonNull(a) && Objects.nonNull(b)) {
+            return a.add(b).divide(BigDecimal.valueOf(2),RoundingMode.UNNECESSARY);
+        }
         else if (Objects.isNull(a) && Objects.nonNull(b)) return b;
         else if (Objects.nonNull(a)) return a;
         else return BigDecimal.ZERO;
