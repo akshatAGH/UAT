@@ -776,6 +776,7 @@ public class InventoryActionService extends BaseService {
                     inventoryStockReportRepo.save(inventoryStockReport);
                 },
                 () -> {
+                    BigDecimal updatedQuantity = BigDecimal.ZERO;
                     InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
                     BigDecimal openingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
                             .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
@@ -785,6 +786,13 @@ public class InventoryActionService extends BaseService {
                             .millIds(inventoryRequest.getMillIds())
                             .openingStock(openingStock)
                             .build();
+                    if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED)) {
+                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        inventoryStockReport.setIssuedStock(updatedQuantity);
+                    } else {
+                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        inventoryStockReport.setReceivedStock(updatedQuantity);
+                    }
                     inventoryStockReportRepo.save(inventoryStockReport);
                 }
         );
