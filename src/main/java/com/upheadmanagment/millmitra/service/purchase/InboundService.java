@@ -730,7 +730,12 @@ public class InboundService extends BaseService {
      */
     public List<ClaimReport> getClaimReport(LocalDateTime fromDate, LocalDateTime toDate, int count) {
         if (count > 0) {
-            Page<InboundInfoWithClaim> claimInformationsPage = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+            Page<InboundInfoWithClaim> claimInformationsPage;
+            if (inboundDetailsRepo.findAllByPaymentAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count)).isEmpty()) {
+                claimInformationsPage = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+            } else {
+                claimInformationsPage = inboundDetailsRepo.findAllByPaymentAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+            }
             return claimInformationsPage.getContent().parallelStream()
                     .map(info -> {
                         InboundDetails b = info.inboundDetails();
@@ -766,7 +771,12 @@ public class InboundService extends BaseService {
                     .collect(Collectors.toList());
 
         } else {
-            List<InboundInfoWithClaim> inboundInfoWithClaims = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate);
+            List<InboundInfoWithClaim> inboundInfoWithClaims;
+            if (inboundDetailsRepo.findAllByPaymentAtBetweenAndDeletedFalse(fromDate, toDate).isEmpty()) {
+                inboundInfoWithClaims = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate);
+            } else {
+                inboundInfoWithClaims = inboundDetailsRepo.findAllByPaymentAtBetweenAndDeletedFalse(fromDate, toDate);
+            }
             return inboundInfoWithClaims.parallelStream()
                     .map(info -> {
                         InboundDetails b = info.inboundDetails();
