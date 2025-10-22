@@ -113,6 +113,8 @@ public class SaudaService extends BaseService {
         return stringBuilder.toString();
     }
 
+    // Issue & Optimization :
+    //  1. In createDraft method, Remove unused object from response Like mill & State
     @Transactional
     public BhaavBookDTO createDraft(BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
@@ -853,6 +855,9 @@ public class SaudaService extends BaseService {
     }
 
     // Get all commited sauda reports
+    // Issue & Optimization :
+    //  1. Need to add Pagination
+    //  2. Also avoid n+1 query problem which is occurring due to fetching related entities in mapToSaudaBookEntity method
     public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) {
         Set<Long> allowBhaavIds;
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
