@@ -231,7 +231,7 @@ public class ReceiptGenerated extends BaseService {
 
         // Draw main border
         contentStream.setLineWidth(1f);
-        contentStream.addRect(MARGIN, yPosition - sectionHeight, PAGE_WIDTH - 2 * MARGIN, sectionHeight);
+        contentStream.addRect(MARGIN, yPosition - sectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);
         contentStream.stroke();
 
         yPosition -= 12;
@@ -347,7 +347,7 @@ public class ReceiptGenerated extends BaseService {
 
         // Draw main border
         contentStream.setLineWidth(1f);
-        contentStream.addRect(MARGIN, yPosition - sectionHeight, PAGE_WIDTH - 2 * MARGIN, sectionHeight);
+        contentStream.addRect(MARGIN, yPosition - sectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);
         contentStream.stroke();
         yPosition -= 12;
 
@@ -470,7 +470,7 @@ public class ReceiptGenerated extends BaseService {
 
         // Draw main border
         contentStream.setLineWidth(1f);
-        contentStream.addRect(MARGIN, yPosition - sectionHeight, PAGE_WIDTH - 2 * MARGIN, sectionHeight);
+        contentStream.addRect(MARGIN, yPosition - sectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);
         contentStream.stroke();
         yPosition -= 11;
 
@@ -742,7 +742,7 @@ public class ReceiptGenerated extends BaseService {
 
         // Draw main border
         contentStream.setLineWidth(1f);
-        contentStream.addRect(MARGIN, yPosition - sectionHeight, PAGE_WIDTH - 2 * MARGIN, sectionHeight);
+        contentStream.addRect(MARGIN, yPosition - sectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);
         contentStream.stroke();
 
         yPosition -= 13;
@@ -769,7 +769,7 @@ public class ReceiptGenerated extends BaseService {
 
         // Draw main border
         contentStream.setLineWidth(1f);
-        contentStream.addRect(MARGIN, yPosition - sectionHeight, PAGE_WIDTH - 2 * MARGIN, sectionHeight);
+        contentStream.addRect(MARGIN, yPosition - sectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);
         contentStream.stroke();
 
         yPosition -= 13;
@@ -784,7 +784,8 @@ public class ReceiptGenerated extends BaseService {
 
         // Draw main border
         contentStream.setLineWidth(1f);
-        contentStream.addRect(MARGIN, yPosition - shortSectionHeight, PAGE_WIDTH - 2 * MARGIN, shortSectionHeight);
+//        contentStream.addRect(MARGIN, yPosition - shortSectionHeight, PAGE_WIDTH - 2 * MARGIN, shortSectionHeight);
+        contentStream.addRect(MARGIN, yPosition - shortSectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);
         contentStream.stroke();
 
         yPosition -= 12;
@@ -818,7 +819,7 @@ public class ReceiptGenerated extends BaseService {
 
         // Draw border
         contentStream.setLineWidth(1f);
-        contentStream.addRect(MARGIN, yPosition - sectionHeight, PAGE_WIDTH - 2 * MARGIN, sectionHeight);
+        contentStream.addRect(MARGIN, yPosition - sectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);
         contentStream.stroke();
 
         yPosition -= 12;
