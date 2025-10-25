@@ -44,7 +44,7 @@ public class ReceiptInformationController {
         );
     }
 
-    @PutMapping("/update/{id}")
+    @PutMapping("/update")
     public ResponseEntity<Object> update(@RequestBody ReceiptInformationDTO receiptInformation) throws EntityNotFoundException {
         return new ResponseEntity<>(
                 GlobalResponse.of(
