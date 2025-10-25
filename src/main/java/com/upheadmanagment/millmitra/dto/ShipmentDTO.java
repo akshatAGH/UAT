@@ -33,6 +33,7 @@ public class ShipmentDTO extends BaseDTO {
     private LocalDateTime invoiceDate;
     private String invoiceImage;
     private String supplier;
+    private PartyDto supplierResponse;
     private BigDecimal weight;
     private String weightUnit;
     private Integer bags;

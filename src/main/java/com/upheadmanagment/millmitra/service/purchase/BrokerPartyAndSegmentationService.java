@@ -324,6 +324,8 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         }
         Party party = partyRepo.findByWhatsappNumber(partyDto.getWhatsappNumber()).orElse(modelMapper.map(partyDto, Party.class));
         party.setPurchaseSupplier(true);
+        // ensure tdsPercentage from DTO is persisted when creating a new party
+        party.setTdsPercentage(partyDto.getTdsPercentage());
 
         if (!StringUtils.hasLength(party.getProfileImage())) {
             party.setProfileImage(baseUrl + "/media/party.jpeg");
@@ -382,6 +384,9 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(partyDTO.getTallyPartyState(), existingParty::setTallyPartyState);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getAssociatedState(), existingParty::setAssociatedState);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getAssociatedPriceMillForPurchase(), existingParty::setAssociatedPriceMillForPurchase);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getPanNumber(), existingParty::setPanNumber);
+        // allow updating tdsPercentage via partial update
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getTdsPercentage(), existingParty::setTdsPercentage);
 
         try {
             if (!StringUtils.hasLength(existingParty.getProfileImage())) {
@@ -922,3 +927,4 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     }
 
 }
+

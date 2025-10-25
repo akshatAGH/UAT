@@ -70,4 +70,7 @@ public class CustomerDto extends BaseDTO {
     private boolean block;
     private String languagePreference;
     private String tallyPartyLedger;
+    private String panNumber;
+    // TDS percentage applicable for this customer
+    private Double tdsPercentage;
 }
