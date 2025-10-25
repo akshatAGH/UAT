@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -21,7 +22,12 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "shipment")
+@ToString(exclude = "supplierEntity")
+@Table(name = "shipment", indexes = {
+        @Index(name = "idx_shipment_truck_number", columnList = "truckNumber"),
+        @Index(name = "idx_shipment_invoice_number", columnList = "invoiceNumber"),
+        @Index(name = "idx_shipment_supplier", columnList = "supplier")
+})
 @DynamicUpdate
 @Audited
 public class Shipment extends BaseEntity {
@@ -51,4 +57,9 @@ public class Shipment extends BaseEntity {
     private String arrivalFrom;
     private String parkingStation;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "supplier", referencedColumnName = "name", insertable = false, updatable = false,
+            foreignKey = @ForeignKey(value = ConstraintMode.NO_CONSTRAINT))
+    @JsonManagedReference
+    private Party supplierEntity;
 }

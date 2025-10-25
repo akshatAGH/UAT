@@ -69,4 +69,7 @@ public class PartyDto extends BaseDTO {
 
     private boolean block;
     private String languagePreference;
+    private String panNumber;
+    // TDS percentage applicable for this party
+    private Double tdsPercentage;
 }

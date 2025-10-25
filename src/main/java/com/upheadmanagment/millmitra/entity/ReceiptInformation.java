@@ -1,7 +1,11 @@
 package com.upheadmanagment.millmitra.entity;
 
+import com.upheadmanagment.millmitra.enums.ReceiptType;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "receipt_information")
@@ -9,20 +13,21 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class ReceiptInformation {
+public class ReceiptInformation extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String receiptNumber;
-    private String date;   // or LocalDate if you want
-    private String customerName;
-    private String millName;
-    private String product;
-    private Double quantity;
-    private Double pricePerUnit;
-    private Double totalAmount;
-    private String paymentMode;
-    private String receivedBy;
+    @Enumerated(EnumType.STRING)
+    private ReceiptType receiptType;
+    private String companyName;
+    private String dispatchFrom;
+    private String corpOffice;
+    private String fssaiNumber;
+    private String gstinUin;
+    private String stateName;
+    private String stateCode;
+    private String email;
+    private String paymentSequence;
 }

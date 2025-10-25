@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.*;
+import com.upheadmanagment.millmitra.dto.receipt.ReceiptInformationDTO;
 import com.upheadmanagment.millmitra.dto.records.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.records.SaudaSummery;
 import com.upheadmanagment.millmitra.dto.records.SmallPackingRecord;
@@ -266,6 +267,9 @@ public class BaseService {
      * @return The mapped `PartyDto` object with additional purchase-related details.
      */
     public PartyDto mapFromPartyEntityForPurchase(Party party) {
+        if (party == null) {
+            return null;
+        }
         PartyDto response = modelMapper.map(party, PartyDto.class);
         response.setName(LanguageDetect.getFieldValue(response, "name"));
         response.setAddress(LanguageDetect.getFieldValue(response, "address"));
@@ -492,6 +496,9 @@ public class BaseService {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> {
                 asPerPartyWeight.set(Objects.requireNonNullElse(shipment.getWeight(), BigDecimal.ZERO));
                 dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class));
+                dto.getShipment().setSupplierResponse(
+                        mapFromPartyEntityForPurchase(shipment.getSupplierEntity())
+                );
             });
         } else {
             display.set(false);
@@ -566,7 +573,7 @@ public class BaseService {
         dto.setBroker(dto.getSauda().getBroker());
         dto.setParty(dto.getSauda().getParty());
         dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ? asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
-        dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN) : inboundDetails.getLess());
+        dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP) : inboundDetails.getLess());
         dto.setShortage(shortage.get());
         dto.setTallyStatus(Objects.requireNonNullElse(inboundDetails.getTallyStatus(), TallyStatus.NOT_UPLOADED));
         return dto;
@@ -1660,4 +1667,7 @@ public class BaseService {
         }
     }
 
+    protected ReceiptInformationDTO mapFromReceiptInformationEntity(ReceiptInformation receiptInformation) {
+        return modelMapper.map(receiptInformation, ReceiptInformationDTO.class);
+    }
 }

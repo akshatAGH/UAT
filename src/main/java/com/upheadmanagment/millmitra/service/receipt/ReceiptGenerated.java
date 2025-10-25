@@ -3,10 +3,14 @@
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
-package com.upheadmanagment.millmitra.service;
+package com.upheadmanagment.millmitra.service.receipt;
 
 import com.upheadmanagment.millmitra.dto.InboundingDTO;
+import com.upheadmanagment.millmitra.entity.ReceiptInformation;
+import com.upheadmanagment.millmitra.enums.ReceiptType;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.repository.ReceiptInformationRepository;
+import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -23,6 +27,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.time.format.DateTimeFormatter;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -40,6 +45,8 @@ public class ReceiptGenerated extends BaseService {
     private static final float LINE_HEIGHT = 15;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private ReceiptInformationRepository receiptInformationRepository;
 
     /**
      * generatePaymentAdvicePDF - Generates a Payment Advice PDF matching the exact format
@@ -56,14 +63,17 @@ public class ReceiptGenerated extends BaseService {
             PDType0Font unicodeFont = PDType0Font.load(document, fontStream, true);
 
             try (PDPageContentStream contentStream = new PDPageContentStream(document, page)) {
+                ReceiptInformation receiptInformation = receiptInformationRepository.findTopByReceiptTypeAndDeletedFalseOrderByCreatedAtDesc(ReceiptType.PURCHASE_INVOICE).orElseThrow(
+                        () -> new AppException("Receipt information not found for type: " + ReceiptType.PURCHASE_INVOICE)
+                );
                 float yPosition = PAGE_HEIGHT - MARGIN;
 
                 // Draw company header
-                yPosition = drawCompanyHeader(contentStream, unicodeFont, yPosition);
+                yPosition = drawCompanyHeader(contentStream, unicodeFont, yPosition, receiptInformation);
                 yPosition -= 10;
 
                 // Draw payment advice title
-                yPosition = drawPaymentAdviceTitle(contentStream, unicodeFont, yPosition, inboundingDTO);
+                yPosition = drawPaymentAdviceTitle(contentStream, unicodeFont, yPosition, inboundingDTO, receiptInformation);
                 yPosition -= 5;
 
                 // Draw broker section
@@ -106,19 +116,12 @@ public class ReceiptGenerated extends BaseService {
     /**
      * drawCompanyHeader - Draws company information header with border
      */
-    private float drawCompanyHeader(PDPageContentStream contentStream, PDType0Font font, float yPosition) throws Exception {
-        float headerHeight = 85;
-
-        // Draw border rectangle
-//        contentStream.setLineWidth(1.5f);
-//        contentStream.addRect(MARGIN, yPosition - headerHeight, PAGE_WIDTH - 2 * MARGIN, headerHeight);
-//        contentStream.stroke();
-
+    private float drawCompanyHeader(PDPageContentStream contentStream, PDType0Font font, float yPosition, ReceiptInformation receiptInformation) throws Exception {
         yPosition -= 15;
 
         // Company name - centered and bold
         contentStream.setFont(font, COMPANY_FONT_SIZE);
-        String companyName = "NOWRANGROY AGRO PRIVATE LIMITED";
+        String companyName = receiptInformation.getCompanyName();
         float companyWidth = font.getStringWidth(companyName) / 1000 * COMPANY_FONT_SIZE;
         contentStream.beginText();
         contentStream.newLineAtOffset((PAGE_WIDTH - companyWidth) / 2, yPosition);
@@ -129,7 +132,7 @@ public class ReceiptGenerated extends BaseService {
         contentStream.setFont(font, SMALL_FONT_SIZE);
 
         // Dispatch from
-        String dispatch = "Dispatch From : RANIHATI AMTA ROAD HOWRAH-711322";
+        String dispatch = String.format("Dispatch From : %s", receiptInformation.getDispatchFrom());
         float dispatchWidth = font.getStringWidth(dispatch) / 1000 * SMALL_FONT_SIZE;
         contentStream.beginText();
         contentStream.newLineAtOffset((PAGE_WIDTH - dispatchWidth) / 2, yPosition);
@@ -139,7 +142,8 @@ public class ReceiptGenerated extends BaseService {
         yPosition -= 10;
 
         // Corp Office
-        String corpOffice = "Corp. Office: 2,O.C.Ganguly Sarani,Kolkata-700020";
+//        String corpOffice = "Corp. Office: 2,O.C.Ganguly Sarani,Kolkata-700020";
+        String corpOffice = String.format("Corp Office: %s", receiptInformation.getCorpOffice());
         float corpWidth = font.getStringWidth(corpOffice) / 1000 * SMALL_FONT_SIZE;
         contentStream.beginText();
         contentStream.newLineAtOffset((PAGE_WIDTH - corpWidth) / 2, yPosition);
@@ -149,7 +153,8 @@ public class ReceiptGenerated extends BaseService {
         yPosition -= 10;
 
         // FSSAI NO
-        String fssai = "FSSAI NO. 12817008000261";
+//        String fssai = "FSSAI NO. 12817008000261";
+        String fssai = String.format("FSSAI NO. %s", receiptInformation.getFssaiNumber());
         float fssaiWidth = font.getStringWidth(fssai) / 1000 * SMALL_FONT_SIZE;
         contentStream.beginText();
         contentStream.newLineAtOffset((PAGE_WIDTH - fssaiWidth) / 2, yPosition);
@@ -159,7 +164,8 @@ public class ReceiptGenerated extends BaseService {
         yPosition -= 10;
 
         // GSTIN/UIN
-        String gstin = "GSTIN/UIN: 19AADCS6036N1ZV";
+//        String gstin = "GSTIN/UIN: 19AADCS6036N1ZV";
+        String gstin = String.format("GSTIN/UIN: %s", receiptInformation.getGstinUin());
         float gstinWidth = font.getStringWidth(gstin) / 1000 * SMALL_FONT_SIZE;
         contentStream.beginText();
         contentStream.newLineAtOffset((PAGE_WIDTH - gstinWidth) / 2, yPosition);
@@ -169,7 +175,9 @@ public class ReceiptGenerated extends BaseService {
         yPosition -= 10;
 
         // State Name
-        String state = "State Name : West Bengal, Code : 19";
+//        String state = "State Name : West Bengal, Code : 19";
+        String state = String.format("State Name : %s, Code : %s",
+                receiptInformation.getStateName(), receiptInformation.getStateCode());
         float stateWidth = font.getStringWidth(state) / 1000 * SMALL_FONT_SIZE;
         contentStream.beginText();
         contentStream.newLineAtOffset((PAGE_WIDTH - stateWidth) / 2, yPosition);
@@ -179,7 +187,8 @@ public class ReceiptGenerated extends BaseService {
         yPosition -= 10;
 
         // Email
-        String email = "E-Mail : napl@rameswar.com";
+//        String email = "E-Mail : napl@rameswar.com";
+        String email = String.format("Email: %s", receiptInformation.getEmail());
         float emailWidth = font.getStringWidth(email) / 1000 * SMALL_FONT_SIZE;
         contentStream.beginText();
         contentStream.newLineAtOffset((PAGE_WIDTH - emailWidth) / 2, yPosition);
@@ -193,9 +202,16 @@ public class ReceiptGenerated extends BaseService {
      * drawPaymentAdviceTitle - Draws payment advice number
      */
     private float drawPaymentAdviceTitle(PDPageContentStream contentStream, PDType0Font font, float yPosition,
-                                         InboundingDTO dto) throws Exception {
+                                         InboundingDTO dto, ReceiptInformation receiptInformation) throws Exception {
+        String month = dto.getCreatedAt() != null ?
+                dto.getCreatedAt().format(DateTimeFormatter.ofPattern("MM")) : "01";
+        String presentYear = dto.getCreatedAt() != null ?
+                dto.getCreatedAt().format(DateTimeFormatter.ofPattern("yy")) : "00";
         contentStream.setFont(font, HEADER_FONT_SIZE);
-        String title = "PAYMENT ADVICE No . RWP/" + (dto.getId() != null ? dto.getId() : "000") + "/8/25-26";
+//        String title = "PAYMENT ADVICE No . RWP/" + (dto.getId() != null ? dto.getId() : "000") + "/8/25-26";
+        String title = String.format(
+                "PAYMENT ADVICE No . %s/%04d/%s/%s-%s", receiptInformation.getPaymentSequence(), Objects.requireNonNullElse(dto.getId(), 0L), month, presentYear, Integer.parseInt(presentYear) + 1
+        );
         float titleWidth = font.getStringWidth(title) / 1000 * HEADER_FONT_SIZE;
 
         contentStream.beginText();
@@ -244,8 +260,8 @@ public class ReceiptGenerated extends BaseService {
 
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 60, yPosition);
-        contentStream.showText(": " + (dto.getBroker() != null && dto.getBroker().getId() != null ?
-                "P" + dto.getBroker().getId() : "N/A"));
+        contentStream.showText(": " + (dto.getBroker() != null && dto.getBroker().getTallyBrokerCode() != null ?
+                dto.getBroker().getTallyBrokerCode() : ""));
         contentStream.endText();
 
         yPosition -= 12;
@@ -258,7 +274,7 @@ public class ReceiptGenerated extends BaseService {
 
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX + 80, yPosition);
-        contentStream.showText(": " + (dto.getParty() != null ? dto.getParty().getName() : "N/A"));
+        contentStream.showText(": " + (dto.getShipment() != null ? dto.getShipment().getSupplier() : "N/A"));
         contentStream.endText();
 
         yPosition -= 12;
@@ -314,7 +330,8 @@ public class ReceiptGenerated extends BaseService {
 
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX + 80, yPosition);
-        contentStream.showText(": " + ("N/A"));
+//        contentStream.showText(": " + ("N/A"));
+        contentStream.showText(": " + (dto.getShipment() != null ? (dto.getShipment().getSupplierResponse() != null ? dto.getShipment().getSupplierResponse().getPanNumber() : "N/A") : "N/A"));
         contentStream.endText();
 
         return yPosition - 5;
@@ -349,7 +366,7 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("WHEAT");
         contentStream.endText();
 
-        BigDecimal grossWeight = dto.getFinalGrossWeight() != null ? dto.getFinalGrossWeight() : BigDecimal.ZERO;
+        BigDecimal grossWeight = dto.getFinalWeight() != null ? dto.getFinalWeight() : BigDecimal.ZERO;
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX, yPosition);
         contentStream.showText("kgs.");
@@ -368,8 +385,7 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("Less : Weight of Bags");
         contentStream.endText();
 
-        BigDecimal bagWeight = dto.getUnloadingReport() != null && dto.getUnloadingReport().getPlasticBags() != null ?
-                BigDecimal.valueOf(dto.getUnloadingReport().getPlasticBags()) : BigDecimal.ZERO;
+        BigDecimal bagWeight = BigDecimal.valueOf(1.33);
 
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX + 150, yPosition);
@@ -381,16 +397,17 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("kgs .");
         contentStream.endText();
 
+        BigDecimal deductedWeight = grossWeight.multiply(bagWeight).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
-        contentStream.showText(formatNumber(bagWeight));
+        contentStream.showText(formatNumber(deductedWeight));
         contentStream.endText();
 
         yPosition -= 12;
 
         // Net Weight
-        BigDecimal netWeight = dto.getInwardWeight() != null && dto.getInwardWeight().getNetWeight() != null ?
-                dto.getInwardWeight().getNetWeight() : BigDecimal.ZERO;
+        BigDecimal netWeight = grossWeight.subtract(deductedWeight);
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX, yPosition);
         contentStream.showText("Net Weight (Kgs)");
@@ -398,7 +415,7 @@ public class ReceiptGenerated extends BaseService {
 
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX, yPosition);
-        contentStream.showText("Rs.");
+        contentStream.showText("Kgs.");
         contentStream.endText();
 
         contentStream.beginText();
@@ -418,16 +435,17 @@ public class ReceiptGenerated extends BaseService {
         float leftX = MARGIN + 5;
         float rightX = PAGE_WIDTH - MARGIN - 100;
 
-        BigDecimal netWeight = dto.getInwardWeight() != null && dto.getInwardWeight().getNetWeight() != null ?
-                dto.getInwardWeight().getNetWeight() : BigDecimal.ZERO;
-        BigDecimal rate = dto.getSauda() != null && dto.getSauda().getBhaav() != null ?
-                dto.getSauda().getBhaav().getPrice() : BigDecimal.ZERO;
-        BigDecimal quintals = netWeight.divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        BigDecimal grossWeight = dto.getFinalWeight() != null ? dto.getFinalWeight() : BigDecimal.ZERO;
+        BigDecimal deductedWeight = BigDecimal.valueOf((grossWeight.doubleValue() * 1.33) / 100);
+
+        BigDecimal netWeight = grossWeight.subtract(deductedWeight);
+        BigDecimal rate = (dto.getSauda() != null && dto.getSauda().getBhaav() != null ?
+                dto.getSauda().getBhaav().getPrice() : BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
         // Rate calculation line
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX + 150, yPosition);
-        contentStream.showText(formatNumber(quintals) + " Kgs. @");
+        contentStream.showText(formatNumber(netWeight) + " Kgs. @");
         contentStream.endText();
 
         contentStream.beginText();
@@ -440,7 +458,7 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("Rs.");
         contentStream.endText();
 
-        BigDecimal paymentAmt = dto.getPaymentAmount() != null ? dto.getPaymentAmount() : BigDecimal.ZERO;
+        BigDecimal paymentAmt = netWeight.multiply(rate);
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
         contentStream.showText(formatNumber(paymentAmt));
@@ -467,7 +485,7 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("Rs.");
         contentStream.endText();
 
-        BigDecimal advanceDeducted = dto.getDeductedPaymentAmount() != null ? dto.getDeductedPaymentAmount() : BigDecimal.ZERO;
+        BigDecimal advanceDeducted = dto.getDeductedPaymentAmount() != null ? dto.getDeductedPaymentAmount() : BigDecimal.ZERO; // TODO : Fetch actual advance amount
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
         contentStream.showText(formatNumber(advanceDeducted));
@@ -494,15 +512,17 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("1 %");
         contentStream.endText();
 
+        BigDecimal discountAmount = paymentAmt.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
-        contentStream.showText("0.00");
+        contentStream.showText(formatNumber(discountAmount));
         contentStream.endText();
 
         yPosition -= 12;
 
         // Calculated subtotal
-        BigDecimal subtotal = paymentAmt.subtract(advanceDeducted);
+        BigDecimal subtotal = paymentAmt.subtract(discountAmount);
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
         contentStream.showText(formatNumber(subtotal));
@@ -524,20 +544,28 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("Less :  Souda Retention Charges");
         contentStream.endText();
 
-        BigDecimal retentionCharges = BigDecimal.valueOf(1522.00);
+        BigDecimal retentionCharges = dto.getSauda().getSaudaTerm().getSaudaRetention();
+
+        contentStream.beginText();
+        contentStream.newLineAtOffset(leftX + 250, yPosition);
+        contentStream.showText(formatNumber(retentionCharges));
+        contentStream.endText();
+
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX, yPosition);
         contentStream.showText("Rs.");
         contentStream.endText();
 
+        BigDecimal retentionAmount = subtotal.multiply(retentionCharges).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP); // TODO: Retainage percentage from sauda terms
+
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
-        contentStream.showText(formatNumber(retentionCharges));
+        contentStream.showText(formatNumber(retentionAmount));
         contentStream.endText();
 
         yPosition -= 12;
 
-        BigDecimal afterRetention = subtotal.subtract(retentionCharges);
+        BigDecimal afterRetention = subtotal.subtract(retentionAmount);
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
         contentStream.showText(formatNumber(afterRetention));
@@ -710,14 +738,14 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText(formatNumber(tdsAmount));
         contentStream.endText();
 
-        yPosition -= 3;
+        yPosition -= 4;
 
         // Draw main border
         contentStream.setLineWidth(1f);
         contentStream.addRect(MARGIN, yPosition - sectionHeight, PAGE_WIDTH - 2 * MARGIN, sectionHeight);
         contentStream.stroke();
 
-        yPosition -= 12;
+        yPosition -= 13;
 
         // Amount Payable
         contentStream.beginText();
@@ -744,7 +772,7 @@ public class ReceiptGenerated extends BaseService {
         contentStream.addRect(MARGIN, yPosition - sectionHeight, PAGE_WIDTH - 2 * MARGIN, sectionHeight);
         contentStream.stroke();
 
-        yPosition -= 12;
+        yPosition -= 13;
 
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX + 150, yPosition);
