@@ -33,7 +33,7 @@ public class ReceiptInformationController {
         );
     }
 
-    @PostMapping("/ceate")
+    @PostMapping("/create")
     public ResponseEntity<Object> create(@RequestBody ReceiptInformationDTO receiptInformation) {
         return new ResponseEntity<>(
                 GlobalResponse.of(
