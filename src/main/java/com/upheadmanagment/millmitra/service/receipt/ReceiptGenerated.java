@@ -428,11 +428,12 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("kgs .");
         contentStream.endText();
 
-        BigDecimal deductedWeight = grossWeight.multiply(bagWeight).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+//        BigDecimal deductedWeight = grossWeight.multiply(bagWeight).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        BigDecimal deductedWeight = dto.getLess();
 
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
-        contentStream.showText(formatNumber(deductedWeight));
+        contentStream.showText(String.valueOf(deductedWeight));
         contentStream.endText();
 
         yPosition -= 12;
@@ -576,7 +577,7 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("Less :  Souda Retention Charges");
         contentStream.endText();
 
-        BigDecimal retentionCharges = dto.getSauda().getSaudaTerm().getSaudaRetention();
+        BigDecimal retentionCharges = dto.getSauda().getSaudaTerm().getSaudaRetention().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
 
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX + 250, yPosition);
@@ -588,7 +589,7 @@ public class ReceiptGenerated extends BaseService {
         contentStream.showText("Rs.");
         contentStream.endText();
 
-        BigDecimal retentionAmount = subtotal.multiply(retentionCharges).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP); // TODO: Retainage percentage from sauda terms
+        BigDecimal retentionAmount = Objects.requireNonNullElse(dto.getFinalWeight(), BigDecimal.ZERO).multiply(retentionCharges).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP); // TODO: Retainage percentage from sauda terms
 
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
