@@ -76,7 +76,9 @@ public class ReceiptGenerated extends BaseService {
                 // 1. Weight Calculations
                 BigDecimal grossWeight = inboundingDTO.getFinalWeight() != null ? inboundingDTO.getFinalWeight() : BigDecimal.ZERO;
                 BigDecimal bagWeight = BigDecimal.valueOf(1.33);
-                BigDecimal deductedWeight = inboundingDTO.getLess();
+                BigDecimal deductedWeight = Objects.requireNonNullElse(inboundingDTO.getLess(),
+                        grossWeight.multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                );
                 BigDecimal netWeight = grossWeight.subtract(deductedWeight);
 
                 // 2. Rate and Gross Amount
@@ -112,11 +114,15 @@ public class ReceiptGenerated extends BaseService {
 
                 // 8. Quality Claim Amount
                 BigDecimal qualityClaimAmount = BigDecimal.ZERO;
+                int numberOfClaims = 0;
                 if (inboundingDTO.getClaims() != null) {
+                    numberOfClaims = inboundingDTO.getClaims().size();
                     for (Claims claim : inboundingDTO.getClaims()) {
                         qualityClaimAmount = qualityClaimAmount.add(BigDecimal.valueOf(claim.getClaimAmount()));
                     }
                 }
+
+                // Calculate dynamic height for quality claim section (base 22 + 10 per claim)
 
                 // 9. Amount after quality claim
                 BigDecimal amountAfterQualityClaim = amountAfterRetention.subtract(qualityClaimAmount);
@@ -168,7 +174,7 @@ public class ReceiptGenerated extends BaseService {
                 // Draw payment calculations
                 yPosition = drawPaymentCalculations(contentStream, unicodeFont, yPosition, inboundingDTO,
                         netWeight, ratePerKg, grossAmount, advanceDeducted, discountAmount,
-                        subtotalAfterDiscount, retentionChargesPercentage, retentionAmount, amountAfterRetention);
+                        subtotalAfterDiscount, retentionChargesPercentage, retentionAmount, amountAfterRetention, numberOfClaims);
                 yPosition -= 5;
 
                 // Draw quality claim section
@@ -506,7 +512,7 @@ public class ReceiptGenerated extends BaseService {
                                           InboundingDTO dto, BigDecimal netWeight, BigDecimal ratePerKg,
                                           BigDecimal grossAmount, BigDecimal advanceDeducted, BigDecimal discountAmount,
                                           BigDecimal subtotalAfterDiscount, BigDecimal retentionChargesPercentage,
-                                          BigDecimal retentionAmount, BigDecimal amountAfterRetention) throws Exception {
+                                          BigDecimal retentionAmount, BigDecimal amountAfterRetention, int claimCount) throws Exception {
         contentStream.setFont(font, NORMAL_FONT_SIZE);
         float leftX = MARGIN + 5;
         float rightX = PAGE_WIDTH - MARGIN - 100;
@@ -534,11 +540,11 @@ public class ReceiptGenerated extends BaseService {
 
         yPosition -= 3;
 
-        float sectionHeight = 213;
+        float sectionHeight = 213 + claimCount * 10;
 
         // Draw main border
         contentStream.setLineWidth(1f);
-        contentStream.addRect(MARGIN, yPosition - sectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);
+        contentStream.addRect(MARGIN, yPosition - sectionHeight, (PAGE_WIDTH - 2 * MARGIN) + 5, sectionHeight);  // Make Dynamic base on quality claims
         contentStream.stroke();
         yPosition -= 11;
 
@@ -653,11 +659,29 @@ public class ReceiptGenerated extends BaseService {
         // Quality claim details - smaller font
         contentStream.setFont(font, SMALL_FONT_SIZE);
 
+        // Available width for claim text: from (leftX + 100) to rightX
+        float claimTextMaxWidth = rightX - (leftX + 100); // ~310 points
+
         if (dto.getClaims() != null) {
             for (Claims claim : dto.getClaims()) {
+                String claimText = claim.getClaimType() + " " + claim.getClaimAmount();
+
+                // Calculate actual text width
+                float textWidth = font.getStringWidth(claimText) / 1000 * SMALL_FONT_SIZE;
+
+                // Truncate if text is too long
+                if (textWidth > claimTextMaxWidth) {
+                    // Truncate and add ellipsis
+                    while (textWidth > claimTextMaxWidth - 20 && claimText.length() > 3) {
+                        claimText = claimText.substring(0, claimText.length() - 1);
+                        textWidth = font.getStringWidth(claimText + "...") / 1000 * SMALL_FONT_SIZE;
+                    }
+                    claimText = claimText + "...";
+                }
+
                 contentStream.beginText();
                 contentStream.newLineAtOffset(leftX + 100, yPosition);
-                contentStream.showText(claim.getClaimType() + " " + claim.getClaimAmount());
+                contentStream.showText(claimText);
                 contentStream.endText();
 
                 yPosition -= 10;
