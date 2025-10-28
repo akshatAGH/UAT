@@ -1134,13 +1134,19 @@ public class InboundService extends BaseService {
         List<Claims> claims = new ArrayList<>();
         ClaimInformation claimInformation = getClaimInformation(inboundingDTO.getId());
         claimInformation.getWeightShortageClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
+                    .build());
         });
         claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription("on " + claim.otherValue() + "%")
+                    .build());
         });
         claimInformation.getUnloadingReportClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(claim.fieldData() + " no of bags")
+                    .build());
         });
         if (Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
 //            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue()).build());
