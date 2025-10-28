@@ -204,7 +204,9 @@ public class InboundService extends BaseService {
         } else {
             inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(id, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
         }
-        return mapFromInboundDetailsEntity(inboundDetails);
+        InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(inboundDetails);
+        inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+        return inboundingDTO;
     }
 
     /**
