@@ -118,6 +118,8 @@ public class ReceiptGenerated extends BaseService {
                 if (inboundingDTO.getClaims() != null) {
                     numberOfClaims = inboundingDTO.getClaims().size();
                     for (Claims claim : inboundingDTO.getClaims()) {
+                        if (claim.getClaimType().equalsIgnoreCase("netWeight"))
+                            continue;
                         qualityClaimAmount = qualityClaimAmount.add(BigDecimal.valueOf(claim.getClaimAmount()));
                     }
                 }
@@ -664,7 +666,9 @@ public class ReceiptGenerated extends BaseService {
 
         if (dto.getClaims() != null) {
             for (Claims claim : dto.getClaims()) {
-                String claimText = claim.getClaimType() + " " + claim.getClaimAmount();
+                if (claim.getClaimType().equalsIgnoreCase("netWeight"))
+                    continue;
+                String claimText = claim.getClaimType() + " " + claim.getClaimDescription() + " " + claim.getClaimAmount();
 
                 // Calculate actual text width
                 float textWidth = font.getStringWidth(claimText) / 1000 * SMALL_FONT_SIZE;
