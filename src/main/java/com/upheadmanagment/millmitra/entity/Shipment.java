@@ -10,7 +10,11 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JoinColumnOrFormula;
+import org.hibernate.annotations.JoinColumnsOrFormulas;
+import org.hibernate.annotations.JoinFormula;
 import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -57,9 +61,15 @@ public class Shipment extends BaseEntity {
     private String arrivalFrom;
     private String parkingStation;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "supplier", referencedColumnName = "name", insertable = false, updatable = false,
-            foreignKey = @ForeignKey(value = ConstraintMode.NO_CONSTRAINT))
+    // Map supplierEntity by comparing supplier (Shipment) to name (Party) in a case-insensitive way
+    // Use Hibernate's JoinFormula to avoid creating any DB foreign key/column and perform the join using SQL subquery.
+    // NotAudited because Envers doesn't support @JoinFormula
+    @NotAudited
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumnsOrFormulas({
+            @JoinColumnOrFormula(formula = @JoinFormula(value = "(SELECT p.id FROM party p WHERE LOWER(p.name) = LOWER(supplier) LIMIT 1)", referencedColumnName = "id"))
+
+    })
     @JsonManagedReference
     private Party supplierEntity;
 }
