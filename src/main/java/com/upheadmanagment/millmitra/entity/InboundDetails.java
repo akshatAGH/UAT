@@ -61,6 +61,7 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal finalGrossWeight;
     private BigDecimal less;
     private BigDecimal additionalDeduction;
+    private boolean tdsApplicable;
 
     private LocalDateTime paymentCompletionTime;
 

@@ -152,6 +152,7 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalWeight(), inboundDetails::setFinalWeight);
         PartialUpdateUtil.updateIfNotNull(requestDTO.less(), inboundDetails::setLess);
         PartialUpdateUtil.updateIfNotNull(requestDTO.additionalDeduction(), inboundDetails::setAdditionalDeduction);
+        PartialUpdateUtil.updateBooleanIfNotNull(requestDTO.tdsApplicable(), inboundDetails::setTdsApplicable);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
         return super.mapFromInboundDetailsEntity(inboundDetails);
