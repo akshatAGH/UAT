@@ -74,7 +74,7 @@ public class ReceiptGenerated extends BaseService {
                 // ========== ALL CALCULATIONS CENTRALIZED HERE ==========
 
                 // 1. Weight Calculations
-                BigDecimal grossWeight = inboundingDTO.getFinalWeight() != null ? inboundingDTO.getFinalWeight() : BigDecimal.ZERO;
+                BigDecimal grossWeight = inboundingDTO.getFinalGrossWeight() != null ? inboundingDTO.getFinalGrossWeight() : BigDecimal.ZERO;
                 BigDecimal bagWeight = BigDecimal.valueOf(1.33);
                 BigDecimal deductedWeight = Objects.requireNonNullElse(inboundingDTO.getLess(),
                         grossWeight.multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
