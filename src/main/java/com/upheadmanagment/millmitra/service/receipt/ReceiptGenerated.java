@@ -74,7 +74,7 @@ public class ReceiptGenerated extends BaseService {
                 // ========== ALL CALCULATIONS CENTRALIZED HERE ==========
 
                 // 1. Weight Calculations
-                BigDecimal grossWeight = inboundingDTO.getFinalWeight() != null ? inboundingDTO.getFinalWeight() : BigDecimal.ZERO;
+                BigDecimal grossWeight = inboundingDTO.getFinalGrossWeight() != null ? inboundingDTO.getFinalGrossWeight() : BigDecimal.ZERO;
                 BigDecimal bagWeight = BigDecimal.valueOf(1.33);
                 BigDecimal deductedWeight = Objects.requireNonNullElse(inboundingDTO.getLess(),
                         grossWeight.multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
@@ -185,7 +185,7 @@ public class ReceiptGenerated extends BaseService {
 
                 // Draw deductions section
                 yPosition = drawDeductionsSection(contentStream, unicodeFont, yPosition, inboundingDTO,
-                        amountAfterQualityClaim, freightPaidByUs, unloadingCharges, rtgsAndOtherCharges, amountAfterDeductions);
+                        amountAfterQualityClaim, freightPaidByUs, unloadingCharges, rtgsAndOtherCharges);
                 yPosition -= 5;
 
                 // Draw final amounts
@@ -713,7 +713,7 @@ public class ReceiptGenerated extends BaseService {
     private float drawDeductionsSection(PDPageContentStream contentStream, PDType0Font font, float yPosition,
                                         InboundingDTO dto, BigDecimal amountAfterQualityClaim,
                                         BigDecimal freightPaidByUs, BigDecimal unloadingCharges,
-                                        BigDecimal rtgsAndOtherCharges, BigDecimal amountAfterDeductions) throws Exception {
+                                        BigDecimal rtgsAndOtherCharges) throws Exception {
         contentStream.setFont(font, NORMAL_FONT_SIZE);
         float leftX = MARGIN + 5;
         float rightX = PAGE_WIDTH - MARGIN - 100;
@@ -811,7 +811,10 @@ public class ReceiptGenerated extends BaseService {
 
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
-        contentStream.showText(formatNumber(tdsAmount));
+        if (dto.isTdsApplicable())
+            contentStream.showText(formatNumber(tdsAmount));
+        else
+            contentStream.showText("");
         contentStream.endText();
 
         yPosition -= 4;
@@ -967,14 +970,27 @@ public class ReceiptGenerated extends BaseService {
         rightX = PAGE_WIDTH / 2 + 20;
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX, yPosition);
-        contentStream.showText("RTGS -  HDFC0000861");
+        if (dto.getShipment() != null && dto.getShipment().getSupplierResponse() != null) {
+            contentStream.showText("RTGS -  " + Objects.requireNonNullElse(dto.getShipment().getSupplierResponse().getIfscCode(), "N/A"));
+        } else {
+            contentStream.showText("RTGS -  ");
+        }
         contentStream.endText();
 
         yPosition -= 15;
         contentStream.setFont(font, SMALL_FONT_SIZE);
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX + 150, yPosition);
-        contentStream.showText("A/c -5920993613263,ZERO ROAD-BR, ALLAHABAD , HDFC Bank (India)");
+        if (dto.getShipment() != null && dto.getShipment().getSupplierResponse() != null) {
+            String AccountInfo = "A/c -" + Objects.requireNonNullElse(dto.getShipment().getSupplierResponse().getAccountNumber(), "N/A") + "," +
+                    Objects.requireNonNullElse(dto.getShipment().getSupplierResponse().getBankBranch(), "N/A") + ", " +
+                    Objects.requireNonNullElse(dto.getShipment().getSupplierResponse().getBankAddress(), "N/A") + " , " +
+                    Objects.requireNonNullElse(dto.getShipment().getSupplierResponse().getBankName(), "N/A") + " (India)";
+            contentStream.showText(AccountInfo);
+        } else {
+            contentStream.showText("A/c -");
+//            contentStream.showText("A/c -5920993613263,ZERO ROAD-BR, ALLAHABAD , HDFC Bank (India)");
+        }
         contentStream.endText();
     }
 

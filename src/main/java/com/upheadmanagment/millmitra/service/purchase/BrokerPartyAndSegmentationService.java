@@ -387,6 +387,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(partyDTO.getPanNumber(), existingParty::setPanNumber);
         // allow updating tdsPercentage via partial update
         PartialUpdateUtil.updateIfNotNull(partyDTO.getTdsPercentage(), existingParty::setTdsPercentage);
+        // Bank / payment account information
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getAccountName(), existingParty::setAccountName);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getAccountNumber(), existingParty::setAccountNumber);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getIfscCode(), existingParty::setIfscCode);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getBankName(), existingParty::setBankName);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getBankBranch(), existingParty::setBankBranch);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getBankAddress(), existingParty::setBankAddress);
 
         try {
             if (!StringUtils.hasLength(existingParty.getProfileImage())) {

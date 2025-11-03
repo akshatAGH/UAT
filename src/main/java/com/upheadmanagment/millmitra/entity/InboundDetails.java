@@ -69,4 +69,12 @@ public class InboundDetails extends BaseEntity {
     private TallyStatus tallyStatus;
 
     private String remark;
+
+    // Bank / payment account information captured during inbound/payment
+    private String accountName;
+    private String accountNumber;
+    private String ifscCode;
+    private String bankName;
+    private String bankBranch;
+    private String bankAddress;
 }
