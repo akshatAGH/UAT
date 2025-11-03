@@ -811,7 +811,10 @@ public class ReceiptGenerated extends BaseService {
 
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
-        contentStream.showText(formatNumber(tdsAmount));
+        if (dto.isTdsApplicable())
+            contentStream.showText(formatNumber(tdsAmount));
+        else
+            contentStream.showText("");
         contentStream.endText();
 
         yPosition -= 4;
