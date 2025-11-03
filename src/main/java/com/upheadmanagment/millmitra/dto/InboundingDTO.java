@@ -73,4 +73,5 @@ public class InboundingDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public List<Claims> claims;
     private String remark;
+    private boolean tdsApplicable;
 }

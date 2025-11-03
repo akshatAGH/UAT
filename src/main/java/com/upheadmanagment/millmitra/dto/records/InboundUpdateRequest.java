@@ -14,6 +14,7 @@ public record InboundUpdateRequest(
         BigDecimal unloadingCharge,
         BigDecimal finalWeight,
         BigDecimal less,
-        BigDecimal additionalDeduction
+        BigDecimal additionalDeduction,
+        Boolean tdsApplicable
 ) {
 }
