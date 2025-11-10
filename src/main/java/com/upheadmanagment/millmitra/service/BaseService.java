@@ -576,6 +576,51 @@ public class BaseService {
         dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP) : inboundDetails.getLess());
         dto.setShortage(shortage.get());
         dto.setTallyStatus(Objects.requireNonNullElse(inboundDetails.getTallyStatus(), TallyStatus.NOT_UPLOADED));
+
+        // Populate default bank/account information from shipment's supplierResponse if missing on inbound
+        PartyDto supplierResp = (dto.getShipment() != null) ? dto.getShipment().getSupplierResponse() : null;
+        if (!StringUtils.hasLength(dto.getAccountName())) {
+            if (StringUtils.hasLength(inboundDetails.getAccountName())) {
+                dto.setAccountName(inboundDetails.getAccountName());
+            } else if (supplierResp != null && StringUtils.hasLength(supplierResp.getAccountName())) {
+                dto.setAccountName(supplierResp.getAccountName());
+            }
+        }
+        if (!StringUtils.hasLength(dto.getAccountNumber())) {
+            if (StringUtils.hasLength(inboundDetails.getAccountNumber())) {
+                dto.setAccountNumber(inboundDetails.getAccountNumber());
+            } else if (supplierResp != null && StringUtils.hasLength(supplierResp.getAccountNumber())) {
+                dto.setAccountNumber(supplierResp.getAccountNumber());
+            }
+        }
+        if (!StringUtils.hasLength(dto.getIfscCode())) {
+            if (StringUtils.hasLength(inboundDetails.getIfscCode())) {
+                dto.setIfscCode(inboundDetails.getIfscCode());
+            } else if (supplierResp != null && StringUtils.hasLength(supplierResp.getIfscCode())) {
+                dto.setIfscCode(supplierResp.getIfscCode());
+            }
+        }
+        if (!StringUtils.hasLength(dto.getBankName())) {
+            if (StringUtils.hasLength(inboundDetails.getBankName())) {
+                dto.setBankName(inboundDetails.getBankName());
+            } else if (supplierResp != null && StringUtils.hasLength(supplierResp.getBankName())) {
+                dto.setBankName(supplierResp.getBankName());
+            }
+        }
+        if (!StringUtils.hasLength(dto.getBankBranch())) {
+            if (StringUtils.hasLength(inboundDetails.getBankBranch())) {
+                dto.setBankBranch(inboundDetails.getBankBranch());
+            } else if (supplierResp != null && StringUtils.hasLength(supplierResp.getBankBranch())) {
+                dto.setBankBranch(supplierResp.getBankBranch());
+            }
+        }
+        if (!StringUtils.hasLength(dto.getBankAddress())) {
+            if (StringUtils.hasLength(inboundDetails.getBankAddress())) {
+                dto.setBankAddress(inboundDetails.getBankAddress());
+            } else if (supplierResp != null && StringUtils.hasLength(supplierResp.getBankAddress())) {
+                dto.setBankAddress(supplierResp.getBankAddress());
+            }
+        }
         return dto;
     }
 
