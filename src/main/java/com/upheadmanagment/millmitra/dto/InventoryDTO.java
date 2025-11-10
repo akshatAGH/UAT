@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToDoubleSerializer;
@@ -32,5 +33,11 @@ public class InventoryDTO extends BaseDTO {
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal stockQuantity;
     private InventoryEnums.QuantityType quantityType;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<InventoryRequestDTO> storeRequests;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<InventoryRequestDTO> consumeRequests;
 }
 

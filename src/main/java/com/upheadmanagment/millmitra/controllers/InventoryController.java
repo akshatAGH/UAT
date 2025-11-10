@@ -37,11 +37,11 @@ public class InventoryController {
      *
      * @param inventoryDTO the inventory data transfer object containing details for the inventory to be created
      * @return ResponseEntity containing a GlobalResponse with the created inventory details
+     * @throws JsonProcessingException if there is an error processing JSON
      * @implNote This endpoint allows the creation of a new inventory record in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/inventory/create}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws JsonProcessingException if there is an error processing JSON
      */
     @PostMapping("/create")
     public ResponseEntity<Object> createInventory(@RequestBody InventoryDTO inventoryDTO) throws JsonProcessingException {
@@ -98,11 +98,11 @@ public class InventoryController {
      * Retrieves product information.
      *
      * @return ResponseEntity containing a GlobalResponse with the product information
+     * @throws JsonProcessingException if there is an error processing JSON
      * @implNote This endpoint retrieves general product information.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory/product/info}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws JsonProcessingException if there is an error processing JSON
      */
     @GetMapping("/product/info")
     public ResponseEntity<Object> getProductInfo() throws JsonProcessingException {
@@ -117,11 +117,11 @@ public class InventoryController {
      * Retrieves inventory information.
      *
      * @return ResponseEntity containing a GlobalResponse with the inventory information
+     * @throws JsonProcessingException if there is an error processing JSON
      * @implNote This endpoint retrieves general inventory information.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory/info}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws JsonProcessingException if there is an error processing JSON
      */
     @GetMapping("/info")
     public ResponseEntity<Object> getInventoryInfo() throws JsonProcessingException {
@@ -193,9 +193,9 @@ public class InventoryController {
     /**
      * Retrieves the inventory stock report for a specific date or date range.
      *
-     * @param date      the specific date for the report (optional)
-     * @param fromDate  the start date of the report (optional)
-     * @param toDate    the end date of the report (optional)
+     * @param date       the specific date for the report (optional)
+     * @param fromDate   the start date of the report (optional)
+     * @param toDate     the end date of the report (optional)
      * @param productSku the SKU of the product for which the report is generated
      * @return ResponseEntity containing a GlobalResponse with the inventory stock report details
      * @implNote This endpoint retrieves the inventory stock report for a specific date or date range.
@@ -224,8 +224,8 @@ public class InventoryController {
     /**
      * Retrieves the inventory stock report for a specific product SKU within a date range.
      *
-     * @param fromDate  the start date of the report (optional)
-     * @param toDate    the end date of the report (optional)
+     * @param fromDate   the start date of the report (optional)
+     * @param toDate     the end date of the report (optional)
      * @param productSku the SKU of the product for which the report is generated
      * @return ResponseEntity containing a GlobalResponse with the inventory stock report details
      * @implNote This endpoint retrieves the inventory stock report for a specific product SKU within a given date range.
@@ -259,6 +259,16 @@ public class InventoryController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryService.updateInventoryStockReport(inventoryStockReportDTO));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/report/stock/update")
+    public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "count", required = false, defaultValue = "0") int count,
+                                                          @RequestParam(value = "search", required = false, defaultValue = "") String search) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(inventoryService.stockUpdateReport(count, search));
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

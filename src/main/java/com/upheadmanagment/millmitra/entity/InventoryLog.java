@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import jakarta.persistence.*;
 import lombok.*;
@@ -30,6 +31,7 @@ public class InventoryLog extends BaseEntity {
 
     @ManyToOne(cascade = CascadeType.PERSIST)
     @JoinColumn(name = "inventory_request_id", referencedColumnName = "id")
+    @JsonBackReference
     private InventoryRequest inventoryRequest;
     private BigDecimal deliveredQuantity;
     @Enumerated(EnumType.STRING)

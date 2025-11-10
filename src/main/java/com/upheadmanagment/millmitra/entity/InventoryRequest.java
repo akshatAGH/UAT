@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
@@ -33,7 +34,9 @@ public class InventoryRequest extends BaseEntity {
     private String requisitionID;
     @ManyToOne
     @JoinColumn(name = "inventory_id", referencedColumnName = "id")
+    @JsonBackReference
     private Inventory inventory;
+
     @Enumerated(EnumType.STRING)
     private InventoryEnums.StockType type;
 
