@@ -6,12 +6,15 @@
 
 package com.upheadmanagment.millmitra.entity;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
 import com.upheadmanagment.millmitra.serializer.ListSerializerString;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.util.List;
 
@@ -23,6 +26,7 @@ import java.util.List;
 @Entity
 @Table
 @DynamicUpdate
+@ToString(exclude = {"inventoryRequests"})
 @Audited
 public class Inventory extends BaseEntity {
     @Id
@@ -43,4 +47,10 @@ public class Inventory extends BaseEntity {
     //    private BigDecimal stockQuantity;
     @Enumerated(EnumType.STRING)
     private InventoryEnums.QuantityType quantityType;
+
+    @NotAudited
+    @OneToMany(mappedBy = "inventory", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @SQLRestriction("deleted = false")
+    @JsonManagedReference
+    private List<InventoryRequest> inventoryRequests;
 }
