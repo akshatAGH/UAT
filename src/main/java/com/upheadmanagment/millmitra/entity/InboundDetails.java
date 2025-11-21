@@ -62,6 +62,12 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal less;
     private BigDecimal additionalDeduction;
 
+    // Added final moisture and refraction fields and their deductions
+    private BigDecimal finalMoisture;
+    private BigDecimal finalRefraction;
+    private BigDecimal moistureDeduction;
+    private BigDecimal reflectionDeduction;
+
     private LocalDateTime paymentCompletionTime;
 
     @Enumerated(EnumType.STRING)
