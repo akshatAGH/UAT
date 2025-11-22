@@ -141,6 +141,7 @@ jobs:
             --spring.datasource.username=${{ env.DB_USERNAME }} \
             --spring.datasource.password=${{ env.DB_PASSWORD }} \
             --spring.datasource.url=${{ env.DB_URL }} \
+            --GOOGLE_APPLICATION_CREDENTIALS=/home/ec2-user/config/service_account_key.json\
             > app.log 2>&1 &
           NEW_PID=$!
           echo $NEW_PID > app.pid
