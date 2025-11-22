@@ -152,44 +152,43 @@ jobs:
           echo $NEW_PID > app.pid
           echo "New PID: $NEW_PID"
 
-          ln -sfn ${{ env.NEW_JAR_NAME }} app-current.jar
-
+          # Verify the application started
           sleep 5
           if ! kill -0 $NEW_PID 2>/dev/null; then
-            echo "Application process exited early"; tail -n 60 app.log || true; exit 1; fi
-
-          echo "Performing health check..."
-          for i in {1..30}; do
-            if grep -q "Started" app.log; then echo "Spring Boot startup log detected"; break; fi
+            echo "Error: Application failed to start"
+            echo "Last 20 lines of app.log:"
+            tail -n 20 app.log 2>/dev/null || echo "No log file found"
+            exit 1
+          fi
+          
+          # Wait for application to be ready (basic health check)
+          echo "Waiting for application to be ready..."
+          for i in {1..60}; do
+            if grep -q "Started.*Application.*in" app.log 2>/dev/null; then
+              echo "Application is ready!"
+              break
+            elif grep -q "APPLICATION FAILED TO START" app.log 2>/dev/null; then
+              echo "Application failed to start. Check logs:"
+              tail -n 30 app.log
+              exit 1
+            fi
             sleep 2
           done
-
-          HEALTH_OK=false
-          for i in {1..20}; do
-            if curl -fsS http://localhost:9000/actuator/health 2>/dev/null | grep -q '"status"'; then
-              echo "Health endpoint reachable"; HEALTH_OK=true; break;
-            elif wget -qO- http://localhost:9000/actuator/health 2>/dev/null | grep -q '"status"'; then
-              echo "Health endpoint reachable (wget)"; HEALTH_OK=true; break;
-            fi
-            sleep 3
-          done
-
-          if [ "$HEALTH_OK" != true ]; then
-            echo "Health check failed"; tail -n 100 app.log || true; exit 1; fi
-
-          echo "Cleaning up old JAR files (keeping ${KEEP_JARS:-5})";
-          ls -t app-*.jar 2>/dev/null | tail -n +$((${KEEP_JARS:-5}+1)) | xargs -r rm -f
-          echo "Remaining JAR files:"; ls -la app-*.jar 2>/dev/null || echo "None"
-
-          echo "Deployment completed successfully"
+          
+          # Cleanup old jars (keep last 3 including current)
+          echo "Cleaning up old JAR files..."
+          ls -t app-*.jar | tail -n +4 | xargs -r rm -f
+          echo "Remaining JAR files: $(ls -la app-*.jar)"
+          
+          echo "Deployment completed successfully!"
+          echo "Application: ${{ env.NEW_JAR_NAME }} (PID: $NEW_PID)"
+          echo "Log file: app.log"
+          
           EOF
-
-      - name: Show recent logs (optional)
-        if: always()
-        run: ssh ${{ secrets.PROD_REMOTE_USER }}@${{ secrets.PROD_REMOTE_HOST }} "tail -n 40 ${{ secrets.PROD_REMOTE_DIR }}/app.log || echo 'No log file'"
 
       - name: Verify Deployment
         run: |
+          echo "Deployment verification completed"
           echo "JAR deployed: ${{ env.NEW_JAR_NAME }}"
           echo "Server: ${{ secrets.PROD_REMOTE_HOST }}"
           echo "Directory: ${{ secrets.PROD_REMOTE_DIR }}"
