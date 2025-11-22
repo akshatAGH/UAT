@@ -63,6 +63,7 @@ jobs:
             --spring.datasource.password="${{ env.DB_PASSWORD }}" \
             --spring.datasource.url=${{ env.DB_URL }} \"
           else
+            mvn -B clean verify
             mvn clean package -Dspring.profiles.active=prod -Dspring-boot.run.arguments="-spring.datasource.username="${{ env.DB_USERNAME }}" \
             --spring.datasource.password="${{ env.DB_PASSWORD }}" \
             --spring.datasource.url=${{ env.DB_URL }} \"
