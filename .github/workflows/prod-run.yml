@@ -149,11 +149,11 @@ jobs:
             --spring.datasource.url=${{ env.DB_URL }} \
             > app.log 2>&1 &
           NEW_PID=$!
-          echo $NEW_PID > app.pid
-          echo "New PID: $NEW_PID"
-
+          
+          echo "New application started with PID: $NEW_PID"
+          
           # Verify the application started
-          sleep 5
+          sleep 10
           if ! kill -0 $NEW_PID 2>/dev/null; then
             echo "Error: Application failed to start"
             echo "Last 20 lines of app.log:"
