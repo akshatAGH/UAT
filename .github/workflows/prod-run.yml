@@ -108,11 +108,6 @@ jobs:
           echo "Incoming JAR: ${{ env.NEW_JAR_NAME }}"
           if [ ! -f "${{ env.NEW_JAR_NAME }}" ]; then echo "Uploaded JAR missing"; exit 1; fi
 
-          # Export DB credentials for clarity (optional; Spring will read command-line overrides regardless)
-          export SPRING_DATASOURCE_USERNAME="${{ env.DB_USERNAME }}"
-          export SPRING_DATASOURCE_PASSWORD="${{ env.DB_PASSWORD }}"
-          export SPRING_DATASOURCE_URL="${{ env.DB_URL }}"
-
           # Determine running PID (prefer pid file, fallback to lsof/pgrep) - check both legacy dev port 8080 and prod port 9000
           if [ -f app.pid ]; then
             OLD_PID=$(cat app.pid || true)
@@ -143,9 +138,9 @@ jobs:
           echo "Starting new application (prod profile with explicit DB credentials)"
           nohup java -Xms${APP_MEMORY_XMS} -Xmx${APP_MEMORY_XMX} -jar ${{ env.NEW_JAR_NAME }} \
             --spring.profiles.active=prod \
-            --spring.datasource.username=${SPRING_DATASOURCE_USERNAME} \
-            --spring.datasource.password=${SPRING_DATASOURCE_PASSWORD} \
-            --spring.datasource.url=${SPRING_DATASOURCE_URL} \
+            --spring.datasource.username=${{ env.DB_USERNAME }} \
+            --spring.datasource.password=${{ env.DB_PASSWORD }} \
+            --spring.datasource.url=${{ env.DB_URL }} \
             > app.log 2>&1 &
           NEW_PID=$!
           echo $NEW_PID > app.pid
