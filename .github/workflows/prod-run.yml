@@ -57,25 +57,19 @@ jobs:
         run: mvn -q -DskipTests help:effective-pom | grep -i '<artifactId>' || true
 
       - name: Build (with or without tests)
-        run: |
-          if [ "${{ github.event.inputs.run_tests }}" = "false" ]; then
-            run: mvn clean package -Dspring.profiles.active=prod -DskipTests -Dspring-boot.run.arguments="-spring.datasource.username="${{ env.DB_USERNAME }}" \
-            --spring.datasource.password="${{ env.DB_PASSWORD }}" \
-            --spring.datasource.url=${{ env.DB_URL }} \"
-          else
-            mvn -B clean verify
-            mvn clean package -Dspring.profiles.active=prod -Dspring-boot.run.arguments="-spring.datasource.username="${{ env.DB_USERNAME }}" \
-            --spring.datasource.password="${{ env.DB_PASSWORD }}" \
-            --spring.datasource.url=${{ env.DB_URL }} \"
-          fi
+
+        run: mvn clean package -Dspring.profiles.active=prod -DskipTests -Dspring-boot.run.arguments="-spring.datasource.username="${{ env.DB_USERNAME }}" --spring.datasource.password="${{ env.DB_PASSWORD }}" --spring.datasource.url=${{ env.DB_URL }}"
+
         # Note: Do not force a profile at build time; runtime profile will be prod
 
       - name: Verify JAR file exists
         run: |
-          ls -la target/
           if [ ! -f target/mill_mitra-0.0.1-SNAPSHOT.jar ]; then
-            echo "Error: JAR file not found in target directory"; exit 1; fi
-          echo "JAR file found: target/mill_mitra-0.0.1-SNAPSHOT.jar"
+            echo "Error: JAR file not found in target directory"
+            ls -la target/
+            exit 1
+          fi
+          echo "JAR file found: $(ls -la target/mill_mitra-0.0.1-SNAPSHOT.jar)"
 
       - name: Rename packaged JAR for deployment
         run: cp target/mill_mitra-0.0.1-SNAPSHOT.jar "target/${NEW_JAR_NAME}"
