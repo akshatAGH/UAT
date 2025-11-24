@@ -156,7 +156,14 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalWeight(), inboundDetails::setFinalWeight);
         PartialUpdateUtil.updateIfNotNull(requestDTO.less(), inboundDetails::setLess);
         PartialUpdateUtil.updateIfNotNull(requestDTO.additionalDeduction(), inboundDetails::setAdditionalDeduction);
-
+        PartialUpdateUtil.updateBooleanIfNotNull(requestDTO.tdsApplicable(), inboundDetails::setTdsApplicable);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.accountName(), inboundDetails::setAccountName);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.accountNumber(), inboundDetails::setAccountNumber);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.ifscCode(), inboundDetails::setIfscCode);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.bankName(), inboundDetails::setBankName);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.bankBranch(), inboundDetails::setBankBranch);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.bankAddress(), inboundDetails::setBankAddress);
+        
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
         return super.mapFromInboundDetailsEntity(inboundDetails);
     }
@@ -208,7 +215,9 @@ public class InboundService extends BaseService {
         } else {
             inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(id, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
         }
-        return mapFromInboundDetailsEntity(inboundDetails);
+        InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(inboundDetails);
+        inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+        return inboundingDTO;
     }
 
     /**
@@ -734,7 +743,12 @@ public class InboundService extends BaseService {
      */
     public List<ClaimReport> getClaimReport(LocalDateTime fromDate, LocalDateTime toDate, int count) {
         if (count > 0) {
-            Page<InboundInfoWithClaim> claimInformationsPage = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+            Page<InboundInfoWithClaim> claimInformationsPage;
+            if (inboundDetailsRepo.findAllByPaymentAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count)).isEmpty()) {
+                claimInformationsPage = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+            } else {
+                claimInformationsPage = inboundDetailsRepo.findAllByPaymentAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+            }
             return claimInformationsPage.getContent().parallelStream()
                     .map(info -> {
                         InboundDetails b = info.inboundDetails();
@@ -770,7 +784,12 @@ public class InboundService extends BaseService {
                     .collect(Collectors.toList());
 
         } else {
-            List<InboundInfoWithClaim> inboundInfoWithClaims = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate);
+            List<InboundInfoWithClaim> inboundInfoWithClaims;
+            if (inboundDetailsRepo.findAllByPaymentAtBetweenAndDeletedFalse(fromDate, toDate).isEmpty()) {
+                inboundInfoWithClaims = inboundDetailsRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate);
+            } else {
+                inboundInfoWithClaims = inboundDetailsRepo.findAllByPaymentAtBetweenAndDeletedFalse(fromDate, toDate);
+            }
             return inboundInfoWithClaims.parallelStream()
                     .map(info -> {
                         InboundDetails b = info.inboundDetails();
@@ -1126,13 +1145,19 @@ public class InboundService extends BaseService {
         List<Claims> claims = new ArrayList<>();
         ClaimInformation claimInformation = getClaimInformation(inboundingDTO.getId());
         claimInformation.getWeightShortageClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
+                    .build());
         });
         claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription("on " + claim.otherValue() + "%")
+                    .build());
         });
         claimInformation.getUnloadingReportClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(claim.fieldData() + " no of bags")
+                    .build());
         });
         if (Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
 //            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue()).build());

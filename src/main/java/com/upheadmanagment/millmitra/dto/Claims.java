@@ -18,4 +18,5 @@ import lombok.NoArgsConstructor;
 public class Claims {
     private String claimType;
     private double claimAmount;
+    private String claimDescription;
 }

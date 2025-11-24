@@ -273,6 +273,8 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         Customer customer = customerRepo.findByWhatsappNumber(customerDto.getWhatsappNumber()).orElse(modelMapper.map(customerDto, Customer.class));
         customer.setSalesSupplier(true);
         customer.setTallyPartyLedger(customerDto.getTallyPartyLedger());
+        // ensure tdsPercentage from DTO is persisted when creating a new customer
+        customer.setTdsPercentage(customerDto.getTdsPercentage());
         if (!StringUtils.hasLength(customer.getProfileImage())) {
             customer.setProfileImage(baseUrl + "/media/customer.png");
         }
@@ -314,6 +316,9 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(customerDto.getAssociatedRegion(), existingCustomer::setAssociatedRegion);
         PartialUpdateUtil.updateIfNotNull(customerDto.getAssociatedPriceMillForSales(), existingCustomer::setAssociatedPriceMillForSales);
         PartialUpdateUtil.updateIfNotNull(customerDto.getTallyPartyLedger(), existingCustomer::setTallyPartyLedger);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getPanNumber(), existingCustomer::setPanNumber);
+        // allow updating tdsPercentage via partial update
+        PartialUpdateUtil.updateIfNotNull(customerDto.getTdsPercentage(), existingCustomer::setTdsPercentage);
 
         try {
             if (!StringUtils.hasLength(existingCustomer.getProfileImage())) {
@@ -865,3 +870,4 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         }
     }
 }
+

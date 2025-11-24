@@ -54,6 +54,36 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     List<InboundInfoWithClaim> findAllByCreatedAtBetweenAndDeletedFalse(
             @Param("createdAtAfter") LocalDateTime createdAtAfter, @Param("createdAtBefore") LocalDateTime createdAtBefore);
 
+    @Query(value = """
+                SELECT new com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim(
+                    b, s, qc, iw, ur
+                )
+            FROM InboundDetails b
+            LEFT JOIN Shipment s ON b.shipmentId = s.id
+            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
+            LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
+            WHERE b.paymentCompletionTime BETWEEN :createdAtAfter AND :createdAtBefore
+            AND b.deleted = false
+            """)
+    Page<InboundInfoWithClaim> findAllByPaymentAtBetweenAndDeletedFalse(
+            @Param("createdAtAfter") LocalDateTime createdAtAfter, @Param("createdAtBefore") LocalDateTime createdAtBefore, Pageable pageable);
+
+    @Query(value = """
+                SELECT new com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim(
+                    b, s, qc, iw, ur
+                )
+            FROM InboundDetails b
+            LEFT JOIN Shipment s ON b.shipmentId = s.id
+            LEFT JOIN QCClaim qc ON b.intermediateQualityCheckReportId = qc.id
+            LEFT JOIN InwardWeight iw ON b.inwardWeightId = iw.id
+            LEFT JOIN UnloadingReport ur ON b.unloadingReportId = ur.id
+            WHERE b.paymentCompletionTime BETWEEN :createdAtAfter AND :createdAtBefore
+            AND b.deleted = false
+            """)
+    List<InboundInfoWithClaim> findAllByPaymentAtBetweenAndDeletedFalse(
+            @Param("createdAtAfter") LocalDateTime createdAtAfter, @Param("createdAtBefore") LocalDateTime createdAtBefore);
+
     @Query(value = "SELECT * FROM inbound_details b " +
             "WHERE b.id = :id " +
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) ) " +

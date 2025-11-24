@@ -69,4 +69,15 @@ public class PartyDto extends BaseDTO {
 
     private boolean block;
     private String languagePreference;
+    private String panNumber;
+    // TDS percentage applicable for this party
+    private Double tdsPercentage;
+
+    // Bank / payment account information
+    private String accountName;
+    private String accountNumber;
+    private String ifscCode;
+    private String bankName;
+    private String bankBranch;
+    private String bankAddress;
 }

@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.ConsumptionReport;
 import com.upheadmanagment.millmitra.dto.InventoryDTO;
+import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.dto.records.Category;
 import com.upheadmanagment.millmitra.dto.records.InventoryProduct;
@@ -18,6 +19,7 @@ import com.upheadmanagment.millmitra.dto.records.InventoryProductSpec;
 import com.upheadmanagment.millmitra.entity.Inventory;
 import com.upheadmanagment.millmitra.entity.InventoryStockReport;
 import com.upheadmanagment.millmitra.enums.InventoryEnums;
+import com.upheadmanagment.millmitra.enums.Roles;
 import com.upheadmanagment.millmitra.repository.InventoryRepo;
 import com.upheadmanagment.millmitra.repository.InventoryStockReportRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -399,17 +401,22 @@ public class InventoryService extends BaseService {
     public List<InventoryDTO> createBatchInventory(List<InventoryDTO> inventoryDTOList) {
         List<InventoryDTO> inventoryDtos = new ArrayList<>();
         inventoryDTOList.forEach(inventoryDTO -> {
-            Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
-            Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
-            InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
-                    .inventory(inventory)
-                    .millIds(userAuthProvider.getUserDetails().getMills())
-                    .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
-                    .build();
-            inventoryStockReportRepo.save(inventoryStockReport);
-            newInventory.setStockKeepingUnit(createSKUKey(newInventory));
-            newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
-            inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
+            try {
+                Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
+                Inventory newInventory = inventoryRepo.save(inventory);
+                InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
+                        .inventory(inventory)
+                        .millIds(userAuthProvider.getUserDetails().getMills())
+                        .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
+                        .build();
+                inventoryStockReportRepo.save(inventoryStockReport);
+                newInventory.setStockKeepingUnit(createSKUKey(newInventory));
+                newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
+                inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
+            } catch (Exception e) {
+                log.error("Error creating inventory {} : {}", inventoryDTO.getName(), e.getMessage());
+                throw new RuntimeException(massagesUtil.languageProcess("inventory.creation.error", null));
+            }
         });
         return inventoryDtos;
     }
@@ -462,4 +469,59 @@ public class InventoryService extends BaseService {
         return inventory.getName() + inventory.getProductSpecs() + inventory.getId();
     }
 
+    public List<InventoryDTO> stockUpdateReport(int count, String search) {
+
+        List<Long> millIds = userAuthProvider.getUserDetails().getMills();
+
+        Pageable pageable = count > 0 ? Pageable.ofSize(count) : Pageable.unpaged();
+        List<Inventory> inventories;
+
+        if (StringUtils.hasLength(search)) {
+            inventories = inventoryRepo.collectAllBySearching(search, pageable).getContent();
+        } else {
+            inventories = inventoryRepo.findAllByDeletedFalse(pageable).getContent();
+        }
+
+        return inventories.stream()
+                .map(inventory -> {
+                    InventoryDTO mapped = mapFromInventoryEntity(inventory);
+                    mapped.setCategory(LanguageDetect.getFieldValue(inventory, "category"));
+                    mapped.setName(LanguageDetect.getFieldValue(inventory, "name"));
+                    mapped.setProductSpecs(LanguageDetect.getFieldValue(inventory, "productSpecs"));
+                    mapped.setMake(Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()));
+
+                    List<InventoryRequestDTO> storeRequests = inventory.getInventoryRequests().stream()
+                            .filter(request -> request.getType().equals(InventoryEnums.StockType.BUY) &&
+                                    List.of(InventoryEnums.ApprovalStatus.DH_APPROVED,
+                                            InventoryEnums.ApprovalStatus.APPROVED,
+                                            InventoryEnums.ApprovalStatus.DELIVERED,
+                                            InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED,
+                                            InventoryEnums.ApprovalStatus.FULL_DELIVERED
+                                    ).contains(request.getRequestStatus()) &&
+                                    containsMillIds(request.getAssociatedMillIds(), millIds)
+                            ).map(super::mapFromInventoryRequest)
+                            .toList();
+
+                    List<InventoryRequestDTO> consumeRequests = inventory.getInventoryRequests().stream()
+                            .filter(request -> request.getType() == InventoryEnums.StockType.USED && containsMillIds(request.getAssociatedMillIds(), millIds))
+                            .map(super::mapFromInventoryRequest)
+                            .toList();
+                    mapped.setStoreRequests(storeRequests);
+                    mapped.setConsumeRequests(consumeRequests);
+                    return mapped;
+                })
+                .collect(Collectors.toList());
+    }
+
+    private boolean containsMillIds(List<Long> requestMillIds, List<Long> userMillIds) {
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name()))
+            return true;
+        for (Long millId : userMillIds) {
+            if (requestMillIds.contains(millId)) {
+                return true;
+            }
+        }
+        return false;
+//        return true;
+    }
 }

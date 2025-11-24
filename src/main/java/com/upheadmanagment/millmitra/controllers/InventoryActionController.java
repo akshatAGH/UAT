@@ -35,11 +35,11 @@ public class InventoryActionController {
      *
      * @param requestBody the request body containing inventory request details
      * @return ResponseEntity with the created inventory request details
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint allows the creation of a new inventory request in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/inventory-actions/raise-request}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @PostMapping("/raise-request")
     public ResponseEntity<Object> createInventoryRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
@@ -59,10 +59,9 @@ public class InventoryActionController {
      * @apiNote {@code PUT /api/v1/mill-mitra/inventory-actions/update-request}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @PutMapping("/update-request")
-    public ResponseEntity<Object> inventoryConsumptionRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
+    public ResponseEntity<Object> inventoryConsumptionRequest(@RequestBody InventoryRequestBody requestBody) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setData(inventoryActionService.inventoryConsumptionRequest(requestBody.inventoryRequestDTO(), requestBody.purpose(), requestBody.employeeName(), requestBody.department()));
@@ -75,11 +74,11 @@ public class InventoryActionController {
      *
      * @param requestBody the request body containing inventory request details
      * @return ResponseEntity with the created draft inventory request details
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint allows the creation of a draft inventory request in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/inventory-actions/create-draft}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @PostMapping("/create-draft")
     public ResponseEntity<Object> createInventoryDraft(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
@@ -95,11 +94,11 @@ public class InventoryActionController {
      *
      * @param requestBody the request body containing inventory request details
      * @return ResponseEntity with the processed draft inventory request details
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint allows processing of a draft inventory request in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/inventory-actions/process-draft}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @PostMapping("/process-draft")
     public ResponseEntity<Object> processDraft(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
@@ -115,11 +114,11 @@ public class InventoryActionController {
      *
      * @param requestDate the date for which to retrieve inventory requests (optional)
      * @return ResponseEntity with the inventory requests grouped by date
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint retrieves all inventory requests grouped by date.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory-actions/get-all}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @GetMapping("/get-all")
     public ResponseEntity<Object> getLogsGroupedByDate(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
@@ -155,11 +154,11 @@ public class InventoryActionController {
      * Retrieves all inventory receive goods grouped by date.
      *
      * @return ResponseEntity with the inventory receive goods grouped by date
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint retrieves all inventory receive goods grouped by date.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory-actions/get-all-receive-goods}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @GetMapping("/get-all-receive-goods")
     public ResponseEntity<Object> getReceiveGoodsByDate() throws InvalidArgumentException {
@@ -175,11 +174,11 @@ public class InventoryActionController {
      *
      * @param requestDate the date for which to retrieve inventory requests (optional)
      * @return ResponseEntity with the inventory requests grouped by date for delivered items
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint retrieves all inventory requests grouped by date for delivered items.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory-actions/get-all-delivered}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @GetMapping("/get-all-delivered")
     public ResponseEntity<Object> getLogsGroupedByDateAccept(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
@@ -195,11 +194,11 @@ public class InventoryActionController {
      *
      * @param requestDate the date for which to retrieve inventory requests (optional)
      * @return ResponseEntity with the inventory requests grouped by date for store head approval
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint retrieves all inventory requests grouped by date for store head approval.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory-actions/get-all-store-head}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @GetMapping("/get-all-dept-head")
     public ResponseEntity<Object> getLogsGroupedByDateSaleHead(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
@@ -215,11 +214,11 @@ public class InventoryActionController {
      *
      * @param requestDate the date for which to retrieve inventory requests (optional)
      * @return ResponseEntity with the inventory requests grouped by date for pending approvals
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint retrieves all inventory requests grouped by date for pending approvals.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory-actions/get-all-pending}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @GetMapping("/get-all-pending")
     public ResponseEntity<Object> getLogsGroupedByDatePending(@RequestParam(name = "requestDate", required = false) LocalDateTime requestDate) throws InvalidArgumentException {
@@ -235,11 +234,11 @@ public class InventoryActionController {
      *
      * @param requisitionID the ID of the requisition to be approved
      * @return ResponseEntity with the approved inventory request details
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint allows the store head to approve an inventory request.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory-actions/approve-store-head?requisitionID={requisitionID}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @GetMapping("/approve-store-head")
     public ResponseEntity<Object> approveStoreHead(@RequestParam(name = "requisitionID") String requisitionID) throws InvalidArgumentException {
@@ -255,11 +254,11 @@ public class InventoryActionController {
      *
      * @param requisitionID the ID of the requisition to be approved
      * @return ResponseEntity with the approved inventory request details
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint allows the department head to approve an inventory request.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory-actions/approve-dept-head?requisitionID={requisitionID}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @GetMapping("/approve-dept-head")
     public ResponseEntity<Object> approveDeptHead(@RequestParam(name = "requisitionID") String requisitionID) throws InvalidArgumentException {
@@ -275,11 +274,11 @@ public class InventoryActionController {
      *
      * @param inventoryRequestResponseDTO the request body containing inventory request details
      * @return ResponseEntity with the updated inventory delivery details
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint allows editing an inventory delivery.
      * @apiNote {@code PUT /api/v1/mill-mitra/inventory-actions/edit-delivery}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @PutMapping("/edit-delivery")
     public ResponseEntity<Object> editDelivery(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
@@ -294,11 +293,11 @@ public class InventoryActionController {
      * Retrieves user information.
      *
      * @return ResponseEntity with the user information
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint retrieves user information.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory-actions/get-user-information}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @GetMapping("/get-user-information")
     public ResponseEntity<Object> getUserInformation() throws InvalidArgumentException {
@@ -314,11 +313,11 @@ public class InventoryActionController {
      *
      * @param inventoryRequestResponseDTO the request body containing inventory request details
      * @return ResponseEntity with the edited inventory request details
+     * @throws InvalidArgumentException if the input arguments are invalid
      * @implNote This endpoint allows the user to edit an inventory request.
      * @apiNote {@code PUT /api/v1/mill-mitra/inventory-actions/edit-by-request}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the input arguments are invalid
      */
     @PutMapping("/edit-by-request")
     public ResponseEntity<Object> editByRequest(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {

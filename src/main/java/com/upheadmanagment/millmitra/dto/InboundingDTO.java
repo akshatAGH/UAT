@@ -60,7 +60,6 @@ public class InboundingDTO extends BaseDTO {
 
     public BigDecimal shortage;
     public TallyStatus tallyStatus;
-
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public BrokerDTO broker;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -79,5 +78,13 @@ public class InboundingDTO extends BaseDTO {
     public UnloadingReportDTO unloadingReport;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public List<Claims> claims;
+    // Bank / payment account information
+    private String accountName;
+    private String accountNumber;
+    private String ifscCode;
+    private String bankName;
+    private String bankBranch;
+    private String bankAddress;
     private String remark;
+    private boolean tdsApplicable;
 }

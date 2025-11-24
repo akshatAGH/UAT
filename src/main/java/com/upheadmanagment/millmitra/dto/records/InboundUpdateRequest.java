@@ -14,6 +14,13 @@ public record InboundUpdateRequest(
         BigDecimal unloadingCharge,
         BigDecimal finalWeight,
         BigDecimal less,
-        BigDecimal additionalDeduction
+        BigDecimal additionalDeduction,
+        Boolean tdsApplicable,
+        String accountName,
+        String accountNumber,
+        String ifscCode,
+        String bankName,
+        String bankBranch,
+        String bankAddress
 ) {
 }

@@ -61,6 +61,7 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal finalGrossWeight;
     private BigDecimal less;
     private BigDecimal additionalDeduction;
+    private boolean tdsApplicable;
 
     // Added final moisture and refraction fields and their deductions
     private BigDecimal finalMoisture;
@@ -74,4 +75,12 @@ public class InboundDetails extends BaseEntity {
     private TallyStatus tallyStatus;
 
     private String remark;
+
+    // Bank / payment account information captured during inbound/payment
+    private String accountName;
+    private String accountNumber;
+    private String ifscCode;
+    private String bankName;
+    private String bankBranch;
+    private String bankAddress;
 }
