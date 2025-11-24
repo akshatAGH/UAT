@@ -57,6 +57,6 @@ public class Customer extends BaseEntity {
     private String languagePreference;
 
     private String panNumber;
-    // TDS percentage applicable for this customer. Using Double to allow null when not set.
-    private double tdsPercentage;
+    //new field gst number
+    private String gstNumber;
 }
