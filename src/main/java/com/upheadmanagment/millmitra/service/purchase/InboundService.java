@@ -115,11 +115,7 @@ public class InboundService extends BaseService {
 
             UnloadingReport unloadingReport = unloadingReportRepo.save(UnloadingReport.builder().juteQuality1(null).juteQuality2(null).juteQuality3(null).dankiDamage(null).reza(null).mixedBags(null).totalBags(null).plasticBags(null).build());
 
-            InboundDetails inboundDetails = modelMapper.map(requestDTO, InboundDetails.class);
-
-            inboundDetails.setInwardWeightId(inwardWeight.getId());
-            inboundDetails.setUnloadingReportId(unloadingReport.getId());
-            inboundDetails.setMillIds(userAuthProvider.getUserDetails().getMills());
+            InboundDetails inboundDetails = InboundDetails.builder().brokerId(requestDTO.getBrokerId()).partyId(requestDTO.getPartyId()).shipmentId(requestDTO.getShipmentId()).saudaId(requestDTO.getSaudaId()).inwardWeightId(inwardWeight.getId()).initialQualityCheckReportId(requestDTO.getInitialQualityCheckReportId()).intermediateQualityCheckReportId(requestDTO.getIntermediateQualityCheckReportId()).unloadingReportId(unloadingReport.getId()).millIds(userAuthProvider.getUserDetails().getMills()).saudaStatus(requestDTO.getSaudaStatus()).build();
 
             inboundDetails = inboundDetailsRepo.save(inboundDetails);
             return modelMapper.map(inboundDetails, InboundingDTO.class);
