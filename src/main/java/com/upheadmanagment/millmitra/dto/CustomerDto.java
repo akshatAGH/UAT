@@ -71,6 +71,6 @@ public class CustomerDto extends BaseDTO {
     private String languagePreference;
     private String tallyPartyLedger;
     private String panNumber;
-    // TDS percentage applicable for this customer
-    private Double tdsPercentage;
+    //new field gst number
+    private String gstNumber;
 }

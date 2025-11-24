@@ -51,6 +51,13 @@ public class InboundingDTO extends BaseDTO {
     public BigDecimal finalGrossWeight;
     public BigDecimal less;
     public BigDecimal additionalDeduction;
+
+    // Added fields for final moisture/refraction and their deduction amounts
+    public BigDecimal finalMoisture;
+    public BigDecimal finalRefraction;
+    public BigDecimal moistureDeduction;
+    public BigDecimal reflectionDeduction;
+
     public BigDecimal shortage;
     public TallyStatus tallyStatus;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
