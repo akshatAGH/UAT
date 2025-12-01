@@ -8,7 +8,7 @@ package com.upheadmanagment.millmitra.exception;
 
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.upheadmanagment.millmitra.dto.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;

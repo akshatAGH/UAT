@@ -6,17 +6,17 @@
 
 package com.upheadmanagment.millmitra.service.inventory;
 
-import com.upheadmanagment.millmitra.dto.GroupedReportDTO;
-import com.upheadmanagment.millmitra.dto.ReportDTO;
-import com.upheadmanagment.millmitra.dto.SaudaBookDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentDTO;
-import com.upheadmanagment.millmitra.entity.SaudaBook;
-import com.upheadmanagment.millmitra.entity.Shipment;
-import com.upheadmanagment.millmitra.enums.SaudaStatus;
-import com.upheadmanagment.millmitra.repository.SaudaBookRepo;
-import com.upheadmanagment.millmitra.repository.ShipmentRepo;
+import com.upheadmanagment.millmitra.dto.helper.GroupedReportDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.ReportDTO;
+import com.upheadmanagment.millmitra.entity.inward.Shipment;
+import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
+import com.upheadmanagment.millmitra.repository.inward.ShipmentRepo;
+import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
-import com.upheadmanagment.millmitra.service.purchase.SaudaService;
+import com.upheadmanagment.millmitra.service.sauda.purchase.SaudaService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

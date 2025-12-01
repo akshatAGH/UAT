@@ -1,0 +1,38 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.repository.auth;
+
+import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.repository.helper.UserDetailsWithRoles;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface UserRepo extends JpaRepository<User, Long> {
+    Optional<User> findByUsernameAndDeletedFalse(String username);
+
+    List<User> findAllByDeletedFalse();
+
+    List<User> findAllByDeletedTrue();
+
+    List<User> findAllByActiveRoleAndDeletedFalse(Roles activeRole);
+
+    List<User> findByIdInAndDeletedFalse(List<Long> ids);
+
+    @Query("SELECT new com.upheadmanagment.millmitra.repository.helper.UserDetailsWithRoles(u.id, u.email, u.firstName, u.lastName,u.username, CAST(GROUP_CONCAT(r.roleName) AS string) ) " +
+            "FROM User u JOIN UserRoles ur ON u.id = ur.userId AND ur.deleted = false LEFT JOIN Role r ON ur.roleId = r.id AND r.deleted= false WHERE u.deleted = false GROUP BY u.id")
+    List<UserDetailsWithRoles> findAllUsers();
+
+    @Query(value = "SELECT u.updated FROM User u WHERE u.username = :username AND u.deleted = false")
+    boolean isUpdateUser(@Param("username") String username);
+}

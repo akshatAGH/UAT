@@ -6,11 +6,11 @@
 
 package com.upheadmanagment.millmitra.utils;
 
-import com.upheadmanagment.millmitra.entity.Role;
-import com.upheadmanagment.millmitra.entity.User;
-import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.repository.RoleRepo;
-import com.upheadmanagment.millmitra.repository.UserRolesRepo;
+import com.upheadmanagment.millmitra.entity.auth.Role;
+import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.repository.auth.RoleRepo;
+import com.upheadmanagment.millmitra.repository.auth.UserRolesRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -32,7 +32,7 @@ public class CustomRoleChecker {
     private UserRolesRepo userRolesRepo;
     @Autowired
     private RoleRepo roleRepo;
-    
+
     public boolean hasRole(String role) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {

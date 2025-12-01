@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.repository.helper;
 
-import com.upheadmanagment.millmitra.enums.Roles;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.serializer.SetSerializerStringToRoles;
 
 import java.util.Set;

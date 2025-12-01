@@ -1,0 +1,107 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.repository.sauda.sales;
+
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
+import com.upheadmanagment.millmitra.repository.helper.ProductQuantity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResponse, Long> {
+    List<ProductSaudaResponse> findAllByProductBhaavBookId(Long productBhaavBookId);
+
+    @Query("SELECT b FROM ProductSaudaResponse b " +
+            "WHERE b.productBhaavBookId IN :productBhaavBookIds AND b.deleted = false")
+    List<ProductSaudaResponse> findAllByProductBhaavBookIds(@Param("productBhaavBookIds") List<Long> productBhaavBookIds);
+
+    @Query(value = "SELECT * FROM product_sauda_response b " +
+            "WHERE b.product_bhaav_book_id IS NULL AND b.deleted = 'false' AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON) )", nativeQuery = true)
+    List<ProductSaudaResponse> findAllDirectSauda(@Param("startDate") LocalDateTime startDate,
+                                                  @Param("endDate") LocalDateTime endDate,
+                                                  @Param("millIds") String millIds);
+
+    @Query(value = "SELECT * FROM product_sauda_response b " +
+            "WHERE b.officer_status IN :officerStatusList AND b.deleted = 'false' AND b.created_at BETWEEN :startDate AND :endDate " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON))", nativeQuery = true)
+    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(List<String> officerStatusList, @Param("startDate") LocalDateTime startDate,
+                                                                                        @Param("endDate") LocalDateTime endDate, @Param("millIds") String millIds);
+
+    List<ProductSaudaResponse> findAllByNegotiationProcessTrueAndCreatedAtBetween(@Param("startDate") LocalDateTime startDate,
+                                                                                  @Param("endDate") LocalDateTime endDate);
+
+    Optional<ProductSaudaResponse> findByProductBhaavBookIdAndBrokerIdAndProductId(Long productBhaavBookId, Long brokerId, Long productId);
+
+    Optional<ProductSaudaResponse> findByProductBhaavBookIdAndCustomerIdAndProductId(Long productBhaavBookId, Long customerId, Long productId);
+
+    List<ProductSaudaResponse> findAllByBrokerIdAndOfficerStatusAndDeletedFalse(Long brokerId, ProductResponse officerStatus);
+
+    List<ProductSaudaResponse> findAllByCustomerIdAndOfficerStatusAndDeletedFalse(Long customerId, ProductResponse officerStatus);
+
+    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(ProductResponse officerStatus, LocalDateTime requestDate);
+
+    @Query(value = "SELECT * FROM product_sauda_response b " +
+            "WHERE b.officer_status = :officerStatus AND b.deleted = 'false' AND b.created_at < :requestDate " +
+            "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON))", nativeQuery = true)
+    List<ProductSaudaResponse> findAllByOfficerStatusWithMill(@Param("officerStatus") String officerStatus, @Param("requestDate") LocalDateTime requestDate,
+                                                              @Param("millIds") String millIds);
+
+    @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
+            "WHERE b.productSaudaId IS NOT NULL")
+    List<String> findAllSaudaIdsWhichAreNotNull();
+
+    @Query(value = """
+            SELECT * FROM product_sauda_response b
+            WHERE b.officer_status = :officerStatus
+              AND b.deleted = 'false'
+              AND b.created_at BETWEEN :startDate AND :endDate
+              AND JSON_OVERLAPS(b.mill_ids, cast(:millIds as JSON)) 
+            """, nativeQuery = true)
+    List<ProductSaudaResponse> findAllPendingSaudaWithMillBetweenFinancialYear(
+            @Param("officerStatus") String officerStatus,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("millIds") String millIds
+    );
+
+
+    List<ProductSaudaResponse> findAllByOfficerStatusAndCreatedAtBetweenAndDeletedFalse(
+            ProductResponse officerStatus,
+            LocalDateTime startDate,
+            LocalDateTime endDate
+    );
+
+
+    @Query("""
+                SELECT new com.upheadmanagment.millmitra.repository.helper.ProductQuantity(
+                    dp.productId,
+                    SUM(dp.productQuantityPerQuintal),
+                    SUM(dp.productQuantityPerBag)
+                )
+                FROM DirectSaudaProduct dp
+                WHERE dp.purchaseOrderInformationId.productSaudaResponseId = :saudaResponseId AND
+                      dp.deleted = false
+                GROUP BY dp.productId
+            """)
+    List<ProductQuantity> findAllGroupedProductQuantitiesBySaudaResponseId(@Param("saudaResponseId") Long saudaResponseId);
+
+    List<ProductSaudaResponse> findAllByCustomerIdInAndOfficerStatusAndDeletedFalse(
+            List<Long> customerIds,
+            ProductResponse officerStatus
+    );
+
+    List<ProductSaudaResponse> findAllByBrokerIdInAndOfficerStatusAndDeletedFalse(
+            List<Long> brokerIds,
+            ProductResponse officerStatus
+    );
+}

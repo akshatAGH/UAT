@@ -6,8 +6,8 @@
 
 package com.upheadmanagment.millmitra.entity;
 
-import com.upheadmanagment.millmitra.enums.RecordStatus;
-import com.upheadmanagment.millmitra.security.AssociatedMillsEntityListener;
+import com.upheadmanagment.millmitra.enums.global.RecordStatus;
+import com.upheadmanagment.millmitra.security.audit.AssociatedMillsEntityListener;
 import com.upheadmanagment.millmitra.serializer.BooleanSerializerToString;
 import com.upheadmanagment.millmitra.serializer.ListSerializerString;
 import jakarta.persistence.Column;

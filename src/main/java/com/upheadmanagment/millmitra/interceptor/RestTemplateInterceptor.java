@@ -6,8 +6,8 @@
 
 package com.upheadmanagment.millmitra.interceptor;
 
-import com.upheadmanagment.millmitra.entity.WhatsAppApiLog;
-import com.upheadmanagment.millmitra.repository.WhatsAppApiLogRepo;
+import com.upheadmanagment.millmitra.entity.notification.WhatsAppApiLog;
+import com.upheadmanagment.millmitra.repository.setting.WhatsAppApiLogRepo;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

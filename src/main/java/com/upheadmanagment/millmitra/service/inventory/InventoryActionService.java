@@ -8,20 +8,27 @@ package com.upheadmanagment.millmitra.service.inventory;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.BaseDTO;
-import com.upheadmanagment.millmitra.dto.InventoryRequestDTO;
-import com.upheadmanagment.millmitra.dto.InventoryRequestResponseDTO;
-import com.upheadmanagment.millmitra.dto.records.UserRecord;
-import com.upheadmanagment.millmitra.entity.*;
-import com.upheadmanagment.millmitra.enums.InventoryEnums;
-import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.enums.Separator;
-import com.upheadmanagment.millmitra.enums.SuffixFiledType;
+import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.auth.record.UserRecord;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestResponseDTO;
+import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.inventory.Inventory;
+import com.upheadmanagment.millmitra.entity.inventory.InventoryLog;
+import com.upheadmanagment.millmitra.entity.inventory.InventoryRequest;
+import com.upheadmanagment.millmitra.entity.inward.InventoryStockReport;
+import com.upheadmanagment.millmitra.entity.settings.Mill;
+import com.upheadmanagment.millmitra.entity.settings.RequisitionIdParameter;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.global.Separator;
+import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
+import com.upheadmanagment.millmitra.enums.purchase.form.SuffixFiledType;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.*;
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.repository.auth.UserRepo;
+import com.upheadmanagment.millmitra.repository.inventory.*;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
-import com.upheadmanagment.millmitra.service.FirebaseService;
+import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -621,10 +628,10 @@ public class InventoryActionService extends BaseService {
      * Retrieves user and department information.
      * <p>
      * Logic:
-     * - Fetches all non-deleted users and maps them to user records.
-     * - Returns a map containing user records and predefined department names.
+     * - Fetches all non-deleted users and maps them to user record.
+     * - Returns a map containing user record and predefined department names.
      *
-     * @return a map containing user records and department names
+     * @return a map containing user record and department names
      */
     public Map<String, Object> getUserInformation() {
         List<User> users = userRepo.findAllByDeletedFalse();
