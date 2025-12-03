@@ -109,10 +109,10 @@ jobs:
           if [ ! -f "${{ env.NEW_JAR_NAME }}" ]; then echo "Uploaded JAR missing"; exit 1; fi
 
           # Ensure service account key exists
-          if [ ! -f /home/ec2-user/config/service_account_key.json ]; then
-            echo "Missing /home/ec2-user/config/service_account_key.json firebase credentials file"; exit 1;
+          if [ ! -f /home/ubuntu/config/service_account_key.json ]; then
+            echo "Missing /home/ubuntu/config/service_account_key.json firebase credentials file"; exit 1;
           fi
-          export GOOGLE_APPLICATION_CREDENTIALS=/home/ec2-user/config/service_account_key.json
+          export GOOGLE_APPLICATION_CREDENTIALS=/home/ubuntu/config/service_account_key.json
 
           # Determine running PID (prefer pid file, fallback to lsof/pgrep) - check both legacy dev port 8080 and shyam port 9000
           if [ -f app.pid ]; then
