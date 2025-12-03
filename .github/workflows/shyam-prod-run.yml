@@ -180,54 +180,75 @@ jobs:
           fi
 
           echo "Starting new application (shyam profile with explicit DB credentials & firebase env)"
-          nohup java -Xms${APP_MEMORY_XMS} -Xmx${APP_MEMORY_XMX} -jar ${{ env.NEW_JAR_NAME }} \
+          nohup java -Xms512m -Xmx2048m -jar ${{ env.NEW_JAR_NAME }} \
             --spring.profiles.active=shyam \
             --spring.datasource.username=${{ env.DB_USERNAME }} \
             --spring.datasource.password=${{ env.DB_PASSWORD }} \
             --spring.datasource.url=${{ env.DB_URL }} \
             > app.log 2>&1 &
-          NEW_PID=$!
+          NEW_PID=\$!
+          echo "\$NEW_PID" > app.pid
           
-          echo "New application started with PID: $NEW_PID"
+          echo "New application started with PID: \$NEW_PID"
           
-          # Verify the application started
-          sleep 10
-          if ! kill -0 $NEW_PID 2>/dev/null; then
-            echo "Error: Application failed to start"
-            echo "Last 20 lines of app.log:"
-            tail -n 20 app.log 2>/dev/null || echo "No log file found"
+          # Wait longer for JVM initialization
+          echo "Waiting 15 seconds for JVM initialization..."
+          sleep 15
+          
+          # Verify the application process is still running
+          if ! kill -0 \$NEW_PID 2>/dev/null; then
+            echo "Error: Application process died during JVM initialization"
+            echo "Full app.log content:"
+            cat app.log 2>/dev/null || echo "No log file found"
             exit 1
           fi
+          
+          echo "Process \$NEW_PID is alive, waiting for Spring Boot startup..."
           
           # Wait for application to be ready (basic health check)
           echo "Waiting for application to be ready..."
           READY=false
-          for i in {1..60}; do
+          for i in {1..90}; do
+            # Check if process is still alive
+            if ! kill -0 \$NEW_PID 2>/dev/null; then
+              echo "ERROR: Process \$NEW_PID died during startup!"
+              echo "Full app.log content:"
+              cat app.log 2>/dev/null || echo "No log file found"
+              exit 1
+            fi
+          
+            # Check for successful startup
             if grep -q "Started.*Application.*in" app.log 2>/dev/null; then
               echo "Application is ready!"
               READY=true
               break
             elif grep -q "APPLICATION FAILED TO START" app.log 2>/dev/null; then
               echo "Application failed to start. Check logs:"
-              tail -n 30 app.log
+              cat app.log
               exit 1
             fi
-            echo "Waiting... (\$i/60)"
+          
+            if [ \$((i % 15)) -eq 0 ]; then
+              echo "Still waiting... (\$i/90) - Last 5 lines:"
+              tail -n 5 app.log 2>/dev/null || echo "No log yet"
+            fi
             sleep 2
           done
           
           # If grep timeout, check if process is still alive
           if [ "\$READY" = "false" ]; then
-            echo "Timeout waiting for startup message in logs"
+            echo "Timeout waiting for startup message in logs (waited 180 seconds)"
             echo "Checking if process is still running..."
             if kill -0 \$NEW_PID 2>/dev/null; then
-              echo "Process is running (PID: \$NEW_PID), considering deployment successful"
-              echo "Last 30 lines of app.log:"
-              tail -n 30 app.log
+              echo "WARNING: Process is still running (PID: \$NEW_PID) but no startup confirmation found"
+              echo "This might indicate a slow startup. Check logs manually."
+              echo "Full app.log content:"
+              cat app.log
+              echo "Considering deployment successful since process is alive"
             else
-              echo "Process died, deployment failed"
-              echo "Last 50 lines of app.log:"
-              tail -n 50 app.log
+              echo "ERROR: Process died during startup, deployment failed"
+              echo "Full app.log content:"
+              cat app.log
               exit 1
             fi
           fi
