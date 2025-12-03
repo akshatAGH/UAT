@@ -134,6 +134,8 @@ public class SecurityConfig {
         config.addAllowedOrigin("http://localhost:4001");
         config.addAllowedOrigin("http://74.225.148.84");
         config.addAllowedOrigin("http://74.225.148.84:3001");
+        config.addAllowedOrigin("http://13.203.84.32");
+        config.addAllowedOrigin("http://13.203.84.32:3001");
         config.addAllowedOrigin("https://console.botpe.in");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
