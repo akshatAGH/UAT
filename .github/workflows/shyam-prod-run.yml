@@ -123,15 +123,53 @@ jobs:
 
           if [ -n "$OLD_PID" ]; then
             echo "Stopping existing application (PID: $OLD_PID)"
-            kill $OLD_PID || true
+            kill $OLD_PID 2>/dev/null || true
+            echo "Waiting for process to terminate..."
             for i in {1..30}; do
-              if ! kill -0 $OLD_PID 2>/dev/null; then echo "Stopped"; break; fi
+              if ! kill -0 $OLD_PID 2>/dev/null; then 
+                echo "Process $OLD_PID terminated gracefully"
+                break
+              fi
+              echo "Waiting... ($i/30)"
               sleep 1
             done
-            if kill -0 $OLD_PID 2>/dev/null; then echo "Force killing $OLD_PID"; kill -9 $OLD_PID || true; fi
+          
+            # Force kill if still running
+            if kill -0 $OLD_PID 2>/dev/null; then 
+              echo "Process still running, force killing $OLD_PID"
+              kill -9 $OLD_PID 2>/dev/null || true
+              sleep 2
+            fi
           else
-            echo "No existing application process found"
+            echo "No existing application process found via PID"
           fi
+          
+          # Double check: Kill any process still on port 9000 or 8080
+          echo "Verifying ports 9000 and 8080 are free..."
+          PORT_9000_PID=$(lsof -ti :9000 2>/dev/null || echo "")
+          PORT_8080_PID=$(lsof -ti :8080 2>/dev/null || echo "")
+          
+          if [ -n "$PORT_9000_PID" ]; then
+            echo "Found process on port 9000 (PID: $PORT_9000_PID), killing it..."
+            kill -9 $PORT_9000_PID 2>/dev/null || true
+            sleep 2
+          fi
+          
+          if [ -n "$PORT_8080_PID" ]; then
+            echo "Found process on port 8080 (PID: $PORT_8080_PID), killing it..."
+            kill -9 $PORT_8080_PID 2>/dev/null || true
+            sleep 2
+          fi
+          
+          # Final verification
+          FINAL_CHECK=$(lsof -ti :9000 2>/dev/null || echo "")
+          if [ -n "$FINAL_CHECK" ]; then
+            echo "ERROR: Port 9000 is still in use after cleanup attempts"
+            lsof -i :9000 || true
+            exit 1
+          fi
+          
+          echo "Ports are now free, ready to start new application"
 
           # Log rotation
           if [ -f app.log ]; then cp app.log app.log.backup.$(date +%Y%m%d-%H%M%S) || true; : > app.log; fi
