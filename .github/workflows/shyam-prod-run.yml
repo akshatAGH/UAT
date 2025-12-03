@@ -116,9 +116,9 @@ jobs:
 
           # Determine running PID (prefer pid file, fallback to lsof/pgrep) - check both legacy dev port 8080 and shyam port 9000
           if [ -f app.pid ]; then
-            OLD_PID=$(cat app.pid || true)
+            OLD_PID=$(cat app.pid 2>/dev/null || echo "")
           else
-            OLD_PID=$(lsof -ti :9000 2>/dev/null || lsof -ti :8080 2>/dev/null || pgrep -f 'app-.*.jar' || true)
+            OLD_PID=$(lsof -ti :9000 2>/dev/null || lsof -ti :8080 2>/dev/null || pgrep -f 'app-.*.jar' 2>/dev/null || echo "")
           fi
 
           if [ -n "$OLD_PID" ]; then
@@ -163,17 +163,36 @@ jobs:
           
           # Wait for application to be ready (basic health check)
           echo "Waiting for application to be ready..."
+          READY=false
           for i in {1..60}; do
             if grep -q "Started.*Application.*in" app.log 2>/dev/null; then
               echo "Application is ready!"
+              READY=true
               break
             elif grep -q "APPLICATION FAILED TO START" app.log 2>/dev/null; then
               echo "Application failed to start. Check logs:"
               tail -n 30 app.log
               exit 1
             fi
+            echo "Waiting... (\$i/60)"
             sleep 2
           done
+          
+          # If grep timeout, check if process is still alive
+          if [ "\$READY" = "false" ]; then
+            echo "Timeout waiting for startup message in logs"
+            echo "Checking if process is still running..."
+            if kill -0 \$NEW_PID 2>/dev/null; then
+              echo "Process is running (PID: \$NEW_PID), considering deployment successful"
+              echo "Last 30 lines of app.log:"
+              tail -n 30 app.log
+            else
+              echo "Process died, deployment failed"
+              echo "Last 50 lines of app.log:"
+              tail -n 50 app.log
+              exit 1
+            fi
+          fi
           
           # Cleanup old jars (keep last 3 including current)
           echo "Cleaning up old JAR files..."
