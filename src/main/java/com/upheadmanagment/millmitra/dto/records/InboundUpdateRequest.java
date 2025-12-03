@@ -21,6 +21,11 @@ public record InboundUpdateRequest(
         String ifscCode,
         String bankName,
         String bankBranch,
-        String bankAddress
+        String bankAddress,
+
+        BigDecimal finalMoisture,
+        BigDecimal finalRefraction,
+        BigDecimal moistureDeduction,
+        BigDecimal reflectionDeduction
 ) {
 }

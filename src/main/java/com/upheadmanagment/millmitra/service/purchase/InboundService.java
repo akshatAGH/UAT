@@ -159,7 +159,13 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.bankName(), inboundDetails::setBankName);
         PartialUpdateUtil.updateIfNotNull(requestDTO.bankBranch(), inboundDetails::setBankBranch);
         PartialUpdateUtil.updateIfNotNull(requestDTO.bankAddress(), inboundDetails::setBankAddress);
-        
+
+        PartialUpdateUtil.updateIfNotNull(requestDTO.moistureDeduction(), inboundDetails::setMoistureDeduction);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.reflectionDeduction(), inboundDetails::setReflectionDeduction);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.finalMoisture(), inboundDetails::setFinalMoisture);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.finalRefraction(), inboundDetails::setFinalRefraction);
+
+
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
         return super.mapFromInboundDetailsEntity(inboundDetails);
     }
