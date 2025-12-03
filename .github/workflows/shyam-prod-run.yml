@@ -95,7 +95,7 @@ jobs:
         run: ssh -o ConnectTimeout=10 ${{ secrets.SHYAM_PROD_REMOTE_USER }}@${{ secrets.SHYAM_PROD_REMOTE_HOST }} "echo 'SSH connection successful'"
 
       - name: Deploy JAR to Remote Server
-        run: scp -o ConnectTimeout=30 "target/${{ env.NEW_JAR_NAME }}" ${{ secrets.SHYAM_PROD_REMOTE_USER }}@${{ secrets.SHYAM_PROD_REMOTE_HOST }}:${{ secrets.PROD_REMOTE_DIR }}/${{ env.NEW_JAR_NAME }}
+        run: scp -o ConnectTimeout=30 "target/${{ env.NEW_JAR_NAME }}" ${{ secrets.SHYAM_PROD_REMOTE_USER }}@${{ secrets.SHYAM_PROD_REMOTE_HOST }}:${{ secrets.REMOTE_DIR }}/${{ env.NEW_JAR_NAME }}
 
       - name: Deploy and Run Application on Remote Server
         env:
@@ -103,7 +103,7 @@ jobs:
         run: |
           ssh ${{ secrets.SHYAM_PROD_REMOTE_USER }}@${{ secrets.SHYAM_PROD_REMOTE_HOST }} << EOF
           set -e
-          cd ${{ secrets.PROD_REMOTE_DIR }}
+          cd ${{ secrets.REMOTE_DIR }}
           echo "Current directory: $(pwd)"
           echo "Incoming JAR: ${{ env.NEW_JAR_NAME }}"
           if [ ! -f "${{ env.NEW_JAR_NAME }}" ]; then echo "Uploaded JAR missing"; exit 1; fi
@@ -191,4 +191,4 @@ jobs:
           echo "Deployment verification completed"
           echo "JAR deployed: ${{ env.NEW_JAR_NAME }}"
           echo "Server: ${{ secrets.SHYAM_PROD_REMOTE_HOST }}"
-          echo "Directory: ${{ secrets.PROD_REMOTE_DIR }}"
+          echo "Directory: ${{ secrets.REMOTE_DIR }}"
