@@ -7,13 +7,14 @@
 package com.upheadmanagment.millmitra.service.setting.sales;
 
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.record.LogsWithDate;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductQuantityLogDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.record.LogsWithDate;
-import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductQuantityLog;
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.Products;
+import com.upheadmanagment.millmitra.enums.purchase.form.ArithmeticOperation;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductQuantityLogRepo;
@@ -27,6 +28,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,15 +55,16 @@ public class ProductService extends BaseService {
      * If found, it reuses the product; otherwise, it creates a new product entity.
      * It also processes the bag weight list for the product.
      *
-     * @param productDTO The DTO containing the details of the product to be created.
+     * @param request The DTO containing the details of the product to be created.
      * @return The created product as a ProductDTO.
      */
     @Transactional
-    public ProductDTO createProduct(ProductDTO productDTO) {
-        Products products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(productDTO.getProductName()).orElse(modelMapper.map(productDTO, Products.class));
+    public ProductDTO createProduct(ProductDTO request) {
+        Products products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProductName()).orElse(modelMapper.map(request, Products.class));
         products.setDeleted(false);
         Products finalProducts = productsRepo.save(products);
-        productDTO.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight));
+        ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
+        request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, productBagMapping, request.getOperation(), request.getOperationValue()));
         return mapFromProductEntity(products);
     }
 
@@ -72,20 +75,21 @@ public class ProductService extends BaseService {
      * This method retrieves a product by its ID and updates its fields if they are not null.
      * It also processes the bag weight list for the product.
      *
-     * @param productDTO The DTO containing the updated details of the product.
+     * @param request The DTO containing the updated details of the product.
      * @return The updated product as a ProductDTO.
      * @throws EntityNotFoundException If the product is not found.
      */
     @Transactional
-    public ProductDTO updateProduct(ProductDTO productDTO) throws EntityNotFoundException {
-        ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(productDTO.getId())
+    public ProductDTO updateProduct(ProductDTO request) throws EntityNotFoundException {
+        ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
         Products products = productBagMapping.getProduct();
-        PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
-        PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
-        PartialUpdateUtil.updateBooleanIfNotNull(productDTO.getInternalBrand(), products::setInternalBrand);
+        PartialUpdateUtil.updateIfNotNull(request.getProductName(), products::setProductName);
+        PartialUpdateUtil.updateIfNotNull(request.getProductNameHindi(), products::setProductNameHindi);
+        PartialUpdateUtil.updateBooleanIfNotNull(request.getInternalBrand(), products::setInternalBrand);
         Products finalProducts = productsRepo.save(products);
-        productDTO.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight));
+        ProductBagMapping parentProductBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
+        request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, parentProductBagMapping, request.getOperation(), request.getOperationValue()));
         return mapFromProductEntity(products);
     }
 
@@ -230,12 +234,17 @@ public class ProductService extends BaseService {
      * @param bagSize The size of the bag for the SKU.
      */
     @Transactional
-    protected void findExistingOrCreateSku(Products product, double bagSize) {
+    protected void findExistingOrCreateSku(Products product, double bagSize, ProductBagMapping parent, ArithmeticOperation operation, BigDecimal operationValue) {
         ProductBagMapping productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, bagSize).orElseGet(() -> {
             ProductBagMapping bagMapping = new ProductBagMapping();
             bagMapping.setProduct(product);
             bagMapping.setBagWeight(bagSize);
             bagMapping.setInternalBrand(product.isInternalBrand());
+            if (parent != null && operation != null && operationValue != null) {
+                bagMapping.setParentProductBagMapping(parent);
+                bagMapping.setOperation(operation);
+                bagMapping.setOperationValue(operationValue);
+            }
             return productBagMappingRepo.save(bagMapping);
         });
         if (productBagMapping.isDeleted()) {
@@ -251,25 +260,32 @@ public class ProductService extends BaseService {
      * This method retrieves a product by its ID and updates its fields if they are not null.
      * It also processes the bag weight list for the product.
      *
-     * @param productDTO The DTO containing the updated details of the product.
+     * @param request The DTO containing the updated details of the product.
      * @return The updated product as a ProductBagMappingDTO.
      * @throws EntityNotFoundException If the product is not found.
      */
     @Transactional
-    public ProductBagMappingDTO updateProductBagMapping(ProductDTO productDTO) throws EntityNotFoundException {
-        ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(productDTO.getId())
+    public ProductBagMappingDTO updateProductBagMapping(ProductDTO request) throws EntityNotFoundException {
+        ProductBagMapping entity = productBagMappingRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
-        Products products = productBagMapping.getProduct();
-        PartialUpdateUtil.updateIfNotNull(productDTO.getProductName(), products::setProductName);
-        PartialUpdateUtil.updateIfNotNull(productDTO.getProductNameHindi(), products::setProductNameHindi);
-        PartialUpdateUtil.updateBooleanIfNotNull(productDTO.getInternalBrand(), products::setInternalBrand);
+        Products products = entity.getProduct();
+        PartialUpdateUtil.updateIfNotNull(request.getProductName(), products::setProductName);
+        PartialUpdateUtil.updateIfNotNull(request.getProductNameHindi(), products::setProductNameHindi);
+        PartialUpdateUtil.updateBooleanIfNotNull(request.getInternalBrand(), products::setInternalBrand);
         Products finalProducts = productsRepo.save(products);
-        PartialUpdateUtil.updateIfNotNull(productDTO.getTallyItemName(), productBagMapping::setTallyItemName);
-        PartialUpdateUtil.updateIfNotNull(productDTO.getTallySalesAccountName(), productBagMapping::setTallySalesAccountName);
-        productBagMapping.setBagWeight(productDTO.getBagWeight());
-        PartialUpdateUtil.updateBooleanIfNotNull(productDTO.getInternalBrand(), productBagMapping::setInternalBrand);
-        productBagMapping.setProduct(finalProducts);
-        return mapFromProductBagMapping(productBagMappingRepo.save(productBagMapping));
+        PartialUpdateUtil.updateIfNotNull(request.getTallyItemName(), entity::setTallyItemName);
+        PartialUpdateUtil.updateIfNotNull(request.getTallySalesAccountName(), entity::setTallySalesAccountName);
+        entity.setBagWeight(request.getBagWeight());
+        PartialUpdateUtil.updateBooleanIfNotNull(request.getInternalBrand(), entity::setInternalBrand);
+        entity.setProduct(finalProducts);
+        // New mapping: parent and operation fields
+        ProductBagMapping parent = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
+        if (parent != null && request.getOperation() != null && request.getOperationValue() != null) {
+            entity.setParentProductBagMapping(parent);
+            entity.setOperation(request.getOperation());
+            entity.setOperationValue(request.getOperationValue());
+        }
+        return mapFromProductBagMapping(productBagMappingRepo.save(entity));
     }
 
     /**

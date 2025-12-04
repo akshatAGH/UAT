@@ -1481,13 +1481,21 @@ public class ProductionService {
      * mapFromProductBagMapping - Maps a product bag mapping entity to a DTO.
      * Logic: Converts the entity to a DTO and maps its product details.
      *
-     * @param productBagMapping The product bag mapping entity.
+     * @param entity The product bag mapping entity.
      * @return The product bag mapping DTO.
      */
-    protected ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
-        ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
-        productBagMappingDTO.setProduct(productService.mapFromProductEntity(productBagMapping.getProduct()));
-        return productBagMappingDTO;
+    protected ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping entity) {
+        ProductBagMappingDTO response = modelMapper.map(entity, ProductBagMappingDTO.class);
+        response.setProduct(productService.mapFromProductEntity(entity.getProduct()));
+        // Map new fields for completeness in production context
+        if (entity.getParentProductBagMapping() != null) {
+            response.setParentId(entity.getParentProductBagMapping().getId());
+            if (entity.getProduct() != null)
+                response.setProductSKU(entity.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        }
+        response.setOperation(entity.getOperation());
+        response.setOperationValue(entity.getOperationValue());
+        return response;
     }
 
     /**
@@ -1826,3 +1834,4 @@ Example Table
     | 20-02-2025 19:30:00 | NIGHT_SHIFT | 20-02-2025 19:00:00                                   |
     |---------------------|-------------|-------------------------------------------------------|
 */
+

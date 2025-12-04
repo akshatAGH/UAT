@@ -7,10 +7,13 @@
 package com.upheadmanagment.millmitra.entity.settings;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.enums.purchase.form.ArithmeticOperation;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
+
+import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -34,4 +37,13 @@ public class ProductBagMapping extends BaseEntity {
     private boolean internalBrand;
     private String tallyItemName;
     private String tallySalesAccountName;
+
+    @ManyToOne
+    @JoinColumn(name = "parent_id")
+    private ProductBagMapping parentProductBagMapping;
+
+    @Enumerated(EnumType.STRING)
+    private ArithmeticOperation operation;
+
+    private BigDecimal operationValue;
 }

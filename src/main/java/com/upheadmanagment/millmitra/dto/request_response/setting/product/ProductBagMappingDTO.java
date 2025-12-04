@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.request_response.setting.product;
 
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.enums.purchase.form.ArithmeticOperation;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -26,4 +27,11 @@ public class ProductBagMappingDTO extends BaseDTO {
     private String productSKUHindi;
     private String tallyItemName;
     private String tallySalesAccountName;
+
+    // New fields mapped from entity ProductBagMapping
+    // Use parentId instead of nested DTO to avoid recursion and heavy payloads
+    private Long parentId;
+    private String parentProductSKU;
+    private ArithmeticOperation operation;
+    private BigDecimal operationValue;
 }
