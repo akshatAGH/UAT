@@ -895,7 +895,7 @@ public class BaseService {
 
     /**
      * Maps a `ProductSaudaResponse` entity to a `ProductSaudaResponseDTO`.
-     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     * This method retrieves additional information from the purchase order information repository.
      *
      * @param productSaudaResponse The `ProductSaudaResponse` entity to map.
      * @return The mapped `ProductSaudaResponseDTO` object with additional details.
@@ -1153,26 +1153,34 @@ public class BaseService {
      * Maps a `ProductBagMapping` entity to a `ProductBagMappingDTO`.
      * This method retrieves additional information from the product and ex-mill price repositories and sets the appropriate fields in the DTO.
      *
-     * @param productBagMapping The `ProductBagMapping` entity to map.
+     * @param entity The `ProductBagMapping` entity to map.
      * @return The mapped `ProductBagMappingDTO` object with additional details.
      */
-    public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
-        if (productBagMapping == null) {
+    public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping entity) {
+        if (entity == null) {
             return new ProductBagMappingDTO();
         }
-        ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
-        productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
-        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
-        productBagMappingDTO.setProductSKUHindi(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getProductNameHindi(), productBagMappingDTO.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
-        productBagMappingDTO.getProduct().setProductSku(productBagMappingDTO.getProductSKU());
-        ExMillPrice exMillPrice = collectExMillPrice(productBagMapping.getId());
-        productBagMappingDTO.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
-        productBagMappingDTO.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
-        productBagMappingDTO.setBagWeight(BigDecimal.valueOf(productBagMapping.getBagWeight()));
-        productBagMappingDTO.getProduct().setTotalAmount(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getQuantityPerUnit(), BigDecimal.ZERO.multiply(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getFreightAmount(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getAdditionalAmount(), BigDecimal.ZERO))));
-        productBagMappingDTO.getProduct().setTallyItemName(productBagMappingDTO.getTallyItemName());
-        productBagMappingDTO.getProduct().setTallySalesAccountName(productBagMappingDTO.getTallySalesAccountName());
-        return productBagMappingDTO;
+        ProductBagMappingDTO response = modelMapper.map(entity, ProductBagMappingDTO.class);
+        response.setProduct(this.mapFromProductEntity(entity.getProduct()));
+        response.setProductSKU(response.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        response.setProductSKUHindi(Objects.requireNonNullElse(response.getProduct().getProductNameHindi(), response.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
+        response.getProduct().setProductSku(response.getProductSKU());
+        ExMillPrice exMillPrice = collectExMillPrice(entity.getId());
+        response.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
+        response.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
+        response.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
+        response.getProduct().setTotalAmount(Objects.requireNonNullElse(response.getProduct().getQuantityPerUnit(), BigDecimal.ZERO.multiply(Objects.requireNonNullElse(response.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(response.getProduct().getFreightAmount(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(response.getProduct().getAdditionalAmount(), BigDecimal.ZERO))));
+        response.getProduct().setTallyItemName(response.getTallyItemName());
+        response.getProduct().setTallySalesAccountName(response.getTallySalesAccountName());
+        // Map new fields
+        if (entity.getParentProductBagMapping() != null) {
+            response.setParentId(entity.getParentProductBagMapping().getId());
+            if (entity.getProduct() != null)
+                response.setProductSKU(entity.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        }
+        response.setOperation(entity.getOperation());
+        response.setOperationValue(entity.getOperationValue());
+        return response;
     }
 
     /**
@@ -1365,7 +1373,7 @@ public class BaseService {
      * This method retrieves additional information from the customer and broker repositories and sets the appropriate fields in the DTO.
      *
      * @param segmentation The `Segmentation` entity to map.
-     * @return The mapped `SegmentationDTO` object with additional details.
+     * @return The mapped `SegmentationDTO` object with additional sales-related details.
      */
     public SegmentationDTO mapFromSegmentEntityForSales(Segmentation segmentation) {
         SegmentationDTO segmentationDTO = modelMapper.map(segmentation, SegmentationDTO.class);
