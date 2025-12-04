@@ -111,62 +111,100 @@ jobs:
           fi
           export GOOGLE_APPLICATION_CREDENTIALS=/home/ubuntu/config/service_account_key.json
 
-          # Determine running PID (prefer pid file, fallback to lsof/pgrep) - check both legacy dev port 8080 and prod port 9000
+          # STEP 1: Kill process from PID file
+          echo "=== STEP 1: Checking PID file ==="
           if [ -f app.pid ]; then
             OLD_PID=$(cat app.pid 2>/dev/null || echo "")
-          else
-            OLD_PID=$(lsof -ti :9000 2>/dev/null || lsof -ti :8080 2>/dev/null || pgrep -f 'app-.*.jar' 2>/dev/null || echo "")
+            if [ -n "$OLD_PID" ] && kill -0 $OLD_PID 2>/dev/null; then
+              echo "Found process from PID file: $OLD_PID"
+              kill $OLD_PID 2>/dev/null || true
+              sleep 2
+              if kill -0 $OLD_PID 2>/dev/null; then
+                echo "Force killing PID: $OLD_PID"
+                kill -9 $OLD_PID 2>/dev/null || true
+                sleep 2
+              fi
+            fi
+            rm -f app.pid
           fi
 
-          if [ -n "$OLD_PID" ]; then
-            echo "Stopping existing application (PID: $OLD_PID)"
-            kill $OLD_PID 2>/dev/null || true
-            echo "Waiting for process to terminate..."
-            for i in {1..30}; do
-              if ! kill -0 $OLD_PID 2>/dev/null; then 
-                echo "Process $OLD_PID terminated gracefully"
-                break
-              fi
-              echo "Waiting... ($i/30)"
-              sleep 1
+          # STEP 2: Kill ALL processes on port 9000 (primary port)
+          echo "=== STEP 2: Killing all processes on port 9000 ==="
+          PORT_9000_PIDS=$(lsof -ti :9000 2>/dev/null || echo "")
+          if [ -n "$PORT_9000_PIDS" ]; then
+            echo "Found PIDs on port 9000: $PORT_9000_PIDS"
+            for PID in $PORT_9000_PIDS; do
+              echo "Killing PID $PID (SIGTERM first)..."
+              kill $PID 2>/dev/null || true
             done
+            sleep 3
           
-            # Force kill if still running
-            if kill -0 $OLD_PID 2>/dev/null; then 
-              echo "Process still running, force killing $OLD_PID"
-              kill -9 $OLD_PID 2>/dev/null || true
+            # Force kill any remaining
+            PORT_9000_PIDS=$(lsof -ti :9000 2>/dev/null || echo "")
+            if [ -n "$PORT_9000_PIDS" ]; then
+              echo "Force killing remaining PIDs: $PORT_9000_PIDS"
+              for PID in $PORT_9000_PIDS; do
+                kill -9 $PID 2>/dev/null || true
+              done
               sleep 2
             fi
-          else
-            echo "No existing application process found via PID"
           fi
-          
-          # Double check: Kill any process still on port 9000 or 8080
-          echo "Verifying ports 9000 and 8080 are free..."
-          PORT_9000_PID=$(lsof -ti :9000 2>/dev/null || echo "")
-          PORT_8080_PID=$(lsof -ti :8080 2>/dev/null || echo "")
-          
-          if [ -n "$PORT_9000_PID" ]; then
-            echo "Found process on port 9000 (PID: $PORT_9000_PID), killing it..."
-            kill -9 $PORT_9000_PID 2>/dev/null || true
+
+          # STEP 3: Kill ALL processes on port 8080 (legacy port)
+          echo "=== STEP 3: Killing all processes on port 8080 ==="
+          PORT_8080_PIDS=$(lsof -ti :8080 2>/dev/null || echo "")
+          if [ -n "$PORT_8080_PIDS" ]; then
+            echo "Found PIDs on port 8080: $PORT_8080_PIDS"
+            for PID in $PORT_8080_PIDS; do
+              echo "Force killing PID $PID..."
+              kill -9 $PID 2>/dev/null || true
+            done
             sleep 2
           fi
-          
-          if [ -n "$PORT_8080_PID" ]; then
-            echo "Found process on port 8080 (PID: $PORT_8080_PID), killing it..."
-            kill -9 $PORT_8080_PID 2>/dev/null || true
+
+          # STEP 4: Kill any Java processes matching our JAR pattern
+          echo "=== STEP 4: Killing any remaining app JAR processes ==="
+          JAR_PIDS=$(pgrep -f 'app-.*\.jar' 2>/dev/null || echo "")
+          if [ -n "$JAR_PIDS" ]; then
+            echo "Found JAR process PIDs: $JAR_PIDS"
+            for PID in $JAR_PIDS; do
+              echo "Force killing JAR process PID $PID..."
+              kill -9 $PID 2>/dev/null || true
+            done
             sleep 2
           fi
-          
-          # Final verification
+
+          # STEP 5: Final aggressive verification with fuser (if available)
+          echo "=== STEP 5: Final verification and cleanup ==="
+          if command -v fuser >/dev/null 2>&1; then
+            echo "Using fuser to kill any remaining processes on port 9000..."
+            fuser -k -9 9000/tcp 2>/dev/null || true
+            sleep 2
+          fi
+
+          # STEP 6: Ultimate verification
+          echo "=== STEP 6: Ultimate port verification ==="
           FINAL_CHECK=$(lsof -ti :9000 2>/dev/null || echo "")
           if [ -n "$FINAL_CHECK" ]; then
-            echo "ERROR: Port 9000 is still in use after cleanup attempts"
-            lsof -i :9000 || true
-            exit 1
+            echo "ERROR: Port 9000 is STILL in use after all cleanup attempts!"
+            echo "Remaining PIDs: $FINAL_CHECK"
+            echo "Detailed port information:"
+            lsof -i :9000 2>/dev/null || true
+            netstat -tlnp 2>/dev/null | grep :9000 || ss -tlnp | grep :9000 || true
+            echo "Attempting one final brutal kill..."
+            for PID in $FINAL_CHECK; do
+              kill -9 $PID 2>/dev/null || true
+            done
+            sleep 3
+            # Check one more time
+            FINAL_FINAL=$(lsof -ti :9000 2>/dev/null || echo "")
+            if [ -n "$FINAL_FINAL" ]; then
+              echo "FATAL: Unable to free port 9000 after all attempts"
+              exit 1
+            fi
           fi
           
-          echo "Ports are now free, ready to start new application"
+          echo "✓ Ports are now free, ready to start new application"
 
           # Log rotation
           if [ -f app.log ]; then cp app.log app.log.backup.$(date +%Y%m%d-%H%M%S) || true; : > app.log; fi
