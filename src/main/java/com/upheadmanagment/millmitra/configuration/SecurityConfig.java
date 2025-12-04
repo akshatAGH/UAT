@@ -132,8 +132,8 @@ public class SecurityConfig {
         config.setAllowCredentials(true);
         config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://localhost:4001");
-        config.addAllowedOrigin("http://74.225.148.84");
-        config.addAllowedOrigin("http://74.225.148.84:3001");
+        config.addAllowedOrigin("http://3.111.189.180");
+        config.addAllowedOrigin("http://3.111.189.180:3001");
         config.addAllowedOrigin("https://console.botpe.in");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
