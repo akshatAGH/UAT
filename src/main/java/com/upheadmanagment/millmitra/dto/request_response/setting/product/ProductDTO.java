@@ -42,6 +42,7 @@ public class ProductDTO extends BaseDTO {
     private BigDecimal saudaAmount;
 
     private Boolean internalBrand;
+    private Boolean chakkiProduct;
 
     private List<Double> bagWeightList;
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -59,5 +60,6 @@ public class ProductDTO extends BaseDTO {
     private ArithmeticOperation operation;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private BigDecimal operationValue;
+    private BigDecimal gstPercentage;
 
 }

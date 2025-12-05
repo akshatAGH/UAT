@@ -35,8 +35,11 @@ public class ProductBagMapping extends BaseEntity {
 
     private double bagWeight;
     private boolean internalBrand;
+    private boolean chakkiProduct;
     private String tallyItemName;
     private String tallySalesAccountName;
+
+    private BigDecimal gstPercentage;
 
     @ManyToOne
     @JoinColumn(name = "parent_id")
