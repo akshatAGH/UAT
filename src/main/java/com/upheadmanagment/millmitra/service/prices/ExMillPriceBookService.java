@@ -258,7 +258,13 @@ public class ExMillPriceBookService extends BaseService {
                         LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
                         product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + messageSource.getMessage("global.weight.name", null, Language.HINDI.getLocale()),
                         exMillPrice != null ? exMillPrice.getUnitPricePerQuintal() : null,
-                        exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null
+                        exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null,
+                        exMillPrice != null ? exMillPrice.getExtraction() : null,
+                        exMillPrice != null ? exMillPrice.getBargain() : null,
+                        exMillPrice != null ? exMillPrice.getFreight() : null,
+                        exMillPrice != null ? exMillPrice.getGst() : null,
+                        exMillPrice != null ? exMillPrice.getWeightPerUnit() : null,
+                        exMillPrice != null ? exMillPrice.getNoPerUnit() : null
                 );
             }).collect(Collectors.toList());
 
