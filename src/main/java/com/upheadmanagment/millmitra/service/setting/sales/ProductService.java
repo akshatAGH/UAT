@@ -284,6 +284,8 @@ public class ProductService extends BaseService {
         entity.setBagWeight(request.getBagWeight());
         PartialUpdateUtil.updateBooleanIfNotNull(request.getInternalBrand(), entity::setInternalBrand);
         entity.setProduct(finalProducts);
+        PartialUpdateUtil.updateBooleanIfNotNull(request.getChakkiProduct(), entity::setChakkiProduct);
+        PartialUpdateUtil.updateIfNotNull(request.getGstPercentage(), entity::setGstPercentage);
         // New mapping: parent and operation fields
         ProductBagMapping parent = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
         if (parent != null && request.getOperation() != null && request.getOperationValue() != null) {

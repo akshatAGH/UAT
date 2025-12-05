@@ -1176,7 +1176,7 @@ public class BaseService {
         if (entity.getParentProductBagMapping() != null) {
             response.setParentId(entity.getParentProductBagMapping().getId());
             if (entity.getProduct() != null)
-                response.setProductSKU(entity.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+                response.setParentProductSKU(entity.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
         }
         response.setOperation(entity.getOperation());
         response.setOperationValue(entity.getOperationValue());
