@@ -12,7 +12,6 @@ import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
-import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -33,29 +32,4 @@ public class CostingSheet extends BaseEntity {
      * If you prefer a relation, we can switch to @ManyToOne later.
      */
     private Long productBagMappingId;
-
-    /**
-     * Extraction percentage or amount depending on domain.
-     */
-    private BigDecimal extraction;
-
-    /**
-     * Bargain or negotiation adjustment.
-     */
-    private BigDecimal bargain;
-
-    /**
-     * Freight component.
-     */
-    private BigDecimal freight;
-
-    /**
-     * GST percentage or amount.
-     */
-    private BigDecimal gst;
-
-    // Optional product unit metadata
-    private BigDecimal weightPerUnit;
-
-    private BigDecimal noPerUnit;
 }

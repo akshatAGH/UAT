@@ -58,12 +58,6 @@ public class CostingSheetService extends BaseService {
     public CostingSheetDTO update(CostingSheetDTO dto) throws EntityNotFoundException {
         CostingSheet entity = costingSheetRepo.findByIdAndDeletedFalse(dto.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
         PartialUpdateUtil.updateIfNotNull(dto.getProductBagMappingId(), entity::setProductBagMappingId);
-        PartialUpdateUtil.updateIfNotNull(dto.getExtraction(), entity::setExtraction);
-        PartialUpdateUtil.updateIfNotNull(dto.getBargain(), entity::setBargain);
-        PartialUpdateUtil.updateIfNotNull(dto.getFreight(), entity::setFreight);
-        PartialUpdateUtil.updateIfNotNull(dto.getGst(), entity::setGst);
-        PartialUpdateUtil.updateIfNotNull(dto.getWeightPerUnit(), entity::setWeightPerUnit);
-        PartialUpdateUtil.updateIfNotNull(dto.getNoPerUnit(), entity::setNoPerUnit);
         return mapFromEntity(costingSheetRepo.save(entity));
     }
 
