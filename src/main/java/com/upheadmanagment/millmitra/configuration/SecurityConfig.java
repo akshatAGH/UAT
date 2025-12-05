@@ -141,6 +141,7 @@ public class SecurityConfig {
                 HttpMethod.POST.name(),
                 HttpMethod.PUT.name(),
                 HttpMethod.DELETE.name(),
+                HttpMethod.PATCH.name(),
                 HttpMethod.OPTIONS.name()));
         config.setMaxAge(MAX_AGE);
 
