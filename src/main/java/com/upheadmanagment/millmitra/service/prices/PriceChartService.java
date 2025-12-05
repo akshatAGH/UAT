@@ -51,6 +51,7 @@ public class PriceChartService extends BaseService {
     /**
      * Get all price charts.
      */
+    @org.springframework.transaction.annotation.Transactional
     public List<PriceChartResponse> getAll() {
         return priceChartRepo.findAllByDeletedFalseOrderByChartDateDesc()
                 .stream()
@@ -61,6 +62,7 @@ public class PriceChartService extends BaseService {
     /**
      * Get price chart by ID.
      */
+    @org.springframework.transaction.annotation.Transactional
     public PriceChartResponse getById(Long id) throws EntityNotFoundException {
         PriceChart entity = priceChartRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -71,6 +73,7 @@ public class PriceChartService extends BaseService {
     /**
      * Get price charts by date.
      */
+    @org.springframework.transaction.annotation.Transactional
     public List<PriceChartResponse> getByDate(LocalDate date) {
         return priceChartRepo.findAllByChartDateAndDeletedFalse(date)
                 .stream()
@@ -81,6 +84,7 @@ public class PriceChartService extends BaseService {
     /**
      * Get price charts between date range.
      */
+    @org.springframework.transaction.annotation.Transactional
     public List<PriceChartResponse> getByDateRange(LocalDate startDate, LocalDate endDate) {
         return priceChartRepo.findAllByChartDateBetweenAndDeletedFalse(startDate, endDate)
                 .stream()
@@ -159,6 +163,10 @@ public class PriceChartService extends BaseService {
                             PartialUpdateUtil.updateIfNotNull(itemUpdate.getMrpPerUnit(), item::setMrpPerUnit);
                             PartialUpdateUtil.updateIfNotNull(itemUpdate.getPricePerUnit(), item::setPricePerUnit);
                             PartialUpdateUtil.updateIfNotNull(itemUpdate.getPricePerQuintal(), item::setPricePerQuintal);
+                            PartialUpdateUtil.updateIfNotNull(itemUpdate.getGstAmount(), item::setGstAmount);
+                            PartialUpdateUtil.updateIfNotNull(itemUpdate.getNetPricePerUnit(), item::setNetPricePerUnit);
+                            PartialUpdateUtil.updateIfNotNull(itemUpdate.getGstPercentage(), item::setGstPercentage);
+
                             priceChartItemRepo.save(item);
                         });
             }
@@ -178,15 +186,14 @@ public class PriceChartService extends BaseService {
         // Add new items by ExMillPrice IDs
         if (request.getAddExMillPriceIds() != null && !request.getAddExMillPriceIds().isEmpty()) {
             for (Long exMillPriceId : request.getAddExMillPriceIds()) {
-                addItemToChart(priceChart, exMillPriceId, null, null, null);
+                addItemToChart(priceChart, exMillPriceId, null);
             }
         }
 
         // Add new items with custom values
         if (request.getAddItems() != null && !request.getAddItems().isEmpty()) {
             for (PriceChartUpdateRequest.NewItemRequest newItem : request.getAddItems()) {
-                addItemToChart(priceChart, newItem.getExMillPriceId(),
-                        newItem.getMrpPerUnit(), newItem.getPricePerUnit(), newItem.getPricePerQuintal());
+                addItemToChart(priceChart, newItem.getExMillPriceId(), newItem.getMrpPerUnit());
             }
         }
 
@@ -198,7 +205,7 @@ public class PriceChartService extends BaseService {
      * Helper method to add an item to a chart with optional custom values.
      */
     private void addItemToChart(PriceChart priceChart, Long exMillPriceId,
-                                BigDecimal customMrp, BigDecimal customPricePerUnit, BigDecimal customPricePerQuintal) {
+                                BigDecimal customMrp) {
         if (exMillPriceId == null) return;
 
         ExMillPrice exMillPrice = exMillPriceRepo.findByIdAndDeletedFalse(exMillPriceId).orElse(null);
@@ -214,12 +221,6 @@ public class PriceChartService extends BaseService {
         // Apply custom values if provided
         if (customMrp != null) {
             item.setMrpPerUnit(customMrp);
-        }
-        if (customPricePerUnit != null) {
-            item.setPricePerUnit(customPricePerUnit);
-        }
-        if (customPricePerQuintal != null) {
-            item.setPricePerQuintal(customPricePerQuintal);
         }
 
         priceChartItemRepo.save(item);

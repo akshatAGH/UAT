@@ -74,21 +74,12 @@ public class PriceChartUpdateRequest {
          * ID of the PriceChartItem to update.
          */
         private Long itemId;
-
-        /**
-         * Updated MRP per unit.
-         */
         private BigDecimal mrpPerUnit;
-
-        /**
-         * Updated price per unit (optional).
-         */
         private BigDecimal pricePerUnit;
-
-        /**
-         * Updated price per quintal (optional).
-         */
         private BigDecimal pricePerQuintal;
+        private BigDecimal gstPercentage;
+        private BigDecimal gstAmount;
+        private BigDecimal netPricePerUnit;
     }
 
     /**
@@ -99,25 +90,8 @@ public class PriceChartUpdateRequest {
     @NoArgsConstructor
     @Builder
     public static class NewItemRequest {
-        /**
-         * ExMillPrice ID for this item.
-         */
         private Long exMillPriceId;
-
-        /**
-         * Custom MRP per unit (optional).
-         */
         private BigDecimal mrpPerUnit;
-
-        /**
-         * Custom price per unit (optional).
-         */
-        private BigDecimal pricePerUnit;
-
-        /**
-         * Custom price per quintal (optional).
-         */
-        private BigDecimal pricePerQuintal;
     }
 }
 
