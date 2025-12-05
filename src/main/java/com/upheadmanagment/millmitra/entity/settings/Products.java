@@ -28,4 +28,5 @@ public class Products extends BaseEntity {
     private String productName;
     private String productNameHindi;
     private boolean internalBrand;
+    private boolean chakkiProduct;
 }

@@ -62,9 +62,12 @@ public class ProductService extends BaseService {
     public ProductDTO createProduct(ProductDTO request) {
         Products products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProductName()).orElse(modelMapper.map(request, Products.class));
         products.setDeleted(false);
+        if (request.getChakkiProduct() != null) {
+            products.setChakkiProduct(request.getChakkiProduct());
+        }
         Products finalProducts = productsRepo.save(products);
         ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
-        request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, productBagMapping, request.getOperation(), request.getOperationValue()));
+        request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, productBagMapping, request.getOperation(), request.getOperationValue(), request.getGstPercentage()));
         return mapFromProductEntity(products);
     }
 
@@ -87,9 +90,10 @@ public class ProductService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(request.getProductName(), products::setProductName);
         PartialUpdateUtil.updateIfNotNull(request.getProductNameHindi(), products::setProductNameHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(request.getInternalBrand(), products::setInternalBrand);
+        PartialUpdateUtil.updateBooleanIfNotNull(request.getChakkiProduct(), products::setChakkiProduct);
         Products finalProducts = productsRepo.save(products);
         ProductBagMapping parentProductBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
-        request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, parentProductBagMapping, request.getOperation(), request.getOperationValue()));
+        request.getBagWeightList().forEach(bagWeight -> findExistingOrCreateSku(finalProducts, bagWeight, parentProductBagMapping, request.getOperation(), request.getOperationValue(), request.getGstPercentage()));
         return mapFromProductEntity(products);
     }
 
@@ -234,12 +238,14 @@ public class ProductService extends BaseService {
      * @param bagSize The size of the bag for the SKU.
      */
     @Transactional
-    protected void findExistingOrCreateSku(Products product, double bagSize, ProductBagMapping parent, ArithmeticOperation operation, BigDecimal operationValue) {
+    protected void findExistingOrCreateSku(Products product, double bagSize, ProductBagMapping parent, ArithmeticOperation operation, BigDecimal operationValue, BigDecimal gstPercentage) {
         ProductBagMapping productBagMapping = productBagMappingRepo.findByProductAndBagWeight(product, bagSize).orElseGet(() -> {
             ProductBagMapping bagMapping = new ProductBagMapping();
             bagMapping.setProduct(product);
+            bagMapping.setChakkiProduct(product.isChakkiProduct());
             bagMapping.setBagWeight(bagSize);
             bagMapping.setInternalBrand(product.isInternalBrand());
+            bagMapping.setGstPercentage(gstPercentage);
             if (parent != null && operation != null && operationValue != null) {
                 bagMapping.setParentProductBagMapping(parent);
                 bagMapping.setOperation(operation);
