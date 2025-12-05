@@ -31,14 +31,14 @@ public class PriceChartItem extends BaseEntity {
     /**
      * Reference to the parent PriceChart for general products.
      */
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "price_chart_id")
     private PriceChart priceChart;
 
     /**
      * Reference to the parent PriceChart for branded products.
      */
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "price_chart_branded_id")
     private PriceChart priceChartBranded;
 

@@ -23,6 +23,7 @@ public class ProductBagMappingDTO extends BaseDTO {
 
     private BigDecimal bagWeight;
     private boolean internalBrand;
+    private boolean chakkiProduct;
     private String productSKU;
     private String productSKUHindi;
     private String tallyItemName;
@@ -34,4 +35,6 @@ public class ProductBagMappingDTO extends BaseDTO {
     private String parentProductSKU;
     private ArithmeticOperation operation;
     private BigDecimal operationValue;
+
+    private BigDecimal gstPercentage;
 }
