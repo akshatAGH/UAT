@@ -449,6 +449,7 @@ public class PriceChartService extends BaseService {
                 .filter(item -> !item.isDeleted())
                 .map(item -> PriceChartResponse.GeneralProductItem.builder()
                         .id(item.getId())
+                        .exMillId(item.getExMillPriceId())
                         .product(item.getProductName())
                         .packageSize(item.getPackageSize())
                         .pricePerQuintal(item.getPricePerQuintal())

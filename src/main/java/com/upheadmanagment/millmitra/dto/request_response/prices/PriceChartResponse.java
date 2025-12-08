@@ -64,6 +64,7 @@ public class PriceChartResponse {
     @Builder
     public static class GeneralProductItem {
         private Long id;
+        private Long exMillId;
         private String product;
         private String packageSize;
         private java.math.BigDecimal pricePerQuintal;
