@@ -1,0 +1,48 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.repository.setting;
+
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
+import com.upheadmanagment.millmitra.entity.settings.Products;
+import com.upheadmanagment.millmitra.repository.helper.ProductIdWithBagSize;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, Long> {
+    Optional<ProductBagMapping> findByProductAndBagWeight(Products product, double bagWeight);
+
+    List<ProductBagMapping> findAllByInternalBrandFalseAndDeletedFalse();
+
+    List<ProductBagMapping> findAllByInternalBrandTrueAndDeletedFalse();
+
+    List<ProductBagMapping> findAllByProductAndDeletedFalse(Products product);
+
+    List<ProductBagMapping> findAllByDeletedFalse();
+
+    Optional<ProductBagMapping> findByIdAndDeletedFalse(Long productId);
+
+    boolean existsByIdAndDeletedFalse(Long id);
+
+    @Query(value = "SELECT DISTINCT p FROM ProductBagMapping p WHERE p.id IN :ids AND p.deleted = false")
+    List<ProductBagMapping> findAllByIdsAndDeletedFalse(List<Long> ids);
+
+    @Query("""
+                SELECT new com.upheadmanagment.millmitra.repository.helper.ProductIdWithBagSize(pbm.id, pbm.bagWeight)
+                FROM ProductBagMapping pbm
+                WHERE LOWER(pbm.product.productName) LIKE LOWER(CONCAT('%', :productNamePart, '%'))
+            """)
+    List<ProductIdWithBagSize> findProductBagMappingIdsByProductNameContaining(
+            @Param("productNamePart") String productNamePart
+    );
+
+}

@@ -7,16 +7,16 @@
 
 package com.upheadmanagment.millmitra.service.purchase;
 
-import com.upheadmanagment.millmitra.dto.DeliveryDateDTO;
-import com.upheadmanagment.millmitra.dto.MillDTO;
-import com.upheadmanagment.millmitra.dto.StateDTO;
-import com.upheadmanagment.millmitra.entity.DeliveryDate;
-import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.DeliveryDateDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
+import com.upheadmanagment.millmitra.entity.settings.purchase.DeliveryDate;
+import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.DeliveryDateRepo;
-import com.upheadmanagment.millmitra.repository.MillRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.repository.setting.DeliveryDateRepo;
+import com.upheadmanagment.millmitra.repository.setting.MillRepo;
+import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;

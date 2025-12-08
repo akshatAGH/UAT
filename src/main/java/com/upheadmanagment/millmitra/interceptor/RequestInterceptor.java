@@ -8,8 +8,8 @@ package com.upheadmanagment.millmitra.interceptor;
 
 import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.exception.UserNotAllowException;
-import com.upheadmanagment.millmitra.repository.UserRepo;
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.repository.auth.UserRepo;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import jakarta.servlet.http.HttpServletRequest;

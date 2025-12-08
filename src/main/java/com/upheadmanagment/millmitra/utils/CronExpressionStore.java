@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.utils;
 
-import com.upheadmanagment.millmitra.enums.CronProperty;
+import com.upheadmanagment.millmitra.enums.global.CronProperty;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

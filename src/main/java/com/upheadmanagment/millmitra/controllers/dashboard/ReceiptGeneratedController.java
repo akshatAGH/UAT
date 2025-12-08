@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.dashboard;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.upheadmanagment.millmitra.dto.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.receipt.ReceiptGenerated;

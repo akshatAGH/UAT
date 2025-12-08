@@ -6,11 +6,11 @@
 
 package com.upheadmanagment.millmitra.service.purchase;
 
-import com.upheadmanagment.millmitra.dto.SaudaTermDTO;
-import com.upheadmanagment.millmitra.entity.SaudaTerm;
-import com.upheadmanagment.millmitra.enums.SaudaTermEnums;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaTermDTO;
+import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaTerm;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.SaudaTermRepository;
+import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaTermRepository;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;

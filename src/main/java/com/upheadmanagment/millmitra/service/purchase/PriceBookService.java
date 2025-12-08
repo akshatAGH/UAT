@@ -6,17 +6,17 @@
 
 package com.upheadmanagment.millmitra.service.purchase;
 
-import com.upheadmanagment.millmitra.dto.AuthUserDetails;
-import com.upheadmanagment.millmitra.dto.PriceBookDTO;
-import com.upheadmanagment.millmitra.entity.Mill;
-import com.upheadmanagment.millmitra.entity.PriceBook;
-import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.request_response.prices.PriceBookDTO;
+import com.upheadmanagment.millmitra.entity.settings.Mill;
+import com.upheadmanagment.millmitra.entity.prices.PriceBook;
+import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.MillRepo;
-import com.upheadmanagment.millmitra.repository.PriceBookRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.repository.setting.MillRepo;
+import com.upheadmanagment.millmitra.repository.prices.PriceBookRepo;
+import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;

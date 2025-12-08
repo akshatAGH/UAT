@@ -6,8 +6,8 @@
 
 package com.upheadmanagment.millmitra.utils;
 
-import com.upheadmanagment.millmitra.entity.User;
-import com.upheadmanagment.millmitra.repository.UserRepo;
+import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;

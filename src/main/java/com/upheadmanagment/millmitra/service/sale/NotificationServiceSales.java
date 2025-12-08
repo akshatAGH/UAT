@@ -6,17 +6,17 @@
 
 package com.upheadmanagment.millmitra.service.sale;
 
-import com.upheadmanagment.millmitra.dto.ProductBhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.PurchaseOrderInformationDTO;
-import com.upheadmanagment.millmitra.dto.records.Supplier;
-import com.upheadmanagment.millmitra.dto.records.SuppliersId;
-import com.upheadmanagment.millmitra.entity.ProductBhaavBook;
-import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
-import com.upheadmanagment.millmitra.event.*;
-import com.upheadmanagment.millmitra.repository.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.CustomerRepo;
-import com.upheadmanagment.millmitra.repository.ProductBhaavBookRepo;
-import com.upheadmanagment.millmitra.repository.SegmentationRepo;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.Supplier;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductBhaavBook;
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.event.sales.*;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductBhaavBookRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;

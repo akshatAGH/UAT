@@ -6,13 +6,17 @@
 
 package com.upheadmanagment.millmitra.service.transport;
 
-import com.upheadmanagment.millmitra.dto.RegionDTO;
-import com.upheadmanagment.millmitra.dto.TransporterDTO;
-import com.upheadmanagment.millmitra.entity.TransportSMSRecord;
-import com.upheadmanagment.millmitra.entity.Transporter;
-import com.upheadmanagment.millmitra.entity.TransporterSauda;
-import com.upheadmanagment.millmitra.enums.ResponseStatus;
-import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.TransporterDTO;
+import com.upheadmanagment.millmitra.entity.notification.TransportSMSRecord;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Transporter;
+import com.upheadmanagment.millmitra.entity.sauda.transport.TransporterSauda;
+import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
+import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.TransporterRepo;
+import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSMSRecordRepo;
+import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSaudaRepo;
+import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
 import com.upheadmanagment.millmitra.service.sale.RegionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
