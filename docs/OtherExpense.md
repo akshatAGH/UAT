@@ -1,4 +1,4 @@
-﻿# Other Expense API
+﻿﻿# Other Expense API
 
 API for managing other expenses based on Chakki/Non-Chakki product types. This is NOT day-based storage - it stores the
 current expense configuration.
@@ -535,7 +535,76 @@ Content-Type: application/json
 
 ---
 
-### 9. Delete Expense
+### 9. Batch Update Expenses
+
+Updates multiple existing expenses in one request. Only updates items with `id` provided; items without `id` are
+skipped.
+
+**Endpoint:** `PUT /batch-update`
+
+**Request Body:** Array of expense objects (each must have `id`)
+
+**Request Example:**
+
+```http
+PUT /api/v1/mill-mitra/other-expense/batch-update
+Content-Type: application/json
+
+[
+  {
+    "id": 1,
+    "perQtlBulk": 35.00
+  },
+  {
+    "id": 2,
+    "perQtlBulk": 55.00
+  },
+  {
+    "id": 3,
+    "perQtlBulk": 25.00,
+    "displayOrder": 5
+  }
+]
+```
+
+**Response Example:**
+
+```json
+{
+  "status": 200,
+  "message": "Operation completed successfully.",
+  "data": [
+    {
+      "id": 1,
+      "millId": 1,
+      "expenseName": "PACKING MATERIAL",
+      "perQtlBulk": 35.00,
+      "chakki": false,
+      "displayOrder": 1
+    },
+    {
+      "id": 2,
+      "millId": 1,
+      "expenseName": "ELECT EXP",
+      "perQtlBulk": 55.00,
+      "chakki": false,
+      "displayOrder": 2
+    },
+    {
+      "id": 3,
+      "millId": 1,
+      "expenseName": "LABOUR COST",
+      "perQtlBulk": 25.00,
+      "chakki": false,
+      "displayOrder": 5
+    }
+  ]
+}
+```
+
+---
+
+### 10. Delete Expense
 
 Soft deletes an expense.
 
