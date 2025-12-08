@@ -51,5 +51,33 @@ public interface PriceChartRepo extends JpaRepository<PriceChart, Long> {
      * Find all price charts ordered by chart date descending.
      */
     List<PriceChart> findAllByDeletedFalseOrderByChartDateDesc();
+
+    /**
+     * Find all price charts by millId (via PriceChartItem -> ExMillPrice).
+     */
+    @Query("SELECT DISTINCT pc FROM PriceChart pc " +
+            "LEFT JOIN PriceChartItem pci ON (pci.priceChart = pc OR pci.priceChartBranded = pc) " +
+            "LEFT JOIN ExMillPrice emp ON pci.exMillPriceId = emp.id " +
+            "WHERE pc.deleted = false AND emp.millId = :millId " +
+            "ORDER BY pc.chartDate DESC")
+    List<PriceChart> findAllByMillIdAndDeletedFalseOrderByChartDateDesc(Long millId);
+
+    /**
+     * Find price charts by chart date and millId.
+     */
+    @Query("SELECT DISTINCT pc FROM PriceChart pc " +
+            "LEFT JOIN PriceChartItem pci ON (pci.priceChart = pc OR pci.priceChartBranded = pc) " +
+            "LEFT JOIN ExMillPrice emp ON pci.exMillPriceId = emp.id " +
+            "WHERE pc.deleted = false AND pc.chartDate = :chartDate AND emp.millId = :millId")
+    List<PriceChart> findAllByChartDateAndMillIdAndDeletedFalse(LocalDate chartDate, Long millId);
+
+    /**
+     * Find price charts between date range and millId.
+     */
+    @Query("SELECT DISTINCT pc FROM PriceChart pc " +
+            "LEFT JOIN PriceChartItem pci ON (pci.priceChart = pc OR pci.priceChartBranded = pc) " +
+            "LEFT JOIN ExMillPrice emp ON pci.exMillPriceId = emp.id " +
+            "WHERE pc.deleted = false AND pc.chartDate BETWEEN :startDate AND :endDate AND emp.millId = :millId")
+    List<PriceChart> findAllByChartDateBetweenAndMillIdAndDeletedFalse(LocalDate startDate, LocalDate endDate, Long millId);
 }
 
