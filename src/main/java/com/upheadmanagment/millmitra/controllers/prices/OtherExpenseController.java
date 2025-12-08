@@ -130,6 +130,18 @@ public class OtherExpenseController {
     }
 
     /**
+     * Batch update expenses (only updates existing items, requires ID).
+     */
+    @PutMapping("/batch-update")
+    public ResponseEntity<Object> batchUpdate(@RequestBody List<OtherExpenseDTO> expenses) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(otherExpenseService.batchUpdate(expenses));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Delete an expense.
      */
     @DeleteMapping("/delete")
