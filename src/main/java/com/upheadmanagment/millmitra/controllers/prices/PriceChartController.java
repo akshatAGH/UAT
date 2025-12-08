@@ -34,13 +34,15 @@ public class PriceChartController {
 
     /**
      * Get all price charts.
+     *
+     * @param millId optional filter to get price charts by mill ID (from ExMill table)
      */
     @GetMapping("/get-all")
-    public ResponseEntity<Object> getAll() {
+    public ResponseEntity<Object> getAll(@RequestParam(required = false) Long millId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(priceChartService.getAll());
+        response.setData(priceChartService.getAll(millId));
         return ResponseEntity.ok(response);
     }
 
@@ -58,28 +60,37 @@ public class PriceChartController {
 
     /**
      * Get price charts by date.
+     *
+     * @param date   the date to filter price charts
+     * @param millId optional filter to get price charts by mill ID (from ExMill table)
      */
     @GetMapping("/get-by-date")
     public ResponseEntity<Object> getByDate(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Long millId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(priceChartService.getByDate(date));
+        response.setData(priceChartService.getByDate(date, millId));
         return ResponseEntity.ok(response);
     }
 
     /**
      * Get price charts between date range.
+     *
+     * @param startDate the start date of the range
+     * @param endDate   the end date of the range
+     * @param millId    optional filter to get price charts by mill ID (from ExMill table)
      */
     @GetMapping("/get-by-date-range")
     public ResponseEntity<Object> getByDateRange(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long millId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(priceChartService.getByDateRange(startDate, endDate));
+        response.setData(priceChartService.getByDateRange(startDate, endDate, millId));
         return ResponseEntity.ok(response);
     }
 

@@ -1,4 +1,4 @@
-﻿# Price Chart API
+﻿﻿# Price Chart API
 
 API for generating and storing daily price charts from ExMill prices. The system automatically separates products into:
 
@@ -21,10 +21,22 @@ Returns all price charts ordered by date descending.
 
 **Endpoint:** `GET /get-all`
 
+**Query Parameters:**
+
+| Parameter | Type | Required | Description                                                          |
+|-----------|------|----------|----------------------------------------------------------------------|
+| millId    | Long | No       | Filter by mill ID (from ExMill table). If not provided, returns all. |
+
 **Request Example:**
 
 ```http
 GET /api/v1/mill-mitra/price-chart/get-all
+```
+
+**Request Example with Mill Filter:**
+
+```http
+GET /api/v1/mill-mitra/price-chart/get-all?millId=1
 ```
 
 **Response Example:**
@@ -152,14 +164,21 @@ Returns all price charts for a specific date.
 
 **Query Parameters:**
 
-| Parameter | Type      | Required | Description                 |
-|-----------|-----------|----------|-----------------------------|
-| date      | LocalDate | Yes      | Date in format `yyyy-MM-dd` |
+| Parameter | Type      | Required | Description                                                          |
+|-----------|-----------|----------|----------------------------------------------------------------------|
+| date      | LocalDate | Yes      | Date in format `yyyy-MM-dd`                                          |
+| millId    | Long      | No       | Filter by mill ID (from ExMill table). If not provided, returns all. |
 
 **Request Example:**
 
 ```http
 GET /api/v1/mill-mitra/price-chart/get-by-date?date=2025-12-05
+```
+
+**Request Example with Mill Filter:**
+
+```http
+GET /api/v1/mill-mitra/price-chart/get-by-date?date=2025-12-05&millId=1
 ```
 
 **Response Example:**
@@ -191,15 +210,22 @@ Returns all price charts within a date range.
 
 **Query Parameters:**
 
-| Parameter | Type      | Required | Description                       |
-|-----------|-----------|----------|-----------------------------------|
-| startDate | LocalDate | Yes      | Start date in format `yyyy-MM-dd` |
-| endDate   | LocalDate | Yes      | End date in format `yyyy-MM-dd`   |
+| Parameter | Type      | Required | Description                                                          |
+|-----------|-----------|----------|----------------------------------------------------------------------|
+| startDate | LocalDate | Yes      | Start date in format `yyyy-MM-dd`                                    |
+| endDate   | LocalDate | Yes      | End date in format `yyyy-MM-dd`                                      |
+| millId    | Long      | No       | Filter by mill ID (from ExMill table). If not provided, returns all. |
 
 **Request Example:**
 
 ```http
 GET /api/v1/mill-mitra/price-chart/get-by-date-range?startDate=2025-12-01&endDate=2025-12-05
+```
+
+**Request Example with Mill Filter:**
+
+```http
+GET /api/v1/mill-mitra/price-chart/get-by-date-range?startDate=2025-12-01&endDate=2025-12-05&millId=1
 ```
 
 **Response Example:**
