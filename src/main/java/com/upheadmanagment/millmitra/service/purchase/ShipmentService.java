@@ -6,23 +6,23 @@
 
 package com.upheadmanagment.millmitra.service.purchase;
 
-import com.upheadmanagment.millmitra.dto.InboundingDTO;
-import com.upheadmanagment.millmitra.dto.ShipmentDTO;
-import com.upheadmanagment.millmitra.entity.Broker;
-import com.upheadmanagment.millmitra.entity.Mill;
-import com.upheadmanagment.millmitra.entity.Party;
-import com.upheadmanagment.millmitra.entity.Shipment;
-import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.enums.SaudaStatus;
+import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
+import com.upheadmanagment.millmitra.entity.settings.Mill;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.inward.Shipment;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.MillRepo;
-import com.upheadmanagment.millmitra.repository.PartyRepo;
-import com.upheadmanagment.millmitra.repository.ShipmentRepo;
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
-import com.upheadmanagment.millmitra.service.FirebaseService;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.setting.MillRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.inward.ShipmentRepo;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
+import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;

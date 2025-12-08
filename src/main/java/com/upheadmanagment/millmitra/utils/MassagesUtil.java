@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.utils;
 
-import com.upheadmanagment.millmitra.enums.Language;
+import com.upheadmanagment.millmitra.enums.global.Language;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;

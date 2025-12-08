@@ -6,9 +6,9 @@
 
 package com.upheadmanagment.millmitra.mychanges;
 
-import com.upheadmanagment.millmitra.dto.GlobalResponse;
-import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.service.FirebaseService;
+import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

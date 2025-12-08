@@ -6,10 +6,10 @@
 
 package com.upheadmanagment.millmitra.service.sale;
 
-import com.upheadmanagment.millmitra.dto.ProductSaudaTermDTO;
-import com.upheadmanagment.millmitra.entity.ProductSaudaTerm;
-import com.upheadmanagment.millmitra.repository.ProductSaudaResponseRepo;
-import com.upheadmanagment.millmitra.repository.ProductSaudaTermRepo;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaTermDTO;
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaTerm;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaTermRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;

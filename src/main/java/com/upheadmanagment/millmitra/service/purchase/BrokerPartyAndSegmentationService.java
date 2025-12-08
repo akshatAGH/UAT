@@ -6,21 +6,21 @@
 
 package com.upheadmanagment.millmitra.service.purchase;
 
-import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.PartyDto;
-import com.upheadmanagment.millmitra.dto.SegmentationDTO;
-import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
-import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.entity.Broker;
-import com.upheadmanagment.millmitra.entity.Party;
-import com.upheadmanagment.millmitra.entity.Segmentation;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.SegmentationDTO;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Segmentation;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.PartyRepo;
-import com.upheadmanagment.millmitra.repository.SegmentationRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;

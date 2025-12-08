@@ -1,0 +1,60 @@
+/*
+ * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.entity.sauda.sales;
+
+import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@EqualsAndHashCode(callSuper = true)
+@Entity
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@Table
+@DynamicUpdate
+@Audited
+public class PurchaseOrderInfoLog extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Long productSaudaResponseId;
+
+    private Long purchaseOrderInfoId;
+
+    private Long purchaseOrderNumber;
+    private LocalDateTime purchaseOrderDate;
+    private Long brokerId;
+    private Long customerId;
+    private String contactName;
+    private String mobileNumber;
+    private Long stateId;
+    private String address;
+
+    private BigDecimal billingAmount;
+    private BigDecimal freightAmount;
+    private BigDecimal additionalAmount;
+    private BigDecimal discount;
+    private BigDecimal GST;
+    private BigDecimal totalAmount;
+
+    @Enumerated(EnumType.STRING)
+    private DeliveryType deliveryType;
+
+    private LocalDateTime expectedDeliveryDate;
+    private boolean networkSauda;
+
+}
+

@@ -6,11 +6,11 @@
 
 package com.upheadmanagment.millmitra.utils;
 
-import com.upheadmanagment.millmitra.entity.Role;
-import com.upheadmanagment.millmitra.entity.User;
-import com.upheadmanagment.millmitra.enums.Roles;
-import com.upheadmanagment.millmitra.repository.RoleRepo;
-import com.upheadmanagment.millmitra.repository.UserRolesRepo;
+import com.upheadmanagment.millmitra.entity.auth.Role;
+import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.repository.auth.RoleRepo;
+import com.upheadmanagment.millmitra.repository.auth.UserRolesRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;

@@ -6,9 +6,9 @@
 
 package com.upheadmanagment.millmitra.configuration;
 
-import com.upheadmanagment.millmitra.security.BasicAuthenticationEntryPoint;
-import com.upheadmanagment.millmitra.security.JwtAuthFilter;
-import com.upheadmanagment.millmitra.security.UserAuthenticationEntryPoint;
+import com.upheadmanagment.millmitra.security.auth.BasicAuthenticationEntryPoint;
+import com.upheadmanagment.millmitra.security.auth.JwtAuthFilter;
+import com.upheadmanagment.millmitra.security.auth.UserAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
