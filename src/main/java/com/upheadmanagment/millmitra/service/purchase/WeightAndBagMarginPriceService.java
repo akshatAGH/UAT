@@ -6,9 +6,9 @@
 
 package com.upheadmanagment.millmitra.service.purchase;
 
-import com.upheadmanagment.millmitra.dto.WeightAndBagMarginPriceDTO;
-import com.upheadmanagment.millmitra.entity.WeightAndBagMarginPrice;
-import com.upheadmanagment.millmitra.repository.WeightAndBagMarginPriceRepo;
+import com.upheadmanagment.millmitra.dto.request_response.prices.WeightAndBagMarginPriceDTO;
+import com.upheadmanagment.millmitra.entity.settings.purchase.WeightAndBagMarginPrice;
+import com.upheadmanagment.millmitra.repository.setting.WeightAndBagMarginPriceRepo;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

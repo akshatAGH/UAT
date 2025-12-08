@@ -6,13 +6,13 @@
 
 package com.upheadmanagment.millmitra.service.transport;
 
-import com.upheadmanagment.millmitra.dto.records.TransporterIds;
-import com.upheadmanagment.millmitra.entity.TransportRequest;
-import com.upheadmanagment.millmitra.entity.TransporterSauda;
-import com.upheadmanagment.millmitra.event.TransportWhatsAppApproveMessageEvent;
-import com.upheadmanagment.millmitra.event.TransportWhatsAppNegotiationMessageEvent;
-import com.upheadmanagment.millmitra.event.TransportWhatsAppNetworkMessageEvent;
-import com.upheadmanagment.millmitra.event.TransportWhatsAppRejectMessageEvent;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.TransporterIds;
+import com.upheadmanagment.millmitra.entity.sauda.transport.TransportRequest;
+import com.upheadmanagment.millmitra.entity.sauda.transport.TransporterSauda;
+import com.upheadmanagment.millmitra.event.transport.TransportWhatsAppApproveMessageEvent;
+import com.upheadmanagment.millmitra.event.transport.TransportWhatsAppNegotiationMessageEvent;
+import com.upheadmanagment.millmitra.event.transport.TransportWhatsAppNetworkMessageEvent;
+import com.upheadmanagment.millmitra.event.transport.TransportWhatsAppRejectMessageEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;

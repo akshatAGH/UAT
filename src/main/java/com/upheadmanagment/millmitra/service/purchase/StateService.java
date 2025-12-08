@@ -6,14 +6,14 @@
 
 package com.upheadmanagment.millmitra.service.purchase;
 
-import com.upheadmanagment.millmitra.dto.StateDTO;
-import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
-import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.entity.State;
+import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.PriceBookRepo;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.repository.prices.PriceBookRepo;
+import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;

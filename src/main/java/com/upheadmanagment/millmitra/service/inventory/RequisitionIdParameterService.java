@@ -6,14 +6,14 @@
 
 package com.upheadmanagment.millmitra.service.inventory;
 
-import com.upheadmanagment.millmitra.dto.RequisitionIdParameterDTO;
-import com.upheadmanagment.millmitra.entity.RequisitionIdParameter;
-import com.upheadmanagment.millmitra.enums.Separator;
-import com.upheadmanagment.millmitra.enums.SuffixFiledType;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.RequisitionIdParameterDTO;
+import com.upheadmanagment.millmitra.entity.settings.RequisitionIdParameter;
+import com.upheadmanagment.millmitra.enums.global.Separator;
+import com.upheadmanagment.millmitra.enums.purchase.form.SuffixFiledType;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.RequisitionIdParameterRepo;
+import com.upheadmanagment.millmitra.repository.inventory.RequisitionIdParameterRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;

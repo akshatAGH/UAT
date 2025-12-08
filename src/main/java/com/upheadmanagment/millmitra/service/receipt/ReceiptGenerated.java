@@ -5,12 +5,12 @@
  */
 package com.upheadmanagment.millmitra.service.receipt;
 
-import com.upheadmanagment.millmitra.dto.Claims;
-import com.upheadmanagment.millmitra.dto.InboundingDTO;
-import com.upheadmanagment.millmitra.entity.ReceiptInformation;
-import com.upheadmanagment.millmitra.enums.ReceiptType;
+import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
+import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
+import com.upheadmanagment.millmitra.entity.settings.purchase.ReceiptInformation;
+import com.upheadmanagment.millmitra.enums.purchase.ReceiptType;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.repository.ReceiptInformationRepository;
+import com.upheadmanagment.millmitra.repository.inward.ReceiptInformationRepository;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;

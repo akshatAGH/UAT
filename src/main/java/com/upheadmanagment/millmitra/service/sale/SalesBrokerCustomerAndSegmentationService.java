@@ -6,21 +6,25 @@
 
 package com.upheadmanagment.millmitra.service.sale;
 
-import com.upheadmanagment.millmitra.dto.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.CustomerDto;
-import com.upheadmanagment.millmitra.dto.ProductSaudaResponseDTO;
-import com.upheadmanagment.millmitra.dto.SegmentationDTO;
-import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
-import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.entity.Broker;
-import com.upheadmanagment.millmitra.entity.Customer;
-import com.upheadmanagment.millmitra.entity.ProductSaudaResponse;
-import com.upheadmanagment.millmitra.entity.Segmentation;
-import com.upheadmanagment.millmitra.enums.ProductResponse;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.SegmentationDTO;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Segmentation;
+import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
+import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;

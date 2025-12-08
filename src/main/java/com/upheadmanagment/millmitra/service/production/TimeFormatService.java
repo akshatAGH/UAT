@@ -6,12 +6,12 @@
 
 package com.upheadmanagment.millmitra.service.production;
 
-import com.upheadmanagment.millmitra.dto.TimeFormatDTO;
-import com.upheadmanagment.millmitra.dto.records.ContainWithPageInformation;
-import com.upheadmanagment.millmitra.dto.records.Pagination;
-import com.upheadmanagment.millmitra.entity.TimeFormat;
+import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.TimeFormatRepo;
+import com.upheadmanagment.millmitra.repository.setting.TimeFormatRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;

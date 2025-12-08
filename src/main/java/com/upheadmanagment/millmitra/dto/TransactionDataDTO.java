@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto;
 
+import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import lombok.*;
 
 @Data
@@ -13,7 +14,7 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-public class TransactionDataDTO extends BaseDTO{
+public class TransactionDataDTO extends BaseDTO {
 
     private Long brokerId;
 }

@@ -6,14 +6,14 @@
 
 package com.upheadmanagment.millmitra.service.sale;
 
-import com.upheadmanagment.millmitra.dto.ProductSaudaIdParamsDTO;
-import com.upheadmanagment.millmitra.entity.ProductSaudaIdParams;
-import com.upheadmanagment.millmitra.enums.Separator;
-import com.upheadmanagment.millmitra.enums.SuffixFiledType;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaIdParamsDTO;
+import com.upheadmanagment.millmitra.entity.settings.sales.ProductSaudaIdParams;
+import com.upheadmanagment.millmitra.enums.global.Separator;
+import com.upheadmanagment.millmitra.enums.purchase.form.SuffixFiledType;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.ProductSaudaIdParamsRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaIdParamsRepo;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
