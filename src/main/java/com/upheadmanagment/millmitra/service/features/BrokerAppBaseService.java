@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.features;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
+import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @Slf4j
-public class BrokerAppBaseService {
+public class BrokerAppBaseService extends BaseService {
     @Autowired
     protected ModelMapper modelMapper;
 

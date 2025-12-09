@@ -14,7 +14,7 @@ import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
-import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +35,7 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class DataFetching extends BaseService {
+public class DataFetching extends BrokerAppBaseService {
 
     private final UserRepo userRepo;
     private final ProductBagMappingRepo productBagMappingRepo;
