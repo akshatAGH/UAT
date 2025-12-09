@@ -6,6 +6,7 @@
 
     package com.upheadmanagment.millmitra.controllers.setting;
 
+    import com.upheadmanagment.millmitra.controllers.BaseController;
     import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
     import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
     import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -21,7 +22,7 @@
 
     @Slf4j
     @RestController
-    @RequestMapping("/api/v1/mill-mitra/product")
+    @RequestMapping(BaseController.BASE_URL + "/product")
     public class ProductController {
         @Autowired
         private ProductService productService;

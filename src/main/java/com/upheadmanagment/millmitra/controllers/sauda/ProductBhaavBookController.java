@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.sauda;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
@@ -31,7 +32,7 @@ import java.util.Objects;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/dispatch")
+@RequestMapping(BaseController.BASE_URL + "/dispatch")
 public class ProductBhaavBookController {
 
     @Autowired

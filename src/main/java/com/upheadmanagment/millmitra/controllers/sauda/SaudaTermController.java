@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.sauda;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaTermDTO;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
@@ -23,7 +24,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/SaudaTerm")
+@RequestMapping(BaseController.BASE_URL + "/SaudaTerm")
 public class SaudaTermController {
 
     @Autowired

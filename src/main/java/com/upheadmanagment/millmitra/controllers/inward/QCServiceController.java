@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QCFieldValuesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckMarginValuesDTO;
@@ -32,7 +33,7 @@ import java.time.LocalDateTime;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/QcService")
+@RequestMapping(BaseController.BASE_URL + "/QcService")
 public class QCServiceController {
 
     @Autowired

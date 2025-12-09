@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.other;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.enums.SchedulerPropertyEnum;
 import com.upheadmanagment.millmitra.service.setting.schedule.DynamicSchedulerService;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/scheduler-manager")
+@RequestMapping(BaseController.BASE_URL + "/scheduler-manager")
 public class DynamicSchedulerController {
 
     @Autowired

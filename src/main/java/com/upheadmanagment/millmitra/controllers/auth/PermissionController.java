@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.auth;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.auth.PermissionDTO;
 import com.upheadmanagment.millmitra.entity.auth.Permission;
 import com.upheadmanagment.millmitra.service.auth.PermissionService;
@@ -15,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 
 @RestController
-@RequestMapping("api/v1/mill-mitra/permissions")
+@RequestMapping(BaseController.BASE_URL + "/permissions")
 public class PermissionController {
 
     @Autowired

@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.prices;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.prices.PriceBookDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/price-book")
+@RequestMapping(BaseController.BASE_URL + "/price-book")
 public class PriceBookController {
     @Autowired
     private PriceBookService priceBookService;

@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.prices;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/other-expense")
+@RequestMapping(BaseController.BASE_URL + "/other-expense")
 public class OtherExpenseController {
 
     @Autowired

@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.prices;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.prices.PriceChartCreateRequest;
 import com.upheadmanagment.millmitra.dto.request_response.prices.PriceChartUpdateRequest;
@@ -24,7 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/price-chart")
+@RequestMapping(BaseController.BASE_URL + "/price-chart")
 public class PriceChartController {
 
     @Autowired

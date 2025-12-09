@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.inward;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -19,7 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/form")
+@RequestMapping(BaseController.BASE_URL + "/form")
 public class FormDataController {
 
     @Autowired
