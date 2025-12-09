@@ -44,13 +44,14 @@ public class RoutesController implements BaseController {
      */
     @GetMapping("/get-all")
     public ResponseEntity<GlobalResponse<ContainWithPageInformation>> getAllRoutes(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) Long millId) {
         GlobalResponse<ContainWithPageInformation> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(routesService.getAllRoutes(page, size, millId));
+        response.setData(routesService.getAllRoutes(page, size, search, millId));
         return ResponseEntity.ok(response);
     }
 

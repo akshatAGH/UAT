@@ -26,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * RoutesService - Service class for managing Routes.
@@ -54,19 +55,19 @@ public class RoutesService extends BrokerAppBaseService {
      * @param millId Optional mill ID to filter routes.
      * @return ContainWithPageInformation containing the list of routes and pagination details.
      */
-    public ContainWithPageInformation getAllRoutes(int page, int size, Long millId) {
-        Pageable pageable = PageRequest.of(page, size);
+    public ContainWithPageInformation getAllRoutes(Integer page, Integer size, String search, Long millId) {
+        Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<Routes> routesPage;
 
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
             if (millId != null) {
-                routesPage = routesRepo.findAllByMillIdInAndDeletedFalse(List.of(millId), pageable);
+                routesPage = routesRepo.findAllByMillIdInAndDeletedFalse(List.of(millId), search, pageable);
             } else {
-                routesPage = routesRepo.findAllByDeletedFalse(pageable);
+                routesPage = routesRepo.findAllByDeletedFalse(pageable, search);
             }
         } else {
             List<Long> assignedMillIds = userAuthProvider.getUserDetails().getMills();
-            routesPage = routesRepo.findAllByMillIdInAndDeletedFalse(assignedMillIds, pageable);
+            routesPage = routesRepo.findAllByMillIdInAndDeletedFalse(assignedMillIds, search, pageable);
         }
 
         List<RoutesResponse> routesResponses = routesPage.getContent().stream()
