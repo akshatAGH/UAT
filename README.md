@@ -110,6 +110,7 @@ Detailed API documentation is available in the `docs/` folder:
 | [Daily Wheat Price](docs/DailyWheatPrice.md) | API for managing daily wheat prices with automatic BhaavBook fallback |
 | [Other Expense](docs/OtherExpense.md)        | API for managing Chakki/Non-Chakki product expenses                   |
 | [Price Chart](docs/PriceChart.md)            | API for generating daily price charts with GST calculations           |
+| [Routes](docs/features/Routes.md)            | API for managing routes in Broker App for goal planning               |
 
 ### Key Features from Documentation
 
@@ -130,6 +131,12 @@ Detailed API documentation is available in the `docs/` folder:
 - Generate daily price charts from ExMill prices
 - Automatic separation of General Products (without GST) and Branded Products (with GST)
 - Mill-specific chart filtering
+
+#### Routes API (`/api/v2/mill-mitra/features/routes`)
+
+- CRUD operations for route management in Broker App
+- Geographical coordinates with radius-based coverage
+- Soft delete functionality for data retention
 
 ## 👥 Development Team
 
