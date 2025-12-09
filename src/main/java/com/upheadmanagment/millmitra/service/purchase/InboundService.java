@@ -313,6 +313,7 @@ public class InboundService extends BaseService {
                 .inboundingDetails(entry.getValue().stream().peek(e -> {
                     BigDecimal yearlyTurnover = yearlyTurnoverAmount(e.getShipment().getSupplierResponse().getId(), toDate);
                     e.getShipment().getSupplierResponse().setYearlyTurnover(yearlyTurnover);
+                    e.setYearlyTurnover(yearlyTurnover);
                 }).toList())
                 .saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())))
                 .build()

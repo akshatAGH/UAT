@@ -93,4 +93,6 @@ public class InboundingDTO extends BaseDTO {
     private String bankAddress;
     private String remark;
     private boolean tdsApplicable;
+
+    private BigDecimal yearlyTurnover;
 }
