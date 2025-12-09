@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -21,7 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/inbounding-weights")
+@RequestMapping(BaseController.BASE_URL + "/inbounding-weights")
 public class InwardWeightController {
     @Autowired
     private InwardWeightService inwardWeightService;

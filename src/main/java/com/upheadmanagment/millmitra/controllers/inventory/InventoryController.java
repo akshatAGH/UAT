@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.inventory;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
@@ -23,7 +24,7 @@ import java.util.List;
 import java.util.Objects;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/inventory")
+@RequestMapping(BaseController.BASE_URL + "/inventory")
 public class InventoryController {
 
     private static final String successMessage = "global.success.message";

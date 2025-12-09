@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.contactmanagement;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.contactmanagement.SalesBrokerCustomerAndSegmentationService;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/sales-broker-party")
+@RequestMapping(BaseController.BASE_URL + "/sales-broker-party")
 public class SalesBrokerPartyAndSegmentationController {
     @Autowired
     private SalesBrokerCustomerAndSegmentationService salesBrokerCustomerAndSegmentationService;

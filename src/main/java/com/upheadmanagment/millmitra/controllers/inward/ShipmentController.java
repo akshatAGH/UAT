@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.inward;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -23,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/shipment")
+@RequestMapping(BaseController.BASE_URL + "/shipment")
 public class ShipmentController {
 
     @Autowired

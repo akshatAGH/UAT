@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.contactmanagement;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.service.contactmanagement.BrokerPartyAndSegmentationService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/broker-party")
+@RequestMapping(BaseController.BASE_URL + "/broker-party")
 public class BrokerPartyAndSegmentationController {
     @Autowired
     private BrokerPartyAndSegmentationService brokerPartyAndSegmentationService;

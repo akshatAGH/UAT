@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.prices;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.prices.DailyWheatPriceDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/daily-wheat-price")
+@RequestMapping(BaseController.BASE_URL + "/daily-wheat-price")
 public class DailyWheatPriceController {
 
     @Autowired

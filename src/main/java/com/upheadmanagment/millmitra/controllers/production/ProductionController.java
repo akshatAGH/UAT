@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.production.AdjustmentRequestDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ProductionDetailsDTO;
@@ -29,7 +30,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/production")
+@RequestMapping(BaseController.BASE_URL + "/production")
 public class ProductionController {
     @Autowired
     private ProductionService productionService;

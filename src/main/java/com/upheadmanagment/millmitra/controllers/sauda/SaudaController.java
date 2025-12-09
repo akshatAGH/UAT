@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.sauda;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.annotation.LogApiRequest;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
@@ -27,7 +28,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/sauda")
+@RequestMapping(BaseController.BASE_URL + "/sauda")
 public class SaudaController {
     @Autowired
     private SaudaService saudaService;

@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.dashboard;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.service.dashboard.PurchaseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/dashboard/purchase")
+@RequestMapping(BaseController.BASE_URL + "/dashboard/purchase")
 @RequiredArgsConstructor
 public class PurchaseController {
     private final PurchaseService purchaseService;

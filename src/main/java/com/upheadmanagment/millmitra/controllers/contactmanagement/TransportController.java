@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.contactmanagement;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.TransporterDTO;
@@ -22,7 +23,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/transport")
+@RequestMapping(BaseController.BASE_URL + "/transport")
 public class TransportController {
 
     @Autowired

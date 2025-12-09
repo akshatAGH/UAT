@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.setting;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/Mill")
+@RequestMapping(BaseController.BASE_URL + "/Mill")
 public class MillController {
 
     @Autowired

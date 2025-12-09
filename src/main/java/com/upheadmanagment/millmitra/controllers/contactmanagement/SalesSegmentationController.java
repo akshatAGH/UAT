@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.contactmanagement;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.SegmentationDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -24,7 +25,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/sales-Segmentation")
+@RequestMapping(BaseController.BASE_URL + "/sales-Segmentation")
 public class SalesSegmentationController {
 
     @Autowired

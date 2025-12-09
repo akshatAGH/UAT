@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.dashboard;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -26,7 +27,7 @@ import org.springframework.web.bind.annotation.*;
  * @since 22-10-25
  */
 @RestController
-@RequestMapping("/api/v1/mill-mitra/receipt")
+@RequestMapping(BaseController.BASE_URL + "/receipt")
 public class ReceiptGeneratedController {
 
     @Autowired
