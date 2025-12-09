@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.setting;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.inventory.ReportingService;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDateTime;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/reporting")
+@RequestMapping(BaseController.BASE_URL + "/reporting")
 public class ReportController {
 
     @Autowired

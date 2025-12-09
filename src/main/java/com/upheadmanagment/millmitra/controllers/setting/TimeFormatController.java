@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.setting;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/timeformat")
+@RequestMapping(BaseController.BASE_URL + "/timeformat")
 public class TimeFormatController {
 
     @Autowired

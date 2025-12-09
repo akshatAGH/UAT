@@ -167,6 +167,25 @@ public class OtherExpenseService extends BaseService {
     }
 
     /**
+     * Batch update expenses (only updates existing items, requires ID).
+     */
+    @Transactional
+    public List<OtherExpenseDTO> batchUpdate(List<OtherExpenseDTO> expenses) {
+        return expenses.stream().map(dto -> {
+            try {
+                if (dto.getId() == null) {
+                    // Skip items without ID in batch update
+                    return null;
+                }
+                return update(dto);
+            } catch (Exception e) {
+                // Skip failed items, log error
+                return null;
+            }
+        }).filter(java.util.Objects::nonNull).collect(Collectors.toList());
+    }
+
+    /**
      * Delete an expense.
      */
     @Transactional

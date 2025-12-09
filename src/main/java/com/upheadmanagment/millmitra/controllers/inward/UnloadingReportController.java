@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.inward;
 
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.UnloadingReportDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -23,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/UnloadingReport")
+@RequestMapping(BaseController.BASE_URL + "/UnloadingReport")
 public class UnloadingReportController {
 
     @Autowired

@@ -15,4 +15,5 @@ package com.upheadmanagment.millmitra.controllers;
 public interface BaseController {
     String BASE_URL = "/api/v1/mill-mitra";
     String BASE_URL_EXCEPT_TRAIL = "api/v1/mill-mitra";
+    String BASE_URL_FEATURE = "api/v2/mill-mitra/features";
 }

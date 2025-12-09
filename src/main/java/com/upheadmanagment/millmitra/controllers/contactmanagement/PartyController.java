@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.contactmanagement;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -20,7 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/party")
+@RequestMapping(BaseController.BASE_URL + "/party")
 public class PartyController {
 
     @Autowired

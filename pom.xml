@@ -34,6 +34,13 @@
             </roles>
             <url>https://www.linkedin.com/in/priyansu-chowdhury</url>
         </developer>
+        <developer>
+            <name>Akshat Garg</name>
+            <roles>
+                <role>Backend Developer</role>
+            </roles>
+            <url>https://www.linkedin.com/in/akshatgarg76/</url>
+        </developer>
     </developers>
     <properties>
         <java.version>17</java.version>

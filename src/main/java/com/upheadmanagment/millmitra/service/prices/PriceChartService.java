@@ -49,10 +49,16 @@ public class PriceChartService extends BaseService {
     private MassagesUtil massagesUtil;
 
     /**
-     * Get all price charts.
+     * Get all price charts with optional millId filter.
      */
     @org.springframework.transaction.annotation.Transactional
-    public List<PriceChartResponse> getAll() {
+    public List<PriceChartResponse> getAll(Long millId) {
+        if (millId != null) {
+            return priceChartRepo.findAllByMillIdAndDeletedFalseOrderByChartDateDesc(millId)
+                    .stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+        }
         return priceChartRepo.findAllByDeletedFalseOrderByChartDateDesc()
                 .stream()
                 .map(this::mapToResponse)
@@ -71,10 +77,16 @@ public class PriceChartService extends BaseService {
     }
 
     /**
-     * Get price charts by date.
+     * Get price charts by date with optional millId filter.
      */
     @org.springframework.transaction.annotation.Transactional
-    public List<PriceChartResponse> getByDate(LocalDate date) {
+    public List<PriceChartResponse> getByDate(LocalDate date, Long millId) {
+        if (millId != null) {
+            return priceChartRepo.findAllByChartDateAndMillIdAndDeletedFalse(date, millId)
+                    .stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+        }
         return priceChartRepo.findAllByChartDateAndDeletedFalse(date)
                 .stream()
                 .map(this::mapToResponse)
@@ -82,10 +94,16 @@ public class PriceChartService extends BaseService {
     }
 
     /**
-     * Get price charts between date range.
+     * Get price charts between date range with optional millId filter.
      */
     @org.springframework.transaction.annotation.Transactional
-    public List<PriceChartResponse> getByDateRange(LocalDate startDate, LocalDate endDate) {
+    public List<PriceChartResponse> getByDateRange(LocalDate startDate, LocalDate endDate, Long millId) {
+        if (millId != null) {
+            return priceChartRepo.findAllByChartDateBetweenAndMillIdAndDeletedFalse(startDate, endDate, millId)
+                    .stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+        }
         return priceChartRepo.findAllByChartDateBetweenAndDeletedFalse(startDate, endDate)
                 .stream()
                 .map(this::mapToResponse)
@@ -431,6 +449,7 @@ public class PriceChartService extends BaseService {
                 .filter(item -> !item.isDeleted())
                 .map(item -> PriceChartResponse.GeneralProductItem.builder()
                         .id(item.getId())
+                        .exMillId(item.getExMillPriceId())
                         .product(item.getProductName())
                         .packageSize(item.getPackageSize())
                         .pricePerQuintal(item.getPricePerQuintal())

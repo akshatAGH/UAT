@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
@@ -27,7 +28,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/inbounding")
+@RequestMapping(BaseController.BASE_URL + "/inbounding")
 public class InboundController {
     @Autowired
     private InboundService inboundService;

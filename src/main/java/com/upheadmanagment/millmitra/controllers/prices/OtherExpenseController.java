@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.prices;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/other-expense")
+@RequestMapping(BaseController.BASE_URL + "/other-expense")
 public class OtherExpenseController {
 
     @Autowired
@@ -126,6 +127,18 @@ public class OtherExpenseController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(otherExpenseService.batchSave(expenses));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Batch update expenses (only updates existing items, requires ID).
+     */
+    @PutMapping("/batch-update")
+    public ResponseEntity<Object> batchUpdate(@RequestBody List<OtherExpenseDTO> expenses) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(otherExpenseService.batchUpdate(expenses));
         return ResponseEntity.ok(response);
     }
 

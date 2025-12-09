@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.inventory;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryRequestBody;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/inventory-actions")
+@RequestMapping(BaseController.BASE_URL + "/inventory-actions")
 public class InventoryActionController {
     private static final String successMessage = "global.success.message";
     @Autowired
