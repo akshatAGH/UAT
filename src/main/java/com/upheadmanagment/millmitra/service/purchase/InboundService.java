@@ -1220,7 +1220,7 @@ public class InboundService extends BaseService {
 
     private BigDecimal yearlyTurnoverAmount(Long partyId, LocalDateTime requestDate) {
         List<InboundingDTO> inboundDetailsList = inboundDetailsRepo.findAllByPartyIdAndCreatedAtAfter(partyId,
-                LocalDateTime.of(requestDate.getYear(), 1, 1, 0, 0), List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.CLOSED))
+                LocalDateTime.of(requestDate.getYear(), 1, 1, 0, 0), List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED))
                 .stream().map(this::mapFromInboundDetailsEntity).toList();
 
         return inboundDetailsList.stream()
