@@ -10,7 +10,6 @@ import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * RoutesDTO Data Transfer Object for Routes entity.
@@ -24,6 +23,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class RoutesResponse extends BaseDTO {
+    private Long millId;
     private String routeName;
     private String areaCovered;
     private BigDecimal latitude;

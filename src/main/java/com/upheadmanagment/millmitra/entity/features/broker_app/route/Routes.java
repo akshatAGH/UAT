@@ -30,6 +30,7 @@ public class Routes extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private Long millId;
     private String routeName;
     private String areaCovered;
     private BigDecimal latitude;

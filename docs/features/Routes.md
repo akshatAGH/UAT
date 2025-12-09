@@ -37,14 +37,34 @@ planning and goal management.
 
 ### 1. Get All Routes
 
-Returns all active (non-deleted) routes in the system.
+Returns all active (non-deleted) routes with pagination and optional millId filter.
 
 **Endpoint:** `GET /get-all`
 
-**Request Example:**
+**Query Parameters:**
+
+| Parameter | Type | Required | Default | Description              |
+|-----------|------|----------|---------|--------------------------|
+| page      | int  | No       | 0       | Page number (0-based)    |
+| size      | int  | No       | 10      | Number of items per page |
+| millId    | Long | No       | -       | Filter routes by Mill ID |
+
+**Request Example (Basic):**
 
 ```http
 GET /api/v2/mill-mitra/features/routes/get-all
+```
+
+**Request Example (With Pagination):**
+
+```http
+GET /api/v2/mill-mitra/features/routes/get-all?page=0&size=10
+```
+
+**Request Example (With Mill Filter):**
+
+```http
+GET /api/v2/mill-mitra/features/routes/get-all?page=0&size=10&millId=1
 ```
 
 **Response Example:**
@@ -53,47 +73,58 @@ GET /api/v2/mill-mitra/features/routes/get-all
 {
   "status": 200,
   "message": "Operation completed successfully.",
-  "data": [
-    {
-      "id": 1,
-      "routeName": "North Zone Route",
-      "areaCovered": "Delhi, Gurgaon, Noida",
-      "latitude": 28.6139,
-      "longitude": 77.2090,
-      "radiusInKm": 50.0,
-      "createdAt": "2025-12-09T10:30:00.000",
-      "updatedAt": "2025-12-09T10:30:00.000",
-      "createdBy": 1,
-      "updatedBy": 1,
-      "associatedMillIds": [
-        1,
-        2
-      ]
-    },
-    {
-      "id": 2,
-      "routeName": "West Zone Route",
-      "areaCovered": "Mumbai, Pune, Nashik",
-      "latitude": 19.0760,
-      "longitude": 72.8777,
-      "radiusInKm": 75.0,
-      "createdAt": "2025-12-09T11:00:00.000",
-      "updatedAt": "2025-12-09T11:00:00.000",
-      "createdBy": 1,
-      "updatedBy": 1,
-      "associatedMillIds": [
-        1
-      ]
+  "data": {
+    "Content": [
+      {
+        "id": 1,
+        "millId": 1,
+        "routeName": "North Zone Route",
+        "areaCovered": "Delhi, Gurgaon, Noida",
+        "latitude": 28.6139,
+        "longitude": 77.2090,
+        "radiusInKm": 50.0,
+        "createdAt": "2025-12-09T10:30:00.000",
+        "updatedAt": "2025-12-09T10:30:00.000",
+        "createdBy": 1,
+        "updatedBy": 1,
+        "associatedMillIds": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": 2,
+        "millId": 1,
+        "routeName": "West Zone Route",
+        "areaCovered": "Mumbai, Pune, Nashik",
+        "latitude": 19.0760,
+        "longitude": 72.8777,
+        "radiusInKm": 75.0,
+        "createdAt": "2025-12-09T11:00:00.000",
+        "updatedAt": "2025-12-09T11:00:00.000",
+        "createdBy": 1,
+        "updatedBy": 1,
+        "associatedMillIds": [
+          1
+        ]
+      }
+    ],
+    "pagination": {
+      "currentPage": 0,
+      "totalItems": 2,
+      "totalPages": 1
     }
-  ]
+  }
 }
 ```
 
 **Logic:**
 
-- Fetches all routes where `deleted = false`
+- Creates pageable request with page and size parameters
+- If `millId` is provided, filters routes by mill ID
+- Fetches routes where `deleted = false`
 - Maps each `Routes` entity to `RoutesResponse` DTO
-- Returns list wrapped in `GlobalResponse`
+- Returns paginated results with `ContainWithPageInformation` wrapper
 
 ---
 
@@ -107,6 +138,7 @@ Creates a new route with the provided details.
 
 | Field       | Type       | Required | Description                          |
 |-------------|------------|----------|--------------------------------------|
+| millId      | Long       | Yes      | Mill ID associated with the route    |
 | routeName   | String     | Yes      | Name of the route                    |
 | areaCovered | String     | No       | Description of areas covered         |
 | latitude    | BigDecimal | No       | Latitude coordinate of route center  |
@@ -120,6 +152,7 @@ POST /api/v2/mill-mitra/features/routes/create
 Content-Type: application/json
 
 {
+  "millId": 1,
   "routeName": "South Zone Route",
   "areaCovered": "Bangalore, Chennai, Hyderabad",
   "latitude": 12.9716,
@@ -136,6 +169,7 @@ Content-Type: application/json
   "message": "Operation completed successfully.",
   "data": {
     "id": 3,
+    "millId": 1,
     "routeName": "South Zone Route",
     "areaCovered": "Bangalore, Chennai, Hyderabad",
     "latitude": 12.9716,
@@ -172,6 +206,7 @@ Updates an existing route by ID. Only non-null fields are updated (partial updat
 | Field       | Type       | Required | Description                          |
 |-------------|------------|----------|--------------------------------------|
 | id          | Long       | Yes      | ID of the route to update            |
+| millId      | Long       | No       | Updated Mill ID                      |
 | routeName   | String     | No       | Updated name of the route            |
 | areaCovered | String     | No       | Updated description of areas covered |
 | latitude    | BigDecimal | No       | Updated latitude coordinate          |
@@ -186,6 +221,7 @@ Content-Type: application/json
 
 {
   "id": 3,
+  "millId": 2,
   "routeName": "South Zone Route - Extended",
   "radiusInKm": 150.0
 }
@@ -199,6 +235,7 @@ Content-Type: application/json
   "message": "Operation completed successfully.",
   "data": {
     "id": 3,
+    "millId": 2,
     "routeName": "South Zone Route - Extended",
     "areaCovered": "Bangalore, Chennai, Hyderabad",
     "latitude": 12.9716,
@@ -229,7 +266,7 @@ Content-Type: application/json
 
 - Finds route by ID where `deleted = false`
 - Throws `AppException` if route not found
-- Uses `PartialUpdateUtil.updateIfNotNull()` for each field
+- Uses `PartialUpdateUtil.updateIfNotNull()` for each field including `millId`
 - Updates `radiusInKm` only if value > 0
 - Saves updated entity to database
 - Returns updated route as `RoutesResponse`
@@ -262,6 +299,7 @@ DELETE /api/v2/mill-mitra/features/routes/delete?id=3
   "message": "Operation completed successfully.",
   "data": {
     "id": 3,
+    "millId": 2,
     "routeName": "South Zone Route - Extended",
     "areaCovered": "Bangalore, Chennai, Hyderabad",
     "latitude": 12.9716,
@@ -305,6 +343,7 @@ DELETE /api/v2/mill-mitra/features/routes/delete?id=3
 | Field       | Type          | Description                            |
 |-------------|---------------|----------------------------------------|
 | id          | Long          | Primary key, auto-generated            |
+| millId      | Long          | Associated Mill ID                     |
 | routeName   | String        | Name of the route                      |
 | areaCovered | String        | Description of areas covered by route  |
 | latitude    | BigDecimal    | Latitude coordinate of route center    |
@@ -321,6 +360,7 @@ DELETE /api/v2/mill-mitra/features/routes/delete?id=3
 | Field       | Type       | Description                          |
 |-------------|------------|--------------------------------------|
 | id          | Long       | Route ID (required for update)       |
+| millId      | Long       | Associated Mill ID                   |
 | routeName   | String     | Name of the route                    |
 | areaCovered | String     | Description of areas covered         |
 | latitude    | BigDecimal | Latitude coordinate of route center  |
@@ -332,6 +372,7 @@ DELETE /api/v2/mill-mitra/features/routes/delete?id=3
 | Field             | Type          | Description                          |
 |-------------------|---------------|--------------------------------------|
 | id                | Long          | Route ID                             |
+| millId            | Long          | Associated Mill ID                   |
 | routeName         | String        | Name of the route                    |
 | areaCovered       | String        | Description of areas covered         |
 | latitude          | BigDecimal    | Latitude coordinate of route center  |
@@ -358,9 +399,9 @@ DELETE /api/v2/mill-mitra/features/routes/delete?id=3
 
 ## Notes
 
+- **Mill ID**: Each route is associated with a specific mill via `millId` field.
 - **Soft Delete**: Routes are never permanently deleted. The `deleted` flag is set to `true` to mark them as inactive.
 - **Partial Update**: Only non-null fields in the update request are applied. Existing values are preserved for null
   fields.
 - **Coordinates**: Latitude and longitude use `BigDecimal` for precision in geographical calculations.
 - **Radius**: The `radiusInKm` field defines the coverage area from the center coordinates.
-

@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.route;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.route.RoutesRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.service.features.broker_app.route.RoutesService;
@@ -17,8 +18,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * RoutesController
@@ -36,16 +35,22 @@ public class RoutesController implements BaseController {
     private final MassagesUtil massagesUtil;
 
     /**
-     * getAllRoutes - Retrieves all routes.
+     * getAllRoutes - Retrieves all routes with pagination and optional millId filter.
      *
-     * @return ResponseEntity containing a list of all active routes.
+     * @param page   The page number (0-based, default 0).
+     * @param size   The number of items per page (default 10).
+     * @param millId Optional mill ID to filter routes.
+     * @return ResponseEntity containing paginated list of routes.
      */
     @GetMapping("/get-all")
-    public ResponseEntity<GlobalResponse<List<RoutesResponse>>> getAllRoutes() {
-        GlobalResponse<List<RoutesResponse>> response = new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<ContainWithPageInformation>> getAllRoutes(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) Long millId) {
+        GlobalResponse<ContainWithPageInformation> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(routesService.getAllRoutes());
+        response.setData(routesService.getAllRoutes(page, size, millId));
         return ResponseEntity.ok(response);
     }
 

@@ -8,14 +8,21 @@ package com.upheadmanagment.millmitra.service.features.broker_app.route;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.route.RoutesRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -32,21 +39,44 @@ import java.util.List;
 public class RoutesService extends BrokerAppBaseService {
     private final RoutesRepo routesRepo;
     private final MassagesUtil massagesUtil;
+    private final UserAuthProvider userAuthProvider;
 
     /**
-     * getAllRoutes - Retrieves all routes that are not deleted.
+     * getAllRoutes - Retrieves all routes with pagination and optional millId filter.
      * <p>
      * Logic:
-     * Fetches all routes from the repository where recordStatus is not DELETED
-     * and maps them to DTOs.
+     * Fetches all routes from the repository where deleted is false.
+     * If millId is provided, filters by millId.
+     * Returns paginated results with pagination information.
      *
-     * @return List of RoutesDTO containing all active routes.
+     * @param page   The page number to retrieve (0-based).
+     * @param size   The number of items per page.
+     * @param millId Optional mill ID to filter routes.
+     * @return ContainWithPageInformation containing the list of routes and pagination details.
      */
-    public List<RoutesResponse> getAllRoutes() {
-        List<Routes> routes = routesRepo.findAllByDeletedFalse();
-        return routes.stream()
+    public ContainWithPageInformation getAllRoutes(int page, int size, Long millId) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Routes> routesPage;
+
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            if (millId != null) {
+                routesPage = routesRepo.findAllByMillIdInAndDeletedFalse(List.of(millId), pageable);
+            } else {
+                routesPage = routesRepo.findAllByDeletedFalse(pageable);
+            }
+        } else {
+            List<Long> assignedMillIds = userAuthProvider.getUserDetails().getMills();
+            routesPage = routesRepo.findAllByMillIdInAndDeletedFalse(assignedMillIds, pageable);
+        }
+
+        List<RoutesResponse> routesResponses = routesPage.getContent().stream()
                 .map(this::mapToDTO)
                 .toList();
+
+        return new ContainWithPageInformation(
+                routesResponses,
+                new Pagination(routesPage.getNumber(), routesPage.getTotalElements(), routesPage.getTotalPages())
+        );
     }
 
     /**

@@ -12,7 +12,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * RoutesDTO Data Transfer Object for Routes entity.
@@ -27,6 +26,7 @@ import java.time.LocalDateTime;
 public class RoutesRequest {
 
     private Long id;
+    private Long millId;
     private String routeName;
     private String areaCovered;
     private BigDecimal latitude;
