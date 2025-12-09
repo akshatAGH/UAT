@@ -29,7 +29,6 @@ import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -69,14 +68,14 @@ public class UserService extends BaseService {
     private MillService millService;
     @Autowired
     private CacheManager cacheManager;
-    @Autowired
-    private UserInformationFromCache userInformationFromCache;
 
     /**
      * Collects roles from the user and maps them to a list of strings.
      *
-     * @param user The user entity.
      * @return A list of role names.
+     * @implNote This method retrieves all users from the repository, maps each user entity to a UserDTO,
+     * @author SUNIT MAL
+     * @since 09-12-25
      */
     public List<UserDTO> findAllUser() {
         return userRepository.findAllByDeletedFalse().stream().map(user -> {
@@ -96,8 +95,10 @@ public class UserService extends BaseService {
     /**
      * Collects roles from the user and maps them to a list of strings.
      *
-     * @param user The user entity.
      * @return A list of role names.
+     * @implNote This method retrieves the currently authenticated user's profile,
+     * @author SUNIT MAL
+     * @since 09-12-25
      */
     public UserDTO getUserProfile() throws InvalidArgumentException, EntityNotFoundException, AppException {
         return Optional.ofNullable(userAuthProvider.getUser())

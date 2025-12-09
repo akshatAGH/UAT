@@ -105,12 +105,13 @@ Detailed API documentation is available in the `docs/` folder:
 
 ### Available Documentation
 
-| Document                                     | Description                                                           |
-|----------------------------------------------|-----------------------------------------------------------------------|
-| [Daily Wheat Price](docs/DailyWheatPrice.md) | API for managing daily wheat prices with automatic BhaavBook fallback |
-| [Other Expense](docs/OtherExpense.md)        | API for managing Chakki/Non-Chakki product expenses                   |
-| [Price Chart](docs/PriceChart.md)            | API for generating daily price charts with GST calculations           |
-| [Routes](docs/features/Routes.md)            | API for managing routes in Broker App for goal planning               |
+| Document                                       | Description                                                           |
+|------------------------------------------------|-----------------------------------------------------------------------|
+| [Daily Wheat Price](docs/DailyWheatPrice.md)   | API for managing daily wheat prices with automatic BhaavBook fallback |
+| [Other Expense](docs/OtherExpense.md)          | API for managing Chakki/Non-Chakki product expenses                   |
+| [Price Chart](docs/PriceChart.md)              | API for generating daily price charts with GST calculations           |
+| [Routes](docs/features/Routes.md)              | API for managing routes in Broker App for goal planning               |
+| [Data Fetching](docs/features/DataFetching.md) | API for fetching sales executives and products for goal planning      |
 
 ### Key Features from Documentation
 
@@ -137,6 +138,12 @@ Detailed API documentation is available in the `docs/` folder:
 - CRUD operations for route management in Broker App
 - Geographical coordinates with radius-based coverage
 - Soft delete functionality for data retention
+
+#### Data Fetching API (`/api/v2/mill-mitra/features/data-fetching`)
+
+- Fetch sales executives with role-based access control
+- Get products with internal brand filtering
+- Support for search and pagination
 
 ## 👥 Development Team
 
