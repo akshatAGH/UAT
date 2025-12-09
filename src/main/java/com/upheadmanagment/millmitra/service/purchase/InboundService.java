@@ -56,6 +56,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -308,7 +309,14 @@ public class InboundService extends BaseService {
         }
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
-        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder()
+                .inboundingDetails(entry.getValue().stream().peek(e -> {
+                    BigDecimal yearlyTurnover = yearlyTurnoverAmount(e.getShipment().getSupplierResponse().getId(), toDate);
+                    e.getShipment().getSupplierResponse().setYearlyTurnover(yearlyTurnover);
+                }).toList())
+                .saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())))
+                .build()
+        ).toList();
     }
 
     /**
@@ -1208,5 +1216,99 @@ public class InboundService extends BaseService {
             case "plasticBags" -> "Plastic Bags";
             default -> key;
         };
+    }
+
+    private BigDecimal yearlyTurnoverAmount(Long partyId, LocalDateTime requestDate) {
+        List<InboundingDTO> inboundDetailsList = inboundDetailsRepo.findAllByPartyIdAndCreatedAtAfter(partyId,
+                LocalDateTime.of(requestDate.getYear(), 1, 1, 0, 0), List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.CLOSED))
+                .stream().map(this::mapFromInboundDetailsEntity).toList();
+
+        return inboundDetailsList.stream()
+                .map(this::calculateTotalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal calculateTotalAmount(InboundingDTO inboundingDTO){
+        BigDecimal grossWeight = inboundingDTO.getFinalGrossWeight() != null ? inboundingDTO.getFinalGrossWeight() : BigDecimal.ZERO;
+        BigDecimal bagWeight = BigDecimal.valueOf(1.33);
+        BigDecimal deductedWeight = Objects.requireNonNullElse(inboundingDTO.getLess(),
+                grossWeight.multiply(bagWeight).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+        );
+        BigDecimal subtotalAfterDiscount = getBigDecimal(inboundingDTO, grossWeight, deductedWeight);
+
+        // 6. Retention Charges
+        BigDecimal retentionAmount = getRetentionAmount(inboundingDTO);
+
+        // 7. Amount after retention
+        BigDecimal amountAfterRetention = subtotalAfterDiscount.subtract(retentionAmount);
+
+        // 8. Quality Claim Amount
+        BigDecimal qualityClaimAmount = BigDecimal.ZERO;
+        if (inboundingDTO.getClaims() != null) {
+            for (Claims claim : inboundingDTO.getClaims()) {
+                if (claim.getClaimType().equalsIgnoreCase("netWeight"))
+                    continue;
+                qualityClaimAmount = qualityClaimAmount.add(BigDecimal.valueOf(claim.getClaimAmount()));
+            }
+        }
+
+        // 9. Amount after quality claim
+        BigDecimal amountAfterQualityClaim = getAmountAfterQualityClaim(inboundingDTO, amountAfterRetention, qualityClaimAmount);
+
+
+        // 13. Final Amount Payable
+        return amountAfterQualityClaim.add(retentionAmount);
+    }
+
+    private static BigDecimal getRetentionAmount(InboundingDTO inboundingDTO) {
+        BigDecimal retentionChargesPercentage = (inboundingDTO.getSauda() != null
+                && inboundingDTO.getSauda().getSaudaTerm() != null
+                && inboundingDTO.getSauda().getSaudaTerm().getSaudaRetention() != null)
+                ? inboundingDTO.getSauda().getSaudaTerm().getSaudaRetention()
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        return Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
+                .multiply(retentionChargesPercentage);
+    }
+
+    private static BigDecimal getAmountAfterQualityClaim(InboundingDTO inboundingDTO, BigDecimal amountAfterRetention, BigDecimal qualityClaimAmount) {
+        BigDecimal amountAfterQualityClaim = amountAfterRetention.subtract(qualityClaimAmount);
+
+        // 10. Deductions
+        BigDecimal freightPaidByUs = BigDecimal.ZERO;
+        BigDecimal unloadingCharges = Objects.requireNonNullElse(inboundingDTO.getUnloadingCharge(), BigDecimal.ZERO);
+        BigDecimal rtgsAndOtherCharges = BigDecimal.ZERO;
+
+        // 11. Amount after all deductions
+        BigDecimal amountAfterDeductions = amountAfterQualityClaim
+                .subtract(freightPaidByUs)
+                .subtract(unloadingCharges)
+                .subtract(rtgsAndOtherCharges);
+        return amountAfterQualityClaim;
+    }
+
+    private static BigDecimal getBigDecimal(InboundingDTO inboundingDTO, BigDecimal grossWeight, BigDecimal deductedWeight) {
+        BigDecimal netWeight = grossWeight.subtract(deductedWeight);
+
+        // 2. Rate and Gross Amount
+        BigDecimal ratePerKg = (inboundingDTO.getSauda() != null && inboundingDTO.getSauda().getBhaav() != null ?
+                inboundingDTO.getSauda().getBhaav().getPrice() : BigDecimal.ZERO)
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        return getAfterDiscount(inboundingDTO, netWeight, ratePerKg);
+    }
+
+    private static BigDecimal getAfterDiscount(InboundingDTO inboundingDTO, BigDecimal netWeight, BigDecimal ratePerKg) {
+        BigDecimal grossAmount = netWeight.multiply(ratePerKg);
+
+        // 3. Advance Deducted
+        BigDecimal advanceDeducted = inboundingDTO.getDeductedPaymentAmount() != null ?
+                inboundingDTO.getDeductedPaymentAmount() : BigDecimal.ZERO;
+
+        // 4. Discount Amount (1%)
+        BigDecimal discountAmount = grossAmount.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+
+        // 5. Amount after discount (subtotal)
+        return grossAmount.subtract(discountAmount);
     }
 }

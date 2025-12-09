@@ -84,4 +84,7 @@ public class PartyDto extends BaseDTO {
     private String bankName;
     private String bankBranch;
     private String bankAddress;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BigDecimal yearlyTurnover;
 }

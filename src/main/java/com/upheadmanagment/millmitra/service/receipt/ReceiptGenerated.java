@@ -105,9 +105,12 @@ public class ReceiptGenerated extends BaseService {
                         .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
                         : BigDecimal.ZERO;
 
+//                BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
+//                        .multiply(retentionChargesPercentage)
+//                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                
                 BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
-                        .multiply(retentionChargesPercentage)
-                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                        .multiply(retentionChargesPercentage);
 
                 // 7. Amount after retention
                 BigDecimal amountAfterRetention = subtotalAfterDiscount.subtract(retentionAmount);

@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.repository.inward;
 
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
@@ -246,4 +247,17 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate,
             @Param("millIds") String millIds);
+
+    @Query("""
+            SELECT b FROM InboundDetails b
+            LEFT JOIN Shipment s ON b.shipmentId = s.id
+            WHERE s.supplierEntity.id = :partyId
+            AND b.createdAt > :createdAt
+            AND b.saudaStatus IN :saudaStatus
+            AND b.deleted = false
+            """)
+    List<InboundDetails> findAllByPartyIdAndCreatedAtAfter(
+            @Param("partyId") Long partyId,
+            @Param("createdAt") LocalDateTime createdAt,
+            @Param("saudaStatus") List<SaudaStatus> saudaStatus);
 }
