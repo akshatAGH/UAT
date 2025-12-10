@@ -92,7 +92,7 @@ public class DailyWheatPriceController {
      */
     @PostMapping("/save")
     public ResponseEntity<Object> save(@RequestBody @Valid DailyWheatPriceDTO dto)
-            throws InvalidArgumentException {
+            throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
