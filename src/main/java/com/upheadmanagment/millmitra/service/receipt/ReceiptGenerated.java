@@ -161,7 +161,7 @@ public class ReceiptGenerated extends BaseService {
                         .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
                 // 13. Final Amount Payable
-                BigDecimal finalAmountPayable = amountAfterDeductions.subtract(tdsAmount);
+                BigDecimal finalAmountPayable = amountAfterDeductions.subtract(tdsAmount).setScale(0, RoundingMode.HALF_UP);
 
 
                 // ========== DRAW PDF SECTIONS ==========
@@ -205,7 +205,7 @@ public class ReceiptGenerated extends BaseService {
                 yPosition -= 10;
 
                 // Draw summary section
-                drawSummarySection(contentStream, unicodeFont, yPosition, inboundingDTO, finalSummeryAmount);
+                drawSummarySection(contentStream, unicodeFont, yPosition, inboundingDTO, finalSummeryAmount.setScale(0, RoundingMode.HALF_UP));
             }
 
             document.save(outputStream);

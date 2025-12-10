@@ -1227,7 +1227,7 @@ public class InboundService extends BaseService {
                         LocalDateTime.of(requestDate.getYear(), 1, 1, 0, 0), List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED))
                 .stream().toList();
 
-        return inboundDetailsList.stream()
+        return inboundDetailsList.parallelStream()
                 .map(this::calculateTotalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -1277,7 +1277,7 @@ public class InboundService extends BaseService {
 
 
         // 13. Final Amount Payable
-        return amountAfterQualityClaim.add(retentionAmount);
+        return amountAfterQualityClaim.add(retentionAmount).setScale(0, RoundingMode.HALF_UP);
     }
 
     private static BigDecimal getRetentionAmount(YearlyDeal yearlyDeal) {
