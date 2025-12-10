@@ -312,9 +312,11 @@ public class InboundService extends BaseService {
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
         return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder()
                 .inboundingDetails(entry.getValue().stream().peek(e -> {
-                    BigDecimal yearlyTurnover = yearlyTurnoverAmount(e.getShipment().getSupplierResponse().getId(), toDate);
-                    e.getShipment().getSupplierResponse().setYearlyTurnover(yearlyTurnover);
-                    e.setYearlyTurnover(yearlyTurnover);
+                    if (Objects.nonNull(e.getShipment()) && Objects.nonNull(e.getShipment().getSupplierResponse()) && Objects.nonNull(e.getShipment().getSupplierResponse().getId())) {
+                        BigDecimal yearlyTurnover = yearlyTurnoverAmount(e.getShipment().getSupplierResponse().getId(), toDate);
+                        e.getShipment().getSupplierResponse().setYearlyTurnover(yearlyTurnover);
+                        e.setYearlyTurnover(yearlyTurnover);
+                    }
                 }).toList())
                 .saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())))
                 .build()

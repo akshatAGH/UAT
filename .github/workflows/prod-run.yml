@@ -29,7 +29,7 @@ jobs:
       DB_URL: ${{ secrets.PROD_DB_URL }}
       DB_USERNAME: ${{ secrets.PROD_DB_USERNAME }}
       DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
-      # If user insists on direct injection, replace the above three with literal values (NOT recommended)
+      # If a user insists on direct injection, replace the above three with literal values (NOT recommended)
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
