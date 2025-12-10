@@ -1233,7 +1233,10 @@ public class InboundService extends BaseService {
     }
 
     private BigDecimal calculateTotalAmount(YearlyDeal yearlyDeal) {
-        BigDecimal grossWeight = yearlyDeal.inboundDetails().getFinalGrossWeight() != null ? yearlyDeal.inboundDetails().getFinalGrossWeight() : BigDecimal.ZERO;
+        BigDecimal grossWeight = Objects.isNull(yearlyDeal.inboundDetails().getFinalWeight()) ?
+                BigDecimal.ZERO : yearlyDeal.inboundDetails().getFinalWeight().compareTo(Objects.requireNonNullElse(yearlyDeal.shipment().getWeight(), BigDecimal.ZERO)) > 0 ?
+                Objects.requireNonNullElse(yearlyDeal.shipment().getWeight(), BigDecimal.ZERO) : yearlyDeal.inboundDetails().getFinalWeight(); // If final weight is less than as per party weight, than show final weight
+//        BigDecimal grossWeight = yearlyDeal.inboundDetails().getFinalGrossWeight() != null ? yearlyDeal.inboundDetails().getFinalGrossWeight() : BigDecimal.ZERO;
         BigDecimal bagWeight = BigDecimal.valueOf(1.33);
         BigDecimal deductedWeight = Objects.requireNonNullElse(yearlyDeal.inboundDetails().getLess(),
                 grossWeight.multiply(bagWeight).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)

@@ -264,7 +264,7 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     @Query("""
             SELECT new com.upheadmanagment.millmitra.repository.helper.YearlyDeal(
-                b, sb, st
+                b, sb, st, s
             ) FROM InboundDetails b
             LEFT JOIN Shipment s ON b.shipmentId = s.id
             LEFT JOIN SaudaBook sb ON b.saudaId = sb.id
