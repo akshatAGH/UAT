@@ -1238,11 +1238,10 @@ public class InboundService extends BaseService {
         BigDecimal deductedWeight = Objects.requireNonNullElse(yearlyDeal.inboundDetails().getLess(),
                 grossWeight.multiply(bagWeight).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
         );
-        BigDecimal subtotalAmount = getBigDecimal(yearlyDeal, grossWeight, deductedWeight);
-
-        if (subtotalAmount.compareTo(BigDecimal.ZERO) <= 0) {
+        if (grossWeight.compareTo(BigDecimal.ZERO) == 0)
             return BigDecimal.ZERO;
-        }
+        BigDecimal subtotalAmount = getSubTotal(yearlyDeal, grossWeight, deductedWeight);
+
 
         // 6. Retention Charges
         BigDecimal retentionAmount = getRetentionAmount(yearlyDeal);
@@ -1305,7 +1304,7 @@ public class InboundService extends BaseService {
         return amountAfterQualityClaim;
     }
 
-    private static BigDecimal getBigDecimal(YearlyDeal yearlyDeal, BigDecimal grossWeight, BigDecimal deductedWeight) {
+    private static BigDecimal getSubTotal(YearlyDeal yearlyDeal, BigDecimal grossWeight, BigDecimal deductedWeight) {
         BigDecimal netWeight = grossWeight.subtract(deductedWeight);
 
         // 2. Rate and Gross Amount
