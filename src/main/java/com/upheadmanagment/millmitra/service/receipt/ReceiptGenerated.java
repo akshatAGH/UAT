@@ -108,7 +108,7 @@ public class ReceiptGenerated extends BaseService {
 //                BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
 //                        .multiply(retentionChargesPercentage)
 //                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-                
+
                 BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
                         .multiply(retentionChargesPercentage);
 
@@ -118,6 +118,14 @@ public class ReceiptGenerated extends BaseService {
                 // 8. Quality Claim Amount
                 BigDecimal qualityClaimAmount = BigDecimal.ZERO;
                 int numberOfClaims = 0;
+                if (Objects.nonNull(inboundingDTO.getUnloadingCharge())) {
+                    if (inboundingDTO.getClaims() == null)
+                        inboundingDTO.setClaims(new java.util.ArrayList<>());
+                    inboundingDTO.getClaims().add(Claims.builder()
+                            .claimType("Unloading Charges")
+                            .claimAmount(Objects.requireNonNullElse(inboundingDTO.getUnloadingCharge(), BigDecimal.ZERO).doubleValue())
+                            .build());
+                }
                 if (inboundingDTO.getClaims() != null) {
                     numberOfClaims = inboundingDTO.getClaims().size();
                     for (Claims claim : inboundingDTO.getClaims()) {
@@ -134,14 +142,14 @@ public class ReceiptGenerated extends BaseService {
 
                 // 10. Deductions
                 BigDecimal freightPaidByUs = BigDecimal.ZERO;
-                BigDecimal unloadingCharges = Objects.requireNonNullElse(inboundingDTO.getUnloadingCharge(), BigDecimal.ZERO);
+                BigDecimal unloadingCharges = null;
                 BigDecimal rtgsAndOtherCharges = BigDecimal.ZERO;
 
                 // 11. Amount after all deductions
                 BigDecimal amountAfterDeductions = amountAfterQualityClaim
                         .subtract(freightPaidByUs)
-                        .subtract(unloadingCharges)
                         .subtract(rtgsAndOtherCharges);
+//                        .subtract(unloadingCharges)
 
                 // Final Summery Amount (Amount after quality claim + Retention Amount)
                 BigDecimal finalSummeryAmount = amountAfterQualityClaim.add(retentionAmount);
@@ -187,7 +195,7 @@ public class ReceiptGenerated extends BaseService {
                 yPosition -= 5;
 
                 // Draw deductions section
-                yPosition = drawDeductionsSection(contentStream, unicodeFont, yPosition, inboundingDTO,
+                yPosition = drawDeductionsSection(contentStream, unicodeFont, yPosition,
                         amountAfterQualityClaim, freightPaidByUs, unloadingCharges, rtgsAndOtherCharges);
                 yPosition -= 5;
 
@@ -714,7 +722,7 @@ public class ReceiptGenerated extends BaseService {
      * drawDeductionsSection - Draws freight and other deductions
      */
     private float drawDeductionsSection(PDPageContentStream contentStream, PDType0Font font, float yPosition,
-                                        InboundingDTO dto, BigDecimal amountAfterQualityClaim,
+                                        BigDecimal amountAfterQualityClaim,
                                         BigDecimal freightPaidByUs, BigDecimal unloadingCharges,
                                         BigDecimal rtgsAndOtherCharges) throws Exception {
         contentStream.setFont(font, NORMAL_FONT_SIZE);
@@ -759,7 +767,8 @@ public class ReceiptGenerated extends BaseService {
 
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
-        contentStream.showText(formatNumber(unloadingCharges));
+//        contentStream.showText(formatNumber(unloadingCharges));
+        contentStream.showText("");
         contentStream.endText();
 
         yPosition -= 12;

@@ -35,6 +35,7 @@ import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
+import com.upheadmanagment.millmitra.repository.helper.YearlyDeal;
 import com.upheadmanagment.millmitra.repository.inward.*;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
@@ -1220,33 +1221,47 @@ public class InboundService extends BaseService {
     }
 
     private BigDecimal yearlyTurnoverAmount(Long partyId, LocalDateTime requestDate) {
-        List<InboundingDTO> inboundDetailsList = inboundDetailsRepo.findAllByPartyIdAndCreatedAtAfter(partyId,
-                LocalDateTime.of(requestDate.getYear(), 1, 1, 0, 0), List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED))
-                .stream().map(this::mapFromInboundDetailsEntity).toList();
+        List<YearlyDeal> inboundDetailsList = inboundDetailsRepo.findByPartyIdAndCreatedAtAfter(partyId,
+                        LocalDateTime.of(requestDate.getYear(), 1, 1, 0, 0), List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED))
+                .stream().toList();
 
         return inboundDetailsList.stream()
                 .map(this::calculateTotalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private BigDecimal calculateTotalAmount(InboundingDTO inboundingDTO){
-        BigDecimal grossWeight = inboundingDTO.getFinalGrossWeight() != null ? inboundingDTO.getFinalGrossWeight() : BigDecimal.ZERO;
+    private BigDecimal calculateTotalAmount(YearlyDeal yearlyDeal) {
+        BigDecimal grossWeight = yearlyDeal.inboundDetails().getFinalGrossWeight() != null ? yearlyDeal.inboundDetails().getFinalGrossWeight() : BigDecimal.ZERO;
         BigDecimal bagWeight = BigDecimal.valueOf(1.33);
-        BigDecimal deductedWeight = Objects.requireNonNullElse(inboundingDTO.getLess(),
+        BigDecimal deductedWeight = Objects.requireNonNullElse(yearlyDeal.inboundDetails().getLess(),
                 grossWeight.multiply(bagWeight).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
         );
-        BigDecimal subtotalAfterDiscount = getBigDecimal(inboundingDTO, grossWeight, deductedWeight);
+        BigDecimal subtotalAmount = getBigDecimal(yearlyDeal, grossWeight, deductedWeight);
+
+        if (subtotalAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
 
         // 6. Retention Charges
-        BigDecimal retentionAmount = getRetentionAmount(inboundingDTO);
+        BigDecimal retentionAmount = getRetentionAmount(yearlyDeal);
 
         // 7. Amount after retention
-        BigDecimal amountAfterRetention = subtotalAfterDiscount.subtract(retentionAmount);
+        BigDecimal amountAfterRetention = subtotalAmount.subtract(retentionAmount);
 
         // 8. Quality Claim Amount
         BigDecimal qualityClaimAmount = BigDecimal.ZERO;
-        if (inboundingDTO.getClaims() != null) {
-            for (Claims claim : inboundingDTO.getClaims()) {
+        List<Claims> claims = claimsInfo(yearlyDeal.inboundDetails());
+        if (Objects.nonNull(yearlyDeal.inboundDetails().getUnloadingCharge())) {
+            if (claims == null) {
+                claims = new ArrayList<>();
+            }
+            claims.add(Claims.builder()
+                    .claimType("Unloading Charges")
+                    .claimAmount(Objects.requireNonNullElse(yearlyDeal.inboundDetails().getUnloadingCharge(), BigDecimal.ZERO).doubleValue())
+                    .build());
+        }
+        if (claims != null) {
+            for (Claims claim : claims) {
                 if (claim.getClaimType().equalsIgnoreCase("netWeight"))
                     continue;
                 qualityClaimAmount = qualityClaimAmount.add(BigDecimal.valueOf(claim.getClaimAmount()));
@@ -1254,31 +1269,30 @@ public class InboundService extends BaseService {
         }
 
         // 9. Amount after quality claim
-        BigDecimal amountAfterQualityClaim = getAmountAfterQualityClaim(inboundingDTO, amountAfterRetention, qualityClaimAmount);
+        BigDecimal amountAfterQualityClaim = getAmountAfterQualityClaim(yearlyDeal, amountAfterRetention, qualityClaimAmount);
 
 
         // 13. Final Amount Payable
         return amountAfterQualityClaim.add(retentionAmount);
     }
 
-    private static BigDecimal getRetentionAmount(InboundingDTO inboundingDTO) {
-        BigDecimal retentionChargesPercentage = (inboundingDTO.getSauda() != null
-                && inboundingDTO.getSauda().getSaudaTerm() != null
-                && inboundingDTO.getSauda().getSaudaTerm().getSaudaRetention() != null)
-                ? inboundingDTO.getSauda().getSaudaTerm().getSaudaRetention()
+    private static BigDecimal getRetentionAmount(YearlyDeal yearlyDeal) {
+        BigDecimal retentionChargesPercentage = (yearlyDeal.saudaTerm() != null
+                && yearlyDeal.saudaTerm().getSaudaRetention() != null)
+                ? yearlyDeal.saudaTerm().getSaudaRetention()
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        return Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
+        return Objects.requireNonNullElse(yearlyDeal.inboundDetails().getFinalWeight(), BigDecimal.ZERO)
                 .multiply(retentionChargesPercentage);
     }
 
-    private static BigDecimal getAmountAfterQualityClaim(InboundingDTO inboundingDTO, BigDecimal amountAfterRetention, BigDecimal qualityClaimAmount) {
+    private static BigDecimal getAmountAfterQualityClaim(YearlyDeal yearlyDeal, BigDecimal amountAfterRetention, BigDecimal qualityClaimAmount) {
         BigDecimal amountAfterQualityClaim = amountAfterRetention.subtract(qualityClaimAmount);
 
         // 10. Deductions
         BigDecimal freightPaidByUs = BigDecimal.ZERO;
-        BigDecimal unloadingCharges = Objects.requireNonNullElse(inboundingDTO.getUnloadingCharge(), BigDecimal.ZERO);
+        BigDecimal unloadingCharges = Objects.requireNonNullElse(yearlyDeal.inboundDetails().getUnloadingCharge(), BigDecimal.ZERO);
         BigDecimal rtgsAndOtherCharges = BigDecimal.ZERO;
 
         // 11. Amount after all deductions
@@ -1289,27 +1303,51 @@ public class InboundService extends BaseService {
         return amountAfterQualityClaim;
     }
 
-    private static BigDecimal getBigDecimal(InboundingDTO inboundingDTO, BigDecimal grossWeight, BigDecimal deductedWeight) {
+    private static BigDecimal getBigDecimal(YearlyDeal yearlyDeal, BigDecimal grossWeight, BigDecimal deductedWeight) {
         BigDecimal netWeight = grossWeight.subtract(deductedWeight);
 
         // 2. Rate and Gross Amount
-        BigDecimal ratePerKg = (inboundingDTO.getSauda() != null && inboundingDTO.getSauda().getBhaav() != null ?
-                inboundingDTO.getSauda().getBhaav().getPrice() : BigDecimal.ZERO)
+        BigDecimal ratePerKg = (yearlyDeal.saudaBook() != null && yearlyDeal.saudaBook().getPrice() != null ?
+                yearlyDeal.saudaBook().getPrice() : BigDecimal.ZERO)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        return getAfterDiscount(inboundingDTO, netWeight, ratePerKg);
+        return getAfterDiscount(yearlyDeal, netWeight, ratePerKg);
     }
 
-    private static BigDecimal getAfterDiscount(InboundingDTO inboundingDTO, BigDecimal netWeight, BigDecimal ratePerKg) {
+    private static BigDecimal getAfterDiscount(YearlyDeal yearlyDeal, BigDecimal netWeight, BigDecimal ratePerKg) {
         BigDecimal grossAmount = netWeight.multiply(ratePerKg);
 
         // 3. Advance Deducted
-        BigDecimal advanceDeducted = inboundingDTO.getDeductedPaymentAmount() != null ?
-                inboundingDTO.getDeductedPaymentAmount() : BigDecimal.ZERO;
+        BigDecimal advanceDeducted = yearlyDeal.inboundDetails().getDeductedPaymentAmount() != null ?
+                yearlyDeal.inboundDetails().getDeductedPaymentAmount() : BigDecimal.ZERO;
 
         // 4. Discount Amount (1%)
         BigDecimal discountAmount = grossAmount.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
         // 5. Amount after discount (subtotal)
         return grossAmount.subtract(discountAmount);
+    }
+
+    @SneakyThrows
+    private List<Claims> claimsInfo(InboundDetails details) {
+        List<Claims> claims = new ArrayList<>();
+        ClaimInformation claimInformation = getClaimInformation(details.getId());
+        claimInformation.getWeightShortageClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
+                    .build());
+        });
+        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription("on " + claim.otherValue() + "%")
+                    .build());
+        });
+        claimInformation.getUnloadingReportClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(claim.fieldData() + " no of bags")
+                    .build());
+        });
+        if (Objects.nonNull(details.getPaymentAmount()))
+            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(details.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
+        return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
     }
 }
