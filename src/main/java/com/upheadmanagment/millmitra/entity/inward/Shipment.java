@@ -69,7 +69,10 @@ public class Shipment extends BaseEntity {
     @NotAudited
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumnsOrFormulas({
-            @JoinColumnOrFormula(formula = @JoinFormula(value = "(SELECT p.id FROM party p WHERE LOWER(p.name) = LOWER(supplier) LIMIT 1)", referencedColumnName = "id"))
+            @JoinColumnOrFormula(formula = @JoinFormula(value = "(SELECT p.id FROM party p WHERE " +
+                    "(p.name IS NOT NULL AND LOWER(p.name) = LOWER(supplier)) OR " +
+                    "(p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(supplier)) " +
+                    "LIMIT 1)", referencedColumnName = "id"))
 
     })
     @JsonManagedReference
