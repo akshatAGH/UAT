@@ -10,8 +10,6 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.Rout
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
 import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -23,9 +21,6 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class BrokerAppBaseService extends BaseService {
-    @Autowired
-    protected ModelMapper modelMapper;
-
     /**
      * mapFromEntityToDTO - Maps a Routes entity to a DTO.
      * <p>
