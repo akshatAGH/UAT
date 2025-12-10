@@ -71,14 +71,6 @@ jobs:
       - name: Rename packaged JAR for deployment
         run: cp target/mill_mitra-0.0.1-SNAPSHOT.jar "target/${NEW_JAR_NAME}"
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: packaged-jar
-          path: target/${{ env.NEW_JAR_NAME }}
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Set up SSH access
         env:
           SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
@@ -92,7 +84,7 @@ jobs:
         run: ssh -o ConnectTimeout=10 ${{ secrets.PROD_REMOTE_USER }}@${{ secrets.PROD_REMOTE_HOST }} "echo 'SSH connection successful'"
 
       - name: Deploy JAR to Remote Server
-        run: scp -o ConnectTimeout=30 "target/${{ env.NEW_JAR_NAME }}" ${{ secrets.PROD_REMOTE_USER }}@${{ secrets.PROD_REMOTE_HOST }}:${{ secrets.REMOTE_DIR }}/${{ env.NEW_JAR_NAME }}
+        run: scp -o ConnectTimeout=30 -o StrictHostKeyChecking=no "target/${{ env.NEW_JAR_NAME }}" ${{ secrets.PROD_REMOTE_USER }}@${{ secrets.PROD_REMOTE_HOST }}:${{ secrets.REMOTE_DIR }}/${{ env.NEW_JAR_NAME }}
 
       - name: Deploy and Run Application on Remote Server
         env:
