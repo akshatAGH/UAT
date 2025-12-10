@@ -29,7 +29,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 @Table(uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"expense_name", "chakki", "mill_id"})
+        @UniqueConstraint(columnNames = {"expense_name", "type", "mill_id"})
 })
 @DynamicUpdate
 @Audited
