@@ -36,6 +36,11 @@ public class OtherExpenseResponse {
     private ExpenseGroup chakkiExpenses;
 
     /**
+     * Global expenses applicable to both chakki and non-chakki.
+     */
+    private ExpenseGroup globalExpenses;
+
+    /**
      * Group of expenses with total.
      */
     @Data

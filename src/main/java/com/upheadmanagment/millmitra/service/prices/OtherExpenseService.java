@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,18 +40,31 @@ public class OtherExpenseService extends BaseService {
     public OtherExpenseResponse getAllGrouped(Long millId) {
         List<OtherExpense> nonChakkiExpenses;
         List<OtherExpense> chakkiExpenses;
+        List<OtherExpense> globalExpenses;
 
         if (millId != null) {
-            nonChakkiExpenses = otherExpenseRepo.findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List.of(OtherExpensesType.FLOUR_MILL, OtherExpensesType.COMMON), millId);
-            chakkiExpenses = otherExpenseRepo.findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List.of(OtherExpensesType.PESA_MILL, OtherExpensesType.COMMON), millId);
+            Map<OtherExpensesType, List<OtherExpense>> data = otherExpenseRepo.findAllByMillIdAndDeletedFalseOrderByDisplayOrderAsc(millId).stream().collect(Collectors.groupingBy(
+                    OtherExpense::getType,
+                    Collectors.toList()
+            ));
+
+            nonChakkiExpenses = data.getOrDefault(OtherExpensesType.FLOUR_MILL, List.of());
+            chakkiExpenses = data.getOrDefault(OtherExpensesType.PESA_MILL, List.of());
+            globalExpenses = data.getOrDefault(OtherExpensesType.COMMON, List.of());
         } else {
-            nonChakkiExpenses = otherExpenseRepo.findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List.of(OtherExpensesType.FLOUR_MILL, OtherExpensesType.COMMON));
-            chakkiExpenses = otherExpenseRepo.findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List.of(OtherExpensesType.PESA_MILL, OtherExpensesType.COMMON));
+            Map<OtherExpensesType, List<OtherExpense>> data = otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc().stream().collect(Collectors.groupingBy(
+                    OtherExpense::getType,
+                    Collectors.toList()
+            ));
+            nonChakkiExpenses = data.getOrDefault(OtherExpensesType.FLOUR_MILL, List.of());
+            chakkiExpenses = data.getOrDefault(OtherExpensesType.PESA_MILL, List.of());
+            globalExpenses = data.getOrDefault(OtherExpensesType.COMMON, List.of());
         }
 
         return OtherExpenseResponse.builder()
                 .nonChakkiExpenses(buildExpenseGroup(nonChakkiExpenses))
                 .chakkiExpenses(buildExpenseGroup(chakkiExpenses))
+                .globalExpenses(buildExpenseGroup(globalExpenses))
                 .build();
     }
 
