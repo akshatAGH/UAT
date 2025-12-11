@@ -851,7 +851,7 @@ public class ReceiptGenerated extends BaseService {
 
         contentStream.beginText();
         contentStream.newLineAtOffset(rightX + 40, yPosition);
-        contentStream.showText(formatNumber(amountAfterDeductions));
+        contentStream.showText(formatNumber(amountAfterDeductions.setScale(0, RoundingMode.HALF_UP)));
         contentStream.endText();
 
         yPosition -= 2;
