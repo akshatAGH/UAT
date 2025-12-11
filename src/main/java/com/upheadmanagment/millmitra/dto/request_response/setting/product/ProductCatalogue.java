@@ -15,7 +15,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class ProductCategories extends BaseDTO {
+public class ProductCatalogue extends BaseDTO {
     private String productName;
     private String productNameHindi;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
