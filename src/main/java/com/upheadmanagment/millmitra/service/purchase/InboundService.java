@@ -496,7 +496,6 @@ public class InboundService extends BaseService {
         InboundDetails inboundDetails;
         if (isAdmin) {
             inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
-
         } else {
             inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(inboundId, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getClaimInformation.EntityNotFoundException.message", null)));
         }
@@ -1165,13 +1164,13 @@ public class InboundService extends BaseService {
      * - Fetches claim details for various categories like weight shortage, QC, and unloading.
      * - Maps the claims to a list of Claims objects.
      *
-     * @param inboundingDTO the InboundingDTO containing inbound details
+     * @param details the InboundingDTO containing inbound details
      * @return a list of Claims objects
      */
     @SneakyThrows
-    private List<Claims> claimsInformationForTally(InboundingDTO inboundingDTO) {
+    private List<Claims> claimsInformationForTally(InboundingDTO details) {
         List<Claims> claims = new ArrayList<>();
-        ClaimInformation claimInformation = getClaimInformation(inboundingDTO.getId());
+        ClaimInformation claimInformation = getClaimInformationForReport(details.getId());
         claimInformation.getWeightShortageClaim().forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
@@ -1187,11 +1186,9 @@ public class InboundService extends BaseService {
                     .claimDescription(claim.fieldData() + " no of bags")
                     .build());
         });
-        if (Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
-//            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue()).build());
-            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
+        if (Objects.nonNull(details.getPaymentAmount()))
+            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(details.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
         return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
-//        return claims;
     }
 
     /**
@@ -1334,7 +1331,7 @@ public class InboundService extends BaseService {
     @SneakyThrows
     private List<Claims> claimsInfo(InboundDetails details) {
         List<Claims> claims = new ArrayList<>();
-        ClaimInformation claimInformation = getClaimInformation(details.getId());
+        ClaimInformation claimInformation = getClaimInformationForReport(details.getId());
         claimInformation.getWeightShortageClaim().forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
@@ -1353,5 +1350,45 @@ public class InboundService extends BaseService {
         if (Objects.nonNull(details.getPaymentAmount()))
             claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(details.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
         return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
+    }
+
+    private ClaimInformation getClaimInformationForReport(Long inboundId) throws JsonProcessingException {
+        ClaimInformation claimInformation = new ClaimInformation();
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        InboundDetails inboundDetails;
+        if (isAdmin) {
+            inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+
+        } else {
+            inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(inboundId, millsJson).orElse(null);
+        }
+        if (inboundDetails == null) {
+            return ClaimInformation.builder()
+                    .initialQualityCheckClaim(List.of())
+                    .intermediateQualityCheckClaim(List.of())
+                    .weightShortageClaim(List.of())
+                    .unloadingReportClaim(List.of())
+                    .lateArrivalClaim(List.of())
+                    .build();
+        }
+        //        if (inboundDetails.getInitialQualityCheckReportId() != null) {
+//            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
+//        } else {
+        claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
+//        }
+        if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+            claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
+        } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+        if (inboundDetails.getInwardWeightId() != null) {
+            claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
+        } else claimInformation.setWeightShortageClaim(new ArrayList<>());
+        if (inboundDetails.getUnloadingReportId() != null) {
+            claimInformation.setUnloadingReportClaim(getUnloadingClaim(inboundDetails.getUnloadingReportId()));
+        } else claimInformation.setUnloadingReportClaim(new ArrayList<>());
+        if (inboundDetails.getSaudaId() != null) {
+            claimInformation.setLateArrivalClaim(getLateArrivalClaim(inboundDetails.getSaudaId()));
+        } else claimInformation.setLateArrivalClaim(new ArrayList<>());
+        return claimInformation;
     }
 }
