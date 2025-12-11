@@ -23,6 +23,8 @@ import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -40,6 +42,7 @@ import java.util.stream.Collectors;
  * @author SUNIT MAL
  * @since 11-12-25
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RealizationService extends BaseService {
@@ -49,6 +52,161 @@ public class RealizationService extends BaseService {
     private final DailyWheatPriceRepo dailyWheatPriceRepo;
     private final MassagesUtil massagesUtil;
     private final OtherExpenseRepo otherExpenseRepo;
+
+    /**
+     * Sync all realizations for a specific mill.
+     * This method recalculates REALIZATION_FROM_TRADING and REALIZATION_FROM_MOISTURE_GAIN
+     * values based on current data from dependent tables (ExMillPrice, DailyWheatPrice, OtherExpense).
+     *
+     * @param millId The mill ID for which to sync realizations.
+     */
+    @Async
+    @Transactional
+    public void syncRealizationsForMill(Long millId) {
+        if (millId == null) {
+            log.warn("Cannot sync realizations: millId is null");
+            return;
+        }
+
+        log.info("Starting realization sync for mill ID: {}", millId);
+
+        // Sync for both mill types
+        syncRealizationByType(millId, MillType.FLOUR_MILL);
+        syncRealizationByType(millId, MillType.PESA_MILL);
+
+        log.info("Completed realization sync for mill ID: {}", millId);
+    }
+
+    /**
+     * Sync realizations for a specific mill and type.
+     *
+     * @param millId The mill ID.
+     * @param type   The mill type (FLOUR_MILL or PESA_MILL).
+     */
+    @Transactional
+    public void syncRealizationByType(Long millId, MillType type) {
+        // Sync REALIZATION_FROM_TRADING
+        syncRealizationFromTrading(millId, type);
+
+        // Sync REALIZATION_FROM_MOISTURE_GAIN
+        syncRealizationFromMoistureGain(millId, type);
+    }
+
+    /**
+     * Sync REALIZATION_FROM_TRADING for a specific mill and type.
+     * Recalculates the value based on ExMillPrice, DailyWheatPrice, and OtherExpense.
+     *
+     * @param millId The mill ID.
+     * @param type   The mill type.
+     */
+    @Transactional
+    public void syncRealizationFromTrading(Long millId, MillType type) {
+        try {
+            realizationRepo.findByNameAndTypeAndMillIdAndDeletedFalse(
+                    RealizationName.REALIZATION_FROM_TRADING, type, millId
+            ).ifPresent(realization -> {
+                BigDecimal newValue = calculateRealizationFromTrading(type, millId);
+                if (!newValue.equals(realization.getValue())) {
+                    realization.setValue(newValue);
+                    realizationRepo.save(realization);
+                    log.info("Updated REALIZATION_FROM_TRADING for mill {} type {}: {}", millId, type, newValue);
+                }
+            });
+        } catch (Exception e) {
+            log.error("Error syncing REALIZATION_FROM_TRADING for mill {} type {}: {}", millId, type, e.getMessage());
+        }
+    }
+
+    /**
+     * Sync REALIZATION_FROM_MOISTURE_GAIN for a specific mill and type.
+     * Recalculates the value based on DailyWheatPrice and paramValue.
+     *
+     * @param millId The mill ID.
+     * @param type   The mill type.
+     */
+    @Transactional
+    public void syncRealizationFromMoistureGain(Long millId, MillType type) {
+        try {
+            realizationRepo.findByNameAndTypeAndMillIdAndDeletedFalse(
+                    RealizationName.REALIZATION_FROM_MOISTURE_GAIN, type, millId
+            ).ifPresent(realization -> {
+                if (realization.getParamValue() != null) {
+                    BigDecimal newValue = calculateRealizationFromMoistureGain(type, millId, realization.getParamValue());
+                    if (!newValue.equals(realization.getValue())) {
+                        realization.setValue(newValue);
+                        realizationRepo.save(realization);
+                        log.info("Updated REALIZATION_FROM_MOISTURE_GAIN for mill {} type {}: {}", millId, type, newValue);
+                    }
+                }
+            });
+        } catch (Exception e) {
+            log.error("Error syncing REALIZATION_FROM_MOISTURE_GAIN for mill {} type {}: {}", millId, type, e.getMessage());
+        }
+    }
+
+    /**
+     * Sync all realizations across all mills.
+     * This is useful for batch sync operations.
+     */
+    @Async
+    @Transactional
+    public void syncAllRealizations() {
+        log.info("Starting sync for all realizations");
+
+        List<Realization> allRealizations = realizationRepo.findAllByDeletedFalse();
+
+        // Get unique mill IDs
+        List<Long> millIds = allRealizations.stream()
+                .map(Realization::getMillId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        for (Long millId : millIds) {
+            syncRealizationsForMill(millId);
+        }
+
+        log.info("Completed sync for all realizations");
+    }
+
+    /**
+     * Sync realizations when ExMillPrice data changes.
+     * Called from ExMillPriceBookService after save/update/delete operations.
+     *
+     * @param millId The affected mill ID.
+     */
+    @Async
+    @Transactional
+    public void onExMillPriceChange(Long millId) {
+        log.info("ExMillPrice changed for mill {}, triggering realization sync", millId);
+        syncRealizationsForMill(millId);
+    }
+
+    /**
+     * Sync realizations when DailyWheatPrice data changes.
+     * Called from DailyWheatPriceService after save/update/delete operations.
+     *
+     * @param millId The affected mill ID.
+     */
+    @Async
+    @Transactional
+    public void onDailyWheatPriceChange(Long millId) {
+        log.info("DailyWheatPrice changed for mill {}, triggering realization sync", millId);
+        syncRealizationsForMill(millId);
+    }
+
+    /**
+     * Sync realizations when OtherExpense data changes.
+     * Called from OtherExpenseService after save/update/delete operations.
+     *
+     * @param millId The affected mill ID.
+     */
+    @Async
+    @Transactional
+    public void onOtherExpenseChange(Long millId) {
+        log.info("OtherExpense changed for mill {}, triggering realization sync", millId);
+        syncRealizationsForMill(millId);
+    }
 
     /**
      * Get all realizations grouped by mill type.
@@ -155,7 +313,7 @@ public class RealizationService extends BaseService {
         entity = realizationRepo.save(entity);
         return mapToDTO(entity);
     }
-    
+
 
     /**
      * Delete a realization (soft delete).
@@ -231,6 +389,7 @@ public class RealizationService extends BaseService {
         BigDecimal totalRealization = futureTotalRealization.join();
         BigDecimal wheatPrice = futureWheatPrice.join();
         BigDecimal totalExpenses = futureTotalExpenses.join();
+        log.info("Total Realization: {}, Wheat Price: {}, Total Expenses: {}", totalRealization, wheatPrice, totalExpenses);
         return totalRealization.subtract(wheatPrice).subtract(totalExpenses);
     }
 

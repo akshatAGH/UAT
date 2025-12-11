@@ -42,6 +42,9 @@ public class DailyWheatPriceService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    @Autowired
+    private RealizationService realizationService;
+
     /**
      * Get wheat price for a specific date.
      * If not found, returns the latest BhaavBook price as fallback.
@@ -154,6 +157,10 @@ public class DailyWheatPriceService extends BaseService {
         }
 
         entity = dailyWheatPriceRepo.save(entity);
+
+        // Sync realizations when wheat price changes
+        realizationService.onDailyWheatPriceChange(entity.getMillId());
+
         return mapToDTO(entity, false);
     }
 
@@ -204,6 +211,10 @@ public class DailyWheatPriceService extends BaseService {
         entity.setBhaavBookId(null);
 
         entity = dailyWheatPriceRepo.save(entity);
+
+        // Sync realizations when wheat price changes
+        realizationService.onDailyWheatPriceChange(entity.getMillId());
+
         return mapToDTO(entity, false);
     }
 
@@ -217,6 +228,9 @@ public class DailyWheatPriceService extends BaseService {
                         massagesUtil.languageProcess("global.entity.notFound.message", null)));
         entity.setDeleted(true);
         entity = dailyWheatPriceRepo.save(entity);
+
+        // Sync realizations when wheat price is deleted
+        realizationService.onDailyWheatPriceChange(entity.getMillId());
         return mapToDTO(entity, false);
     }
 

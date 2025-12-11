@@ -34,6 +34,9 @@ public class OtherExpenseService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
 
+    @Autowired
+    private RealizationService realizationService;
+
     /**
      * Get all other expenses grouped by chakki/non-chakki.
      */
@@ -126,6 +129,10 @@ public class OtherExpenseService extends BaseService {
         OtherExpense entity = modelMapper.map(dto, OtherExpense.class);
 
         entity = otherExpenseRepo.save(entity);
+
+        // Sync realizations when expense changes
+        realizationService.onOtherExpenseChange(entity.getMillId());
+
         return mapToDTO(entity);
     }
 
@@ -147,6 +154,10 @@ public class OtherExpenseService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(dto.getMillId(), entity::setMillId);
 
         entity = otherExpenseRepo.save(entity);
+
+        // Sync realizations when expense changes
+        realizationService.onOtherExpenseChange(entity.getMillId());
+
         return mapToDTO(entity);
     }
 
@@ -198,6 +209,10 @@ public class OtherExpenseService extends BaseService {
                         massagesUtil.languageProcess("global.entity.notFound.message", null)));
         entity.setDeleted(true);
         entity = otherExpenseRepo.save(entity);
+
+        // Sync realizations when expense is deleted
+        realizationService.onOtherExpenseChange(entity.getMillId());
+
         return mapToDTO(entity);
     }
 
