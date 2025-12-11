@@ -1,13 +1,14 @@
     /*
-     * Copyright (c) Uphead Management 2025.  All rights reserved.
-     * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
-     * including photocopying, recording, or other electronic or mechanical methods.
-     */
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
 
     package com.upheadmanagment.millmitra.controllers.setting;
 
     import com.upheadmanagment.millmitra.controllers.BaseController;
     import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+    import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCategories;
     import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
     import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
     import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
@@ -196,6 +197,24 @@
         public ResponseEntity<Object> getAllProductCategories() {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.getProductCategories());
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
+        @GetMapping("/get-product-categories")
+        public ResponseEntity<Object> getProductCategories() {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.getAllProductCategories());
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
+        @PostMapping("/update-product-categories")
+        public ResponseEntity<Object> updateProductCategories(@RequestBody ProductCategories productCategories) throws EntityNotFoundException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.updateProductCategory(productCategories));
             response.setStatus(HttpStatus.OK.value());
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);
