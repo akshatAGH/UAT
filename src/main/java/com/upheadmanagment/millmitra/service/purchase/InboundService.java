@@ -1269,6 +1269,7 @@ public class InboundService extends BaseService {
             }
         }
 
+        qualityClaimAmount = qualityClaimAmount.setScale(0, RoundingMode.HALF_UP);
         // 9. Amount after quality claim
         BigDecimal amountAfterQualityClaim = getAmountAfterQualityClaim(yearlyDeal, amountAfterRetention, qualityClaimAmount);
 
@@ -1285,7 +1286,7 @@ public class InboundService extends BaseService {
                 : BigDecimal.ZERO;
 
         return Objects.requireNonNullElse(yearlyDeal.inboundDetails().getFinalWeight(), BigDecimal.ZERO)
-                .multiply(retentionChargesPercentage);
+                .multiply(retentionChargesPercentage).setScale(0, RoundingMode.HALF_UP);
     }
 
     private static BigDecimal getAmountAfterQualityClaim(YearlyDeal yearlyDeal, BigDecimal amountAfterRetention, BigDecimal qualityClaimAmount) {
@@ -1315,7 +1316,7 @@ public class InboundService extends BaseService {
     }
 
     private static BigDecimal getAfterDiscount(YearlyDeal yearlyDeal, BigDecimal netWeight, BigDecimal ratePerKg) {
-        BigDecimal grossAmount = netWeight.multiply(ratePerKg);
+        BigDecimal grossAmount = netWeight.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
 
         // 3. Advance Deducted
         BigDecimal advanceDeducted = yearlyDeal.inboundDetails().getDeductedPaymentAmount() != null ?

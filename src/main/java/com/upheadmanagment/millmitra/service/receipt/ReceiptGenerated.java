@@ -85,11 +85,10 @@ public class ReceiptGenerated extends BaseService {
                 BigDecimal ratePerKg = (inboundingDTO.getSauda() != null && inboundingDTO.getSauda().getBhaav() != null ?
                         inboundingDTO.getSauda().getBhaav().getPrice() : BigDecimal.ZERO)
                         .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-                BigDecimal grossAmount = netWeight.multiply(ratePerKg);
+                BigDecimal grossAmount = netWeight.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
 
                 // 3. Advance Deducted
-                BigDecimal advanceDeducted = inboundingDTO.getDeductedPaymentAmount() != null ?
-                        inboundingDTO.getDeductedPaymentAmount() : BigDecimal.ZERO;
+                BigDecimal advanceDeducted = BigDecimal.ZERO;
 
                 // 4. Discount Amount (1%)
                 BigDecimal discountAmount = grossAmount.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
@@ -110,7 +109,7 @@ public class ReceiptGenerated extends BaseService {
 //                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
                 BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
-                        .multiply(retentionChargesPercentage);
+                        .multiply(retentionChargesPercentage).setScale(0, RoundingMode.HALF_UP);
 
                 // 7. Amount after retention
                 BigDecimal amountAfterRetention = subtotalAfterDiscount.subtract(retentionAmount);
@@ -133,9 +132,9 @@ public class ReceiptGenerated extends BaseService {
                             continue;
                         qualityClaimAmount = qualityClaimAmount.add(BigDecimal.valueOf(claim.getClaimAmount()));
                     }
-                }
+                } // Calculate dynamic height for quality claim section (base 22 + 10 per claim)
 
-                // Calculate dynamic height for quality claim section (base 22 + 10 per claim)
+                qualityClaimAmount = qualityClaimAmount.setScale(0, RoundingMode.HALF_UP);
 
                 // 9. Amount after quality claim
                 BigDecimal amountAfterQualityClaim = amountAfterRetention.subtract(qualityClaimAmount);
@@ -152,7 +151,7 @@ public class ReceiptGenerated extends BaseService {
 //                        .subtract(unloadingCharges)
 
                 // Final Summery Amount (Amount after quality claim + Retention Amount)
-                BigDecimal finalSummeryAmount = amountAfterQualityClaim.add(retentionAmount);
+                BigDecimal finalSummeryAmount = amountAfterQualityClaim.add(retentionAmount).setScale(0, RoundingMode.HALF_UP);
 
                 // 12. TDS Calculation
                 double tdsPercentage = inboundingDTO.getShipment().getSupplierResponse().getTdsPercentage();
