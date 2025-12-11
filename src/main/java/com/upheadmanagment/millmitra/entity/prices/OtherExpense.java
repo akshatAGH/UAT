@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.entity.prices;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
-import com.upheadmanagment.millmitra.enums.sales.OtherExpensesType;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -58,7 +58,7 @@ public class OtherExpense extends BaseEntity {
 
 
     @Enumerated(EnumType.STRING)
-    private OtherExpensesType type;
+    private MillType type;
 
     /**
      * Display order for sorting expenses in the UI.

@@ -25,6 +25,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheck
 import com.upheadmanagment.millmitra.dto.request_response.inward.receipt.ReceiptInformationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.ExMillPriceBookDTO;
+import com.upheadmanagment.millmitra.dto.request_response.prices.RealizationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.SmallPackingRecord;
@@ -64,6 +65,7 @@ import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
 import com.upheadmanagment.millmitra.entity.prices.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.prices.Freight;
+import com.upheadmanagment.millmitra.entity.prices.Realization;
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
 import com.upheadmanagment.millmitra.entity.production.Shooting;
 import com.upheadmanagment.millmitra.entity.production.SmallPacking;
@@ -1829,4 +1831,15 @@ public class BaseService {
     protected ReceiptInformationDTO mapFromReceiptInformationEntity(ReceiptInformation receiptInformation) {
         return modelMapper.map(receiptInformation, ReceiptInformationDTO.class);
     }
+
+    /**
+     * Map entity to DTO.
+     */
+    protected RealizationDTO mapToDTO(Realization entity) {
+        if (entity == null) {
+            return null;
+        }
+        return modelMapper.map(entity, RealizationDTO.class);
+    }
+
 }

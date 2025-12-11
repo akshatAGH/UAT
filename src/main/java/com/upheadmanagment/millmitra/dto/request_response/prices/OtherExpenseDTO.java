@@ -8,7 +8,7 @@ package com.upheadmanagment.millmitra.dto.request_response.prices;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
-import com.upheadmanagment.millmitra.enums.sales.OtherExpensesType;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -42,7 +42,7 @@ public class OtherExpenseDTO extends BaseDTO {
     /**
      * Type of other expense.
      */
-    private OtherExpensesType type;
+    private MillType type;
 
     /**
      * Display order for sorting expenses in the UI.
