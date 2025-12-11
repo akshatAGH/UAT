@@ -43,7 +43,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.transport.Transp
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.SchedulerPropertiesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCategories;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCatalogue;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.BagDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.ShortageMarginDTO;
@@ -1159,11 +1159,11 @@ public class BaseService {
      * @param products The `Products` entity to map.
      * @return The mapped `ProductDTO` object with additional details.
      */
-    public ProductCategories mapToDTO(Products products) {
+    public ProductCatalogue mapToDTO(Products products) {
         if (products == null) {
             return null;
         }
-        return modelMapper.map(products, ProductCategories.class);
+        return modelMapper.map(products, ProductCatalogue.class);
     }
 
     /**
