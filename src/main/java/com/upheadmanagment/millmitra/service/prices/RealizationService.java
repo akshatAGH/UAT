@@ -104,7 +104,15 @@ public class RealizationService extends BaseService {
             }
         }
 
-        saveParseData(dto);
+        if (dto.getName().equals(RealizationName.REALIZATION_FROM_TRADING) && dto.getValue() == null) {
+            BigDecimal calculatedValue = calculateRealizationFromTrading(dto.getType(), dto.getMillId());
+            dto.setValue(calculatedValue);
+        }
+
+        if (dto.getName().equals(RealizationName.REALIZATION_FROM_MOISTURE_GAIN) && dto.getValue() == null) {
+            BigDecimal calculatedValue = calculateRealizationFromMoistureGain(dto.getType(), dto.getMillId(), dto.getParamValue());
+            dto.setValue(calculatedValue);
+        }
 
         Realization entity = modelMapper.map(dto, Realization.class);
         entity = realizationRepo.save(entity);
@@ -125,8 +133,16 @@ public class RealizationService extends BaseService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         massagesUtil.languageProcess("global.entity.notFound.message", null)));
 
+
+        if (dto.getName().equals(RealizationName.REALIZATION_FROM_TRADING) && dto.getValue() == null) {
+            BigDecimal calculatedValue = calculateRealizationFromTrading(dto.getType(), dto.getMillId());
+            dto.setValue(calculatedValue);
+        }
         if (!dto.getParamValue().equals(entity.getParamValue())) {
-            saveParseData(dto);
+            if (dto.getName().equals(RealizationName.REALIZATION_FROM_MOISTURE_GAIN) && dto.getValue() == null) {
+                BigDecimal calculatedValue = calculateRealizationFromMoistureGain(dto.getType(), dto.getMillId(), dto.getParamValue());
+                dto.setValue(calculatedValue);
+            }
         }
 
         PartialUpdateUtil.updateIfNotNull(dto.getName(), entity::setName);
@@ -139,18 +155,7 @@ public class RealizationService extends BaseService {
         entity = realizationRepo.save(entity);
         return mapToDTO(entity);
     }
-
-    private void saveParseData(RealizationDTO dto) {
-        if (dto.getName().equals(RealizationName.REALIZATION_FROM_TRADING) && dto.getValue() == null) {
-            BigDecimal calculatedValue = calculateRealizationFromTrading(dto.getType(), dto.getMillId());
-            dto.setValue(calculatedValue);
-        }
-
-        if (dto.getName().equals(RealizationName.REALIZATION_FROM_MOISTURE_GAIN) && dto.getValue() == null) {
-            BigDecimal calculatedValue = calculateRealizationFromMoistureGain(dto.getType(), dto.getMillId(), dto.getParamValue());
-            dto.setValue(calculatedValue);
-        }
-    }
+    
 
     /**
      * Delete a realization (soft delete).
@@ -238,18 +243,5 @@ public class RealizationService extends BaseService {
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
     }
 
-    /**
-     * Map DTO to entity.
-     */
-    private Realization mapToEntity(RealizationDTO dto) {
-        return Realization.builder()
-                .id(dto.getId())
-                .millId(dto.getMillId())
-                .name(dto.getName())
-                .type(dto.getType())
-                .value(dto.getValue())
-                .paramValue(dto.getParamValue())
-                .build();
-    }
 }
 
