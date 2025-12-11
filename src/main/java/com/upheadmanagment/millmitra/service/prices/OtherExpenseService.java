@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service.prices;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseResponse;
 import com.upheadmanagment.millmitra.entity.prices.OtherExpense;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.prices.OtherExpenseRepo;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,30 +40,43 @@ public class OtherExpenseService extends BaseService {
     public OtherExpenseResponse getAllGrouped(Long millId) {
         List<OtherExpense> nonChakkiExpenses;
         List<OtherExpense> chakkiExpenses;
+        List<OtherExpense> globalExpenses;
 
         if (millId != null) {
-            nonChakkiExpenses = otherExpenseRepo.findAllByChakkiAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(false, millId);
-            chakkiExpenses = otherExpenseRepo.findAllByChakkiAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(true, millId);
+            Map<MillType, List<OtherExpense>> data = otherExpenseRepo.findAllByMillIdAndDeletedFalseOrderByDisplayOrderAsc(millId).stream().collect(Collectors.groupingBy(
+                    OtherExpense::getType,
+                    Collectors.toList()
+            ));
+
+            nonChakkiExpenses = data.getOrDefault(MillType.FLOUR_MILL, List.of());
+            chakkiExpenses = data.getOrDefault(MillType.PESA_MILL, List.of());
+            globalExpenses = data.getOrDefault(MillType.COMMON, List.of());
         } else {
-            nonChakkiExpenses = otherExpenseRepo.findAllByChakkiAndDeletedFalseOrderByDisplayOrderAsc(false);
-            chakkiExpenses = otherExpenseRepo.findAllByChakkiAndDeletedFalseOrderByDisplayOrderAsc(true);
+            Map<MillType, List<OtherExpense>> data = otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc().stream().collect(Collectors.groupingBy(
+                    OtherExpense::getType,
+                    Collectors.toList()
+            ));
+            nonChakkiExpenses = data.getOrDefault(MillType.FLOUR_MILL, List.of());
+            chakkiExpenses = data.getOrDefault(MillType.PESA_MILL, List.of());
+            globalExpenses = data.getOrDefault(MillType.COMMON, List.of());
         }
 
         return OtherExpenseResponse.builder()
                 .nonChakkiExpenses(buildExpenseGroup(nonChakkiExpenses))
                 .chakkiExpenses(buildExpenseGroup(chakkiExpenses))
+                .globalExpenses(buildExpenseGroup(globalExpenses))
                 .build();
     }
 
     /**
-     * Get expenses by chakki flag.
+     * Get expenses by type flag.
      */
-    public List<OtherExpenseDTO> getByChakki(boolean chakki, Long millId) {
+    public List<OtherExpenseDTO> getByChakki(MillType type, Long millId) {
         List<OtherExpense> expenses;
         if (millId != null) {
-            expenses = otherExpenseRepo.findAllByChakkiAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(chakki, millId);
+            expenses = otherExpenseRepo.findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, MillType.COMMON), millId);
         } else {
-            expenses = otherExpenseRepo.findAllByChakkiAndDeletedFalseOrderByDisplayOrderAsc(chakki);
+            expenses = otherExpenseRepo.findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, MillType.COMMON));
         }
         return expenses.stream().map(this::mapToDTO).collect(Collectors.toList());
     }
@@ -72,9 +87,9 @@ public class OtherExpenseService extends BaseService {
     public List<OtherExpenseDTO> getAll(Long millId) {
         List<OtherExpense> expenses;
         if (millId != null) {
-            expenses = otherExpenseRepo.findAllByMillIdAndDeletedFalseOrderByChakkiAscDisplayOrderAsc(millId);
+            expenses = otherExpenseRepo.findAllByMillIdAndDeletedFalseOrderByDisplayOrderAsc(millId);
         } else {
-            expenses = otherExpenseRepo.findAllByDeletedFalseOrderByChakkiAscDisplayOrderAsc();
+            expenses = otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc();
         }
         return expenses.stream().map(this::mapToDTO).collect(Collectors.toList());
     }
@@ -98,27 +113,17 @@ public class OtherExpenseService extends BaseService {
             throw new InvalidArgumentException(
                     massagesUtil.languageProcess("otherExpense.nameRequired", null));
         }
-        if (dto.getChakki() == null) {
-            throw new InvalidArgumentException(
-                    massagesUtil.languageProcess("otherExpense.chakkiRequired", null));
-        }
 
         // Check for duplicate
         if (dto.getMillId() != null) {
-            if (otherExpenseRepo.existsByExpenseNameAndChakkiAndMillIdAndDeletedFalse(
-                    dto.getExpenseName(), dto.getChakki(), dto.getMillId())) {
+            if (otherExpenseRepo.existsByExpenseNameAndTypeInAndMillIdAndDeletedFalse(
+                    dto.getExpenseName(), (dto.getType().equals(MillType.COMMON) ? List.of(dto.getType()) : List.of(dto.getType(), MillType.COMMON)), dto.getMillId())) {
                 throw new InvalidArgumentException(
                         massagesUtil.languageProcess("otherExpense.alreadyExists", null));
             }
         }
 
-        OtherExpense entity = OtherExpense.builder()
-                .millId(dto.getMillId())
-                .expenseName(dto.getExpenseName().toUpperCase())
-                .perQtlBulk(dto.getPerQtlBulk() != null ? dto.getPerQtlBulk() : BigDecimal.ZERO)
-                .chakki(dto.getChakki())
-                .displayOrder(dto.getDisplayOrder())
-                .build();
+        OtherExpense entity = modelMapper.map(dto, OtherExpense.class);
 
         entity = otherExpenseRepo.save(entity);
         return mapToDTO(entity);
@@ -138,9 +143,7 @@ public class OtherExpenseService extends BaseService {
         }
         PartialUpdateUtil.updateIfNotNull(dto.getPerQtlBulk(), entity::setPerQtlBulk);
         PartialUpdateUtil.updateIfNotNull(dto.getDisplayOrder(), entity::setDisplayOrder);
-        if (dto.getChakki() != null) {
-            entity.setChakki(dto.getChakki());
-        }
+        PartialUpdateUtil.updateIfNotNull(dto.getType(), entity::setType);
         PartialUpdateUtil.updateIfNotNull(dto.getMillId(), entity::setMillId);
 
         entity = otherExpenseRepo.save(entity);
@@ -225,17 +228,10 @@ public class OtherExpenseService extends BaseService {
      * Map entity to DTO.
      */
     private OtherExpenseDTO mapToDTO(OtherExpense entity) {
-        OtherExpenseDTO dto = OtherExpenseDTO.builder()
-                .millId(entity.getMillId())
-                .expenseName(entity.getExpenseName())
-                .perQtlBulk(entity.getPerQtlBulk())
-                .chakki(entity.isChakki())
-                .displayOrder(entity.getDisplayOrder())
-                .build();
-        dto.setId(entity.getId());
-        dto.setCreatedAt(entity.getCreatedAt());
-        dto.setUpdatedAt(entity.getUpdatedAt());
-        return dto;
+        if (entity == null) {
+            return null;
+        }
+        return modelMapper.map(entity, OtherExpenseDTO.class);
     }
 }
 

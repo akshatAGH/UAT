@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.dto.request_response.prices;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -39,11 +40,9 @@ public class OtherExpenseDTO extends BaseDTO {
     private BigDecimal perQtlBulk;
 
     /**
-     * Flag to distinguish between chakki and non-chakki expenses.
-     * true = Chakki product expenses
-     * false = Non-chakki/Bulk product expenses
+     * Type of other expense.
      */
-    private Boolean chakki;
+    private MillType type;
 
     /**
      * Display order for sorting expenses in the UI.

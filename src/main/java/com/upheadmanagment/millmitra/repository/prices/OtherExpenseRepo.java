@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.repository.prices;
 
 import com.upheadmanagment.millmitra.entity.prices.OtherExpense;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -21,33 +22,33 @@ public interface OtherExpenseRepo extends JpaRepository<OtherExpense, Long> {
      * chakki = true -> Chakki product expenses
      * chakki = false -> Non-chakki/Bulk product expenses
      */
-    List<OtherExpense> findAllByChakkiAndDeletedFalseOrderByDisplayOrderAsc(boolean chakki);
+    List<OtherExpense> findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List<MillType> types);
 
     /**
      * Find all other expenses by chakki flag and mill ID.
      */
-    List<OtherExpense> findAllByChakkiAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(boolean chakki, Long millId);
+    List<OtherExpense> findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List<MillType> types, Long millId);
 
     /**
      * Find all other expenses for a specific mill.
      */
-    List<OtherExpense> findAllByMillIdAndDeletedFalseOrderByChakkiAscDisplayOrderAsc(Long millId);
+    List<OtherExpense> findAllByMillIdAndDeletedFalseOrderByDisplayOrderAsc(Long millId);
 
     /**
      * Find all other expenses.
      */
-    List<OtherExpense> findAllByDeletedFalseOrderByChakkiAscDisplayOrderAsc();
+    List<OtherExpense> findAllByDeletedFalseOrderByDisplayOrderAsc();
 
     /**
      * Find by expense name, chakki flag and mill ID.
      */
-    Optional<OtherExpense> findByExpenseNameAndChakkiAndMillIdAndDeletedFalse(
-            String expenseName, boolean chakki, Long millId);
+    Optional<OtherExpense> findByExpenseNameAndTypeInAndMillIdAndDeletedFalse(
+            String expenseName, List<MillType> types, Long millId);
 
     /**
      * Find by expense name and chakki flag.
      */
-    Optional<OtherExpense> findByExpenseNameAndChakkiAndDeletedFalse(String expenseName, boolean chakki);
+    Optional<OtherExpense> findByExpenseNameAndTypeInAndDeletedFalse(String expenseName, List<MillType> types);
 
     /**
      * Find by ID.
@@ -57,6 +58,6 @@ public interface OtherExpenseRepo extends JpaRepository<OtherExpense, Long> {
     /**
      * Check if expense exists by name, chakki and mill.
      */
-    boolean existsByExpenseNameAndChakkiAndMillIdAndDeletedFalse(String expenseName, boolean chakki, Long millId);
+    boolean existsByExpenseNameAndTypeInAndMillIdAndDeletedFalse(String expenseName, List<MillType> types, Long millId);
 }
 

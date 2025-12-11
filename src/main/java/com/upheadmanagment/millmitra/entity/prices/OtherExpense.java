@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.entity.prices;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -28,7 +29,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 @Table(uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"expense_name", "chakki", "mill_id"})
+        @UniqueConstraint(columnNames = {"expense_name", "type", "mill_id"})
 })
 @DynamicUpdate
 @Audited
@@ -55,13 +56,9 @@ public class OtherExpense extends BaseEntity {
     @Column(name = "per_qtl_bulk")
     private BigDecimal perQtlBulk;
 
-    /**
-     * Flag to distinguish between chakki and non-chakki expenses.
-     * true = Chakki product expenses
-     * false = Non-chakki/Bulk product expenses
-     */
-    @Column(nullable = false)
-    private boolean chakki;
+
+    @Enumerated(EnumType.STRING)
+    private MillType type;
 
     /**
      * Display order for sorting expenses in the UI.

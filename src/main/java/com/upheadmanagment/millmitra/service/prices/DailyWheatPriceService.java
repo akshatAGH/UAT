@@ -100,9 +100,14 @@ public class DailyWheatPriceService extends BaseService {
 
     /**
      * Create or update wheat price for a date.
+     * Logic:
+     * 1. If Id is provided, update accordingly.
+     * 2. If Id is null, find by millId & priceDate.
+     * a. If present, update existing record.
+     * b. If not present, create new record.
      */
     @Transactional
-    public DailyWheatPriceDTO save(DailyWheatPriceDTO dto) throws InvalidArgumentException {
+    public DailyWheatPriceDTO save(DailyWheatPriceDTO dto) throws InvalidArgumentException, EntityNotFoundException {
         if (dto.getPriceDate() == null) {
             dto.setPriceDate(LocalDate.now());
         }
@@ -111,28 +116,41 @@ public class DailyWheatPriceService extends BaseService {
                     massagesUtil.languageProcess("dailyWheatPrice.priceRequired", null));
         }
 
-        // Check if price already exists for this date and mill
-        DailyWheatPrice existingPrice = null;
-        if (dto.getMillId() != null) {
-            existingPrice = dailyWheatPriceRepo.findByPriceDateAndMillIdAndDeletedFalse(
-                    dto.getPriceDate(), dto.getMillId()).orElse(null);
-        }
-
         DailyWheatPrice entity;
-        if (existingPrice != null) {
-            // Update existing
-            entity = existingPrice;
+
+        // 1. If Id is provided, update accordingly
+        if (dto.getId() != null) {
+            entity = dailyWheatPriceRepo.findByIdAndDeletedFalse(dto.getId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            massagesUtil.languageProcess("global.entity.notFound.message", null)));
             entity.setPricePerQuintal(dto.getPricePerQuintal());
+            entity.setPriceDate(dto.getPriceDate());
+            entity.setMillId(dto.getMillId());
             entity.setPriceSource(PRICE_SOURCE_MANUAL);
             entity.setBhaavBookId(null);
         } else {
-            // Create new
-            entity = DailyWheatPrice.builder()
-                    .priceDate(dto.getPriceDate())
-                    .millId(dto.getMillId())
-                    .pricePerQuintal(dto.getPricePerQuintal())
-                    .priceSource(PRICE_SOURCE_MANUAL)
-                    .build();
+            // 2. If Id is null, find by millId & priceDate
+            DailyWheatPrice existingPrice = null;
+            if (dto.getMillId() != null) {
+                existingPrice = dailyWheatPriceRepo.findByPriceDateAndMillIdAndDeletedFalse(
+                        dto.getPriceDate(), dto.getMillId()).orElse(null);
+            }
+
+            if (existingPrice != null) {
+                // 2a. If present, update existing record
+                entity = existingPrice;
+                entity.setPricePerQuintal(dto.getPricePerQuintal());
+                entity.setPriceSource(PRICE_SOURCE_MANUAL);
+                entity.setBhaavBookId(null);
+            } else {
+                // 2b. If not present, create new record
+                entity = DailyWheatPrice.builder()
+                        .priceDate(dto.getPriceDate())
+                        .millId(dto.getMillId())
+                        .pricePerQuintal(dto.getPricePerQuintal())
+                        .priceSource(PRICE_SOURCE_MANUAL)
+                        .build();
+            }
         }
 
         entity = dailyWheatPriceRepo.save(entity);
@@ -141,16 +159,46 @@ public class DailyWheatPriceService extends BaseService {
 
     /**
      * Update wheat price.
+     * Logic:
+     * 1. If Id is provided, update accordingly.
+     * 2. If Id is null, find by millId & priceDate.
+     * a. If present, update existing record.
+     * b. If not present, create new record.
      */
     @Transactional
     public DailyWheatPriceDTO update(DailyWheatPriceDTO dto) throws EntityNotFoundException {
-        DailyWheatPrice entity = dailyWheatPriceRepo.findByIdAndDeletedFalse(dto.getId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        massagesUtil.languageProcess("global.entity.notFound.message", null)));
+        DailyWheatPrice entity;
 
-        PartialUpdateUtil.updateIfNotNull(dto.getPricePerQuintal(), entity::setPricePerQuintal);
-        PartialUpdateUtil.updateIfNotNull(dto.getPriceDate(), entity::setPriceDate);
-        PartialUpdateUtil.updateIfNotNull(dto.getMillId(), entity::setMillId);
+        // 1. If Id is provided, update accordingly
+        if (dto.getId() != null) {
+            entity = dailyWheatPriceRepo.findByIdAndDeletedFalse(dto.getId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            massagesUtil.languageProcess("global.entity.notFound.message", null)));
+
+            PartialUpdateUtil.updateIfNotNull(dto.getPricePerQuintal(), entity::setPricePerQuintal);
+            PartialUpdateUtil.updateIfNotNull(dto.getPriceDate(), entity::setPriceDate);
+            PartialUpdateUtil.updateIfNotNull(dto.getMillId(), entity::setMillId);
+        } else {
+            // 2. If Id is null, find by millId & priceDate
+            DailyWheatPrice existingPrice = null;
+            if (dto.getMillId() != null && dto.getPriceDate() != null) {
+                existingPrice = dailyWheatPriceRepo.findByPriceDateAndMillIdAndDeletedFalse(
+                        dto.getPriceDate(), dto.getMillId()).orElse(null);
+            }
+
+            if (existingPrice != null) {
+                // 2a. If present, update existing record
+                entity = existingPrice;
+                PartialUpdateUtil.updateIfNotNull(dto.getPricePerQuintal(), entity::setPricePerQuintal);
+            } else {
+                // 2b. If not present, create new record
+                entity = DailyWheatPrice.builder()
+                        .priceDate(dto.getPriceDate() != null ? dto.getPriceDate() : LocalDate.now())
+                        .millId(dto.getMillId())
+                        .pricePerQuintal(dto.getPricePerQuintal())
+                        .build();
+            }
+        }
 
         entity.setPriceSource(PRICE_SOURCE_MANUAL);
         entity.setBhaavBookId(null);

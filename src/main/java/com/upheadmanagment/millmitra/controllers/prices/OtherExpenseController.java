@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.controllers.prices;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseDTO;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.prices.OtherExpenseService;
@@ -52,7 +53,7 @@ public class OtherExpenseController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(otherExpenseService.getByChakki(false, millId));
+        response.setData(otherExpenseService.getByChakki(MillType.FLOUR_MILL, millId));
         return ResponseEntity.ok(response);
     }
 
@@ -64,7 +65,7 @@ public class OtherExpenseController {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(otherExpenseService.getByChakki(true, millId));
+        response.setData(otherExpenseService.getByChakki(MillType.PESA_MILL, millId));
         return ResponseEntity.ok(response);
     }
 
