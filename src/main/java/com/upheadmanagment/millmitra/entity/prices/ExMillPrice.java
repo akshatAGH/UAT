@@ -59,3 +59,8 @@ public class ExMillPrice extends BaseEntity {
 
     private BigDecimal noPerUnit;
 }
+
+/*
+    REALIZATION : Calculate from unitPricePerQuintal * extraction/100
+    NET RATE : unitPricePerQuintal + bargain + freight
+*/

@@ -9,7 +9,7 @@ package com.upheadmanagment.millmitra.service.prices;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.OtherExpenseResponse;
 import com.upheadmanagment.millmitra.entity.prices.OtherExpense;
-import com.upheadmanagment.millmitra.enums.sales.OtherExpensesType;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.prices.OtherExpenseRepo;
@@ -43,22 +43,22 @@ public class OtherExpenseService extends BaseService {
         List<OtherExpense> globalExpenses;
 
         if (millId != null) {
-            Map<OtherExpensesType, List<OtherExpense>> data = otherExpenseRepo.findAllByMillIdAndDeletedFalseOrderByDisplayOrderAsc(millId).stream().collect(Collectors.groupingBy(
+            Map<MillType, List<OtherExpense>> data = otherExpenseRepo.findAllByMillIdAndDeletedFalseOrderByDisplayOrderAsc(millId).stream().collect(Collectors.groupingBy(
                     OtherExpense::getType,
                     Collectors.toList()
             ));
 
-            nonChakkiExpenses = data.getOrDefault(OtherExpensesType.FLOUR_MILL, List.of());
-            chakkiExpenses = data.getOrDefault(OtherExpensesType.PESA_MILL, List.of());
-            globalExpenses = data.getOrDefault(OtherExpensesType.COMMON, List.of());
+            nonChakkiExpenses = data.getOrDefault(MillType.FLOUR_MILL, List.of());
+            chakkiExpenses = data.getOrDefault(MillType.PESA_MILL, List.of());
+            globalExpenses = data.getOrDefault(MillType.COMMON, List.of());
         } else {
-            Map<OtherExpensesType, List<OtherExpense>> data = otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc().stream().collect(Collectors.groupingBy(
+            Map<MillType, List<OtherExpense>> data = otherExpenseRepo.findAllByDeletedFalseOrderByDisplayOrderAsc().stream().collect(Collectors.groupingBy(
                     OtherExpense::getType,
                     Collectors.toList()
             ));
-            nonChakkiExpenses = data.getOrDefault(OtherExpensesType.FLOUR_MILL, List.of());
-            chakkiExpenses = data.getOrDefault(OtherExpensesType.PESA_MILL, List.of());
-            globalExpenses = data.getOrDefault(OtherExpensesType.COMMON, List.of());
+            nonChakkiExpenses = data.getOrDefault(MillType.FLOUR_MILL, List.of());
+            chakkiExpenses = data.getOrDefault(MillType.PESA_MILL, List.of());
+            globalExpenses = data.getOrDefault(MillType.COMMON, List.of());
         }
 
         return OtherExpenseResponse.builder()
@@ -71,12 +71,12 @@ public class OtherExpenseService extends BaseService {
     /**
      * Get expenses by type flag.
      */
-    public List<OtherExpenseDTO> getByChakki(OtherExpensesType type, Long millId) {
+    public List<OtherExpenseDTO> getByChakki(MillType type, Long millId) {
         List<OtherExpense> expenses;
         if (millId != null) {
-            expenses = otherExpenseRepo.findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, OtherExpensesType.COMMON), millId);
+            expenses = otherExpenseRepo.findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, MillType.COMMON), millId);
         } else {
-            expenses = otherExpenseRepo.findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, OtherExpensesType.COMMON));
+            expenses = otherExpenseRepo.findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List.of(type, MillType.COMMON));
         }
         return expenses.stream().map(this::mapToDTO).collect(Collectors.toList());
     }
@@ -117,7 +117,7 @@ public class OtherExpenseService extends BaseService {
         // Check for duplicate
         if (dto.getMillId() != null) {
             if (otherExpenseRepo.existsByExpenseNameAndTypeInAndMillIdAndDeletedFalse(
-                    dto.getExpenseName(), (dto.getType().equals(OtherExpensesType.COMMON) ? List.of(dto.getType()) : List.of(dto.getType(), OtherExpensesType.COMMON)), dto.getMillId())) {
+                    dto.getExpenseName(), (dto.getType().equals(MillType.COMMON) ? List.of(dto.getType()) : List.of(dto.getType(), MillType.COMMON)), dto.getMillId())) {
                 throw new InvalidArgumentException(
                         massagesUtil.languageProcess("otherExpense.alreadyExists", null));
             }

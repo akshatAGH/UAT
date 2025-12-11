@@ -12,7 +12,7 @@ package com.upheadmanagment.millmitra.enums.sales;
  * @author SUNIT MAL
  * @since 10-12-25
  */
-public enum OtherExpensesType {
+public enum MillType {
     FLOUR_MILL,
     PESA_MILL,
     COMMON

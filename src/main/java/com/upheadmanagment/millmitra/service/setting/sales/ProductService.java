@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.LogsWithDate;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCategories;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
@@ -247,9 +248,15 @@ public class ProductService extends BaseService {
             bagMapping.setInternalBrand(product.isInternalBrand());
             bagMapping.setGstPercentage(gstPercentage);
             if (parent != null && operation != null && operationValue != null) {
-                bagMapping.setParentProductBagMapping(parent);
                 bagMapping.setOperation(operation);
-                bagMapping.setOperationValue(operationValue);
+                if (operation.equals(ArithmeticOperation.NONE)) {
+                    bagMapping.setParentProductBagMapping(null);
+                    bagMapping.setOperationValue(null);
+                } else {
+                    bagMapping.setParentProductBagMapping(parent);
+                    bagMapping.setOperationValue(operationValue);
+                }
+
             }
             return productBagMappingRepo.save(bagMapping);
         });
@@ -306,5 +313,18 @@ public class ProductService extends BaseService {
      */
     public List<ProductDTO> getProductCategories() {
         return productsRepo.findAllByDeletedFalse().stream().map(this::mapFromProductEntity).toList();
+    }
+
+    public List<ProductCategories> getAllProductCategories() {
+        return productsRepo.findAllByDeletedFalse().stream().map(this::mapToDTO).toList();
+    }
+
+    public ProductCategories updateProductCategory(ProductCategories request) throws EntityNotFoundException {
+        Products products = productsRepo.findByIdAndDeletedFalse(request.getId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
+        PartialUpdateUtil.updateIfNotNull(request.getProductName(), products::setProductName);
+        PartialUpdateUtil.updateIfNotNull(request.getProductNameHindi(), products::setProductNameHindi);
+        Products finalProducts = productsRepo.save(products);
+        return mapToDTO(finalProducts);
     }
 }

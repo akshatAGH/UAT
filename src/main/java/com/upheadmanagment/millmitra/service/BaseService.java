@@ -25,6 +25,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheck
 import com.upheadmanagment.millmitra.dto.request_response.inward.receipt.ReceiptInformationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.ExMillPriceBookDTO;
+import com.upheadmanagment.millmitra.dto.request_response.prices.RealizationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.SmallPackingRecord;
@@ -42,6 +43,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.transport.Transp
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.SchedulerPropertiesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCategories;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.BagDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.ShortageMarginDTO;
@@ -64,6 +66,7 @@ import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
 import com.upheadmanagment.millmitra.entity.prices.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.prices.Freight;
+import com.upheadmanagment.millmitra.entity.prices.Realization;
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
 import com.upheadmanagment.millmitra.entity.production.Shooting;
 import com.upheadmanagment.millmitra.entity.production.SmallPacking;
@@ -1150,6 +1153,20 @@ public class BaseService {
     }
 
     /**
+     * Maps a `Products` entity to a `ProductDTO`.
+     * This method retrieves additional information from the product bag mapping repository and sets the appropriate fields in the DTO.
+     *
+     * @param products The `Products` entity to map.
+     * @return The mapped `ProductDTO` object with additional details.
+     */
+    public ProductCategories mapToDTO(Products products) {
+        if (products == null) {
+            return null;
+        }
+        return modelMapper.map(products, ProductCategories.class);
+    }
+
+    /**
      * Maps a `ProductBagMapping` entity to a `ProductBagMappingDTO`.
      * This method retrieves additional information from the product and ex-mill price repositories and sets the appropriate fields in the DTO.
      *
@@ -1829,4 +1846,15 @@ public class BaseService {
     protected ReceiptInformationDTO mapFromReceiptInformationEntity(ReceiptInformation receiptInformation) {
         return modelMapper.map(receiptInformation, ReceiptInformationDTO.class);
     }
+
+    /**
+     * Map entity to DTO.
+     */
+    protected RealizationDTO mapToDTO(Realization entity) {
+        if (entity == null) {
+            return null;
+        }
+        return modelMapper.map(entity, RealizationDTO.class);
+    }
+
 }

@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.repository.prices;
 
 import com.upheadmanagment.millmitra.entity.prices.OtherExpense;
-import com.upheadmanagment.millmitra.enums.sales.OtherExpensesType;
+import com.upheadmanagment.millmitra.enums.sales.MillType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -22,12 +22,12 @@ public interface OtherExpenseRepo extends JpaRepository<OtherExpense, Long> {
      * chakki = true -> Chakki product expenses
      * chakki = false -> Non-chakki/Bulk product expenses
      */
-    List<OtherExpense> findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List<OtherExpensesType> types);
+    List<OtherExpense> findAllByTypeInAndDeletedFalseOrderByDisplayOrderAsc(List<MillType> types);
 
     /**
      * Find all other expenses by chakki flag and mill ID.
      */
-    List<OtherExpense> findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List<OtherExpensesType> types, Long millId);
+    List<OtherExpense> findAllByTypeInAndMillIdAndDeletedFalseOrderByDisplayOrderAsc(List<MillType> types, Long millId);
 
     /**
      * Find all other expenses for a specific mill.
@@ -43,12 +43,12 @@ public interface OtherExpenseRepo extends JpaRepository<OtherExpense, Long> {
      * Find by expense name, chakki flag and mill ID.
      */
     Optional<OtherExpense> findByExpenseNameAndTypeInAndMillIdAndDeletedFalse(
-            String expenseName, List<OtherExpensesType> types, Long millId);
+            String expenseName, List<MillType> types, Long millId);
 
     /**
      * Find by expense name and chakki flag.
      */
-    Optional<OtherExpense> findByExpenseNameAndTypeInAndDeletedFalse(String expenseName, List<OtherExpensesType> types);
+    Optional<OtherExpense> findByExpenseNameAndTypeInAndDeletedFalse(String expenseName, List<MillType> types);
 
     /**
      * Find by ID.
@@ -58,6 +58,6 @@ public interface OtherExpenseRepo extends JpaRepository<OtherExpense, Long> {
     /**
      * Check if expense exists by name, chakki and mill.
      */
-    boolean existsByExpenseNameAndTypeInAndMillIdAndDeletedFalse(String expenseName, List<OtherExpensesType> types, Long millId);
+    boolean existsByExpenseNameAndTypeInAndMillIdAndDeletedFalse(String expenseName, List<MillType> types, Long millId);
 }
 
