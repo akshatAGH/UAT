@@ -42,6 +42,6 @@ public class DailyGoal extends BaseEntity {
     private LocalDate goalDate;
 
     @JsonManagedReference
-    @OneToMany(mappedBy = "dailyGoal", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "dailyGoal", cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
     private List<DailyGoalProducts> products;
 }
