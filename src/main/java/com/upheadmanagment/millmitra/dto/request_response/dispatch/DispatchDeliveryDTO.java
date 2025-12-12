@@ -10,8 +10,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import com.upheadmanagment.millmitra.enums.sales.DispatchType;
@@ -59,4 +59,8 @@ public class DispatchDeliveryDTO extends BaseDTO {
 
     @JsonSerialize(using = BigDecimalToDoubleSerializer.class)
     private BigDecimal kathaWeight;
+
+    private String biltyNo;
+
+    private Boolean invoice;
 }
