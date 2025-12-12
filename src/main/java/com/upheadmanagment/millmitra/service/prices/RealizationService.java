@@ -296,7 +296,7 @@ public class RealizationService extends BaseService {
             BigDecimal calculatedValue = calculateRealizationFromTrading(dto.getType(), dto.getMillId());
             dto.setValue(calculatedValue);
         }
-        if (!dto.getParamValue().equals(entity.getParamValue())) {
+        if (Objects.nonNull(dto.getParamValue()) && !dto.getParamValue().equals(entity.getParamValue())) {
             if (dto.getName().equals(RealizationName.REALIZATION_FROM_MOISTURE_GAIN) && dto.getValue() == null) {
                 BigDecimal calculatedValue = calculateRealizationFromMoistureGain(dto.getType(), dto.getMillId(), dto.getParamValue());
                 dto.setValue(calculatedValue);
@@ -313,7 +313,6 @@ public class RealizationService extends BaseService {
         entity = realizationRepo.save(entity);
         return mapToDTO(entity);
     }
-
 
     /**
      * Delete a realization (soft delete).
@@ -341,6 +340,7 @@ public class RealizationService extends BaseService {
                 }
                 return update(dto);
             } catch (Exception e) {
+                log.info("Error updating realization ID {}: ", dto.getId(), e);
                 // Skip failed items, log error
                 return null;
             }
@@ -358,7 +358,7 @@ public class RealizationService extends BaseService {
 
             for (ExMillPrice exMillPrice : exMillPrices) {
                 BigDecimal realizationValue = exMillPrice.getUnitPricePerQuintal()
-                        .multiply(exMillPrice.getExtraction())
+                        .multiply(Objects.requireNonNullElse(exMillPrice.getExtraction(), BigDecimal.ZERO))
                         .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
                 total = total.add(realizationValue);
             }
