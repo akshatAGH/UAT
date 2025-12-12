@@ -41,7 +41,7 @@ public interface ShootingRepo extends JpaRepository<Shooting, Long> {
     boolean existsByShiftIdAndDeletedFalse(String shiftId);
 
     @Query(value = """
-            SELECT CASE WHEN COUNT(s.id) > 0 THEN TRUE ELSE FALSE END
+            SELECT CASE WHEN COUNT(*) > 0 THEN TRUE ELSE FALSE END
             FROM shooting s
             WHERE JSON_OVERLAPS(s.associated_mill_ids, CAST(:millIds AS JSON))
             AND s.deleted = 'false'
