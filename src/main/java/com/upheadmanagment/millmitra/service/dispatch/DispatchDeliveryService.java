@@ -296,6 +296,10 @@ public class DispatchDeliveryService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBillWeight(), dispatchDelivery::setBillWeight);
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
         PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
+        if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
+            dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
+        }
         return mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
     }
 
@@ -325,6 +329,10 @@ public class DispatchDeliveryService extends BaseService {
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBillWeight(), dispatchDelivery::setBillWeight);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
                 PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
+                if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
+                    dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
+                }
 
                 DispatchDeliveryDTO mappedDto = mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
                 res.add(mappedDto);
