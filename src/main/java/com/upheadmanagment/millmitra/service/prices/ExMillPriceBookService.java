@@ -61,6 +61,8 @@ public class ExMillPriceBookService extends BaseService {
     private MessageSource messageSource;
     @Autowired
     private FirebaseService firebaseService;
+    @Autowired
+    private RealizationService realizationService;
 
     /**
      * Method: save
@@ -93,6 +95,10 @@ public class ExMillPriceBookService extends BaseService {
             exMillPrice.setUnitPricePerBag(exMillPriceBookDTO.getUnitPricePerBag());
         }
         exMillPrice = exMillPriceRepo.save(exMillPrice);
+
+        // Sync realizations when ex-mill price changes
+        realizationService.onExMillPriceChange(exMillPrice.getMillId());
+
         return mapFromExMillPriceEntity(exMillPrice);
     }
 
@@ -149,6 +155,10 @@ public class ExMillPriceBookService extends BaseService {
         }
 
         existingExMillPrice = exMillPriceRepo.save(finalExistingExMillPrice);
+
+        // Sync realizations when ex-mill price changes
+        realizationService.onExMillPriceChange(existingExMillPrice.getMillId());
+
         return mapFromExMillPriceEntity(existingExMillPrice);
     }
 
@@ -219,6 +229,10 @@ public class ExMillPriceBookService extends BaseService {
         ExMillPrice exMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null)));
         exMillPrice.setDeleted(true);
         exMillPrice = exMillPriceRepo.save(exMillPrice);
+
+        // Sync realizations when ex-mill price is deleted
+        realizationService.onExMillPriceChange(exMillPrice.getMillId());
+
         return mapFromExMillPriceEntity(exMillPrice);
     }
 
