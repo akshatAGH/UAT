@@ -6,11 +6,22 @@
 
 package com.upheadmanagment.millmitra.service.features;
 
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalProductResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
+import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
+import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
+import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
+import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
+import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * BaseServiceImpl
@@ -21,6 +32,11 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class BrokerAppBaseService extends BaseService {
+    @Autowired
+    private ProductBagMappingRepo productBagMappingRepo;
+    @Autowired
+    private RoutesRepo routesRepo;
+
     /**
      * mapFromEntityToDTO - Maps a Routes entity to a DTO.
      * <p>
@@ -34,5 +50,94 @@ public class BrokerAppBaseService extends BaseService {
             return null;
         }
         return modelMapper.map(routes, RoutesResponse.class);
+    }
+
+    /**
+     * mapToDTO - Maps a DailyGoal entity to a DTO.
+     *
+     * @param dailyGoal The DailyGoal entity to map.
+     * @return DailyGoalResponse containing the mapped details.
+     */
+    protected DailyGoalResponse mapToDTO(DailyGoal dailyGoal) {
+        if (dailyGoal == null) {
+            return null;
+        }
+        DailyGoalResponse response = modelMapper.map(dailyGoal, DailyGoalResponse.class);
+
+        // Map salesExecutive from User entity
+        if (dailyGoal.getSalesExecutiveId() != null) {
+            userRepo.findById(dailyGoal.getSalesExecutiveId())
+                    .ifPresent(user -> response.setSalesExecutive(mapFromUserEntity(user)));
+        }
+
+        // Map route from Routes entity
+        if (dailyGoal.getRouteId() != null) {
+            routesRepo.findByIdAndDeletedFalse(dailyGoal.getRouteId())
+                    .ifPresent(route -> response.setRoute(mapToDTO(route)));
+        }
+
+        // Map products
+        if (dailyGoal.getProducts() != null) {
+            List<DailyGoalProductResponse> productResponses = dailyGoal.getProducts().stream()
+                    .filter(p -> !p.isDeleted())
+                    .map(this::mapProductToDTO)
+                    .toList();
+            response.setProducts(productResponses);
+        }
+
+        return response;
+    }
+
+    /**
+     * mapProductToDTO - Maps a DailyGoalProducts entity to a DTO.
+     *
+     * @param product The DailyGoalProducts entity to map.
+     * @return DailyGoalProductResponse containing the mapped details.
+     */
+    protected DailyGoalProductResponse mapProductToDTO(DailyGoalProducts product) {
+        if (product == null) {
+            return null;
+        }
+        DailyGoalProductResponse response = modelMapper.map(product, DailyGoalProductResponse.class);
+        // Set dailyGoalId
+        if (product.getDailyGoal() != null) {
+            response.setDailyGoalId(product.getDailyGoal().getId());
+        }
+
+        // Map productBagMapping from ProductBagMapping entity
+        if (product.getProductBagMappingId() != null) {
+            productBagMappingRepo.findByIdAndDeletedFalse(product.getProductBagMappingId())
+                    .ifPresent(pbm -> response.setProductBagMapping(mapFromProductBagMapping(pbm)));
+        }
+
+        return response;
+    }
+
+    /**
+     * mapToDTO - Maps a MonthlyGoal entity to a DTO.
+     *
+     * @param monthlyGoal The MonthlyGoal entity to map.
+     * @return MonthlyGoalResponse containing the mapped details.
+     */
+    protected MonthlyGoalResponse mapToDTO(MonthlyGoal monthlyGoal) {
+        if (monthlyGoal == null) {
+            return null;
+        }
+        MonthlyGoalResponse response = modelMapper.map(monthlyGoal, MonthlyGoalResponse.class);
+
+
+        // Map salesExecutive from User entity
+        if (monthlyGoal.getSalesExecutiveId() != null) {
+            userRepo.findById(monthlyGoal.getSalesExecutiveId())
+                    .ifPresent(user -> response.setSalesExecutive(mapFromUserEntity(user)));
+        }
+
+        // Map productBagMapping from ProductBagMapping entity
+        if (monthlyGoal.getProductBagMappingId() != null) {
+            productBagMappingRepo.findByIdAndDeletedFalse(monthlyGoal.getProductBagMappingId())
+                    .ifPresent(productBagMapping -> response.setProductBagMapping(mapFromProductBagMapping(productBagMapping)));
+        }
+
+        return response;
     }
 }
