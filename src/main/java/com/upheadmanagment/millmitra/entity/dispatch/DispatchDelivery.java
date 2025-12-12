@@ -47,4 +47,6 @@ public class DispatchDelivery extends BaseEntity {
 
     private BigDecimal billWeight;
     private BigDecimal kathaWeight;
+    private String biltyNo;
+    private boolean invoice;
 }

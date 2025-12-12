@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.service.features.broker_app.goal_planning;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planning.DailyGoalProductRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planning.DailyGoalRequest;
-import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalProductResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
@@ -16,11 +15,8 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.Da
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.DailyGoalProductsRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.DailyGoalRepo;
-import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
-import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -50,9 +46,6 @@ public class DailyGoalService extends BrokerAppBaseService {
 
     private final DailyGoalRepo dailyGoalRepo;
     private final DailyGoalProductsRepo dailyGoalProductsRepo;
-    private final UserRepo userRepo;
-    private final RoutesRepo routesRepo;
-    private final ProductBagMappingRepo productBagMappingRepo;
     private final MassagesUtil massagesUtil;
 
     /**
@@ -210,84 +203,4 @@ public class DailyGoalService extends BrokerAppBaseService {
         return mapToDTO(dailyGoal);
     }
 
-    /**
-     * mapToDTO - Maps a DailyGoal entity to a DTO.
-     *
-     * @param dailyGoal The DailyGoal entity to map.
-     * @return DailyGoalResponse containing the mapped details.
-     */
-    private DailyGoalResponse mapToDTO(DailyGoal dailyGoal) {
-        if (dailyGoal == null) {
-            return null;
-        }
-        DailyGoalResponse response = DailyGoalResponse.builder()
-                .targetAmount(dailyGoal.getTargetAmount())
-                .goalDate(dailyGoal.getGoalDate())
-                .build();
-
-        // Set base entity fields
-        response.setId(dailyGoal.getId());
-        response.setCreatedAt(dailyGoal.getCreatedAt());
-        response.setUpdatedAt(dailyGoal.getUpdatedAt());
-        response.setCreatedBy(dailyGoal.getCreatedBy());
-        response.setUpdatedBy(dailyGoal.getUpdatedBy());
-
-        // Map salesExecutive from User entity
-        if (dailyGoal.getSalesExecutiveId() != null) {
-            userRepo.findById(dailyGoal.getSalesExecutiveId())
-                    .ifPresent(user -> response.setSalesExecutive(mapFromUserEntity(user)));
-        }
-
-        // Map route from Routes entity
-        if (dailyGoal.getRouteId() != null) {
-            routesRepo.findByIdAndDeletedFalse(dailyGoal.getRouteId())
-                    .ifPresent(route -> response.setRoute(mapToDTO(route)));
-        }
-
-        // Map products
-        if (dailyGoal.getProducts() != null) {
-            List<DailyGoalProductResponse> productResponses = dailyGoal.getProducts().stream()
-                    .filter(p -> !p.isDeleted())
-                    .map(this::mapProductToDTO)
-                    .toList();
-            response.setProducts(productResponses);
-        }
-
-        return response;
-    }
-
-    /**
-     * mapProductToDTO - Maps a DailyGoalProducts entity to a DTO.
-     *
-     * @param product The DailyGoalProducts entity to map.
-     * @return DailyGoalProductResponse containing the mapped details.
-     */
-    private DailyGoalProductResponse mapProductToDTO(DailyGoalProducts product) {
-        if (product == null) {
-            return null;
-        }
-        DailyGoalProductResponse response = DailyGoalProductResponse.builder()
-                .quantity(product.getQuantity())
-                .build();
-
-        // Set base entity fields
-        response.setId(product.getId());
-        response.setCreatedAt(product.getCreatedAt());
-        response.setUpdatedAt(product.getUpdatedAt());
-        response.setCreatedBy(product.getCreatedBy());
-        response.setUpdatedBy(product.getUpdatedBy());
-
-        // Set dailyGoalId
-        if (product.getDailyGoal() != null) {
-            response.setDailyGoalId(product.getDailyGoal().getId());
-        }
-
-        // Map productBagMapping from ProductBagMapping entity
-        if (product.getProductBagMappingId() != null) {
-            productBagMappingRepo.findByIdAndDeletedFalse(product.getProductBagMappingId())
-                    .ifPresent(pbm -> response.setProductBagMapping(mapFromProductBagMapping(pbm)));
-        }
-
-        return response;
-    }
 }

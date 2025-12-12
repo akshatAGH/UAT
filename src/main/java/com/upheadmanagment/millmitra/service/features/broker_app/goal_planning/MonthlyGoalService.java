@@ -13,9 +13,7 @@ import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
-import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -41,8 +39,6 @@ import java.util.Objects;
 public class MonthlyGoalService extends BrokerAppBaseService {
 
     private final MonthlyGoalRepo monthlyGoalRepo;
-    private final UserRepo userRepo;
-    private final ProductBagMappingRepo productBagMappingRepo;
     private final MassagesUtil massagesUtil;
 
     /**
@@ -151,43 +147,5 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                 });
 
         return mapToDTO(monthlyGoal);
-    }
-
-    /**
-     * mapToDTO - Maps a MonthlyGoal entity to a DTO.
-     *
-     * @param monthlyGoal The MonthlyGoal entity to map.
-     * @return MonthlyGoalResponse containing the mapped details.
-     */
-    private MonthlyGoalResponse mapToDTO(MonthlyGoal monthlyGoal) {
-        if (monthlyGoal == null) {
-            return null;
-        }
-        MonthlyGoalResponse response = MonthlyGoalResponse.builder()
-                .targetAmount(monthlyGoal.getTargetAmount())
-                .monthOfYear(monthlyGoal.getMonthOfYear())
-                .year(monthlyGoal.getYear())
-                .build();
-
-        // Set base entity fields
-        response.setId(monthlyGoal.getId());
-        response.setCreatedAt(monthlyGoal.getCreatedAt());
-        response.setUpdatedAt(monthlyGoal.getUpdatedAt());
-        response.setCreatedBy(monthlyGoal.getCreatedBy());
-        response.setUpdatedBy(monthlyGoal.getUpdatedBy());
-
-        // Map salesExecutive from User entity
-        if (monthlyGoal.getSalesExecutiveId() != null) {
-            userRepo.findById(monthlyGoal.getSalesExecutiveId())
-                    .ifPresent(user -> response.setSalesExecutive(mapFromUserEntity(user)));
-        }
-
-        // Map productBagMapping from ProductBagMapping entity
-        if (monthlyGoal.getProductBagMappingId() != null) {
-            productBagMappingRepo.findByIdAndDeletedFalse(monthlyGoal.getProductBagMappingId())
-                    .ifPresent(productBagMapping -> response.setProductBagMapping(mapFromProductBagMapping(productBagMapping)));
-        }
-
-        return response;
     }
 }
