@@ -31,7 +31,7 @@ public interface ExMillPriceRepo extends JpaRepository<ExMillPrice, Long> {
 
     @Query("""
             SELECT e FROM ExMillPrice e
-            WHERE e.millId = :millId AND
+            WHERE e.millId = :millId AND e.extraction IS NOT NULL AND e.deleted = false AND
             ((:chakki = true AND e.productBagMappingId IN
                 (SELECT pbm.id FROM ProductBagMapping pbm
                  WHERE pbm.chakkiProduct = true AND pbm.deleted = false)

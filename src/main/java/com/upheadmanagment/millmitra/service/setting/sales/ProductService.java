@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.LogsWithDate;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCatalogue;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductQuantityLog;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
@@ -247,9 +248,15 @@ public class ProductService extends BaseService {
             bagMapping.setInternalBrand(product.isInternalBrand());
             bagMapping.setGstPercentage(gstPercentage);
             if (parent != null && operation != null && operationValue != null) {
-                bagMapping.setParentProductBagMapping(parent);
                 bagMapping.setOperation(operation);
-                bagMapping.setOperationValue(operationValue);
+                if (operation.equals(ArithmeticOperation.NONE)) {
+                    bagMapping.setParentProductBagMapping(null);
+                    bagMapping.setOperationValue(null);
+                } else {
+                    bagMapping.setParentProductBagMapping(parent);
+                    bagMapping.setOperationValue(operationValue);
+                }
+
             }
             return productBagMappingRepo.save(bagMapping);
         });
@@ -306,5 +313,56 @@ public class ProductService extends BaseService {
      */
     public List<ProductDTO> getProductCategories() {
         return productsRepo.findAllByDeletedFalse().stream().map(this::mapFromProductEntity).toList();
+    }
+
+    /**
+     * getAllProductCatalogue - Retrieves all product catalogues.
+     * <p>
+     * Logic:
+     * This method fetches all products that are not marked as deleted and maps them to ProductCatalogue DTOs.
+     *
+     * @return A list of all product catalogues as ProductCatalogue objects.
+     */
+    public List<ProductCatalogue> getAllProductCatalogue() {
+        return productsRepo.findAllByDeletedFalse().stream().map(this::mapToDTO).toList();
+    }
+
+    /**
+     * updateProductCatalogue - Updates an existing product catalogue.
+     * <p>
+     * Logic:
+     * This method retrieves a product by its ID and updates its name fields if they are not null.
+     *
+     * @param request The ProductCatalogue object containing the updated details.
+     * @return The updated product catalogue as a ProductCatalogue object.
+     * @throws EntityNotFoundException If the product is not found.
+     */
+    @Transactional
+    public ProductCatalogue updateProductCatalogue(ProductCatalogue request) throws EntityNotFoundException {
+        Products products = productsRepo.findByIdAndDeletedFalse(request.getId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
+        PartialUpdateUtil.updateIfNotNull(request.getProductName(), products::setProductName);
+        PartialUpdateUtil.updateIfNotNull(request.getProductNameHindi(), products::setProductNameHindi);
+        Products finalProducts = productsRepo.save(products);
+        return mapToDTO(finalProducts);
+    }
+
+    /**
+     * deleteProductCatalogue - Deletes a product catalogue by marking it as deleted.
+     * <p>
+     * Logic:
+     * This method retrieves a product by its ID, marks it as deleted, and saves it.
+     *
+     * @param id The ID of the product catalogue to be deleted.
+     * @return The deleted product catalogue as a ProductCatalogue object.
+     * @throws EntityNotFoundException If the product is not found.
+     */
+    @Transactional
+    public ProductCatalogue deleteProductCatalogue(Long id) throws EntityNotFoundException {
+        Products products = productsRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
+        products.setDeleted(true);
+        Products finalProducts = productsRepo.save(products);
+        return mapToDTO(finalProducts);
     }
 }

@@ -108,5 +108,37 @@ public class RealizationController {
         response.setMessage(massagesUtil.languageProcess("global.delete.success.message", null));
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Sync realizations for a specific mill.
+     * This endpoint triggers recalculation of REALIZATION_FROM_TRADING and REALIZATION_FROM_MOISTURE_GAIN
+     * values based on current data from dependent tables (ExMillPrice, DailyWheatPrice, OtherExpense).
+     *
+     * @param millId The mill ID for which to sync realizations.
+     * @return Success response.
+     */
+    @PostMapping("/sync")
+    public ResponseEntity<Object> syncRealizations(@RequestParam Long millId) {
+        realizationService.syncRealizationsForMill(millId);
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Sync all realizations across all mills.
+     * This endpoint triggers recalculation of all realization values for all mills.
+     *
+     * @return Success response.
+     */
+    @PostMapping("/sync-all")
+    public ResponseEntity<Object> syncAllRealizations() {
+        realizationService.syncAllRealizations();
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
 }
 
