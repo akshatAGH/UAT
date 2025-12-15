@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.dto.request_response.inward;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
+import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckReportDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.TallyStatus;
+import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@EqualsAndHashCode(callSuper = true)
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class InboundingDTO extends BaseDTO {
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long brokerId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long partyId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long shipmentId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long saudaId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long inwardBagDetailsId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long initialQualityCheckReportId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long intermediateQualityCheckReportId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long inwardWeightId;
+
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    public BigDecimal paymentAmount;
+    @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
+    public BigDecimal deductedPaymentAmount;
+    public boolean paymentDisplay;
+    public boolean claimTriggered;
+    public SaudaStatus saudaStatus;
+    public BigDecimal unloadingCharge;
+    public BigDecimal finalWeight;
+    public BigDecimal finalGrossWeight;
+    public BigDecimal less;
+    public BigDecimal additionalDeduction;
+
+    // Added fields for final moisture/refraction and their deduction amounts
+    public BigDecimal finalMoisture;
+    public BigDecimal finalRefraction;
+    public BigDecimal moistureDeduction;
+    public BigDecimal reflectionDeduction;
+
+    public BigDecimal shortage;
+    public TallyStatus tallyStatus;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public BrokerDTO broker;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public PartyDto party;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public ShipmentDTO shipment;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public SaudaBookDTO sauda;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public InwardWeightDTO inwardWeight;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public QualityCheckReportDTO initialQualityCheckReport;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public QualityCheckReportDTO intermediateQualityCheckReport;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public UnloadingReportDTO unloadingReport;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public List<Claims> claims;
+    // Bank / payment account information
+    private String accountName;
+    private String accountNumber;
+    private String ifscCode;
+    private String bankName;
+    private String bankBranch;
+    private String bankAddress;
+    private String remark;
+    private boolean tdsApplicable;
+
+    private BigDecimal yearlyTurnover;
+}

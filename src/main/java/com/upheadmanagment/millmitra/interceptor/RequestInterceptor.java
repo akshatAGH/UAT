@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -8,8 +8,8 @@ package com.upheadmanagment.millmitra.interceptor;
 
 import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.exception.UserNotAllowException;
-import com.upheadmanagment.millmitra.repository.UserRepo;
-import com.upheadmanagment.millmitra.security.UserAuthProvider;
+import com.upheadmanagment.millmitra.repository.auth.UserRepo;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import jakarta.servlet.http.HttpServletRequest;

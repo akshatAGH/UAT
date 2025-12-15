@@ -7,16 +7,16 @@
 package com.upheadmanagment.millmitra.listener;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.upheadmanagment.millmitra.dto.ProductBagMappingDTO;
-import com.upheadmanagment.millmitra.dto.TransportRequestDTO;
-import com.upheadmanagment.millmitra.dto.records.TransporterIds;
-import com.upheadmanagment.millmitra.entity.TransportSMSRecord;
-import com.upheadmanagment.millmitra.event.TransportWhatsAppApproveMessageEvent;
-import com.upheadmanagment.millmitra.event.TransportWhatsAppNegotiationMessageEvent;
-import com.upheadmanagment.millmitra.event.TransportWhatsAppNetworkMessageEvent;
-import com.upheadmanagment.millmitra.event.TransportWhatsAppRejectMessageEvent;
-import com.upheadmanagment.millmitra.repository.SegmentationRepo;
-import com.upheadmanagment.millmitra.repository.TransportSMSRecordRepo;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.TransporterIds;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.transport.TransportRequestDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.entity.notification.TransportSMSRecord;
+import com.upheadmanagment.millmitra.event.transport.TransportWhatsAppApproveMessageEvent;
+import com.upheadmanagment.millmitra.event.transport.TransportWhatsAppNegotiationMessageEvent;
+import com.upheadmanagment.millmitra.event.transport.TransportWhatsAppNetworkMessageEvent;
+import com.upheadmanagment.millmitra.event.transport.TransportWhatsAppRejectMessageEvent;
+import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSMSRecordRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.ListUtils;

@@ -1,0 +1,55 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.dto.request_response.setting.product;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@EqualsAndHashCode(callSuper = true)
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class ProductDTO extends BaseDTO {
+    private String productName;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String productNameHindi;
+    private BigDecimal unitPricePerQuintal; // NOT USED
+    private BigDecimal unitPricePerBag;// NOT USED
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BigDecimal quantityPerUnit;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BigDecimal quantityPerBag;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String type;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BigDecimal quantity;// NOT USED
+
+    private BigDecimal freightAmount;
+    private BigDecimal additionalAmount;
+    private BigDecimal totalAmount;
+    private BigDecimal saudaAmount;
+
+    private Boolean internalBrand;
+
+    private List<Double> bagWeightList;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private double bagWeight;
+    private String productSku;
+    private String productSKUHindi;
+
+    private String tallyItemName;
+    private String tallySalesAccountName;
+
+}
+

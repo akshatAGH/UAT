@@ -8,8 +8,8 @@ package com.upheadmanagment.millmitra.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.annotation.LogApiRequest;
-import com.upheadmanagment.millmitra.entity.WhatsAppApiLog;
-import com.upheadmanagment.millmitra.repository.WhatsAppApiLogRepo;
+import com.upheadmanagment.millmitra.entity.notification.WhatsAppApiLog;
+import com.upheadmanagment.millmitra.repository.setting.WhatsAppApiLogRepo;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;

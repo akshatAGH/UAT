@@ -6,7 +6,7 @@
 
 package com.upheadmanagment.millmitra.serializer;
 
-import com.upheadmanagment.millmitra.enums.Roles;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;

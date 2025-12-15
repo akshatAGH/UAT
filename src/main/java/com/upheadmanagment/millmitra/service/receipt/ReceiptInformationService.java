@@ -6,10 +6,10 @@
 
 package com.upheadmanagment.millmitra.service.receipt;
 
-import com.upheadmanagment.millmitra.dto.receipt.ReceiptInformationDTO;
-import com.upheadmanagment.millmitra.entity.ReceiptInformation;
+import com.upheadmanagment.millmitra.dto.request_response.inward.receipt.ReceiptInformationDTO;
+import com.upheadmanagment.millmitra.entity.settings.purchase.ReceiptInformation;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.ReceiptInformationRepository;
+import com.upheadmanagment.millmitra.repository.inward.ReceiptInformationRepository;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.RequiredArgsConstructor;

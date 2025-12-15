@@ -6,8 +6,8 @@
 
 package com.upheadmanagment.millmitra.utils;
 
-import com.upheadmanagment.millmitra.entity.State;
-import com.upheadmanagment.millmitra.repository.StateRepo;
+import com.upheadmanagment.millmitra.entity.settings.purchase.State;
+import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 

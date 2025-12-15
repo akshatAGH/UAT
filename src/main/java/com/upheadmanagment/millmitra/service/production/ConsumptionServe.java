@@ -6,12 +6,12 @@
 
 package com.upheadmanagment.millmitra.service.production;
 
-import com.upheadmanagment.millmitra.dto.ConsumptionDTO;
-import com.upheadmanagment.millmitra.dto.records.ConsumptionContain;
-import com.upheadmanagment.millmitra.entity.ConsumptionData;
-import com.upheadmanagment.millmitra.repository.ConsumptionDataRepo;
-import com.upheadmanagment.millmitra.repository.ProductsRepo;
-import com.upheadmanagment.millmitra.service.ProductService;
+import com.upheadmanagment.millmitra.dto.request_response.production.ConsumptionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.production.record.ConsumptionContain;
+import com.upheadmanagment.millmitra.entity.production.ConsumptionData;
+import com.upheadmanagment.millmitra.repository.production.ConsumptionDataRepo;
+import com.upheadmanagment.millmitra.repository.setting.ProductsRepo;
+import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

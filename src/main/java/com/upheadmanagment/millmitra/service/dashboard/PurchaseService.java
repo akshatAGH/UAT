@@ -7,22 +7,34 @@
 package com.upheadmanagment.millmitra.service.dashboard;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.ProductionTableDTO;
-import com.upheadmanagment.millmitra.dto.WheatStockEntityDTO;
-import com.upheadmanagment.millmitra.dto.dashboard.purchase.*;
-import com.upheadmanagment.millmitra.entity.SaudaBook;
-import com.upheadmanagment.millmitra.entity.ShiftProperties;
-import com.upheadmanagment.millmitra.entity.Shooting;
-import com.upheadmanagment.millmitra.entity.State;
-import com.upheadmanagment.millmitra.enums.SaudaStatus;
-import com.upheadmanagment.millmitra.enums.Shift;
-import com.upheadmanagment.millmitra.repository.*;
+import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.*;
+import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.record.AverageValues;
+import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.record.ClaimValues;
+import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.record.QCSummaries;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.WheatStockEntityDTO;
+import com.upheadmanagment.millmitra.dto.request_response.production.ProductionTableDTO;
+import com.upheadmanagment.millmitra.entity.production.Shooting;
+import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
+import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
+import com.upheadmanagment.millmitra.entity.settings.purchase.State;
+import com.upheadmanagment.millmitra.enums.production.Shift;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.repository.helper.InwardWeightSummery;
 import com.upheadmanagment.millmitra.repository.helper.QCClaimSummery;
 import com.upheadmanagment.millmitra.repository.helper.QualityCheckReportSummery;
+import com.upheadmanagment.millmitra.repository.inward.InwardWeightRepo;
+import com.upheadmanagment.millmitra.repository.inward.QCClaimRepo;
+import com.upheadmanagment.millmitra.repository.inward.QualityCheckReportRepo;
+import com.upheadmanagment.millmitra.repository.production.ShiftReportRepo;
+import com.upheadmanagment.millmitra.repository.production.ShootingRepo;
+import com.upheadmanagment.millmitra.repository.production.SmallPackingShiftReportRepo;
+import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
+import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
+import com.upheadmanagment.millmitra.repository.setting.ShiftPropertiesRepo;
+import com.upheadmanagment.millmitra.repository.setting.StateRepo;
+import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
 import com.upheadmanagment.millmitra.service.production.ProductionService;
 import com.upheadmanagment.millmitra.service.production.SmallPackingService;
-import com.upheadmanagment.millmitra.service.purchase.WheatStockService;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -548,8 +560,7 @@ public class PurchaseService {
                 return a;
             }
             return a.add(b).divide(BigDecimal.valueOf(2), 3, RoundingMode.DOWN);
-        }
-        else if (Objects.isNull(a) && Objects.nonNull(b)) return b;
+        } else if (Objects.isNull(a) && Objects.nonNull(b)) return b;
         else if (Objects.nonNull(a)) return a;
         else return BigDecimal.ZERO;
     }

@@ -7,11 +7,11 @@
 package com.upheadmanagment.millmitra.service.tally;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.upheadmanagment.millmitra.dto.tally.TallyPurchaseVoucher;
-import com.upheadmanagment.millmitra.dto.tally.TallySalesRequest;
+import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
+import com.upheadmanagment.millmitra.dto.request_response.tally.TallySalesRequest;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.repository.InboundDetailsRepo;
+import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;

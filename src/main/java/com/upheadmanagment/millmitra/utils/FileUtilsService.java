@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -10,8 +10,8 @@ import com.upheadmanagment.millmitra.entity.ImageLog;
 import com.upheadmanagment.millmitra.entity.OtherFileLog;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.ImageLogRepo;
-import com.upheadmanagment.millmitra.repository.OtherFileLogRepo;
+import com.upheadmanagment.millmitra.repository.setting.ImageLogRepo;
+import com.upheadmanagment.millmitra.repository.setting.OtherFileLogRepo;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;

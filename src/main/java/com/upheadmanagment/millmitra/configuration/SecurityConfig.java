@@ -1,14 +1,14 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.configuration;
 
-import com.upheadmanagment.millmitra.security.BasicAuthenticationEntryPoint;
-import com.upheadmanagment.millmitra.security.JwtAuthFilter;
-import com.upheadmanagment.millmitra.security.UserAuthenticationEntryPoint;
+import com.upheadmanagment.millmitra.security.auth.BasicAuthenticationEntryPoint;
+import com.upheadmanagment.millmitra.security.auth.JwtAuthFilter;
+import com.upheadmanagment.millmitra.security.auth.UserAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -134,6 +134,8 @@ public class SecurityConfig {
         config.addAllowedOrigin("http://localhost:4001");
         config.addAllowedOrigin("http://74.225.148.84");
         config.addAllowedOrigin("http://74.225.148.84:3001");
+        config.addAllowedOrigin("http://13.203.84.32");
+        config.addAllowedOrigin("http://13.203.84.32:3001");
         config.addAllowedOrigin("https://console.botpe.in");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
@@ -141,6 +143,7 @@ public class SecurityConfig {
                 HttpMethod.POST.name(),
                 HttpMethod.PUT.name(),
                 HttpMethod.DELETE.name(),
+                HttpMethod.PATCH.name(),
                 HttpMethod.OPTIONS.name()));
         config.setMaxAge(MAX_AGE);
 

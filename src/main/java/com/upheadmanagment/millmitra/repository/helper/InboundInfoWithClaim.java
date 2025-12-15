@@ -6,7 +6,8 @@
 
 package com.upheadmanagment.millmitra.repository.helper;
 
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.inward.*;
+import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 
 public record InboundInfoWithClaim(
         InboundDetails inboundDetails,
