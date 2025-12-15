@@ -14,7 +14,7 @@ import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
-import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
+import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

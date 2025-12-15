@@ -17,7 +17,7 @@ import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.DailyGoalProductsRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.DailyGoalRepo;
-import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
+import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.RequiredArgsConstructor;
