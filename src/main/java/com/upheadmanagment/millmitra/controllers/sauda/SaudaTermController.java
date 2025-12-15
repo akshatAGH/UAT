@@ -1,17 +1,18 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.controllers.sauda;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaTermDTO;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.purchase.SaudaTermService;
+import com.upheadmanagment.millmitra.service.sauda.purchase.SaudaTermService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -23,7 +24,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/SaudaTerm")
+@RequestMapping(BaseController.BASE_URL + "/SaudaTerm")
 public class SaudaTermController {
 
     @Autowired

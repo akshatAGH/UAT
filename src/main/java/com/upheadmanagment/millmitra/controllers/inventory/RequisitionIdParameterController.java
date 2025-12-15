@@ -1,5 +1,12 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.controllers.inventory;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.RequisitionIdParameterDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -14,7 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/requisitionIdParameter")
+@RequestMapping(BaseController.BASE_URL + "/requisitionIdParameter")
 public class RequisitionIdParameterController {
 
     @Autowired

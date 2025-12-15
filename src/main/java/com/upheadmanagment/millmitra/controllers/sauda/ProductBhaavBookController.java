@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.sauda;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
@@ -16,7 +17,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.reco
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.sale.ProductSaudaService;
+import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +32,7 @@ import java.util.Objects;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/dispatch")
+@RequestMapping(BaseController.BASE_URL + "/dispatch")
 public class ProductBhaavBookController {
 
     @Autowired

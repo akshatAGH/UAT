@@ -1,11 +1,12 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.controllers.auth;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.auth.RoleDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/role")
+@RequestMapping(BaseController.BASE_URL + "/role")
 public class RoleController {
 
     @Autowired
@@ -54,7 +55,7 @@ public class RoleController {
      * Retrieves all roles with optional pagination.
      *
      * @param page the page number to retrieve (default is 0)
-     * @param size the number of records per page (default is 10)
+     * @param size the number of record per page (default is 10)
      * @return ResponseEntity containing a GlobalResponse with the list of roles
      * @implNote This endpoint fetches all roles, optionally paginated.
      * @apiNote {@code GET /api/v1/mill-mitra/role/get-roles?page={page}&size={size}}

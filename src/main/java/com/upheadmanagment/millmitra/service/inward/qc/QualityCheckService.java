@@ -1,0 +1,788 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.service.inward.qc;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QCFieldValuesDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckMarginValuesDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.record.DeclareFieldValue;
+import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTemplateDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.form.UserAnswerDTO;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
+import com.upheadmanagment.millmitra.entity.inward.Shipment;
+import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
+import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckMarginValues;
+import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
+import com.upheadmanagment.millmitra.entity.settings.Mill;
+import com.upheadmanagment.millmitra.entity.settings.dynamic_form.Questions;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.purchase.form.ElementType;
+import com.upheadmanagment.millmitra.enums.purchase.form.FormSuffix;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.inward.*;
+import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
+import com.upheadmanagment.millmitra.repository.setting.MillRepo;
+import com.upheadmanagment.millmitra.repository.setting.QuestionsRepo;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
+import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.notification.FirebaseService;
+import com.upheadmanagment.millmitra.service.sauda.purchase.SaudaService;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
+
+@Slf4j
+@Service
+public class QualityCheckService extends BaseService {
+    @Autowired
+    private ModelMapper modelMapper;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
+    @Autowired
+    private QualityCheckReportRepo qualityCheckReportRepo;
+    @Autowired
+    private FormDataService formDataService;
+    @Autowired
+    private QualityCheckMarginValuesRepo qualityCheckMarginValuesRepo;
+    @Autowired
+    private ShipmentRepo shipmentRepo;
+    @Autowired
+    private InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    private QCClaimRepo qcClaimRepo;
+    @Autowired
+    private QuestionsRepo questionsRepo;
+    @Autowired
+    private SaudaBookRepo saudaBookRepo;
+    @Autowired
+    private MassagesUtil massagesUtil;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private SaudaService saudaService;
+    @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private PartyRepo partyRepo;
+    @Autowired
+    private MillRepo millRepo;
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    /**
+     * calculateTimeInterval - Calculates the time interval between two dates.
+     * <p>
+     * Logic:
+     * This method calculates the duration between two LocalDateTime objects and formats it into a readable string.
+     *
+     * @param startDateTime The start date and time.
+     * @param endDateTime   The end date and time.
+     * @return A formatted string representing the time interval.
+     */
+    public static String calculateTimeInterval(LocalDateTime startDateTime, LocalDateTime endDateTime) {
+        if (startDateTime == null || endDateTime == null) {
+            return "00:00 mins";
+        }
+
+        Duration duration = Duration.between(startDateTime, endDateTime);
+
+        long days = duration.toDays();
+        long hours = duration.toHours() % 24; // hours after days are removed
+        long minutes = duration.toMinutes() % 60; // minutes after hours are removed
+        long seconds = duration.getSeconds() % 60; // seconds after minutes are removed
+
+        // Format based on duration
+        if (days > 0) {
+            return String.format("%d days %02d:%02d mins", days, hours, minutes);
+        } else if (hours > 0) {
+            return String.format("%02d:%02d:%02d hours", hours, minutes, seconds);
+        } else if (minutes > 0) {
+            return String.format("%02d:%02d mins", minutes, seconds);
+        } else {
+            return String.format("%d sec", seconds);
+        }
+    }
+
+    /**
+     * getShipmentList - Retrieves a list of shipments for a specific date.
+     * <p>
+     * Logic:
+     * This method fetches inbound details based on sauda statuses and maps them into a structured format.
+     *
+     * @param requestDate The date for which shipments are to be retrieved.
+     * @return A list of shipments with their statuses and related details.
+     */
+    public List<Map<String, Serializable>> getShipmentList(LocalDateTime requestDate) {
+        LocalDate dateOnly = requestDate.toLocalDate();
+        List<String> saudaStatuses = List.of(
+                SaudaStatus.QC_NOT_STARTED.name(),
+                SaudaStatus.QC_STARTED.name(),
+                SaudaStatus.QC_INITIAL_COMPLETE.name(),
+                SaudaStatus.QC_INTERMEDIATE_COMPLETE.name(),
+                SaudaStatus.PAYMENT_COMPLETED.name(),
+                SaudaStatus.UNLOADING_COMPLETE.name());
+        return inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
+                entity -> Map.of(
+                        "Shipment",
+                        modelMapper.map(
+                                entity.getShipmentId() != null
+                                        ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build())
+                                        : Shipment.builder().build(),
+                                ShipmentDTO.class
+                        ),
+                        "Status",
+                        entity.getSaudaStatus().name(),
+                        "initialQualityCheckReportId", entity.getInitialQualityCheckReportId() == null ? -1 : entity.getInitialQualityCheckReportId(),
+                        "intermediateQualityCheckReportId", entity.getIntermediateQualityCheckReportId() != null ? entity.getIntermediateQualityCheckReportId() : -1
+                )
+        ).toList();
+    }
+
+    /**
+     * getQCResult - Retrieves the quality check result for a given report ID.
+     * <p>
+     * Logic:
+     * This method fetches a quality check report by its ID and maps the result along with the time interval.
+     *
+     * @param id The ID of the quality check report.
+     * @return A map containing the time interval and the quality check result.
+     * @throws EntityNotFoundException If the quality check report is not found.
+     */
+    public Map<String, Object> getQCResult(Long id) throws EntityNotFoundException {
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.report.notFound", null)));
+        return Map.of(
+                "timeInterval", calculateTimeInterval(qualityCheckReport.getStateAt(), qualityCheckReport.getCreatedAt()),
+                "result", formDataService.collectQCAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId())
+        );
+    }
+
+    /**
+     * saveQualityReportAnswer - Saves the quality check report and user answers.
+     * <p>
+     * Logic:
+     * This method saves the quality check report, processes user answers, and updates related entities.
+     *
+     * @param qcFieldValuesDTO The DTO containing quality check field values and user answers.
+     * @return The updated element template with answers.
+     * @throws EntityNotFoundException  If related entities are not found.
+     * @throws AppException             If an application-specific error occurs.
+     * @throws InvalidArgumentException If invalid arguments are provided.
+     */
+    //    If isUpperLimit is true, the parameter should not exceed the mergingValue.
+//    If isUpperLimit is false, the parameter should not fall below the mergingValue.
+    @Transactional
+    public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
+        List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
+
+        DeclareFieldValue moisture = getClaimFieldValue("moisture", userAnswer);
+        DeclareFieldValue hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
+        DeclareFieldValue refraction = getClaimFieldValue("refraction", userAnswer);
+        DeclareFieldValue gluten = getClaimFieldValue("gluten", userAnswer);
+        String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
+        DeclareFieldValue sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
+
+        boolean isMoistureClaim = isWithinLimit("moisture", moisture.value());
+        boolean isHectorLiterClaim = isWithinLimit("hectorLiter", hectorLiter.value());
+        boolean isRefractionClaim = isWithinLimit("refraction", refraction.value());
+        boolean isGluten = isWithinLimit("gluten", gluten.value());
+        boolean isSedimentationValue = isWithinLimit("sedimentationValue", sedimentationValue.value());
+
+        qualityCheckReport.setMoisture(moisture.value());
+        qualityCheckReport.setMoistureSuffix(moisture.suffix());
+        qualityCheckReport.setHectorLiter(hectorLiter.value());
+        qualityCheckReport.setHectorLiterSuffix(hectorLiter.suffix());
+        qualityCheckReport.setRefraction(refraction.value());
+        qualityCheckReport.setRefractionSuffix(refraction.suffix());
+        qualityCheckReport.setGluten(gluten.value());
+        qualityCheckReport.setGlutenSuffix(gluten.suffix());
+        qualityCheckReport.setGlutenType(glutenType);
+        qualityCheckReport.setSedimentationValue(sedimentationValue.value());
+        qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
+        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
+
+        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
+        if (inboundDetails.getInitialQualityCheckReportId() == null) {
+            inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
+            inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
+            sendInitialQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendInitialQCCompleteToUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendInitialQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        } else {
+            inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
+            inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
+            sendIntermediateQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendIntermediateQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendIntermediateQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        }
+        LocalDateTime qcStartedAt = inboundDetails.getQcStartedAt();
+        inboundDetails.setQcStartedAt(null);
+        inboundDetailsRepo.save(inboundDetails);
+
+        log.info("Quality Status check isMoistureClaim: {}, isHectorLiterClaim: {}, isRefractionClaim: {}, isGluten: {}, isSedimentationValue: {}", isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue);
+        if (qualityCheckReport.isClaim() && inboundDetails.getIntermediateQualityCheckReportId() != null) {
+            int count = (int) Stream.of(isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue).filter(Boolean::booleanValue).count();
+            log.info("Claim count: {}", count);
+            inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
+                    e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
+            );
+            sendQCclaimRequiredNotification(inboundDetails);
+        }
+
+        qualityCheckReport.setStateAt(qcStartedAt);
+        qualityCheckReport = qualityCheckReportRepo.save(qualityCheckReport);
+        qcClaimRepo.save(QCClaim.builder()
+                .qualityCheckReportId(qualityCheckReport.getId())
+                .hectorLiterClaim(isHectorLiterClaim)
+                .moistureClaim(isMoistureClaim)
+                .refractionClaim(isRefractionClaim)
+                .glutenClaim(isGluten)
+                .sedimentationValueClaim(isSedimentationValue)
+                .build());
+
+        return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
+    }
+
+    /**
+     * getQCForm - Retrieves the quality check form.
+     * <p>
+     * Logic:
+     * This method fetches a dynamic form based on the element type for quality check.
+     *
+     * @return The quality check form as an ElementTemplateDTO.
+     * @throws InvalidArgumentException If invalid arguments are provided.
+     * @throws EntityNotFoundException  If the form is not found.
+     */
+    public ElementTemplateDTO getQCForm() throws InvalidArgumentException, EntityNotFoundException {
+        return formDataService.getDynamicFormByElementType(ElementType.QUALITY_CHECK_PURCHASE);
+    }
+
+    /**
+     * createQualityCheckMarginValues - Creates new quality check margin values.
+     * <p>
+     * Logic:
+     * This method saves the provided quality check margin values to the repository.
+     *
+     * @param qualityCheckMarginValuesDTO The DTO containing margin values to be created.
+     * @return The created quality check margin values as a DTO.
+     */
+    public QualityCheckMarginValuesDTO createQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) {
+        return modelMapper.map(qualityCheckMarginValuesRepo.save(modelMapper.map(qualityCheckMarginValuesDTO, QualityCheckMarginValues.class)), QualityCheckMarginValuesDTO.class);
+    }
+
+    /**
+     * editQualityCheckMarginValues - Edits existing quality check margin values.
+     * <p>
+     * Logic:
+     * This method updates the margin values if they exist and saves the changes.
+     *
+     * @param qualityCheckMarginValuesDTO The DTO containing updated margin values.
+     * @return The updated quality check margin values as a DTO.
+     * @throws EntityNotFoundException If the margin values are not found.
+     */
+    public QualityCheckMarginValuesDTO editQualityCheckMarginValues(QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) throws EntityNotFoundException {
+        QualityCheckMarginValues qualityCheckMarginValues = qualityCheckMarginValuesRepo.findById(qualityCheckMarginValuesDTO.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.values.notFound", null)));
+        PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getLowerMarginValue(), qualityCheckMarginValues::setLowerMarginValue);
+        PartialUpdateUtil.updateIfNotNull(qualityCheckMarginValuesDTO.getUpperMarginValue(), qualityCheckMarginValues::setUpperMarginValue);
+        return modelMapper.map(qualityCheckMarginValuesRepo.save(qualityCheckMarginValues), QualityCheckMarginValuesDTO.class);
+    }
+
+    /**
+     * getAllQualityCheckMarginValues - Retrieves all quality check margin values.
+     * <p>
+     * Logic:
+     * This method fetches all non-deleted quality check margin values and maps them to DTOs.
+     *
+     * @return A list of quality check margin values as DTOs.
+     */
+    public List<QualityCheckMarginValuesDTO> getAllQualityCheckMarginValues() {
+        return qualityCheckMarginValuesRepo.findAllByDeletedFalse().stream().map(entity -> modelMapper.map(entity, QualityCheckMarginValuesDTO.class)).toList();
+    }
+
+    /**
+     * qcStartAt - Marks the start time of a quality check.
+     * <p>
+     * Logic:
+     * This method updates the QC start time for a specific shipment and sauda ID.
+     *
+     * @param shipmentId The ID of the shipment.
+     * @param saudaId    The ID of the sauda.
+     */
+    @Transactional
+    public void qcStartAt(Long shipmentId, Long saudaId) {
+        inboundDetailsRepo.findByShipmentIdAndSaudaId(shipmentId, saudaId).ifPresent(
+                entity -> {
+                    entity.setQcStartedAt(LocalDateTime.now());
+                    inboundDetailsRepo.save(entity);
+                }
+        );
+    }
+
+    /**
+     * getClaimFieldValue - Retrieves the claim field value for a specific key.
+     * <p>
+     * Logic:
+     * This method fetches the user answer for a given key and maps it to a DeclareFieldValue object.
+     *
+     * @param accessKey      The key to access the claim field value.
+     * @param userAnswerList The list of user answers.
+     * @return The claim field value as a DeclareFieldValue object.
+     */
+    private DeclareFieldValue getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
+        for (UserAnswerDTO userAnswer : userAnswerList) {
+            if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
+                try {
+                    Questions question = questionsRepo.findById(userAnswer.getQuestionId()).orElse(Questions.builder().formSuffix(FormSuffix.NONE).build());
+                    return new DeclareFieldValue(new BigDecimal(userAnswer.getAnswer()), question.getFormSuffix());
+                } catch (NumberFormatException e) {
+                    log.error("Error while parsing claim amount", e);
+                }
+            }
+        }
+        return new DeclareFieldValue(BigDecimal.ZERO, FormSuffix.NONE);
+    }
+
+    /**
+     * getClaimFieldValueInObject - Retrieves the claim field value as an object.
+     * <p>
+     * Logic:
+     * This method fetches the user answer for a given key and converts it to the specified type.
+     *
+     * @param accessKey      The key to access the claim field value.
+     * @param userAnswerList The list of user answers.
+     * @param clazz          The class type to which the value should be converted.
+     * @return The claim field value as an object of the specified type.
+     */
+    private Object getClaimFieldValueInObject(String accessKey, List<UserAnswerDTO> userAnswerList, Class<?> clazz) {
+        for (UserAnswerDTO userAnswer : userAnswerList) {
+            if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
+                String answer = userAnswer.getAnswer();
+                try {
+                    if (clazz == Long.class) {
+                        return Long.valueOf(answer);
+                    } else if (clazz == BigDecimal.class) {
+                        return new BigDecimal(answer);
+                    } else if (clazz == Boolean.class) {
+                        return Boolean.valueOf(answer);
+                    } else if (clazz == String.class) {
+                        return answer;
+                    }
+                } catch (NumberFormatException e) {
+                    log.error("Error while parsing value for type: {}", clazz.getSimpleName(), e);
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * isWithinLimit - Checks if a value is within the defined margin limits.
+     * <p>
+     * Logic:
+     * This method verifies if a value is within the upper and lower margin limits for a specific key.
+     *
+     * @param accessKey The key to access the margin values.
+     * @param value     The value to be checked.
+     * @return True if the value is within the limits, otherwise false.
+     */
+    @Lazy(value = false)
+    public boolean isWithinLimit(String accessKey, BigDecimal value) {
+        return !(qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
+                .map(entity -> {
+                    BigDecimal upperMargin = entity.getUpperMarginValue();
+                    BigDecimal lowerMargin = entity.getLowerMarginValue();
+
+                    if (upperMargin != null && lowerMargin != null) {
+                        return upperMargin.compareTo(value) >= 0 && lowerMargin.compareTo(value) <= 0;
+                    } else if (upperMargin != null) {
+                        return upperMargin.compareTo(value) >= 0;
+                    } else if (lowerMargin != null) {
+                        return lowerMargin.compareTo(value) <= 0;
+                    } else {
+                        return true;
+                    }
+                })
+                .orElse(true));
+    }
+
+    /**
+     * sendInitialQCComplete - Sends a notification for the completion of the initial quality check.
+     * <p>
+     * Logic:
+     * This method sends a notification to relevant roles about the completion of the initial QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
+    @Async
+    protected void sendInitialQCComplete(InboundDetails inboundDetails, String labTechName) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC 1 test completed",
+                        String.format("%s has completed QC 1 test of %s from %s",
+                                labTechName,
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckImage", inboundingDTO.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending notification for initial QC completion", e);
+        }
+    }
+
+    /**
+     * sendInitialQCCompleteToUnloadSupervisor - Sends a notification to the unload supervisor for initial QC completion.
+     * <p>
+     * Logic:
+     * This method sends a notification to the unload supervisor about the completion of the initial QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
+    @Async
+    protected void sendInitialQCCompleteToUnloadSupervisor(InboundDetails inboundDetails, String labTechName) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC 1 test completed",
+                        String.format("%s has completed QC 1 test of %s from %s",
+                                labTechName,
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.UNLOAD_SUPERVISOR,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckImage", inboundingDTO.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending notification for initial QC completion", e);
+        }
+    }
+
+    /**
+     * sendInitialQCCompleteToPurchaseHead - Sends a notification to the purchase head for initial QC completion.
+     * <p>
+     * Logic:
+     * This method sends a notification to the purchase head about the completion of the initial QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param mills          The list of mills associated with the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
+    @Async
+    protected void sendInitialQCCompleteToPurchaseHead(InboundDetails inboundDetails, List<Long> mills, String labTechName) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC 1 test completed",
+                        String.format("%s has completed QC 1 test of %s from %s in %s",
+                                labTechName,
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--",
+                                Objects.requireNonNullElse(mills.isEmpty() ? "--" : millRepo.findById(mills.get(0)).orElse(Mill.builder().build()).getMillName(), "--")
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_HEAD,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending notification for initial QC completion", e);
+        }
+    }
+
+    /**
+     * sendIntermediateQCComplete - Sends a notification for the completion of the intermediate quality check.
+     * <p>
+     * Logic:
+     * This method sends a notification to relevant roles about the completion of the intermediate QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
+    @Async
+    protected void sendIntermediateQCComplete(InboundDetails inboundDetails, String labTechName) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC 2 test completed",
+                        String.format("%s has completed QC 2 test of %s from %s",
+                                labTechName,
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckImage", inboundingDTO.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending intermediate QC completion", e);
+        }
+    }
+
+    /**
+     * sendIntermediateQCCompleteUnloadSupervisor - Sends a notification to the unload supervisor for intermediate QC completion.
+     * <p>
+     * Logic:
+     * This method sends a notification to the unload supervisor about the completion of the intermediate QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
+    @Async
+    protected void sendIntermediateQCCompleteUnloadSupervisor(InboundDetails inboundDetails, String labTechName) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC 2 test completed",
+                        String.format("%s has completed QC 2 test of %s from %s",
+                                labTechName,
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.UNLOAD_SUPERVISOR,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckImage", inboundingDTO.getShipment().getTruckImage(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending intermediate QC completion", e);
+        }
+    }
+
+    /**
+     * sendIntermediateQCCompleteToPurchaseHead - Sends a notification to the purchase head for intermediate QC completion.
+     * <p>
+     * Logic:
+     * This method sends a notification to the purchase head about the completion of the intermediate QC.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     * @param labTechName    The name of the lab technician who completed the QC.
+     */
+    @Async
+    protected void sendIntermediateQCCompleteToPurchaseHead(InboundDetails inboundDetails, String labTechName) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC 2 test completed",
+                        String.format("%s has completed QC 2 test of %s from %s",
+                                labTechName,
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--"
+                        ),
+                        "inwardReport",
+                        Roles.PURCHASE_HEAD,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "truckImage", inboundingDTO.getShipment().getTruckImage(),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--"))
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending intermediate QC completion", e);
+        }
+    }
+
+    /**
+     * sendQCclaimRequiredNotification - Sends a notification for a QC claim requirement.
+     * <p>
+     * Logic:
+     * This method sends a notification to relevant roles about a failed quality test requiring claims.
+     *
+     * @param inboundDetails The inbound details related to the QC.
+     */
+    @Async
+    protected void sendQCclaimRequiredNotification(InboundDetails inboundDetails) {
+        try {
+            InboundingDTO inboundingDTO = modelMapper.map(inboundDetails, InboundingDTO.class);
+            if (inboundDetails.getShipmentId() != null) {
+                shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(e -> inboundingDTO.setShipment(modelMapper.map(e, ShipmentDTO.class)));
+            }
+            if (inboundDetails.getSaudaId() != null) {
+                saudaBookRepo.findById(inboundDetails.getSaudaId()).map(saudaService::mapToSaudaBookEntity).ifPresent(inboundingDTO::setSauda);
+            }
+            if (Objects.nonNull(inboundingDTO.getShipment()))
+                firebaseService.sendNotification(
+                        "QC claim required",
+                        String.format(
+                                "%s from %s has failed quality test. Enter claims.",
+                                Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), "--"),
+                                StringUtils.hasLength(inboundingDTO.getShipment().getSupplier().strip()) ?
+                                        inboundingDTO.getShipment().getSupplier() :
+                                        Objects.nonNull(inboundingDTO.getShipment().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getShipment().getBrokerId()).orElse(Broker.builder().build()).getName(), "--") :
+                                                Objects.nonNull(inboundingDTO.getShipment().getPartyId()) ?
+                                                        Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getShipment().getPartyId()).orElse(Party.builder().build()).getName(), "--") : "--"
+                        ),
+                        "claimApproval",
+                        Roles.PURCHASE_EXECUTIVE,
+                        Map.of(
+                                "arguments", objectMapper.writeValueAsString(Map.of(
+                                        "inboundId", inboundDetails.getId(),
+                                        "truckNo", Objects.requireNonNullElse(inboundingDTO.getShipment().getTruckNumber(), ""),
+                                        "saudaId", StringUtils.hasLength(inboundingDTO.getSauda().getSaudaId()) ? inboundingDTO.getSauda().getSaudaId() : "--",
+                                        "saudaPrice", String.valueOf(Objects.requireNonNullElse(inboundingDTO.getSauda().getPrice(), "--")),
+                                        "netWeight", String.valueOf(Objects.requireNonNullElse(Objects.requireNonNullElse(inboundingDTO.getInwardWeight(), InwardWeightDTO.builder().build()).getNetWeight(), 0.0)),
+                                        "brokerOrPartyPic", Objects.nonNull(inboundingDTO.getSauda().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getSauda().getBrokerId()).orElse(Broker.builder().build()).getProfileImage(), "") :
+                                                Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getSauda().getPartyId()).orElse(Party.builder().build()).getProfileImage(), ""),
+                                        "brokerOrPartyName", Objects.nonNull(inboundingDTO.getSauda().getBrokerId()) ?
+                                                Objects.requireNonNullElse(brokerRepo.findById(inboundingDTO.getSauda().getBrokerId()).orElse(Broker.builder().build()).getName(), "") :
+                                                Objects.requireNonNullElse(partyRepo.findById(inboundingDTO.getSauda().getPartyId()).orElse(Party.builder().build()).getName(), "")
+                                ))
+                        )
+                );
+        } catch (Exception e) {
+            log.error("Error while sending notification for QC claim required", e);
+        }
+    }
+
+}

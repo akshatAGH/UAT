@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.request_response.production;
 
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.inward;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.receipt.ReceiptInformationDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -16,7 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/receipt-information")
+@RequestMapping(BaseController.BASE_URL + "/receipt-information")
 @RequiredArgsConstructor
 public class ReceiptInformationController {
 

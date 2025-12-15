@@ -392,7 +392,7 @@ public class InventoryService extends BaseService {
     }
 
     /**
-     * Creates multiple inventory records in batch.
+     * Creates multiple inventory record in batch.
      *
      * @param inventoryDTOList List of inventory DTOs.
      * @return List of created inventory DTOs.

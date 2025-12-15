@@ -7,12 +7,12 @@
 package com.upheadmanagment.millmitra.service.setting.sales;
 
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.record.LogsWithDate;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductQuantityLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductQuantityLogDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.record.LogsWithDate;
-import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductQuantityLog;
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.Products;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
@@ -27,6 +27,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,7 +73,7 @@ public class ProductService extends BaseService {
      * This method retrieves a product by its ID and updates its fields if they are not null.
      * It also processes the bag weight list for the product.
      *
-     * @param productDTO The DTO containing the updated details of the product.
+     * @param request The DTO containing the updated details of the product.
      * @return The updated product as a ProductDTO.
      * @throws EntityNotFoundException If the product is not found.
      */

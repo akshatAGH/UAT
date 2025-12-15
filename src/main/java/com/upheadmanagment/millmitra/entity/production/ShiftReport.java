@@ -7,12 +7,12 @@
 package com.upheadmanagment.millmitra.entity.production;
 
 
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
-import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;

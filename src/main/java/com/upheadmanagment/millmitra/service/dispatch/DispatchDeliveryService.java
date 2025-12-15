@@ -1,0 +1,563 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.service.dispatch;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
+import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
+import com.upheadmanagment.millmitra.entity.dispatch.DispatchDelivery;
+import com.upheadmanagment.millmitra.entity.dispatch.DispatchProductsRecord;
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.entity.settings.Mill;
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
+import com.upheadmanagment.millmitra.enums.sales.DispatchType;
+import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
+import com.upheadmanagment.millmitra.repository.dispatch.DispatchDeliveryRepo;
+import com.upheadmanagment.millmitra.repository.dispatch.DispatchProductsRecordRepo;
+import com.upheadmanagment.millmitra.repository.helper.ProductQuantity;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
+import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
+import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.notification.FirebaseService;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+public class DispatchDeliveryService extends BaseService {
+
+    @Autowired
+    private DispatchDeliveryRepo dispatchDeliveryRepo;
+    @Autowired
+    private ProductSaudaResponseRepo productSaudaResponseRepo;
+    @Autowired
+    private DeliveryLogRepo deliveryLogRepo;
+    @Autowired
+    private ProductBagMappingRepo productBagMappingRepo;
+    @Autowired
+    private DispatchProductsRecordRepo dispatchProductsRecordRepo;
+    @Autowired
+    private UserAuthProvider userAuthProvider;
+    @Autowired
+    private MassagesUtil massagesUtil;
+    @Autowired
+    private FirebaseService firebaseService;
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    /**
+     * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
+     * <p>
+     * - Validates the input DTO.
+     * - Handles logic for CREDIT and other delivery types.
+     * - Saves DispatchDelivery and associated record.
+     * - Sends notifications for the created DispatchDelivery.
+     *
+     * @param dispatchDeliveryDTO The DTO containing DispatchDelivery details.
+     * @return The created DispatchDeliveryDTO.
+     * @throws AppException             If there is an application-specific error.
+     * @throws InvalidArgumentException If the input DTO is invalid.
+     */
+    @Transactional
+    public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
+        if (dispatchDeliveryDTO.getDispatchType().equals(DispatchType.CREDIT)) {
+            if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message", null));
+            }
+            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)));
+
+            ValidRequest validRequest = isValidDispatchRequest(dispatchDeliveryDTO, productSaudaResponse);
+            if (!validRequest.allMatch) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.badRequest.message"));
+            }
+
+            ProductResponse status;
+            if (validRequest.partialDispatch) {
+                log.info("Partial Dispatch");
+                status = ProductResponse.SCHEDULED;
+            } else {
+                log.info("Full Dispatch");
+                status = ProductResponse.DISPATCHED;
+            }
+
+            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
+                    .productSaudaResponseId(productSaudaResponse.getId())
+                    .dispatchType(dispatchDeliveryDTO.getDispatchType())
+                    .status(DispatchStatus.DISPATCHED)
+                    .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
+                    .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
+                    .senderName(dispatchDeliveryDTO.getSenderName())
+                    .brokerId(dispatchDeliveryDTO.getBrokerId())
+                    .customerId(dispatchDeliveryDTO.getCustomerId())
+                    .build();
+
+            List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
+
+            List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
+                    .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
+                    .toList();
+            Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
+
+            dispatchDeliveryRepo.save(dispatchDelivery);
+
+            for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
+                DeliveryLog deliveryLog = DeliveryLog.builder()
+                        .transporterName(deliveryLogDTO.getTransporterName())
+                        .dispatchDeliveryId(dispatchDelivery.getId())
+                        .truckName(deliveryLogDTO.getTruckName())
+                        .inTime(deliveryLogDTO.getInTime())
+                        .outTime(deliveryLogDTO.getOutTime())
+                        .build();
+                deliveryLog = deliveryLogRepo.save(deliveryLog);
+                for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                    if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
+                        continue;
+                    }
+                    if (dispatchProductsRecordDTO.isPartialDispatch()) {
+                        log.info("Scheduled again");
+                        status = ProductResponse.SCHEDULED;
+                    }
+                    ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
+                    if (productBagMapping == null) {
+                        throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
+                    }
+                    DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
+                            .productId(productBagMapping.getId())
+                            .deliveryLogId(deliveryLog.getId())
+                            .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .build();
+                    dispatchProductsRecords.add(dispatchProductsRecord);
+                }
+            }
+            log.info(" Status {}", productSaudaResponse.getOfficerStatus());
+            productSaudaResponse.setOfficerStatus(status);
+            productSaudaResponseRepo.save(productSaudaResponse);
+            saveDispatchProductsRecords(dispatchProductsRecords);
+            log.info(" Update One Status {}", productSaudaResponse.getOfficerStatus());
+
+            DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
+            sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+            sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+            return deliveryDTO;
+        } else {
+            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
+                    .productSaudaResponseId(dispatchDeliveryDTO.getProductSaudaResponseId())
+                    .dispatchType(dispatchDeliveryDTO.getDispatchType())
+                    .status(DispatchStatus.DISPATCHED)
+                    .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
+                    .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
+                    .senderName(dispatchDeliveryDTO.getSenderName())
+                    .brokerId(dispatchDeliveryDTO.getBrokerId())
+                    .customerId(dispatchDeliveryDTO.getCustomerId())
+                    .build();
+
+            List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
+
+            List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
+                    .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
+                    .toList();
+            Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
+
+            dispatchDeliveryRepo.save(dispatchDelivery);
+
+            for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
+                DeliveryLog deliveryLog = DeliveryLog.builder()
+                        .transporterName(deliveryLogDTO.getTransporterName())
+                        .dispatchDeliveryId(dispatchDelivery.getId())
+                        .truckName(deliveryLogDTO.getTruckName())
+                        .inTime(deliveryLogDTO.getInTime())
+                        .outTime(deliveryLogDTO.getOutTime())
+                        .build();
+                deliveryLog = deliveryLogRepo.save(deliveryLog);
+                for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                    if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
+                        continue;
+                    }
+                    ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
+                    if (productBagMapping == null) {
+                        throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
+                    }
+                    DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
+                            .productId(productBagMapping.getId())
+                            .deliveryLogId(deliveryLog.getId())
+                            .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .build();
+                    dispatchProductsRecords.add(dispatchProductsRecord);
+                }
+            }
+            saveDispatchProductsRecords(dispatchProductsRecords);
+            return mapFromDispatchDeliveryEntity(dispatchDelivery);
+        }
+
+    }
+
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param records The DispatchDelivery entity to map.
+     */
+    @Transactional
+    public void saveDispatchProductsRecords(List<DispatchProductsRecord> records) {
+        dispatchProductsRecordRepo.saveAll(records);
+    }
+
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @return The mapped DispatchDeliveryDTO.
+     */
+    @SneakyThrows
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesFilteredMIll() {
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+
+        return dispatchDeliveryRepo.findAllByMillIds(millsJson)
+                .stream()
+                .map(this::mapFromDispatchDeliveryEntity)
+                .toList();
+
+    }
+
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param id The DispatchDelivery entity to map.
+     * @return The mapped DispatchDeliveryDTO.
+     */
+    public DispatchDeliveryDTO getDispatchDeliveryById(Long id) {
+        return dispatchDeliveryRepo.findById(id)
+                .map(this::mapFromDispatchDeliveryEntity)
+                .orElse(null);
+    }
+
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param millIds The DispatchDelivery entity to map.
+     * @return The mapped DispatchDeliveryDTO.
+     */
+    @SneakyThrows
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime today, List<Long> millIds) {
+        LocalDateTime from = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
+        LocalDateTime to = Objects.requireNonNullElse(today, LocalDateTime.now()).withHour(23).withMinute(59).withSecond(59);
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        List<Long> millId;
+        if (isAdmin) {
+            millId = millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList();
+        } else if (Objects.nonNull(millIds)) {
+            millId = millIds;
+        } else {
+            millId = userAuthProvider.getUserDetails().getMills();
+        }
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millId, List.of()));
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndMillIdsInAndDeletedFalse(from, to, millsJson)
+                .stream()
+                .map(this::mapFromDispatchDeliveryEntity)
+                .toList();
+    }
+
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param dispatchDeliveryDTO The DispatchDelivery entity to map.
+     * @return The mapped DispatchDeliveryDTO.
+     */
+    @Transactional
+    public DispatchDeliveryDTO updateDispatchReport(DispatchDeliveryDTO dispatchDeliveryDTO) throws EntityNotFoundException {
+        DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findById(dispatchDeliveryDTO.getId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DispatchDelivery.Invalid.message")));
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBillWeight(), dispatchDelivery::setBillWeight);
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
+        PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
+        if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
+            dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
+        }
+        return mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
+    }
+
+    @Transactional
+    public DeliveryLogDTO dispatchUpdate(DeliveryLogDTO deliveryLogDTO) throws EntityNotFoundException {
+        DeliveryLog deliveryLog = deliveryLogRepo.findById(deliveryLogDTO.getId()).orElseThrow(
+                () -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DeliveryLog.Invalid.message"))
+        );
+        PartialUpdateUtil.updateIfNotNull(deliveryLogDTO.getTransporterName(), deliveryLog::setTransporterName);
+        PartialUpdateUtil.updateIfNotNull(deliveryLogDTO.getTruckName(), deliveryLog::setTruckName);
+        PartialUpdateUtil.updateIfNotNull(deliveryLogDTO.getInTime(), deliveryLog::setInTime);
+        PartialUpdateUtil.updateIfNotNull(deliveryLogDTO.getOutTime(), deliveryLog::setOutTime);
+        deliveryLog = deliveryLogRepo.save(deliveryLog);
+        return modelMapper.map(deliveryLog, DeliveryLogDTO.class);
+    }
+
+    @Transactional
+    public List<DispatchDeliveryDTO> batchUpdateDispatchReport(List<DispatchDeliveryDTO> dispatchDeliveryDTOS) {
+
+        List<DispatchDeliveryDTO> res = new ArrayList<>();
+
+        for (DispatchDeliveryDTO dispatchDeliveryDTO : dispatchDeliveryDTOS) {
+            try {
+                DispatchDelivery dispatchDelivery = dispatchDeliveryRepo.findByIdAndDeletedFalse(dispatchDeliveryDTO.getId())
+                        .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("DispatchDeliveryService.DispatchDelivery.Invalid.message")));
+
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBillWeight(), dispatchDelivery::setBillWeight);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getKathaWeight(), dispatchDelivery::setKathaWeight);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getLoadingCharges(), dispatchDelivery::setLoadingCharges);
+                PartialUpdateUtil.updateIfNotNull(dispatchDeliveryDTO.getBiltyNo(), dispatchDelivery::setBiltyNo);
+                if (Objects.nonNull(dispatchDeliveryDTO.getInvoice())) {
+                    dispatchDelivery.setInvoice(dispatchDeliveryDTO.getInvoice());
+                }
+
+                DispatchDeliveryDTO mappedDto = mapFromDispatchDeliveryEntity(dispatchDeliveryRepo.save(dispatchDelivery));
+                res.add(mappedDto);
+            } catch (Exception e) {
+                System.err.println("Skipping ID: " + dispatchDeliveryDTO.getId() + " due to error: " + e.getMessage());
+            }
+        }
+        return res;
+    }
+
+
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param fromDate The DispatchDelivery entity to map.
+     * @param toDate   The DispatchDelivery entity to map.
+     * @param cron     The DispatchDelivery entity to map.
+     * @param millIds  The DispatchDelivery entity to map.
+     * @return The mapped DispatchDeliveryDTO.
+     */
+    @SneakyThrows
+    public List<DispatchDeliveryDTO> getAllDispatchDeliveriesByDate(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> millIds) {
+        fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
+        toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+        List<Long> millId;
+        if (isAdmin) {
+            millId = millRepo.findAllByDeletedFalse().stream().map(Mill::getId).toList();
+        } else if (cron) {
+            millId = millIds;
+        } else {
+            millId = userAuthProvider.getUserDetails().getMills();
+        }
+        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millId, List.of()));
+
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndMillIdsInAndDeletedFalse(fromDate, toDate, millsJson)
+                .stream()
+                .map(this::mapFromDispatchDeliveryEntity)
+                .toList();
+    }
+
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param dispatchType The DispatchDelivery entity to map.
+     */
+    @Async
+    protected void sendOrderDispatchNotification(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType, DispatchDeliveryDTO dto) {
+        try {
+            String productBagMappingNames = dto.getDeliveryLog().stream()
+                    .map(e -> e.getDispatchProducts().stream().map(i ->
+                            i.getQuantity() + " of " + i.getProductName()
+                    ).collect(Collectors.collectingAndThen(
+                            Collectors.toList(), list -> String.join(", ", list)
+                    ))).collect(Collectors.joining(", "));
+            String senderName = userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName();
+            String message = "";
+            if (dispatchType == DispatchType.CASH) {
+                message = "Cash sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+            } else {
+                if (deliveryType == DeliveryType.EX_MILL) {
+                    message = "Ex-Mill sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+                } else if (deliveryType == DeliveryType.FOR) {
+                    message = "FOR sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+                }
+            }
+
+            firebaseService.sendNotification("Order dispatched", message, "saudaSummaryList", Roles.SALE_HEAD, Map.of(
+                    "arguments", objectMapper.writeValueAsString(
+                            Map.of(
+                                    "title", data.getCreatedAt(),
+                                    "data", data,
+                                    "from", "commitList"
+                            )
+                    )
+            ));
+        } catch (Exception e) {
+            log.error("Error in sending order dispatch notification to sale head: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Maps a DispatchDelivery entity to a DispatchDeliveryDTO.
+     *
+     * @param dispatchType The DispatchDelivery entity to map.
+     */
+    @Async
+    protected void sendOrderDispatchNotificationSalesExecutive(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType, DispatchDeliveryDTO dto) {
+        try {
+            String productBagMappingNames = dto.getDeliveryLog().stream()
+                    .map(e -> e.getDispatchProducts().stream().map(i ->
+                            i.getQuantity() + " of " + i.getProductName()
+                    ).collect(Collectors.collectingAndThen(
+                            Collectors.toList(), list -> String.join(", ", list)
+                    ))).collect(Collectors.joining(", "));
+            String senderName = userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName();
+            String message = "";
+            if (dispatchType == DispatchType.CASH) {
+                message = "Cash sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+            } else {
+                if (deliveryType == DeliveryType.EX_MILL) {
+                    message = "Ex-Mill sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+                } else if (deliveryType == DeliveryType.FOR) {
+                    message = "FOR sauda has been dispatched for " + senderName + " for " + productBagMappingNames;
+                }
+            }
+
+            firebaseService.sendNotification("Truck dispatched", message, "dashboard", Roles.SALE_MANAGER, Map.of(
+                    "arguments", objectMapper.writeValueAsString(
+                            Map.of(
+                                    "index", "1"
+                            )
+                    )
+            ));
+        } catch (Exception e) {
+            log.error("Error in sending order dispatch notification sale executive: {}", e.getMessage());
+        }
+    }
+
+    private ValidRequest isValidDispatchRequest(
+            DispatchDeliveryDTO dispatchDeliveryDTO,
+            ProductSaudaResponse productSaudaResponse
+    ) throws InvalidArgumentException {
+        // 1. Delivered so far
+        Map<Long, BigDecimal> alreadyDelivered = getDeliveredQuantityByProduct(productSaudaResponse.getId());
+
+        // 2. Grouped order amounts, for completeness
+        Map<Long, BigDecimal> pendingQtyByProduct = productSaudaResponseRepo
+                .findAllGroupedProductQuantitiesBySaudaResponseId(productSaudaResponse.getId())
+                .stream()
+                .collect(Collectors.toMap(
+                        ProductQuantity::productId,
+                        pq -> {
+                            BigDecimal delivered = alreadyDelivered.getOrDefault(pq.productId(), BigDecimal.ZERO);
+                            BigDecimal pending = pq.quantityPerBag().subtract(delivered);
+                            return pending.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : pending;
+                        }
+                ));
+
+        // 3. This-request: ProductId to total requested qty
+        Map<Long, BigDecimal> requestQtyByProduct = new HashMap<>();
+        for (DeliveryLogDTO log : dispatchDeliveryDTO.getDeliveryLog()) {
+            for (DispatchProductsRecordDTO rec : log.getDispatchProducts()) {
+                requestQtyByProduct.merge(rec.getProductId(), rec.getQuantity(), BigDecimal::add);
+            }
+        }
+
+        boolean allMatch = true;
+        boolean partialDispatch = false;
+
+        // 4. Standard partial check: under-request on available to deliver
+        for (Map.Entry<Long, BigDecimal> entry : requestQtyByProduct.entrySet()) {
+            Long pid = entry.getKey();
+            BigDecimal reqQty = entry.getValue();
+
+            BigDecimal pendingQty = pendingQtyByProduct.get(pid);
+            // For business safety, pendingQty null means not an order product
+            if (pendingQty == null) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.product.notFound.message", null));
+            }
+            if (reqQty.compareTo(pendingQty) > 0) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("DispatchService.quantity.exceeds.message", null));
+            }
+            // 5. SPECIAL LOGIC: request quantity < already delivered triggers partial
+            BigDecimal deliveredQty = alreadyDelivered.getOrDefault(pid, BigDecimal.ZERO);
+            if (reqQty.compareTo(deliveredQty) < 0) {
+                partialDispatch = true;
+            }
+            // Also, if request is not filling remaining qty, could also count as partial (business-specific)
+            if (reqQty.compareTo(pendingQty) < 0) {
+                partialDispatch = true;
+            }
+        }
+
+        // 6. SPECIAL LOGIC: If any delivered product is missing in the request, also partial
+        for (Long deliveredProductId : alreadyDelivered.keySet()) {
+            if (!requestQtyByProduct.containsKey(deliveredProductId)) {
+                partialDispatch = true;
+                break;
+            }
+        }
+
+        // 7. allMatch: only if no product over-dispatched and all present
+        for (Long reqProdId : requestQtyByProduct.keySet()) {
+            if (!pendingQtyByProduct.containsKey(reqProdId)) {
+                allMatch = false;
+                break;
+            }
+        }
+
+        return new ValidRequest(allMatch, partialDispatch);
+    }
+
+
+    private Map<Long, BigDecimal> getDeliveredQuantityByProduct(Long productSaudaResponseId) {
+        // 1. Fetch all non-deleted DispatchDeliveries for the given SaudaResponse
+        List<DispatchDelivery> dispatchDeliveries =
+                dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseId);
+
+        // 2. Prepare an accumulator map
+        Map<Long, BigDecimal> deliveredQuantityByProduct = new HashMap<>();
+
+        // 3. For each delivery, fetch delivery logs, then dispatch products, and sum up per product
+        for (DispatchDelivery delivery : dispatchDeliveries) {
+            List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryId(delivery.getId());
+            if (deliveryLogs.isEmpty()) continue;
+
+            List<Long> deliveryLogIds = deliveryLogs.stream()
+                    .map(DeliveryLog::getId)
+                    .toList();
+
+            List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLogIds);
+
+            for (DispatchProductsRecord record : productsRecords) {
+                // Defensive null checks
+                Long productId = record.getProductId();
+                BigDecimal qty = record.getQuantity() != null ? record.getQuantity() : BigDecimal.ZERO;
+
+                deliveredQuantityByProduct.merge(productId, qty, BigDecimal::add);
+            }
+        }
+        return deliveredQuantityByProduct;
+    }
+
+
+    private record ValidRequest(boolean allMatch, boolean partialDispatch) {
+    }
+}

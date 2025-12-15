@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -45,11 +45,13 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
 
     @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Segmentation> findAllAndSalesSupplierTrue(Pageable pageable);
+
     @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.salesSupplier = true AND b.deleted = false")
     List<Segmentation> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 
     // Transporter Part
     List<Segmentation> findAllByTransporterIdTrue();
+
     Page<Segmentation> findAllByTransporterIdTrue(Pageable pageable);
 
     Optional<Segmentation> findByIdAndDeletedFalse(Long id);

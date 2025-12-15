@@ -1,11 +1,18 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.controllers.sauda;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaIdParamsDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.sale.ProductSaudaIdParamsService;
+import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaIdParamsService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/productSaudaIdParams")
+@RequestMapping(BaseController.BASE_URL + "/productSaudaIdParams")
 public class ProductSaudaIdParamsController {
 
     @Autowired
@@ -45,10 +52,10 @@ public class ProductSaudaIdParamsController {
     }
 
     /**
-     * Retrieves all ProductSaudaIdParams records.
+     * Retrieves all ProductSaudaIdParams record.
      *
-     * @return ResponseEntity containing a GlobalResponse with the list of all ProductSaudaIdParams records
-     * @implNote This endpoint fetches all ProductSaudaIdParams records from the system.
+     * @return ResponseEntity containing a GlobalResponse with the list of all ProductSaudaIdParams record
+     * @implNote This endpoint fetches all ProductSaudaIdParams record from the system.
      * @apiNote {@code GET /api/v1/mill-mitra/productSaudaIdParams/getAll}
      * @author SUNIT MAL
      * @since 21-07-25

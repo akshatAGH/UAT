@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -86,7 +86,7 @@ public class MillService extends BaseService {
      * Logic: Fetches non-deleted mills based on the provided page and size, maps them to MillDTO objects, and returns them with pagination information.
      *
      * @param page The page number to retrieve.
-     * @param size The number of records per page.
+     * @param size The number of record per page.
      * @return A ContainWithPageInformation object containing the list of MillDTOs and pagination details.
      */
     public ContainWithPageInformation getMillSpecificBackend(int page, int size) {

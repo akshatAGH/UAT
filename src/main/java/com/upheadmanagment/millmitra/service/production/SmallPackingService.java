@@ -7,12 +7,13 @@
 package com.upheadmanagment.millmitra.service.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.upheadmanagment.millmitra.dto.request_response.setting.record.CollectProductionProduct;
-import com.upheadmanagment.millmitra.dto.request_response.production.record.DownTimeInformation;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
+import com.upheadmanagment.millmitra.dto.request_response.production.record.DownTimeInformation;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductionDetailsDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.production.ProductionDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.record.CollectProductionProduct;
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
 import com.upheadmanagment.millmitra.entity.production.SmallPackingShiftReport;
 import com.upheadmanagment.millmitra.entity.production.SmallPackingTotalShiftReport;

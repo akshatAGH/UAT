@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QCFieldValuesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckMarginValuesDTO;
@@ -18,8 +19,8 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.other.PdfGeneratorService;
-import com.upheadmanagment.millmitra.service.purchase.FormDataService;
-import com.upheadmanagment.millmitra.service.purchase.QualityCheckService;
+import com.upheadmanagment.millmitra.service.inward.qc.FormDataService;
+import com.upheadmanagment.millmitra.service.inward.qc.QualityCheckService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -32,7 +33,7 @@ import java.time.LocalDateTime;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/QcService")
+@RequestMapping(BaseController.BASE_URL + "/QcService")
 public class QCServiceController {
 
     @Autowired

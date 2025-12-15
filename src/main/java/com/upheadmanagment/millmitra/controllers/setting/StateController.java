@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,11 +7,12 @@
 package com.upheadmanagment.millmitra.controllers.setting;
 
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.purchase.StateService;
+import com.upheadmanagment.millmitra.service.setting.purchase.StateService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/state")
+@RequestMapping(BaseController.BASE_URL + "/state")
 public class StateController {
 
     @Autowired
@@ -33,7 +34,7 @@ public class StateController {
      * Retrieves a paginated list of all states.
      *
      * @param page the page number to retrieve (default is 0)
-     * @param size the number of records per page (default is 10)
+     * @param size the number of record per page (default is 10)
      * @return ResponseEntity containing a GlobalResponse with the list of states
      * @implNote This endpoint fetches all states with pagination support.
      * @apiNote {@code GET /api/v1/mill-mitra/state/getAll}

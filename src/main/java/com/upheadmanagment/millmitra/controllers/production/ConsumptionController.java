@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.controllers.production;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.ConsumptionContain;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -17,7 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/consumption-report")
+@RequestMapping(BaseController.BASE_URL + "/consumption-report")
 public class ConsumptionController {
     @Autowired
     private ConsumptionServe consumptionServe;
