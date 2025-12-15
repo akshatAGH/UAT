@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.inventory;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
@@ -23,7 +24,7 @@ import java.util.List;
 import java.util.Objects;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/inventory")
+@RequestMapping(BaseController.BASE_URL + "/inventory")
 public class InventoryController {
 
     private static final String successMessage = "global.success.message";
@@ -53,11 +54,11 @@ public class InventoryController {
     }
 
     /**
-     * Creates a batch of inventory records.
+     * Creates a batch of inventory record.
      *
      * @param inventoryDTO the list of inventory data transfer objects containing details for the inventories to be created
      * @return ResponseEntity containing a GlobalResponse with the created inventories details
-     * @implNote This endpoint allows the creation of multiple inventory records in the system.
+     * @implNote This endpoint allows the creation of multiple inventory record in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/inventory/create-batch}
      * @author SUNIT MAL
      * @since 21-07-25
@@ -72,12 +73,12 @@ public class InventoryController {
     }
 
     /**
-     * Retrieves all inventory records with optional pagination and search functionality.
+     * Retrieves all inventory record with optional pagination and search functionality.
      *
-     * @param count  the number of records to retrieve (default is 0, which means no limit)
-     * @param search the search term to filter inventory records (default is an empty string)
-     * @return ResponseEntity containing a GlobalResponse with the list of inventory records
-     * @implNote This endpoint retrieves all inventory records, allowing for pagination and search.
+     * @param count  the number of record to retrieve (default is 0, which means no limit)
+     * @param search the search term to filter inventory record (default is an empty string)
+     * @return ResponseEntity containing a GlobalResponse with the list of inventory record
+     * @implNote This endpoint retrieves all inventory record, allowing for pagination and search.
      * @apiNote {@code GET /api/v1/mill-mitra/inventory/all?count={count}&search={search}}
      * @author SUNIT MAL
      * @since 21-07-25

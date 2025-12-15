@@ -1,19 +1,19 @@
 /*
- *  Copyright (c) Uphead Management 2025.  All rights reserved.
- *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.controllers.dispatch;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.sale.DispatchDeliveryService;
+import com.upheadmanagment.millmitra.service.dispatch.DispatchDeliveryService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +28,7 @@ import java.util.Objects;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/dispatchDeliveryService")
+@RequestMapping(BaseController.BASE_URL + "/dispatchDeliveryService")
 public class DispatchServiceController {
 
     private static final String successMessage = "global.success.message";
@@ -62,7 +62,7 @@ public class DispatchServiceController {
      * Fetch all DispatchDeliveries.
      *
      * @return ResponseEntity with status success and list of DispatchDeliveryDTOs
-     * @implNote This endpoint retrieves all DispatchDelivery records.
+     * @implNote This endpoint retrieves all DispatchDelivery record.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatchDeliveryService/get-dispatch-report}
      * @author SUNIT MAL
      * @since 24-10-23
@@ -82,7 +82,7 @@ public class DispatchServiceController {
      * Fetch all DispatchDeliveries filtered by mill.
      *
      * @return ResponseEntity with status success and list of DispatchDeliveryDTOs filtered by mill
-     * @implNote This endpoint retrieves all DispatchDelivery records filtered by mill.
+     * @implNote This endpoint retrieves all DispatchDelivery record filtered by mill.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatchDeliveryService/get}
      * @author SUNIT MAL
      * @since 24-10-23
@@ -104,7 +104,7 @@ public class DispatchServiceController {
      * @param fromDate  the start date of the range (optional)
      * @param toDate    the end date of the range (optional)
      * @return ResponseEntity with status success and list of DispatchDeliveryDTOs filtered by date or date range
-     * @implNote This endpoint retrieves all DispatchDelivery records filtered by date or date range.
+     * @implNote This endpoint retrieves all DispatchDelivery record filtered by date or date range.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatchDeliveryService/getByDate}
      * @author SUNIT MAL
      * @since 24-10-23
@@ -170,7 +170,7 @@ public class DispatchServiceController {
      *
      * @param dispatchDeliveryDTOs the list of DispatchDeliveryDTOs to be updated
      * @return ResponseEntity with status success and the updated list of DispatchDeliveryDTOs
-     * @implNote This endpoint allows batch updating of DispatchDelivery records.
+     * @implNote This endpoint allows batch updating of DispatchDelivery record.
      * @apiNote {@code PUT /api/v1/mill-mitra/dispatchDeliveryService/batch-update}
      * @author SUNIT MAL
      * @since 24-10-23

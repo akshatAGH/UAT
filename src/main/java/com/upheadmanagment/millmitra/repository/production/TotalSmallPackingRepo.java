@@ -6,8 +6,8 @@
 
 package com.upheadmanagment.millmitra.repository.production;
 
-import com.upheadmanagment.millmitra.entity.settings.Products;
 import com.upheadmanagment.millmitra.entity.production.TotalSmallPacking;
+import com.upheadmanagment.millmitra.entity.settings.Products;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;

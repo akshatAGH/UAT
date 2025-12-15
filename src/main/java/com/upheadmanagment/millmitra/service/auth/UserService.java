@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -75,8 +75,10 @@ public class UserService extends BaseService {
     /**
      * Collects roles from the user and maps them to a list of strings.
      *
-     * @param user The user entity.
      * @return A list of role names.
+     * @implNote This method retrieves all users from the repository, maps each user entity to a UserDTO,
+     * @author SUNIT MAL
+     * @since 09-12-25
      */
     public List<UserDTO> findAllUser() {
         return userRepository.findAllByDeletedFalse().stream().map(user -> {
@@ -96,8 +98,10 @@ public class UserService extends BaseService {
     /**
      * Collects roles from the user and maps them to a list of strings.
      *
-     * @param user The user entity.
      * @return A list of role names.
+     * @implNote This method retrieves the currently authenticated user's profile,
+     * @author SUNIT MAL
+     * @since 09-12-25
      */
     public UserDTO getUserProfile() throws InvalidArgumentException, EntityNotFoundException, AppException {
         return Optional.ofNullable(userAuthProvider.getUser())

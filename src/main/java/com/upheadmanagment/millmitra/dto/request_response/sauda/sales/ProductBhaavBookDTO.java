@@ -8,9 +8,9 @@ package com.upheadmanagment.millmitra.dto.request_response.sauda.sales;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.Supplier;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import lombok.*;
 
 import java.util.List;

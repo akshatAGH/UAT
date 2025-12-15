@@ -8,9 +8,9 @@ package com.upheadmanagment.millmitra.dto.request_response.production;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.upheadmanagment.millmitra.dto.request_response.production.record.SmallPackingRecord;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
-import com.upheadmanagment.millmitra.dto.request_response.production.record.SmallPackingRecord;
 import lombok.*;
 
 import java.util.List;

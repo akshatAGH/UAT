@@ -6,9 +6,9 @@
 
 package com.upheadmanagment.millmitra.repository.production;
 
+import com.upheadmanagment.millmitra.entity.production.TotalShiftReport;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
-import com.upheadmanagment.millmitra.entity.production.TotalShiftReport;
 import com.upheadmanagment.millmitra.enums.production.Shift;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

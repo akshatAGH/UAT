@@ -1,8 +1,7 @@
 /*
- *  Copyright (c) Uphead Management 2025.  All rights reserved.
- *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  including photocopying, recording, or other electronic or mechanical methods.
- *
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.dto.request_response.contactmanagement;
@@ -15,8 +14,8 @@ import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 

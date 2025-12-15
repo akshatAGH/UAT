@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.tally;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.upheadmanagment.millmitra.annotation.LogApiRequest;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TallySalesRequest;
@@ -30,7 +31,7 @@ import java.util.Objects;
  */
 @RestController
 @Slf4j
-@RequestMapping("/api/v1/mill-mitra/tally")
+@RequestMapping(BaseController.BASE_URL + "/tally")
 public class TallyController {
 
     @Autowired

@@ -1,10 +1,17 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.controllers.prices;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.prices.FreightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.sale.FreightService;
+import com.upheadmanagment.millmitra.service.prices.FreightService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/freight")
+@RequestMapping(BaseController.BASE_URL + "/freight")
 public class FreightController {
 
     @Autowired
@@ -25,10 +32,10 @@ public class FreightController {
     private MassagesUtil massagesUtil;
 
     /**
-     * Retrieves a list of freight records.
+     * Retrieves a list of freight record.
      *
-     * @return ResponseEntity containing a GlobalResponse with the list of freight records
-     * @implNote This endpoint retrieves all freight records.
+     * @return ResponseEntity containing a GlobalResponse with the list of freight record
+     * @implNote This endpoint retrieves all freight record.
      * @apiNote {@code GET /api/v1/mill-mitra/freight/get}
      * @author SUNIT MAL
      * @since 24-10-23
@@ -44,10 +51,10 @@ public class FreightController {
     }
 
     /**
-     * Retrieves a formatted list of freight records.
+     * Retrieves a formatted list of freight record.
      *
-     * @return ResponseEntity containing a GlobalResponse with the formatted list of freight records
-     * @implNote This endpoint retrieves all freight records in a formatted manner.
+     * @return ResponseEntity containing a GlobalResponse with the formatted list of freight record
+     * @implNote This endpoint retrieves all freight record in a formatted manner.
      * @apiNote {@code GET /api/v1/mill-mitra/freight/get-formatted}
      * @author SUNIT MAL
      * @since 24-10-23
@@ -104,11 +111,11 @@ public class FreightController {
     }
 
     /**
-     * Updates multiple freight records in bulk.
+     * Updates multiple freight record in bulk.
      *
      * @param freightDTO List of FreightDTO objects to be updated
-     * @return ResponseEntity containing a GlobalResponse with the updated freight records
-     * @implNote This endpoint allows bulk updating of freight records.
+     * @return ResponseEntity containing a GlobalResponse with the updated freight record
+     * @implNote This endpoint allows bulk updating of freight record.
      * @apiNote {@code PUT /api/v1/mill-mitra/freight/update-all}
      * @author SUNIT MAL
      * @since 24-10-23

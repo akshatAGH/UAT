@@ -7,15 +7,15 @@
 package com.upheadmanagment.millmitra.service.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.upheadmanagment.millmitra.dto.request_response.setting.production.BagDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.MillUnitConsumtionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ProductionLineDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ShootingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.ShootingInfo;
+import com.upheadmanagment.millmitra.dto.request_response.setting.production.BagDetailsDTO;
+import com.upheadmanagment.millmitra.entity.inventory.WheatStockEntity;
+import com.upheadmanagment.millmitra.entity.production.Shooting;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
-import com.upheadmanagment.millmitra.entity.production.Shooting;
-import com.upheadmanagment.millmitra.entity.inventory.WheatStockEntity;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.inventory.WheatStockRepo;
 import com.upheadmanagment.millmitra.repository.production.ProductionLineRepo;
@@ -23,7 +23,7 @@ import com.upheadmanagment.millmitra.repository.production.ShiftIdLogRepo;
 import com.upheadmanagment.millmitra.repository.production.ShootingRepo;
 import com.upheadmanagment.millmitra.repository.setting.ShiftPropertiesRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
-import com.upheadmanagment.millmitra.service.purchase.WheatStockService;
+import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -132,11 +132,11 @@ public class ShootingService extends BaseService {
     }
 
     /**
-     * updateShootingInfo - Updates existing shooting records.
-     * Updates the provided list of shooting records with new details.
+     * updateShootingInfo - Updates existing shooting record.
+     * Updates the provided list of shooting record with new details.
      *
      * @param shootings List of ShootingDTO containing updated shooting details.
-     * @return List of ShootingDTO containing the updated shooting records.
+     * @return List of ShootingDTO containing the updated shooting record.
      */
     @Transactional
     public List<ShootingDTO> updateShootingInfo(List<ShootingDTO> shootings) {
@@ -201,7 +201,7 @@ public class ShootingService extends BaseService {
 
     /**
      * getShootingInformation - Retrieves shooting information.
-     * Fetches production line details and unique bag details from shooting records.
+     * Fetches production line details and unique bag details from shooting record.
      *
      * @return ShootingInfo containing production line and bag details.
      */

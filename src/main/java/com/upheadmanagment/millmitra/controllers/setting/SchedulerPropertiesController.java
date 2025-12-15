@@ -7,6 +7,7 @@
 
 package com.upheadmanagment.millmitra.controllers.setting;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.setting.SchedulerPropertiesDTO;
 import com.upheadmanagment.millmitra.enums.SchedulerPropertyEnum;
@@ -19,7 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/scheduler-properties")
+@RequestMapping(BaseController.BASE_URL + "/scheduler-properties")
 public class SchedulerPropertiesController {
     @Autowired
     private SchedulerPropertiesService schedulerPropertiesService;

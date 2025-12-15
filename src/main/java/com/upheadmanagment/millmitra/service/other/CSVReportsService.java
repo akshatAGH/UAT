@@ -1,7 +1,7 @@
 /*
- *  Copyright (c) Uphead Management 2025.  All rights reserved.
- *  No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
- *  including photocopying, recording, or other electronic or mechanical methods.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.service.other;
@@ -9,13 +9,13 @@ package com.upheadmanagment.millmitra.service.other;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.request_response.dispatch.*;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.*;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryProductSpec;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.*;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.*;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryProductSpec;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
@@ -26,25 +26,26 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSau
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.BagDetailsDTO;
+import com.upheadmanagment.millmitra.enums.production.Shift;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
-import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
-import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
-import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
+import com.upheadmanagment.millmitra.service.dispatch.DispatchDeliveryService;
 import com.upheadmanagment.millmitra.service.inventory.InventoryActionService;
 import com.upheadmanagment.millmitra.service.inventory.InventoryService;
+import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
+import com.upheadmanagment.millmitra.service.inward.InboundService;
 import com.upheadmanagment.millmitra.service.production.ProductionService;
 import com.upheadmanagment.millmitra.service.production.ShootingService;
-import com.upheadmanagment.millmitra.service.purchase.InboundService;
-import com.upheadmanagment.millmitra.service.purchase.SaudaService;
-import com.upheadmanagment.millmitra.service.purchase.WheatStockService;
-import com.upheadmanagment.millmitra.service.sale.DispatchDeliveryService;
-import com.upheadmanagment.millmitra.service.transport.TransportSaudaService;
+import com.upheadmanagment.millmitra.service.sauda.purchase.SaudaService;
+import com.upheadmanagment.millmitra.service.sauda.transport.TransportSaudaService;
+import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.csv.CSVFormat;

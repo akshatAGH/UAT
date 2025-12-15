@@ -6,10 +6,7 @@
 
 package com.upheadmanagment.millmitra.repository.helper;
 
-import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
-import com.upheadmanagment.millmitra.entity.inward.InwardWeight;
-import com.upheadmanagment.millmitra.entity.inward.Shipment;
-import com.upheadmanagment.millmitra.entity.inward.UnloadingReport;
+import com.upheadmanagment.millmitra.entity.inward.*;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
 
 public record InboundInfoWithClaim(

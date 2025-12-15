@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
@@ -15,7 +16,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundU
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.service.purchase.InboundService;
+import com.upheadmanagment.millmitra.service.inward.InboundService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -27,7 +28,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/inbounding")
+@RequestMapping(BaseController.BASE_URL + "/inbounding")
 public class InboundController {
     @Autowired
     private InboundService inboundService;
@@ -100,7 +101,7 @@ public class InboundController {
      * @param requestDTO the request DTO containing updated inbound details
      * @return ResponseEntity with the status and message of the operation
      * @throws EntityNotFoundException if the entity is not found
-     * @implNote This endpoint allows updating existing inbound records in the system.
+     * @implNote This endpoint allows updating existing inbound record in the system.
      * @apiNote {@code PUT /api/v1/mill-mitra/inbounding/update}
      * @author SUNIT MAL
      * @since 24-07-25

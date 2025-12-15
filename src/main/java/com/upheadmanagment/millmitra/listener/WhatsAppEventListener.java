@@ -365,7 +365,7 @@ public class WhatsAppEventListener extends BaseService {
                 .orElse(SMSRecord.builder().bhaavId(event.getBhaavResponse().getBhaavBookId())
                         .brokerIds(List.of())
                         .partiesIds(List.of()).build());
-        
+
         Mill mill = millRepo.findById(event.getMillId()).orElse(null);
         String millName;
         String millAddress;

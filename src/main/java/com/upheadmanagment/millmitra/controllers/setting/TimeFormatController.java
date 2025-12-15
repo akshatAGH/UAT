@@ -1,11 +1,12 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.controllers.setting;
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/timeformat")
+@RequestMapping(BaseController.BASE_URL + "/timeformat")
 public class TimeFormatController {
 
     @Autowired
@@ -32,7 +33,7 @@ public class TimeFormatController {
      * Retrieves a paginated list of all time formats.
      *
      * @param page the page number to retrieve (default is 0)
-     * @param size the number of records per page (default is 10)
+     * @param size the number of record per page (default is 10)
      * @return ResponseEntity containing a GlobalResponse with the list of time formats
      * @implNote This endpoint fetches all time formats with pagination support.
      * @apiNote {@code GET /api/v1/mill-mitra/timeformat/getAll?page={page}&size={size}}

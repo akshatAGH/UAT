@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,11 +7,12 @@
 package com.upheadmanagment.millmitra.controllers.setting;
 
 
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.DeliveryDateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.purchase.DeliveryDateService;
+import com.upheadmanagment.millmitra.service.setting.purchase.DeliveryDateService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/mill-mitra/DeliveryDate")
+@RequestMapping(BaseController.BASE_URL + "/DeliveryDate")
 public class DeliveryDateController {
 
     @Autowired
@@ -33,7 +34,7 @@ public class DeliveryDateController {
      * Retrieves all delivery dates with pagination.
      *
      * @param page the page number to retrieve (default is 0)
-     * @param size the number of records per page (default is 10)
+     * @param size the number of record per page (default is 10)
      * @return a ResponseEntity containing a GlobalResponse with the list of delivery dates
      * @implNote This endpoint retrieves all delivery dates with pagination support.
      * @apiNote {@code GET /api/v1/mill-mitra/DeliveryDate

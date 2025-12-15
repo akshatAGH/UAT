@@ -8,15 +8,10 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckReportDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inward.receipt.ReceiptInformationDTO;
-import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.record.SaudaSummery;
-import com.upheadmanagment.millmitra.dto.request_response.production.record.SmallPackingRecord;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.*;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestDTO;
@@ -26,13 +21,18 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.UnloadingReportDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckReportDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.receipt.ReceiptInformationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.ExMillPriceBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
+import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
+import com.upheadmanagment.millmitra.dto.request_response.production.record.SmallPackingRecord;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaTermDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.record.SaudaSummery;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaTermDTO;
@@ -48,7 +48,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.Short
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
-import com.upheadmanagment.millmitra.entity.*;
+import com.upheadmanagment.millmitra.entity.TemporaryLeader;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.contactmanagement.*;
@@ -87,7 +87,7 @@ import com.upheadmanagment.millmitra.entity.settings.purchase.ShortageMargin;
 import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.entity.settings.purchase.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
-import com.upheadmanagment.millmitra.enums.*;
+import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.Language;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
@@ -505,16 +505,16 @@ public class BaseService {
      * Maps a `DispatchDelivery` entity to a `DispatchDeliveryDTO`.
      * This method retrieves additional information from the delivery log and dispatch products record repositories.
      *
-     * @param dispatchDelivery The `DispatchDelivery` entity to map.
+     * @param entity The `DispatchDelivery` entity to map.
      * @return The mapped `DispatchDeliveryDTO` object with additional details.
      */
-    public DispatchDeliveryDTO mapFromDispatchDeliveryEntity(DispatchDelivery dispatchDelivery) {
-        List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId());
+    public DispatchDeliveryDTO mapFromDispatchDeliveryEntity(DispatchDelivery entity) {
+        List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(entity.getId());
         List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLog.stream().map(DeliveryLog::getId).toList());
 
-        DispatchDeliveryDTO dto = modelMapper.map(dispatchDelivery, DispatchDeliveryDTO.class);
-        if (Objects.nonNull(dispatchDelivery.getProductSaudaResponseId())) {
-            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId()).orElse(null);
+        DispatchDeliveryDTO dto = modelMapper.map(entity, DispatchDeliveryDTO.class);
+        if (Objects.nonNull(entity.getProductSaudaResponseId())) {
+            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(entity.getProductSaudaResponseId()).orElse(null);
             dto.setProductSaudaResponseDTO(this.mapFromProductSaudaResponseEntity(productSaudaResponse));
         }
         dto.setDeliveryLog(deliveryLog.stream().map(log -> {
@@ -536,8 +536,10 @@ public class BaseService {
             }).toList());
             return logDTO;
         }).toList());
-        dto.setBillWeight(dispatchDelivery.getBillWeight());
-        dto.setKathaWeight(dispatchDelivery.getKathaWeight());
+        dto.setBillWeight(entity.getBillWeight());
+        dto.setKathaWeight(entity.getKathaWeight());
+        dto.setBiltyNo(entity.getBiltyNo());
+        dto.setInvoice(entity.isInvoice());
         return dto;
     }
 
@@ -895,7 +897,7 @@ public class BaseService {
 
     /**
      * Maps a `ProductSaudaResponse` entity to a `ProductSaudaResponseDTO`.
-     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     * This method retrieves additional information from the purchase order information repository.
      *
      * @param productSaudaResponse The `ProductSaudaResponse` entity to map.
      * @return The mapped `ProductSaudaResponseDTO` object with additional details.

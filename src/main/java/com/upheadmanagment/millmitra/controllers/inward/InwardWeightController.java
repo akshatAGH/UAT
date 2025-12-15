@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,12 +7,13 @@
 package com.upheadmanagment.millmitra.controllers.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.purchase.InwardWeightService;
+import com.upheadmanagment.millmitra.service.inward.InwardWeightService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/mill-mitra/inbounding-weights")
+@RequestMapping(BaseController.BASE_URL + "/inbounding-weights")
 public class InwardWeightController {
     @Autowired
     private InwardWeightService inwardWeightService;
@@ -54,10 +55,10 @@ public class InwardWeightController {
     }
 
     /**
-     * Retrieves all inward weight records.
+     * Retrieves all inward weight record.
      *
-     * @return ResponseEntity containing a GlobalResponse with the list of all inward weight records
-     * @implNote This endpoint fetches all inward weight records from the system.
+     * @return ResponseEntity containing a GlobalResponse with the list of all inward weight record
+     * @implNote This endpoint fetches all inward weight record from the system.
      * @apiNote {@code GET /api/v1/mill-mitra/inbounding-weights/getAll}
      * @author SUNIT MAL
      * @since 21-07-25
