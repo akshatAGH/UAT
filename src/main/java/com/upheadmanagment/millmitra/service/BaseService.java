@@ -508,16 +508,16 @@ public class BaseService {
      * Maps a `DispatchDelivery` entity to a `DispatchDeliveryDTO`.
      * This method retrieves additional information from the delivery log and dispatch products record repositories.
      *
-     * @param dispatchDelivery The `DispatchDelivery` entity to map.
+     * @param entity The `DispatchDelivery` entity to map.
      * @return The mapped `DispatchDeliveryDTO` object with additional details.
      */
-    public DispatchDeliveryDTO mapFromDispatchDeliveryEntity(DispatchDelivery dispatchDelivery) {
-        List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(dispatchDelivery.getId());
+    public DispatchDeliveryDTO mapFromDispatchDeliveryEntity(DispatchDelivery entity) {
+        List<DeliveryLog> deliveryLog = deliveryLogRepo.findAllByDispatchDeliveryId(entity.getId());
         List<DispatchProductsRecord> dispatchProductsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLog.stream().map(DeliveryLog::getId).toList());
 
-        DispatchDeliveryDTO dto = modelMapper.map(dispatchDelivery, DispatchDeliveryDTO.class);
-        if (Objects.nonNull(dispatchDelivery.getProductSaudaResponseId())) {
-            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDelivery.getProductSaudaResponseId()).orElse(null);
+        DispatchDeliveryDTO dto = modelMapper.map(entity, DispatchDeliveryDTO.class);
+        if (Objects.nonNull(entity.getProductSaudaResponseId())) {
+            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(entity.getProductSaudaResponseId()).orElse(null);
             dto.setProductSaudaResponseDTO(this.mapFromProductSaudaResponseEntity(productSaudaResponse));
         }
         dto.setDeliveryLog(deliveryLog.stream().map(log -> {
@@ -539,8 +539,10 @@ public class BaseService {
             }).toList());
             return logDTO;
         }).toList());
-        dto.setBillWeight(dispatchDelivery.getBillWeight());
-        dto.setKathaWeight(dispatchDelivery.getKathaWeight());
+        dto.setBillWeight(entity.getBillWeight());
+        dto.setKathaWeight(entity.getKathaWeight());
+        dto.setBiltyNo(entity.getBiltyNo());
+        dto.setInvoice(entity.isInvoice());
         return dto;
     }
 

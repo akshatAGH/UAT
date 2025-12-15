@@ -61,6 +61,5 @@ public class DispatchDeliveryDTO extends BaseDTO {
     private BigDecimal kathaWeight;
 
     private String biltyNo;
-
     private Boolean invoice;
 }
