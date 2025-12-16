@@ -10,9 +10,11 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planni
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
 import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -52,14 +54,16 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @return ContainWithPageInformation containing the list of monthly goals and pagination details.
      */
     public ContainWithPageInformation getAllMonthlyGoals(Integer page, Integer size, Long salesExecutiveId,
-                                                         Integer monthOfYear, Integer year) {
+                                                         Integer monthOfYear, Integer year) throws AppException, InvalidArgumentException {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<MonthlyGoal> monthlyGoalPage;
 
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
             monthlyGoalPage = monthlyGoalRepo.findAllByDeletedFalse(salesExecutiveId, monthOfYear, year, pageable);
         } else {
-            monthlyGoalPage = monthlyGoalRepo.findAllByDeletedFalse(salesExecutiveId, monthOfYear, year, pageable);
+            User user = userAuthProvider.getUser();
+            Long salesExecutiveIdForUser = user.getId();
+            monthlyGoalPage = monthlyGoalRepo.findAllByDeletedFalse(salesExecutiveIdForUser, monthOfYear, year, pageable);
         }
 
         List<MonthlyGoalResponse> responses = monthlyGoalPage.getContent().stream()

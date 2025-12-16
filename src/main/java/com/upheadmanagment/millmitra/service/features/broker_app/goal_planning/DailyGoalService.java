@@ -11,10 +11,12 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planni
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.DailyGoalProductsRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.DailyGoalRepo;
 import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
@@ -60,14 +62,16 @@ public class DailyGoalService extends BrokerAppBaseService {
      * @return ContainWithPageInformation containing the list of daily goals and pagination details.
      */
     public ContainWithPageInformation getAllDailyGoals(Integer page, Integer size, Long salesExecutiveId,
-                                                       LocalDate goalDate, LocalDate startDate, LocalDate endDate) {
+                                                       LocalDate goalDate, LocalDate startDate, LocalDate endDate) throws AppException, InvalidArgumentException {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<DailyGoal> dailyGoalPage;
 
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
             dailyGoalPage = dailyGoalRepo.findAllByDeletedFalse(salesExecutiveId, goalDate, startDate, endDate, pageable);
         } else {
-            dailyGoalPage = dailyGoalRepo.findAllByDeletedFalse(salesExecutiveId, goalDate, startDate, endDate, pageable);
+            User user = userAuthProvider.getUser();
+            Long salesExecutiveIdForUser = user.getId();
+            dailyGoalPage = dailyGoalRepo.findAllByDeletedFalse(salesExecutiveIdForUser, goalDate, startDate, endDate, pageable);
         }
 
         List<DailyGoalResponse> responses = dailyGoalPage.getContent().stream()

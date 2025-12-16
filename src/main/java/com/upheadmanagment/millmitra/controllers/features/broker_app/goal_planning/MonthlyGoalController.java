@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plann
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.goal_planning.MonthlyGoalService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +43,7 @@ public class MonthlyGoalController implements BaseController {
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long salesExecutiveId,
             @RequestParam(required = false) Integer monthOfYear,
-            @RequestParam(required = false) Integer year) {
+            @RequestParam(required = false) Integer year) throws AppException, InvalidArgumentException {
         GlobalResponse<ContainWithPageInformation> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

@@ -118,3 +118,108 @@ Convert Draft → Final BhaavBook
 ```
 
 ---
+
+### 4. Get all draft bhaav books by Date of a logged-in user
+
+Retrieves all draft Bhaav books based on the provided date.
+
+**Endpoint:** `GET /draft/by-date`
+
+**Request Example:**
+
+```http
+GET /api/v1/mill-mitra/sauda/draft/by-date?request-date=2025-12-01
+```
+
+**Response Example:**
+
+```json 
+
+```
+
+---
+
+### 5. Get all draft bhaav books by Date of all users
+
+Retrieves all draft Bhaav books based on the provided date.
+
+**Endpoint:** `GET /requested-draft/by-date`
+
+**Request Example:**
+
+```http
+GET /api/v1/mill-mitra/sauda/draft/by-date?request-date=2025-12-01
+```
+
+**Response Example:**
+
+```json 
+
+```
+---
+
+### 6.Todays Bhaav Generate
+
+Creates a new Bhaav book.
+
+**Endpoint:** `PUT /api/v1/mill-mitra/sauda/create`
+
+**Query Parameters:**
+
+```json
+
+```
+**Request Example:**
+
+```json
+{
+	"price": 5000.00,
+	"trucks": "30",
+	"expectedDeliveryDate": "2024-12-25T00:00:00.000",
+	"state": 1,
+	"requestType": "INDIVIDUAL",
+  "brokerIds": [
+  
+  ]
+}
+```
+**Response Example:**
+
+```json
+
+```
+---
+
+### 7.Get all bhaav books with pagination
+
+Retrieves all Bhaav books with pagination based on the provided data.
+
+**Endpoint:** `GET /get`
+
+```http
+GET /api/v1/mill-mitra/sauda/get?page=0&size=10
+
+```
+
+**Response Example:**
+
+```json
+
+```
+
+### 8. Get all bhaav books based on the provided date.
+
+Retrieves all Bhaav books based on the provided date.
+
+**Endpoint:** `GET /get-by-date`
+
+```http
+GET /api/v1/mill-mitra/sauda/get-by-date?request-date=2025-12-01
+
+```
+
+**Response Example:**
+
+```json
+
+```
