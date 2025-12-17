@@ -6,10 +6,10 @@
 
 package com.upheadmanagment.millmitra.service.features.broker_app.goal_planning;
 
+import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planning.DailyGoalProductRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planning.DailyGoalRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
-import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
@@ -59,10 +59,10 @@ public class DailyGoalService extends BrokerAppBaseService {
      * @param goalDate         Optional specific date to filter.
      * @param startDate        Optional start date for range filtering.
      * @param endDate          Optional end date for range filtering.
-     * @return ContainWithPageInformation containing the list of daily goals and pagination details.
+     * @return CustomResponseWithPage containing the list of daily goals and pagination details.
      */
-    public ContainWithPageInformation getAllDailyGoals(Integer page, Integer size, Long salesExecutiveId,
-                                                       LocalDate goalDate, LocalDate startDate, LocalDate endDate) throws AppException, InvalidArgumentException {
+    public CustomResponseWithPage<List<DailyGoalResponse>, Object> getAllDailyGoals(Integer page, Integer size, Long salesExecutiveId,
+                                                                                    LocalDate goalDate, LocalDate startDate, LocalDate endDate) throws AppException, InvalidArgumentException {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<DailyGoal> dailyGoalPage;
 
@@ -78,9 +78,10 @@ public class DailyGoalService extends BrokerAppBaseService {
                 .map(this::mapToDTO)
                 .toList();
 
-        return new ContainWithPageInformation(
+        return new CustomResponseWithPage<>(
                 responses,
-                new Pagination(dailyGoalPage.getNumber(), dailyGoalPage.getTotalElements(), dailyGoalPage.getTotalPages())
+                new Pagination(dailyGoalPage.getNumber(), dailyGoalPage.getTotalElements(), dailyGoalPage.getTotalPages()),
+                null
         );
     }
 

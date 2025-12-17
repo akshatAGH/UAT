@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.route;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.route.RoutesRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
-import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.service.features.broker_app.route.RoutesService;
@@ -43,12 +42,12 @@ public class RoutesController implements BaseController {
      * @return ResponseEntity containing paginated list of routes.
      */
     @GetMapping("/get-all")
-    public ResponseEntity<GlobalResponse<ContainWithPageInformation>> getAllRoutes(
+    public ResponseEntity<Object> getAllRoutes(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long millId) {
-        GlobalResponse<ContainWithPageInformation> response = new GlobalResponse<>();
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(routesService.getAllRoutes(page, size, search, millId));

@@ -5,7 +5,6 @@
  */
 package com.upheadmanagment.millmitra.entity.features.broker_app.attendance;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.enums.features.AttendanceStatus;
 import com.upheadmanagment.millmitra.enums.features.DayOfWeek;
@@ -33,10 +32,9 @@ public class Attendance extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Long salesExecutiveId;
+    private Long userId;
     private String currentLocation;
     private String selfieUrl;
-    //enums
     @Enumerated(EnumType.STRING)
     private DayOfWeek dayOfWeek;
     @Enumerated(EnumType.STRING)

@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.goal_plann
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planning.DailyGoalRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
-import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -41,14 +40,14 @@ public class DailyGoalController implements BaseController {
      * getAllDailyGoals - Retrieves all daily goals with pagination and optional filters.
      */
     @GetMapping("/get-all")
-    public ResponseEntity<GlobalResponse<ContainWithPageInformation>> getAllDailyGoals(
+    public ResponseEntity<Object> getAllDailyGoals(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long salesExecutiveId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate goalDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) throws AppException, InvalidArgumentException {
-        GlobalResponse<ContainWithPageInformation> response = new GlobalResponse<>();
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(dailyGoalService.getAllDailyGoals(page, size, salesExecutiveId, goalDate, startDate, endDate));

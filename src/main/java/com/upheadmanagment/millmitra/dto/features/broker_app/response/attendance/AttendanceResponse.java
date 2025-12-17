@@ -30,7 +30,7 @@ import java.time.LocalTime;
 public class AttendanceResponse extends BaseDTO {
 
     private Long id;
-    private Long salesExecutiveId;
+    private Long userId;
     private String currentLocation;
     private String selfieUrl;
 

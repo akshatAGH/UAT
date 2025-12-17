@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.goal_plann
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planning.MonthlyGoalRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
-import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -40,13 +39,13 @@ public class MonthlyGoalController implements BaseController {
      * getAllMonthlyGoals - Retrieves all monthly goals with pagination and optional filters.
      */
     @GetMapping("/get-all")
-    public ResponseEntity<GlobalResponse<ContainWithPageInformation>> getAllMonthlyGoals(
+    public ResponseEntity<Object> getAllMonthlyGoals(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long salesExecutiveId,
             @RequestParam(required = false) Integer monthOfYear,
             @RequestParam(required = false) Integer year) throws AppException, InvalidArgumentException {
-        GlobalResponse<ContainWithPageInformation> response = new GlobalResponse<>();
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(monthlyGoalService.getAllMonthlyGoals(page, size, salesExecutiveId, monthOfYear, year));
@@ -57,13 +56,13 @@ public class MonthlyGoalController implements BaseController {
      * getAllMonthlyGoalsByProduct - Retrieves all monthly goals by product with pagination and optional filters.
      */
     @GetMapping("/get-all-by-product")
-    public ResponseEntity<GlobalResponse<ContainWithPageInformation>> getAllMonthlyGoalsByProduct(
+    public ResponseEntity<Object> getAllMonthlyGoalsByProduct(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long productBagMappingId,
             @RequestParam(required = false) Integer monthOfYear,
             @RequestParam(required = false) Integer year) {
-        GlobalResponse<ContainWithPageInformation> response = new GlobalResponse<>();
+        GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(monthlyGoalService.getAllMonthlyGoalsByProduct(page, size, productBagMappingId, monthOfYear, year));
