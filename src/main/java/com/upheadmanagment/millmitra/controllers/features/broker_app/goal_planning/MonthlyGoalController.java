@@ -19,6 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * MonthlyGoalController - Controller for managing monthly goals.
  *
@@ -51,6 +53,23 @@ public class MonthlyGoalController implements BaseController {
     }
 
     /**
+     * getAllMonthlyGoalsByProduct - Retrieves all monthly goals by product with pagination and optional filters.
+     */
+    @GetMapping("/get-all-by-product")
+    public ResponseEntity<GlobalResponse<ContainWithPageInformation>> getAllMonthlyGoalsByProduct(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) Long productBagMappingId,
+            @RequestParam(required = false) Integer monthOfYear,
+            @RequestParam(required = false) Integer year) {
+        GlobalResponse<ContainWithPageInformation> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(monthlyGoalService.getAllMonthlyGoalsByProduct(page, size, productBagMappingId, monthOfYear, year));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * getMonthlyGoalById - Retrieves a monthly goal by ID.
      */
     @GetMapping("/get/{id}")
@@ -75,14 +94,17 @@ public class MonthlyGoalController implements BaseController {
     }
 
     /**
-     * updateMonthlyGoal - Updates an existing monthly goal.
+     * updateMonthlyGoal - Batch updates monthly goals.
+     * If id is null, creates a new entry (only one target per sales executive per month).
+     * If id is provided, updates the existing entry.
+     * Skips any item that causes an error without reverting others.
      */
     @PutMapping("/update")
-    public ResponseEntity<GlobalResponse<MonthlyGoalResponse>> updateMonthlyGoal(@RequestBody MonthlyGoalRequest request) throws AppException {
-        GlobalResponse<MonthlyGoalResponse> response = new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<List<MonthlyGoalResponse>>> updateMonthlyGoal(@RequestBody List<MonthlyGoalRequest> requests) {
+        GlobalResponse<List<MonthlyGoalResponse>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(monthlyGoalService.updateMonthlyGoal(request));
+        response.setData(monthlyGoalService.updateMonthlyGoal(requests));
         return ResponseEntity.ok(response);
     }
 

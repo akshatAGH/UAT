@@ -29,7 +29,8 @@ public class MonthlyGoalResponse extends BaseDTO {
     private UserDTO salesExecutive;
     private ProductBagMappingDTO productBagMapping;
     private BigDecimal targetAmount;
-    private int monthOfYear;
-    private int year;
+    private BigDecimal previousMonthTargetAmount;
+    private Integer monthOfYear;
+    private Integer year;
 }
 
