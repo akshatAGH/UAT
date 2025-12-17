@@ -6,10 +6,12 @@
 
 package com.upheadmanagment.millmitra.service.features;
 
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.AttendanceResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalProductResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
+import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
@@ -36,6 +38,13 @@ public class BrokerAppBaseService extends BaseService {
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RoutesRepo routesRepo;
+
+    protected AttendanceResponse mapToDTO(Attendance attendance) {
+        if (attendance == null) {
+            return null;
+        }
+        return modelMapper.map(attendance, AttendanceResponse.class);
+    }
 
     /**
      * mapFromEntityToDTO - Maps a Routes entity to a DTO.
