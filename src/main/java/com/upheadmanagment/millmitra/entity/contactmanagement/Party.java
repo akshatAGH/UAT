@@ -55,6 +55,12 @@ public class Party extends BaseEntity {
     @Convert(converter = ListSerializerLong.class)
     private List<Long> segmentIds;
 
+    @Column(nullable = false)
+    private Boolean distributor;
+
+    @Column(nullable = false)
+    private Boolean retailer;
+
     private boolean block;
 
     @Column(name = "purchase_supplier")

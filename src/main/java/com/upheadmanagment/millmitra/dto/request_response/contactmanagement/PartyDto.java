@@ -57,6 +57,8 @@ public class PartyDto extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> segmentIds;
 
+    private Boolean distributor;
+    private Boolean retailer;
 
     private Long totalSauda;
 
