@@ -1,0 +1,139 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+package com.upheadmanagment.millmitra.service.features.broker_app.attendance;
+
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.attendance.AttendanceRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.attendance.CheckInRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.AttendanceResponse;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.features.AttendanceStatus;
+import com.upheadmanagment.millmitra.enums.features.DayOfWeek;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.AttendanceRepo;
+import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * AttendanceService - Service for managing attendance records.
+ *
+ * @author AKSHAT GARG
+ * @since 15-12-25
+ */
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class AttendanceService extends BrokerAppBaseService {
+
+    private final AttendanceRepo attendanceRepo;
+
+    public AttendanceResponse attendanceCheckIn(CheckInRequest request) throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+
+        LocalDateTime start = LocalDate.now().atStartOfDay();
+        LocalDateTime end = LocalDate.now().plusDays(1).atStartOfDay();
+        Pageable one = PageRequest.of(0, 1);
+
+        // If an attendance entry for today already exists, return the existing mapped response instead of creating a new one
+        var existing = attendanceRepo.findTodayLatestBySalesExecutiveId(user.getId(), start, end, one);
+        if(existing.isPresent()) {
+            return mapToDTO(existing.get());
+        }
+
+        Attendance attendance = modelMapper.map(request, Attendance.class);
+        attendance.setDeleted(false);
+        attendance.setSalesExecutiveId(user.getId());
+        attendance.setAttendanceDate(LocalDate.now());
+        attendance.setDayOfWeek(DayOfWeek.valueOf(LocalDate.now().getDayOfWeek().name()));
+        attendance.setCheckInTime(LocalTime.now());
+        attendance.setAttendanceStatus(AttendanceStatus.PRESENT);
+        Attendance savedAttendance = attendanceRepo.save(attendance);
+        return mapToDTO(savedAttendance);
+    }
+
+    public AttendanceResponse attendanceCheckOut() throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+        LocalDateTime start = LocalDate.now().atStartOfDay();
+        LocalDateTime end = LocalDate.now().plusDays(1).atStartOfDay();
+        Pageable one = PageRequest.of(0, 1);
+
+        Attendance existingAttendance = attendanceRepo.findTodayLatestBySalesExecutiveId(user.getId(), start, end, one)
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+
+        if(!user.getId().equals(existingAttendance.getSalesExecutiveId())) {
+            throw new AppException(massagesUtil.languageProcess("global.access.denied.message", null));
+        }
+        existingAttendance.setCheckOutTime(LocalTime.now());
+        Attendance updatedAttendance = attendanceRepo.save(existingAttendance);
+        return mapToDTO(updatedAttendance);
+    }
+
+    public AttendanceResponse updateAttendanceRecord(AttendanceRequest request) throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+        Attendance existingAttendance = attendanceRepo.findByIdAndDeletedFalse(request.getId())
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+
+        if(!user.getId().equals(existingAttendance.getSalesExecutiveId())) {
+            throw new AppException(massagesUtil.languageProcess("global.access.denied.message", null));
+        }
+
+        PartialUpdateUtil.updateIfNotNull(request.getCurrentLocation(), existingAttendance::setCurrentLocation);
+        PartialUpdateUtil.updateIfNotNull(request.getCheckInTime(), existingAttendance::setCheckInTime);
+        PartialUpdateUtil.updateIfNotNull(request.getCheckOutTime(), existingAttendance::setCheckOutTime);
+        PartialUpdateUtil.updateIfNotNull(request.getStatus(), existingAttendance::setAttendanceStatus);
+
+        Attendance updatedAttendance = attendanceRepo.save(existingAttendance);
+        return mapToDTO(updatedAttendance);
+    }
+
+    public ContainWithPageInformation getAllAttendanceRecords(Integer page, Integer size, Long salesExecutiveId,
+                                                              LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Long millId) throws AppException, InvalidArgumentException {
+        Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
+        Page<Attendance> attendancePage;
+
+        Long effectiveSalesExecutiveId = null;
+        List<Long> millIds = null;
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            effectiveSalesExecutiveId = salesExecutiveId;
+            millIds = millId != null ? List.of(millId) : null;
+        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
+            effectiveSalesExecutiveId = salesExecutiveId;
+            millIds = userAuthProvider.getUserDetails().getMills();
+        } else {
+            effectiveSalesExecutiveId = userAuthProvider.getUser().getId();
+            millIds = userAuthProvider.getUserDetails().getMills();
+        }
+
+        attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveSalesExecutiveId, attendanceDate, startDate, endDate, status, millIds, pageable);
+
+        List<AttendanceResponse> responses = attendancePage.getContent().stream()
+                .map(this::mapToDTO)
+                .toList();
+
+        return new ContainWithPageInformation(
+                responses,
+                new Pagination(attendancePage.getNumber(), attendancePage.getTotalElements(), attendancePage.getTotalPages())
+        );
+    }
+
+
+}
