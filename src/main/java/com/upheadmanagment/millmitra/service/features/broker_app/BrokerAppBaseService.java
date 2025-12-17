@@ -123,8 +123,22 @@ public class BrokerAppBaseService extends BaseService {
         if (monthlyGoal == null) {
             return null;
         }
-        MonthlyGoalResponse response = modelMapper.map(monthlyGoal, MonthlyGoalResponse.class);
+        MonthlyGoalResponse response = MonthlyGoalResponse.builder()
+                .salesExecutive(null)
+                .productBagMapping(null)
+                .targetAmount(monthlyGoal.getTargetAmount())
+                .previousMonthTargetAmount(null)
+                .monthOfYear(monthlyGoal.getMonthOfYear())
+                .year(monthlyGoal.getYear())
+                .build();
 
+        // Set base fields
+        response.setId(monthlyGoal.getId());
+        response.setCreatedAt(monthlyGoal.getCreatedAt());
+        response.setUpdatedAt(monthlyGoal.getUpdatedAt());
+        response.setCreatedBy(monthlyGoal.getCreatedBy());
+        response.setUpdatedBy(monthlyGoal.getUpdatedBy());
+        response.setAssociatedMillIds(monthlyGoal.getAssociatedMillIds());
 
         // Map salesExecutive from User entity
         if (monthlyGoal.getSalesExecutiveId() != null) {
