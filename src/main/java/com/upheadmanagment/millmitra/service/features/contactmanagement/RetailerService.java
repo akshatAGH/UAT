@@ -6,15 +6,13 @@
 
 package com.upheadmanagment.millmitra.service.features.contactmanagement;
 
-import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -27,7 +25,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * RetailerService - Service class for managing Retailers.
@@ -42,8 +40,6 @@ public class RetailerService extends BrokerAppBaseService {
 
     private final RetailerRepo retailerRepo;
     private final PartyRepo partyRepo;
-    private final SegmentationRepo segmentationRepo;
-    private final BrokerRepo brokerRepo;
     private final MassagesUtil massagesUtil;
 
     /**
@@ -51,49 +47,33 @@ public class RetailerService extends BrokerAppBaseService {
      *
      * @return List of all retailers
      */
-    public ContainWithPageInformation getAllRetailers(int page, int size) {
-
+    public CustomResponseWithPage<List<PartyDto>, Object> getAllRetailers(int page, int size, Long millId) {
         Pageable pageable = PageRequest.of(page, size);
 
-        Page<Party> partyPage =
-                retailerRepo.findAllActiveRetailerParties(pageable);
+        List<Long> millIds = null;
+
+        if (!userAuthProvider.getUserDetails().getRoles().contains("ADMIN")) {
+            millIds = userAuthProvider.getUserDetails().getMills();
+        } else {
+            if (millId != null) {
+                millIds = List.of(millId);
+            }
+        }
+
+        Page<Party> partyPage = retailerRepo.findAllActiveRetailers(millIds, pageable);
 
         List<PartyDto> partyList = partyPage.getContent().stream()
-                .map(party -> {
-
-                    PartyDto dto = mapFromPartyEntityForPurchase(party);
-
-                    // Brokers
-                    dto.setBrokers(
-                            brokerRepo
-                                    .findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds())
-                                    .stream()
-                                    .map(this::mapFromBrokerEntityForPurchase)
-                                    .toList()
-                    );
-
-                    // Segments
-                    if (party.getSegmentIds() != null) {
-                        dto.setSegments(
-                                segmentationRepo
-                                        .findAllByIdAndPurchaseSupplierTrue(party.getSegmentIds())
-                                        .stream()
-                                        .map(this::mapFromSegmentEntityForPurchase)
-                                        .toList()
-                        );
-                    }
-
-                    return dto;
-                })
+                .map(this::mapFromPartyEntity)
                 .toList();
 
-        return new ContainWithPageInformation(
+        return new CustomResponseWithPage<>(
                 partyList,
                 new Pagination(
                         partyPage.getNumber(),
                         partyPage.getTotalElements(),
                         partyPage.getTotalPages()
-                )
+                ),
+                null
         );
     }
 
@@ -107,51 +87,38 @@ public class RetailerService extends BrokerAppBaseService {
      * 4. Create and save Retailer using shared primary key
      *
      * @param partyId ID of the Party
-     * @throws AppException if Party not found or Retailer already exists
      */
     @Transactional
-    public void createRetailer(Long partyId) throws AppException {
-
-        Party party = partyRepo.findById(partyId)
-                .orElseThrow(() -> {
-                    log.error("Party with id {} not found when creating retailer", partyId);
-                    return new AppException(
-                            massagesUtil.languageProcess("global.party.notFound", null)
-                    );
-                });
-
-        Optional<Retailer> existingRetailerOpt = retailerRepo.findById(partyId);
-
-        // here checking if retailer already existing
-        if (existingRetailerOpt.isPresent()) {
-
-            Retailer existingRetailer = existingRetailerOpt.get();
-
-            // checking if retailer is not deleted
-            if (!existingRetailer.isDeleted()) {
-                log.error("Retailer already exists for party id {}", partyId);
-                throw new AppException(
-                        massagesUtil.languageProcess("global.retailer.alreadyExists", null)
-                );
-            }
-
-            existingRetailer.setDeleted(false);
-            retailerRepo.save(existingRetailer);
-
-            party.setRetailer(true);
-            partyRepo.save(party);
-
-            return;
-        }
-
-        party.setRetailer(true);
-        partyRepo.save(party);
-
-        Retailer retailer = Retailer.builder()
-                .party(party)
-                .build();
-
-        retailerRepo.save(retailer);
+    public PartyDto createRetailer(Long partyId, Long millId) {
+        AtomicReference<Party> reference = new AtomicReference<>();
+        retailerRepo.findByParty_IdAndMillId(partyId, millId).ifPresentOrElse(
+                retailer -> {
+                    if (!retailer.isDeleted()) {
+                        log.error("Party Already register as a retailer");
+                        throw new RuntimeException(
+                                massagesUtil.languageProcess("global.retailer.alreadyExists", null) // TODO: Massage required
+                        );
+                    } else {
+                        retailer.setDeleted(true);
+                        retailerRepo.save(retailer);
+                        reference.set(retailer.getParty());
+                    }
+                },
+                () -> partyRepo.findByIdAndDeletedFalse(partyId).ifPresentOrElse(
+                        party -> {
+                            Retailer retailer = Retailer.builder().millId(millId).party(party).build();
+                            retailerRepo.save(retailer);
+                            reference.set(party);
+                        },
+                        () -> {
+                            log.error("Party with id {} not found when creating retailer", partyId);
+                            throw new RuntimeException(
+                                    massagesUtil.languageProcess("global.party.notFound", null) // TODO: Massage required
+                            );
+                        }
+                )
+        );
+        return mapFromPartyEntity(reference.get());
     }
 
     /**
@@ -161,30 +128,14 @@ public class RetailerService extends BrokerAppBaseService {
      * @throws AppException if Retailer not found
      */
     @Transactional
-    public void deleteRetailer(Long partyId) throws AppException {
-
-        Retailer retailer = retailerRepo.findById(partyId)
-                .orElseThrow(() -> new AppException(
-                        massagesUtil.languageProcess("global.retailer.notFound", null)
-                ));
-
-        Party party = partyRepo.findById(partyId)
-                .orElseThrow(() -> {
-                    log.error("Party with id {} not found when deleting retailer", partyId);
-                    return new AppException(
-                            massagesUtil.languageProcess("global.party.notFound", null)
-                    );
-                });
-
-        if (retailer.isDeleted()) {
-            log.error("Retailer doesn't exists for party id {}", partyId);
-            throw new AppException(
-                    massagesUtil.languageProcess("global.retailer.notExist", null)
-            );
-        } else {
-            party.setRetailer(false);
-            retailer.setDeleted(true);
-            retailerRepo.save(retailer);
-        }
+    public void deleteRetailer(Long partyId, Long millId) throws AppException {
+        Retailer retailer = retailerRepo.findByParty_IdAndMillId(partyId, millId).orElseThrow(
+                () -> {
+                    log.error("retailer with party id {} not found when deleting", partyId);
+                    return new AppException(massagesUtil.languageProcess("global.retailer.notFound", null));
+                }
+        );
+        retailer.setDeleted(true);
+        retailerRepo.save(retailer);
     }
 }

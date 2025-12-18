@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.features.contactmanagement;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.service.features.contactmanagement.RetailerService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -37,12 +38,9 @@ public class RetailerController implements BaseController {
      * @return ResponseEntity with success message
      */
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<Void>> createRetailer(
-            @RequestParam Long partyId) throws AppException {
-
-        retailerService.createRetailer(partyId);
-
-        GlobalResponse<Void> response = new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<PartyDto>> createRetailer(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) {
+        GlobalResponse<PartyDto> response = new GlobalResponse<>();
+        response.setData(retailerService.createRetailer(partyId, millId));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
@@ -59,15 +57,15 @@ public class RetailerController implements BaseController {
     @GetMapping("/get")
     public ResponseEntity<Object> getAllRetailers(
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
-            @RequestParam(name = "size", defaultValue = "10", required = false) int size
+            @RequestParam(name = "size", defaultValue = "10", required = false) int size,
+            @RequestParam(name = "millId", required = false) Long millId
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
         );
-
-        response.setData(retailerService.getAllRetailers(page, size));
+        response.setData(retailerService.getAllRetailers(page, size, millId));
 
         return ResponseEntity.ok(response);
     }
@@ -79,17 +77,13 @@ public class RetailerController implements BaseController {
      * @return ResponseEntity with success message
      */
     @DeleteMapping("/delete")
-    public ResponseEntity<GlobalResponse<Void>> deleteRetailer(
-            @RequestParam Long partyId) throws AppException {
-
-        retailerService.deleteRetailer(partyId);
-
+    public ResponseEntity<GlobalResponse<Void>> deleteRetailer(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) throws AppException {
+        retailerService.deleteRetailer(partyId, millId);
         GlobalResponse<Void> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
         );
-
         return ResponseEntity.ok(response);
     }
 }

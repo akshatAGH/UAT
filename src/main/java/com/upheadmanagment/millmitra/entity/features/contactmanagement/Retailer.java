@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.entity.features.contactmanagement;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
@@ -17,8 +23,9 @@ public class Retailer extends BaseEntity {
     @Id
     private Long id;
 
-    @MapsId
-    @OneToOne
-    @JoinColumn(name = "id")
+    private Long millId;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "party_id", referencedColumnName = "id")
     private Party party;
 }

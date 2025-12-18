@@ -78,7 +78,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     public PartyDto updatePartyLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
         Party party = partyRepo.findByWhatsappNumberAndDeletedFalse(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
         party.setLanguagePreference(languagePreference);
-        return mapFromPartyEntityForPurchase(partyRepo.save(party));
+        return mapFromPartyEntity(partyRepo.save(party));
     }
 
     /**
@@ -230,7 +230,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         BrokerDTO dto = mapFromBrokerEntityForPurchase(broker);
         if (broker.getSegmentIds() != null)
             dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(broker.getSegmentIds()).stream().map(this::mapFromSegmentEntityForPurchase).toList());
-        dto.setAssociatedParties(partyRepo.findAllByBrokerIdAndPurchaseSupplierTrue(id).stream().map(this::mapFromPartyEntityForPurchase).toList());
+        dto.setAssociatedParties(partyRepo.findAllByBrokerIdAndPurchaseSupplierTrue(id).stream().map(this::mapFromPartyEntity).toList());
         return dto;
     }
 
@@ -334,7 +334,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             party.setDeleted(false);
         party = partyRepo.save(party);
 
-        return mapFromPartyEntityForPurchase(party);
+        return mapFromPartyEntity(party);
     }
 
     /**
@@ -404,7 +404,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             log.error("Error while updating broker", e);
             throw new AppException(massagesUtil.languageProcess("PartyService.updateBroker.AppException.message", null));
         }
-        return mapFromPartyEntityForPurchase(existingParty);
+        return mapFromPartyEntity(existingParty);
     }
 
     /**
@@ -418,7 +418,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
         party.setDeleted(true);
         partyRepo.save(party);
-        return mapFromPartyEntityForPurchase(party);
+        return mapFromPartyEntity(party);
     }
 
     /**
@@ -444,7 +444,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
 
         Party finalParty = partyRepo.save(existingParty);
-        return mapFromPartyEntityForPurchase(finalParty);
+        return mapFromPartyEntity(finalParty);
     }
 
     /**
@@ -460,7 +460,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
 
         List<PartyDto> partyList = partyPage.getContent().stream()
                 .map(party -> {
-                    PartyDto dto = mapFromPartyEntityForPurchase(party);
+                    PartyDto dto = mapFromPartyEntity(party);
 
                     // Map brokers
                     dto.setBrokers(
@@ -498,7 +498,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     public PartyDto partGetById(Long id) throws EntityNotFoundException {
         Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
 
-        PartyDto dto = mapFromPartyEntityForPurchase(party);
+        PartyDto dto = mapFromPartyEntity(party);
         dto.setBrokers(
                 brokerRepo.findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds()).stream().map(
                         this::mapFromBrokerEntityForPurchase
@@ -521,7 +521,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         if (StringUtils.hasLength(state)) {
             return partyRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, state).stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntityForPurchase(m);
+                        PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
                                 brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
                                         this::mapFromBrokerEntityForPurchase
@@ -537,7 +537,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         } else {
             return partyRepo.findAllByFavouriteAndBlockFalseAndPurchaseSupplierTrue(true).stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntityForPurchase(m);
+                        PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
                                 brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
                                         this::mapFromBrokerEntityForPurchase
@@ -563,7 +563,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         if (StringUtils.hasLength(state)) {
             return partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(state).stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntityForPurchase(m);
+                        PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
                                 brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
                                         this::mapFromBrokerEntityForPurchase
@@ -579,7 +579,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         } else {
             return partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntityForPurchase(m);
+                        PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
                                 brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
                                         this::mapFromBrokerEntityForPurchase
