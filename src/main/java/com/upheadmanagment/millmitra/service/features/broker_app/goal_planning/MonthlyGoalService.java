@@ -6,9 +6,9 @@
 
 package com.upheadmanagment.millmitra.service.features.broker_app.goal_planning;
 
+import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planning.MonthlyGoalRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
-import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
@@ -61,10 +61,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @param salesExecutiveId Optional sales executive ID to filter.
      * @param monthOfYear      Optional month to filter.
      * @param year             Optional year to filter.
-     * @return ContainWithPageInformation containing the list of monthly goals and pagination details.
+     * @return CustomResponseWithPage containing the list of monthly goals and pagination details.
      */
-    public ContainWithPageInformation getAllMonthlyGoals(Integer page, Integer size, Long salesExecutiveId,
-                                                         Integer monthOfYear, Integer year) {
+    public CustomResponseWithPage<List<MonthlyGoalResponse>, Object> getAllMonthlyGoals(Integer page, Integer size, Long salesExecutiveId,
+                                                                                        Integer monthOfYear, Integer year) {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
 
         // Default to current month and year if not provided
@@ -103,9 +103,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         }
 
         if (salesExecutives.isEmpty()) {
-            return new ContainWithPageInformation(
+            return new CustomResponseWithPage<>(
                     new ArrayList<>(),
-                    new Pagination(0, 0L, 0)
+                    new Pagination(0, 0L, 0),
+                    null
             );
         }
 
@@ -132,9 +133,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                 .map(salesExecutive -> buildMonthlyGoalResponse(salesExecutive, currentGoalsMap, previousGoalsMap, targetMonth, targetYear))
                 .toList();
 
-        return new ContainWithPageInformation(
+        return new CustomResponseWithPage<>(
                 responses,
-                new Pagination(salesExecutivePage.getNumber(), salesExecutivePage.getTotalElements(), salesExecutivePage.getTotalPages())
+                new Pagination(salesExecutivePage.getNumber(), salesExecutivePage.getTotalElements(), salesExecutivePage.getTotalPages()),
+                null
         );
     }
 
@@ -149,10 +151,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @param productBagMappingId Optional productBagMapping ID to filter.
      * @param monthOfYear         Optional month to filter.
      * @param year                Optional year to filter.
-     * @return ContainWithPageInformation containing the list of monthly goals and pagination details.
+     * @return CustomResponseWithPage containing the list of monthly goals and pagination details.
      */
-    public ContainWithPageInformation getAllMonthlyGoalsByProduct(Integer page, Integer size, Long productBagMappingId,
-                                                                  Integer monthOfYear, Integer year) {
+    public CustomResponseWithPage<List<MonthlyGoalResponse>, Object> getAllMonthlyGoalsByProduct(Integer page, Integer size, Long productBagMappingId,
+                                                                                                 Integer monthOfYear, Integer year) {
         // Default to current month and year if not provided
         LocalDate now = LocalDate.now();
         int targetMonth = Objects.nonNull(monthOfYear) ? monthOfYear : now.getMonthValue();
@@ -191,9 +193,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         }
 
         if (productBagMappings.isEmpty()) {
-            return new ContainWithPageInformation(
+            return new CustomResponseWithPage<>(
                     new ArrayList<>(),
-                    new Pagination(currentPage, totalElements, totalPages)
+                    new Pagination(currentPage, totalElements, totalPages),
+                    null
             );
         }
 
@@ -222,9 +225,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                 .map(productBagMapping -> buildMonthlyGoalResponseByProduct(productBagMapping, currentGoalsMap, previousGoalsMap, targetMonth, targetYear))
                 .toList();
 
-        return new ContainWithPageInformation(
+        return new CustomResponseWithPage<>(
                 responses,
-                new Pagination(currentPage, totalElements, totalPages)
+                new Pagination(currentPage, totalElements, totalPages),
+                null
         );
     }
 

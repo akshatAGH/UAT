@@ -6,9 +6,9 @@
 
 package com.upheadmanagment.millmitra.service.features.broker_app.route;
 
+import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.route.RoutesRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
-import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -53,9 +53,9 @@ public class RoutesService extends BrokerAppBaseService {
      * @param page   The page number to retrieve (0-based).
      * @param size   The number of items per page.
      * @param millId Optional mill ID to filter routes.
-     * @return ContainWithPageInformation containing the list of routes and pagination details.
+     * @return CustomResponseWithPage containing the list of routes and pagination details.
      */
-    public ContainWithPageInformation getAllRoutes(Integer page, Integer size, String search, Long millId) {
+    public CustomResponseWithPage<List<RoutesResponse>, Object> getAllRoutes(Integer page, Integer size, String search, Long millId) {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<Routes> routesPage;
 
@@ -74,9 +74,10 @@ public class RoutesService extends BrokerAppBaseService {
                 .map(this::mapToDTO)
                 .toList();
 
-        return new ContainWithPageInformation(
+        return new CustomResponseWithPage<>(
                 routesResponses,
-                new Pagination(routesPage.getNumber(), routesPage.getTotalElements(), routesPage.getTotalPages())
+                new Pagination(routesPage.getNumber(), routesPage.getTotalElements(), routesPage.getTotalPages()),
+                null
         );
     }
 
