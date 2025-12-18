@@ -6,22 +6,22 @@
 
 package com.upheadmanagment.millmitra.service.features.contactmanagement;
 
-import com.upheadmanagment.millmitra.dto.helper.Pagination;
-import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
-import org.springframework.data.domain.Page;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
-import com.upheadmanagment.millmitra.service.features.BrokerAppBaseService;
+import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -176,7 +176,7 @@ public class RetailerService extends BrokerAppBaseService {
                     );
                 });
 
-        if(retailer.isDeleted()) {
+        if (retailer.isDeleted()) {
             log.error("Retailer doesn't exists for party id {}", partyId);
             throw new AppException(
                     massagesUtil.languageProcess("global.retailer.notExist", null)
