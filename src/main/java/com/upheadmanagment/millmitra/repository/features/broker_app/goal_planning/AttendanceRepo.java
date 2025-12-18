@@ -59,13 +59,11 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
             AND a.createdAt >= :startOfDay
             AND a.createdAt < :endOfDay
             ORDER BY a.createdAt DESC
+            LIMIT 1
             """)
     Optional<Attendance> findTodayLatestByUserId(
             @Param("userId") Long userId,
             @Param("startOfDay") LocalDateTime startOfDay,
-            @Param("endOfDay") LocalDateTime endOfDay,
-            Pageable pageable
+            @Param("endOfDay") LocalDateTime endOfDay
     );
-
-
 }

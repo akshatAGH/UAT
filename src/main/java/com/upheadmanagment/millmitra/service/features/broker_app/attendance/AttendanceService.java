@@ -53,10 +53,9 @@ public class AttendanceService extends BrokerAppBaseService {
 
         LocalDateTime start = LocalDate.now().atStartOfDay();
         LocalDateTime end = LocalDate.now().plusDays(1).atStartOfDay();
-        Pageable one = PageRequest.of(0, 1);
 
         // If an attendance entry for today already exists, return the existing mapped response instead of creating a new one
-        Optional<Attendance> existing = attendanceRepo.findTodayLatestByUserId(user.getId(), start, end, one);
+        Optional<Attendance> existing = attendanceRepo.findTodayLatestByUserId(user.getId(), start, end);
         if (existing.isPresent()) {
             return mapToDTO(existing.get());
         }
@@ -76,9 +75,8 @@ public class AttendanceService extends BrokerAppBaseService {
         User user = userAuthProvider.getUser();
         LocalDateTime start = LocalDate.now().atStartOfDay();
         LocalDateTime end = LocalDate.now().plusDays(1).atStartOfDay();
-        Pageable one = PageRequest.of(0, 1);
 
-        Attendance existingAttendance = attendanceRepo.findTodayLatestByUserId(user.getId(), start, end, one)
+        Attendance existingAttendance = attendanceRepo.findTodayLatestByUserId(user.getId(), start, end)
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
 
         if (!user.getId().equals(existingAttendance.getUserId())) {
