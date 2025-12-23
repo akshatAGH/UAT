@@ -156,6 +156,7 @@ public class BrokerAppBaseService extends BaseService {
         }
         MonthlyGoalResponse response = MonthlyGoalResponse.builder()
                 .salesExecutive(null)
+                .party(null)
                 .productBagMapping(null)
                 .targetAmount(monthlyGoal.getTargetAmount())
                 .previousMonthTargetAmount(null)
@@ -175,6 +176,12 @@ public class BrokerAppBaseService extends BaseService {
         if (monthlyGoal.getSalesExecutiveId() != null) {
             userRepo.findById(monthlyGoal.getSalesExecutiveId())
                     .ifPresent(user -> response.setSalesExecutive(mapFromUserEntity(user)));
+        }
+
+        // Map party from Party entity
+        if (monthlyGoal.getPartyId() != null) {
+            partyRepo.findById(monthlyGoal.getPartyId())
+                    .ifPresent(party -> response.setParty(mapFromPartyEntity(party)));
         }
 
         // Map productBagMapping from ProductBagMapping entity

@@ -32,6 +32,8 @@ public class MonthlyGoal extends BaseEntity {
 
     private Long salesExecutiveId;
 
+    private Long partyId;
+
     private Long productBagMappingId;
 
     private BigDecimal targetAmount;
