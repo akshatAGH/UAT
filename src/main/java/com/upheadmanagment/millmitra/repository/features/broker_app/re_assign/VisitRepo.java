@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -26,28 +27,35 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
 
     Optional<Visit> findByIdAndDeletedFalse(Long id);
 
+//    @Query(value = """
+//                SELECT v FROM Visit v WHERE v.deleted = false
+//                AND (:userId IS NULL OR v.userId = :userId)
+//                AND (:visitDate IS NULL OR FUNCTION('DATE', v.visitStart) = :visitDate)
+//                AND (:status IS NULL OR v.visitStatus = :status)
+//                AND (:millIds IS NULL OR FUNCTION('JSON_OVERLAPS', v.visitLocation, CAST(:millIds AS JSON)) = true)
+//            """)
+//    Page<Visit> findAllByDeletedFalse(
+//            @Param("userId") Long userId,
+//            @Param("visitDate") LocalDate visitDate,
+//            @Param("status") VisitStatus status,
+//            @Param("millIds") String millIds,
+//            Pageable pageable
+//    );
+
     @Query(value = """
-            SELECT v FROM Visit v WHERE v.deleted = false
-            AND (:userId IS NULL OR v.userId = :userId)
-            AND (:status IS NULL OR v.visitStatus = :status)
-            AND (
-                (:visitDate IS NOT NULL AND v.visitDate = :visitDate)
-                OR
-                (:visitDate IS NULL
-                    AND (:startDate IS NULL OR v.visitDate >= :startDate)
-                    AND (:endDate IS NULL OR v.visitDate <= :endDate)
-                )
-            )
-            """)
+                SELECT * FROM visit v WHERE v.deleted = false
+                AND (:userId IS NULL OR v.user_id = :userId)
+                AND (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate)
+                AND (:status IS NULL OR v.visit_status = :status)
+                AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
+            """,  nativeQuery = true)
     Page<Visit> findAllByDeletedFalse(
             @Param("userId") Long userId,
             @Param("visitDate") LocalDate visitDate,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate,
-            @Param("status") VisitStatus status,
+            @Param("status") String status,
+            @Param("millIds") String millIds,
             Pageable pageable
     );
 
     Page<Visit> findAllByUserIdAndDeletedFalse(Long userId, Pageable pageable);
 }
-

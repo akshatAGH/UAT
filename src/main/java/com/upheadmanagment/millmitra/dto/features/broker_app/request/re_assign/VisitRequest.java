@@ -8,8 +8,7 @@ package com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import lombok.*;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 
 /**
  * DTO for Visit Request
@@ -20,14 +19,10 @@ import java.time.LocalTime;
 @Builder
 public class VisitRequest {
     private Long id;
-    private Long userId;
     private Long customerId;
-    private String currentLocation;
-
-    private LocalTime visitTime;
-    private LocalDate visitDate;
-    private LocalTime visitStart;
-    private LocalTime visitEnd;
+    private String visitLocation;
+    private LocalDateTime visitStart;
+    private LocalDateTime visitEnd;
     private VisitStatus visitStatus;
 }
 

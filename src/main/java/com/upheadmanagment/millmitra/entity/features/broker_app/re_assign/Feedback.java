@@ -29,8 +29,8 @@ public class Feedback extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "visit_id", nullable = false, unique = true)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "visit_id", nullable = false, updatable = false, insertable = false)
     private Visit visit;
 
     private Integer visitRating;  // e.g. 1–5

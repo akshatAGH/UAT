@@ -5,6 +5,7 @@
  */
 package com.upheadmanagment.millmitra.controllers.features.broker_app.re_assign;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
@@ -21,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Controller for managing Visit entities.
@@ -76,26 +78,24 @@ public class VisitController {
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate visitDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
-            @RequestParam(required = false) VisitStatus status
-    ) throws AppException, InvalidArgumentException {
+            @RequestParam(required = false) VisitStatus status,
+            @RequestParam(required = false) Long millId) throws AppException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(visitService.getAllVisits(page, size, userId, visitDate, startDate, endDate, status));
+        response.setData(visitService.getAllVisits(page, size, userId, visitDate, status, millId));
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/get-by-sales-executive-id")
-    public ResponseEntity<Object> getVisitsBySalesExecutiveId(@RequestParam Long salesExecutiveId,
-                                                               @RequestParam(required = false) Integer page,
-                                                               @RequestParam(required = false) Integer size) throws AppException, InvalidArgumentException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(visitService.getVisitsBySalesExecutiveId(salesExecutiveId, page, size));
-        return ResponseEntity.ok(response);
-    }
+//    @GetMapping("/get-by-sales-executive-id")
+//    public ResponseEntity<Object> getVisitsBySalesExecutiveId(@RequestParam Long salesExecutiveId,
+//                                                               @RequestParam(required = false) Integer page,
+//                                                               @RequestParam(required = false) Integer size) throws AppException, InvalidArgumentException {
+//        GlobalResponse<Object> response = new GlobalResponse<>();
+//        response.setStatus(HttpStatus.OK.value());
+//        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+//        response.setData(visitService.getVisitsBySalesExecutiveId(salesExecutiveId, page, size));
+//        return ResponseEntity.ok(response);
+//    }
 }
 

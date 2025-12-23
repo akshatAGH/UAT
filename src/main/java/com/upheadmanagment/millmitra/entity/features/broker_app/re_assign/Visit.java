@@ -10,8 +10,7 @@ import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 
 /**
  * Entity representing a Visit made by a sales executive to a customer (retailer or distributor).
@@ -31,16 +30,11 @@ public class Visit extends BaseEntity {
     private Long id;
     private Long userId; // sales executive id
     private Long customerId; // retailer OR distributor
-    private String currentLocation;
-    private LocalTime visitTime;
-    private LocalDate visitDate;
-    private LocalTime visitStart;
-    private LocalTime visitEnd;
+    private String visitLocation;
 
+    private LocalDateTime visitStart;
+    private LocalDateTime visitEnd;
     @Enumerated(EnumType.STRING)
     private VisitStatus visitStatus;
-
-    @OneToOne(mappedBy = "visit", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private Feedback feedback;
 
 }
