@@ -148,7 +148,7 @@ public class SaudaListActionForPartyAndBroker extends BaseService {
      */
     private List<PartyDto> partyListSMSUpdate(List<Party> parties, boolean smsStatus) {
         return parties.stream().map(m -> {
-            PartyDto dto = this.mapFromPartyEntityForPurchase(m);
+            PartyDto dto = this.mapFromPartyEntity(m);
             dto.setBrokers(brokerRepo.findAllById(m.getBrokerIds()).stream().map(this::mapFromBrokerEntityForPurchase).toList());
             if (m.getSegmentIds() != null)
                 dto.setSegments(segmentationRepo.findAllById(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForPurchase).toList());
@@ -191,7 +191,7 @@ public class SaudaListActionForPartyAndBroker extends BaseService {
      */
     private List<PartyDto> getAllParties(List<Long> partyIds, Long bhaavId) {
         return partyRepo.findAllById(partyIds).stream().map(m -> {
-            PartyDto dto = this.mapFromPartyEntityForPurchase(m);
+            PartyDto dto = this.mapFromPartyEntity(m);
             dto.setBrokers(
                     brokerRepo.findAllById(m.getBrokerIds()).stream().map(this::mapFromBrokerEntityForPurchase).toList()
             );
@@ -224,7 +224,7 @@ public class SaudaListActionForPartyAndBroker extends BaseService {
             dto.setBroker(brokerDTO);
         } else if (bhaavResponse.getPartyId() != null) {
             Party party = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = this.mapFromPartyEntityForPurchase(party);
+            PartyDto partyDto = this.mapFromPartyEntity(party);
             dto.setParty(partyDto);
         }
         StateDTO stateDTO = stateService.mapFromStateEntity(stateInformationFromCache.getStateFromCache(bhaavResponse.getState()));

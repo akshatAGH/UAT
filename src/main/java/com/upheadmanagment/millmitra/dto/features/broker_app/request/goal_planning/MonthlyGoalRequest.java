@@ -27,6 +27,7 @@ public class MonthlyGoalRequest {
 
     private Long id;
     private Long salesExecutiveId;
+    private Long partyId;
     private Long productBagMappingId;
     private BigDecimal targetAmount;
     private int monthOfYear;

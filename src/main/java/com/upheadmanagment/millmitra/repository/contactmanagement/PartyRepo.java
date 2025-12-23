@@ -54,6 +54,8 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Party> findByWhatsappNumber(String whatsappNumber);
 
     List<Party> findAllByBlockFalseAndSalesSupplierTrue();
+    
+    List<Party> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
 
     Optional<Party> findByIdAndDeletedFalse(Long id);
 

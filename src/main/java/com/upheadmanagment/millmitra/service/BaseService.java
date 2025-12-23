@@ -375,7 +375,7 @@ public class BaseService {
      * @param party The `Party` entity to map.
      * @return The mapped `PartyDto` object with additional purchase-related details.
      */
-    public PartyDto mapFromPartyEntityForPurchase(Party party) {
+    public PartyDto mapFromPartyEntity(Party party) {
         if (party == null) {
             return null;
         }
@@ -449,7 +449,7 @@ public class BaseService {
         segmentationDTO.setDescription(LanguageDetect.getFieldValue(segmentationDTO, "description"));
         if (segmentationDTO.isPartyId()) {
             List<PartyDto> partyList = partyRepo.findAllByIdAndPurchaseSupplierTrue(segmentationDTO.getIds()).stream().map(party -> {
-                PartyDto partyDto = mapFromPartyEntityForPurchase(party);
+                PartyDto partyDto = mapFromPartyEntity(party);
                 List<BrokerDTO> brokers = brokerRepo.findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds()).stream().map(this::mapFromBrokerEntityForPurchase).toList();
                 partyDto.setBrokers(brokers);
                 return partyDto;
@@ -598,7 +598,7 @@ public class BaseService {
             brokerRepo.findById(inboundDetails.getBrokerId()).map(this::mapFromBrokerEntityForPurchase).ifPresent(dto::setBroker);
         }
         if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).map(this::mapFromPartyEntityForPurchase).ifPresent(dto::setParty);
+            partyRepo.findById(inboundDetails.getPartyId()).map(this::mapFromPartyEntity).ifPresent(dto::setParty);
         }
         if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
             display.set(false);
@@ -608,7 +608,7 @@ public class BaseService {
                 asPerPartyWeight.set(Objects.requireNonNullElse(shipment.getWeight(), BigDecimal.ZERO));
                 dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class));
                 dto.getShipment().setSupplierResponse(
-                        mapFromPartyEntityForPurchase(shipment.getSupplierEntity())
+                        mapFromPartyEntity(shipment.getSupplierEntity())
                 );
             });
         } else {
@@ -1440,7 +1440,7 @@ public class BaseService {
         if (saudaBook.getBrokerId() != null) {
             dto.setBroker(this.mapFromBrokerEntityForPurchase(brokerRepo.findById(saudaBook.getBrokerId()).orElse(Broker.builder().build())));
         } else if (saudaBook.getPartyId() != null) {
-            dto.setParty(this.mapFromPartyEntityForPurchase(partyRepo.findById(saudaBook.getPartyId()).orElse(Party.builder().build())));
+            dto.setParty(this.mapFromPartyEntity(partyRepo.findById(saudaBook.getPartyId()).orElse(Party.builder().build())));
         }
         if (saudaBook.getBhaavId() != null)
             dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().build())));
@@ -1481,7 +1481,7 @@ public class BaseService {
         if (bhaavResponse.getBrokerId() != null) {
             dto.setBroker(this.mapFromBrokerEntityForPurchase(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
         } else if (bhaavResponse.getPartyId() != null) {
-            dto.setParty(this.mapFromPartyEntityForPurchase(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
+            dto.setParty(this.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
         }
         dto.setStateName(this.mapFromStateEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));

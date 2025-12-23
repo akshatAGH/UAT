@@ -6,15 +6,13 @@
 
 package com.upheadmanagment.millmitra.service.features.contactmanagement;
 
-import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.contactmanagement.Distributor;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.DistributorRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -27,7 +25,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * DistributorService - Service class for managing Distributors.
@@ -43,54 +41,39 @@ public class DistributorService extends BrokerAppBaseService {
     private final DistributorRepo distributorRepo;
     private final PartyRepo partyRepo;
     private final MassagesUtil massagesUtil;
-    private final SegmentationRepo segmentationRepo;
-    private final BrokerRepo brokerRepo;
 
     /**
      * getAllDistributors - Retrieves all distributors.
      *
      * @return List of all distributors
      */
-    public ContainWithPageInformation getAllDistributors(int page, int size) {
+    public CustomResponseWithPage<List<PartyDto>, Object> getAllDistributors(int page, int size, Long millId) {
         Pageable pageable = PageRequest.of(page, size);
 
-        Page<Party> partyPage =
-                distributorRepo.findAllActiveDistributorParties(pageable);
+        List<Long> millIds = null;
+
+        if (!userAuthProvider.getUserDetails().getRoles().contains("ADMIN")) {
+            millIds = userAuthProvider.getUserDetails().getMills();
+        } else {
+            if (millId != null) {
+                millIds = List.of(millId);
+            }
+        }
+
+        Page<Party> partyPage = distributorRepo.findAllActiveDistributorParties(millIds, pageable);
 
         List<PartyDto> partyList = partyPage.getContent().stream()
-                .map(party -> {
-
-                    PartyDto dto = mapFromPartyEntityForPurchase(party);
-
-                    dto.setBrokers(
-                            brokerRepo
-                                    .findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds())
-                                    .stream()
-                                    .map(this::mapFromBrokerEntityForPurchase)
-                                    .toList()
-                    );
-
-                    if (party.getSegmentIds() != null) {
-                        dto.setSegments(
-                                segmentationRepo
-                                        .findAllByIdAndPurchaseSupplierTrue(party.getSegmentIds())
-                                        .stream()
-                                        .map(this::mapFromSegmentEntityForPurchase)
-                                        .toList()
-                        );
-                    }
-
-                    return dto;
-                })
+                .map(this::mapFromPartyEntity)
                 .toList();
 
-        return new ContainWithPageInformation(
+        return new CustomResponseWithPage<>(
                 partyList,
                 new Pagination(
                         partyPage.getNumber(),
                         partyPage.getTotalElements(),
                         partyPage.getTotalPages()
-                )
+                ),
+                null
         );
     }
 
@@ -104,50 +87,38 @@ public class DistributorService extends BrokerAppBaseService {
      * 4. Create and save Distributor using shared primary key
      *
      * @param partyId ID of the Party
-     * @throws AppException if Party not found or Distributor already exists
      */
     @Transactional
-    public void createDistributor(Long partyId) throws AppException {
-
-        Party party = partyRepo.findById(partyId)
-                .orElseThrow(() -> {
-                    log.error("Party with id {} not found when creating distributor", partyId);
-                    return new AppException(
-                            massagesUtil.languageProcess("global.party.notFound", null)
-                    );
-                });
-
-        Optional<Distributor> existingDistributorOpt = distributorRepo.findById(partyId);
-
-        // here checking if distributor already existing
-        if (existingDistributorOpt.isPresent()) {
-
-            Distributor existingDistributor = existingDistributorOpt.get();
-
-            // checking if distributor is not deleted
-            if (!existingDistributor.isDeleted()) {
-                log.error("Distributor already exists for party id {}", partyId);
-                throw new AppException(
-                        massagesUtil.languageProcess("global.distributor.alreadyExists", null)
-                );
-            }
-
-            existingDistributor.setDeleted(false);
-            distributorRepo.save(existingDistributor);
-
-            party.setDistributor(true);
-            partyRepo.save(party);
-
-            return;
-        }
-
-        party.setDistributor(true);
-        partyRepo.save(party);
-
-        Distributor distributor = Distributor.builder()
-                .party(party)
-                .build();
-        distributorRepo.save(distributor);
+    public PartyDto createDistributor(Long partyId, Long millId) {
+        AtomicReference<Party> reference = new AtomicReference<>();
+        distributorRepo.findByParty_IdAndMillId(partyId, millId).ifPresentOrElse(
+                distributor -> {
+                    if (!distributor.isDeleted()) {
+                        log.error("Party Already register as a Distributor");
+                        throw new RuntimeException(
+                                massagesUtil.languageProcess("global.distributor.alreadyExists", null) // TODO: Massage required
+                        );
+                    } else {
+                        distributor.setDeleted(true);
+                        distributorRepo.save(distributor);
+                        reference.set(distributor.getParty());
+                    }
+                },
+                () -> partyRepo.findByIdAndDeletedFalse(partyId).ifPresentOrElse(
+                        party -> {
+                            Distributor distributor = Distributor.builder().millId(millId).party(party).build();
+                            distributorRepo.save(distributor);
+                            reference.set(party);
+                        },
+                        () -> {
+                            log.error("Party with id {} not found when creating distributor", partyId);
+                            throw new RuntimeException(
+                                    massagesUtil.languageProcess("global.party.notFound", null) // TODO: Massage required
+                            );
+                        }
+                )
+        );
+        return mapFromPartyEntity(reference.get());
     }
 
     /**
@@ -157,30 +128,14 @@ public class DistributorService extends BrokerAppBaseService {
      * @throws AppException if Distributor not found
      */
     @Transactional
-    public void deleteDistributor(Long partyId) throws AppException {
-
-        Distributor distributor = distributorRepo.findById(partyId)
-                .orElseThrow(() -> new AppException(
-                        massagesUtil.languageProcess("global.distributor.notFound", null)
-                ));
-
-        Party party = partyRepo.findById(partyId)
-                .orElseThrow(() -> {
-                    log.error("Party with id {} not found when deleting distributor", partyId);
-                    return new AppException(
-                            massagesUtil.languageProcess("global.party.notFound", null)
-                    );
-                });
-
-        if (distributor.isDeleted()) {
-            log.error("Distributor doesn't exists for party id {}", partyId);
-            throw new AppException(
-                    massagesUtil.languageProcess("global.distributor.notFound", null)
-            );
-        } else {
-            party.setDistributor(false);
-            distributor.setDeleted(true);
-            distributorRepo.save(distributor);
-        }
+    public void deleteDistributor(Long partyId, Long millId) throws AppException {
+        Distributor distributor = distributorRepo.findByParty_IdAndMillId(partyId, millId).orElseThrow(
+                () -> {
+                    log.error("Distributor with party id {} not found when deleting", partyId);
+                    return new AppException(massagesUtil.languageProcess("global.distributor.notFound", null));
+                }
+        );
+        distributor.setDeleted(true);
+        distributorRepo.save(distributor);
     }
 }

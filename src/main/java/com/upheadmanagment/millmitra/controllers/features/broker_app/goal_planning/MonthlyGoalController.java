@@ -11,7 +11,6 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planni
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.goal_planning.MonthlyGoalService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +43,7 @@ public class MonthlyGoalController implements BaseController {
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long salesExecutiveId,
             @RequestParam(required = false) Integer monthOfYear,
-            @RequestParam(required = false) Integer year) throws AppException, InvalidArgumentException {
+            @RequestParam(required = false) Integer year) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -66,6 +65,23 @@ public class MonthlyGoalController implements BaseController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(monthlyGoalService.getAllMonthlyGoalsByProduct(page, size, productBagMappingId, monthOfYear, year));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * getAllMonthlyGoalsByParty - Retrieves all monthly goals by party with pagination and optional filters.
+     */
+    @GetMapping("/get-all-by-party")
+    public ResponseEntity<Object> getAllMonthlyGoalsByParty(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) Long partyId,
+            @RequestParam(required = false) Integer monthOfYear,
+            @RequestParam(required = false) Integer year) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(monthlyGoalService.getAllMonthlyGoalsByParty(page, size, partyId, monthOfYear, year));
         return ResponseEntity.ok(response);
     }
 

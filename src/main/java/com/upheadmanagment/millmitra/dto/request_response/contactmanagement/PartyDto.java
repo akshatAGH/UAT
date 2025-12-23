@@ -57,7 +57,9 @@ public class PartyDto extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> segmentIds;
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private Boolean distributor;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private Boolean retailer;
 
     private Long totalSauda;
@@ -76,7 +78,6 @@ public class PartyDto extends BaseDTO {
     private boolean block;
     private String languagePreference;
     private String panNumber;
-    // TDS percentage applicable for this party
     private Double tdsPercentage;
 
     // Bank / payment account information

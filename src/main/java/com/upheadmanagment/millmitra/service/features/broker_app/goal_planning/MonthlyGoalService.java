@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -261,6 +262,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             // Goal does not exist - return response with null values but keep monthOfYear and year
             return MonthlyGoalResponse.builder()
                     .salesExecutive(null)
+                    .party(null)
                     .productBagMapping(mapFromProductBagMapping(productBagMapping))
                     .targetAmount(null)
                     .previousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null)
@@ -303,6 +305,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             // Goal does not exist - return response with null values but keep monthOfYear and year
             return MonthlyGoalResponse.builder()
                     .salesExecutive(salesExecutiveDTO)
+                    .party(null)
                     .productBagMapping(null)
                     .targetAmount(null)
                     .previousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null)
@@ -393,6 +396,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                     });
 
             PartialUpdateUtil.updateIfNotNull(request.getSalesExecutiveId(), monthlyGoal::setSalesExecutiveId);
+            PartialUpdateUtil.updateIfNotNull(request.getPartyId(), monthlyGoal::setPartyId);
             PartialUpdateUtil.updateIfNotNull(request.getProductBagMappingId(), monthlyGoal::setProductBagMappingId);
             PartialUpdateUtil.updateIfNotNull(request.getTargetAmount(), monthlyGoal::setTargetAmount);
             if (request.getMonthOfYear() > 0) {
@@ -441,5 +445,136 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                 });
 
         return mapToDTO(monthlyGoal);
+    }
+
+    /**
+     * getAllMonthlyGoalsByParty - Retrieves all monthly goals with pagination and optional filters based on party.
+     * For each party, if monthly goal data exists, it maps the data;
+     * otherwise, returns a response with null values but keeps monthOfYear and year.
+     * Also includes previous month's target amount.
+     *
+     * @param page        The page number to retrieve (0-based).
+     * @param size        The number of items per page.
+     * @param partyId     Optional party ID to filter.
+     * @param monthOfYear Optional month to filter.
+     * @param year        Optional year to filter.
+     * @return CustomResponseWithPage containing the list of monthly goals and pagination details.
+     */
+    public CustomResponseWithPage<List<MonthlyGoalResponse>, Object> getAllMonthlyGoalsByParty(Integer page, Integer size, Long partyId,
+                                                                                               Integer monthOfYear, Integer year) {
+        // Default to current month and year if not provided
+        LocalDate now = LocalDate.now();
+        int targetMonth = Objects.nonNull(monthOfYear) ? monthOfYear : now.getMonthValue();
+        int targetYear = Objects.nonNull(year) ? year : now.getYear();
+
+        // Calculate previous month and year
+        int previousMonth = targetMonth == 1 ? 12 : targetMonth - 1;
+        int previousYear = targetMonth == 1 ? targetYear - 1 : targetYear;
+
+        // Get all parties
+        List<Party> parties =
+                partyRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
+
+        // Filter by partyId if provided
+        if (Objects.nonNull(partyId)) {
+            parties = parties.stream()
+                    .filter(p -> p.getId().equals(partyId))
+                    .toList();
+        }
+
+        // Apply pagination manually
+        int totalElements = parties.size();
+        int totalPages = 0;
+        int currentPage = 0;
+
+        if (Objects.nonNull(page) && Objects.nonNull(size) && size > 0) {
+            totalPages = (int) Math.ceil((double) totalElements / size);
+            currentPage = page;
+            int fromIndex = page * size;
+            int toIndex = Math.min(fromIndex + size, totalElements);
+            if (fromIndex < totalElements) {
+                parties = parties.subList(fromIndex, toIndex);
+            } else {
+                parties = new ArrayList<>();
+            }
+        }
+
+        if (parties.isEmpty()) {
+            return new CustomResponseWithPage<>(
+                    new ArrayList<>(),
+                    new Pagination(currentPage, totalElements, totalPages),
+                    null
+            );
+        }
+
+        List<Long> partyIds = parties.stream()
+                .map(Party::getId)
+                .toList();
+
+        // Fetch current month goals for these parties
+        List<MonthlyGoal> currentMonthGoals = monthlyGoalRepo
+                .findAllByPartyIdInAndMonthOfYearAndYearAndDeletedFalse(partyIds, targetMonth, targetYear);
+
+        // Fetch previous month goals for these parties
+        List<MonthlyGoal> previousMonthGoals = monthlyGoalRepo
+                .findAllByPartyIdInAndMonthOfYearAndYearAndDeletedFalse(partyIds, previousMonth, previousYear);
+
+        // Create a map for quick lookup of current month goals by partyId
+        Map<Long, MonthlyGoal> currentGoalsMap = currentMonthGoals.stream()
+                .collect(Collectors.toMap(MonthlyGoal::getPartyId, Function.identity(), (a, b) -> a));
+
+        // Create a map for quick lookup of previous month goals by partyId
+        Map<Long, MonthlyGoal> previousGoalsMap = previousMonthGoals.stream()
+                .collect(Collectors.toMap(MonthlyGoal::getPartyId, Function.identity(), (a, b) -> a));
+
+        // Build response for each party
+        List<MonthlyGoalResponse> responses = parties.stream()
+                .map(party -> buildMonthlyGoalResponseByParty(party, currentGoalsMap, previousGoalsMap, targetMonth, targetYear))
+                .toList();
+
+        return new CustomResponseWithPage<>(
+                responses,
+                new Pagination(currentPage, totalElements, totalPages),
+                null
+        );
+    }
+
+    /**
+     * buildMonthlyGoalResponseByParty - Builds a MonthlyGoalResponse for a party.
+     *
+     * @param party            The party entity.
+     * @param currentGoalsMap  Map of current month goals by partyId.
+     * @param previousGoalsMap Map of previous month goals by partyId.
+     * @param monthOfYear      The target month.
+     * @param year             The target year.
+     * @return MonthlyGoalResponse containing the goal details.
+     */
+    private MonthlyGoalResponse buildMonthlyGoalResponseByParty(
+            Party party,
+            Map<Long, MonthlyGoal> currentGoalsMap,
+            Map<Long, MonthlyGoal> previousGoalsMap,
+            int monthOfYear, int year) {
+
+        MonthlyGoal currentGoal = currentGoalsMap.get(party.getId());
+        MonthlyGoal previousGoal = previousGoalsMap.get(party.getId());
+
+        if (currentGoal != null) {
+            // Goal exists - map all data
+            MonthlyGoalResponse response = mapToDTO(currentGoal);
+            response.setParty(mapFromPartyEntity(party));
+            response.setPreviousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null);
+            return response;
+        } else {
+            // Goal does not exist - return response with null values but keep monthOfYear and year
+            return MonthlyGoalResponse.builder()
+                    .salesExecutive(null)
+                    .party(mapFromPartyEntity(party))
+                    .productBagMapping(null)
+                    .targetAmount(null)
+                    .previousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null)
+                    .monthOfYear(monthOfYear)
+                    .year(year)
+                    .build();
+        }
     }
 }
