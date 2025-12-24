@@ -96,7 +96,7 @@ public class RetailerService extends BrokerAppBaseService {
                     if (!retailer.isDeleted()) {
                         log.error("Party Already register as a retailer");
                         throw new RuntimeException(
-                                massagesUtil.languageProcess("global.retailer.alreadyExists", null) // TODO: Massage required
+                                massagesUtil.languageProcess("global.retailer.alreadyExists", null)
                         );
                     } else {
                         retailer.setDeleted(true);
@@ -113,7 +113,7 @@ public class RetailerService extends BrokerAppBaseService {
                         () -> {
                             log.error("Party with id {} not found when creating retailer", partyId);
                             throw new RuntimeException(
-                                    massagesUtil.languageProcess("global.party.notFound", null) // TODO: Massage required
+                                    massagesUtil.languageProcess("global.party.notFound", null)
                             );
                         }
                 )

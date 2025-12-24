@@ -96,7 +96,7 @@ public class DistributorService extends BrokerAppBaseService {
                     if (!distributor.isDeleted()) {
                         log.error("Party Already register as a Distributor");
                         throw new RuntimeException(
-                                massagesUtil.languageProcess("global.distributor.alreadyExists", null) // TODO: Massage required
+                                massagesUtil.languageProcess("global.distributor.alreadyExists", null)
                         );
                     } else {
                         distributor.setDeleted(true);
@@ -113,7 +113,7 @@ public class DistributorService extends BrokerAppBaseService {
                         () -> {
                             log.error("Party with id {} not found when creating distributor", partyId);
                             throw new RuntimeException(
-                                    massagesUtil.languageProcess("global.party.notFound", null) // TODO: Massage required
+                                    massagesUtil.languageProcess("global.party.notFound", null)
                             );
                         }
                 )

@@ -1,0 +1,144 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+package com.upheadmanagment.millmitra.service.features.broker_app.re_assign;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
+import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Service class for managing Visit entities.
+ * Provides methods to create, update, retrieve, and delete Visit records.
+ */
+@Service
+@RequiredArgsConstructor
+public class VisitService extends BrokerAppBaseService {
+
+    private final VisitRepo visitRepo;
+
+    public VisitResponse createVisit(VisitRequest request) throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+        Visit visit = modelMapper.map(request, Visit.class);
+        visit.setDeleted(false);
+        visit.setUserId(user.getId());
+        Visit saved = visitRepo.save(visit);
+        return mapToDTO(saved);
+    }
+
+    public VisitResponse updateVisit(VisitRequest request) throws AppException, InvalidArgumentException {
+        userAuthProvider.getUser();
+        Visit existing = visitRepo.findByIdAndDeletedFalse(request.getId())
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+
+        // Partial updates
+        PartialUpdateUtil.updateIfNotNull(request.getVisitTo(), existing::setVisitTo);
+        PartialUpdateUtil.updateIfNotNull(request.getVisitLocation(), existing::setVisitLocation);
+        PartialUpdateUtil.updateIfNotNull(request.getVisitStart(), existing::setVisitStart);
+        PartialUpdateUtil.updateIfNotNull(request.getVisitEnd(), existing::setVisitEnd);
+        PartialUpdateUtil.updateIfNotNull(request.getVisitStatus(), existing::setVisitStatus);
+
+        Visit updated = visitRepo.save(existing);
+        return mapToDTO(updated);
+    }
+
+    public VisitResponse getVisitById(Long id) throws AppException {
+        Visit visit = visitRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+        return mapToDTO(visit);
+    }
+
+    public VisitResponse deleteVisit(Long id) throws AppException {
+        Visit visit = visitRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+        visit.setDeleted(true);
+        Visit deleted = visitRepo.save(visit);
+        return mapToDTO(deleted);
+    }
+
+    public CustomResponseWithPage<List<VisitResponse>, HashMap<String, Integer>> getAllVisits(
+            Integer page,
+            Integer size,
+            Long userId,
+            LocalDate visitDate,
+            String status,
+            Long millId) throws AppException, InvalidArgumentException, JsonProcessingException {
+
+        Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
+        Page<Visit> visitPage;
+
+        Long effectiveUserId;
+        List<Long> millIds;
+        boolean isAll = false;
+        boolean isAllMills = false;
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            effectiveUserId = userId;
+            millIds = millId != null ? List.of(millId) : null;
+            isAll = true;
+            isAllMills = true;
+        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
+            effectiveUserId = userId;
+            millIds = userAuthProvider.getUserDetails().getMills();
+            isAll = true;
+        } else {
+            effectiveUserId = userAuthProvider.getUser().getId();
+            millIds = userAuthProvider.getUserDetails().getMills();
+        }
+
+        String millIdsJson = null;
+        if (isAllMills) {
+            if (millIds != null)
+                millIdsJson = objectMapper.writeValueAsString(millIds);
+        } else {
+            millIdsJson = objectMapper.writeValueAsString(Objects.requireNonNullElseGet(millIds, List::of));
+        }
+        
+        if (isAll)
+            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, status, millIdsJson, pageable);
+        else
+            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, millIdsJson, pageable);
+
+        List<VisitResponse> responses = visitPage.getContent().stream()
+                .map(this::mapToDTO)
+                .toList();
+
+        HashMap<String, Integer> meta = new HashMap<>();
+        meta.put("count", responses.size());
+
+        return new CustomResponseWithPage<>(
+                responses,
+                new Pagination(visitPage.getNumber(), visitPage.getTotalElements(), visitPage.getTotalPages()),
+                meta);
+    }
+
+    public CustomResponseWithPage<List<VisitResponse>, Object> getVisitsBySalesExecutiveId(Long salesExecutiveId, Integer page, Integer size) {
+        Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
+        Page<Visit> visitPage = visitRepo.findAllByUserIdAndDeletedFalse(salesExecutiveId, pageable);
+        List<VisitResponse> responses = visitPage.getContent().stream().map(this::mapToDTO).toList();
+        return new CustomResponseWithPage<>(responses, new Pagination(visitPage.getNumber(), visitPage.getTotalElements(), visitPage.getTotalPages()), null);
+    }
+
+}
+
