@@ -6,7 +6,6 @@
 package com.upheadmanagment.millmitra.service.features.broker_app.re_assign;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
@@ -14,7 +13,6 @@ import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
-import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
@@ -85,7 +83,7 @@ public class VisitService extends BrokerAppBaseService {
             Integer size,
             Long userId,
             LocalDate visitDate,
-            VisitStatus status,
+            String status,
             Long millId) throws AppException, InvalidArgumentException, JsonProcessingException {
 
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
@@ -93,22 +91,34 @@ public class VisitService extends BrokerAppBaseService {
 
         Long effectiveUserId;
         List<Long> millIds;
+        boolean isAll = false;
+        boolean isAllMills = false;
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
             effectiveUserId = userId;
             millIds = millId != null ? List.of(millId) : null;
+            isAll = true;
+            isAllMills = true;
         } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
             effectiveUserId = userId;
             millIds = userAuthProvider.getUserDetails().getMills();
+            isAll = true;
         } else {
             effectiveUserId = userAuthProvider.getUser().getId();
             millIds = userAuthProvider.getUserDetails().getMills();
         }
 
         String millIdsJson = null;
-        if (millIds != null && !millIds.isEmpty()) {
-            millIdsJson = new ObjectMapper().writeValueAsString(millIds);
+        if (isAllMills) {
+            if (millIds != null)
+                millIdsJson = objectMapper.writeValueAsString(millIds);
+        } else {
+            millIdsJson = objectMapper.writeValueAsString(Objects.requireNonNullElseGet(millIds, List::of));
         }
-        visitPage = visitRepo.findAllByDeletedFalse(effectiveUserId, visitDate, String.valueOf(status), millIdsJson, pageable);
+        
+        if (isAll)
+            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, status, millIdsJson, pageable);
+        else
+            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, millIdsJson, pageable);
 
         List<VisitResponse> responses = visitPage.getContent().stream()
                 .map(this::mapToDTO)

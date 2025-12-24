@@ -32,10 +32,23 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
                 AND (:status IS NULL OR v.visit_status = :status)
                 AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
             """, nativeQuery = true)
-    Page<Visit> findAllByDeletedFalse(
+    Page<Visit> findAllByFilter(
             @Param("userId") Long userId,
             @Param("visitDate") LocalDate visitDate,
             @Param("status") String status,
+            @Param("millIds") String millIds,
+            Pageable pageable
+    );
+
+    @Query(value = """
+                SELECT * FROM visit v WHERE v.deleted = false
+                AND (v.user_id = :userId)
+                AND (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate)
+                AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
+            """, nativeQuery = true)
+    Page<Visit> findAllByFilter(
+            @Param("userId") Long userId,
+            @Param("visitDate") LocalDate visitDate,
             @Param("millIds") String millIds,
             Pageable pageable
     );
