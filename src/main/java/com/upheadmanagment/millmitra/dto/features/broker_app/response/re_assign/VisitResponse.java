@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 public class VisitResponse extends BaseDTO {
     private Long id;
     private Long userId;
-    private Long customerId;
+    private Long visitTo;
     private String visitLocation;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")

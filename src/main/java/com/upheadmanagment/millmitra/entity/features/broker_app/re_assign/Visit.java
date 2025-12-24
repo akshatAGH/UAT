@@ -29,7 +29,7 @@ public class Visit extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long userId; // sales executive id
-    private Long customerId; // retailer OR distributor
+    private Long visitTo; // retailer OR distributor
     private String visitLocation;
 
     private LocalDateTime visitStart;

@@ -27,9 +27,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
-import java.util.HashMap;
 
 /**
  * Service class for managing Visit entities.
@@ -51,12 +51,12 @@ public class VisitService extends BrokerAppBaseService {
     }
 
     public VisitResponse updateVisit(VisitRequest request) throws AppException, InvalidArgumentException {
-        User user = userAuthProvider.getUser();
+        userAuthProvider.getUser();
         Visit existing = visitRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
 
         // Partial updates
-        PartialUpdateUtil.updateIfNotNull(request.getCustomerId(), existing::setCustomerId);
+        PartialUpdateUtil.updateIfNotNull(request.getVisitTo(), existing::setVisitTo);
         PartialUpdateUtil.updateIfNotNull(request.getVisitLocation(), existing::setVisitLocation);
         PartialUpdateUtil.updateIfNotNull(request.getVisitStart(), existing::setVisitStart);
         PartialUpdateUtil.updateIfNotNull(request.getVisitEnd(), existing::setVisitEnd);
