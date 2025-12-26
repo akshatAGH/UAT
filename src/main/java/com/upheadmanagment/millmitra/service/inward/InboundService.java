@@ -18,6 +18,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundU
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.entity.inward.InwardWeight;
 import com.upheadmanagment.millmitra.entity.inward.Shipment;
@@ -35,6 +36,7 @@ import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
+import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.repository.inward.*;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
@@ -104,6 +106,8 @@ public class InboundService extends BaseService {
     private UserService userService;
     @Autowired
     private UserAuthProvider userAuthProvider;
+    @Autowired
+    private GodownRepo godownRepo;
 
     /**
      * saveProductDetails
@@ -841,6 +845,14 @@ public class InboundService extends BaseService {
                     })
                     .collect(Collectors.toList());
         }
+    }
+
+    @Transactional
+    public void godownAssign(Long inboundId, Long godownId) throws EntityNotFoundException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.godownAssign.InboundDetails.EntityNotFoundException.message", null)));
+        Godown godown = godownRepo.findByIdAndDeletedFalse(godownId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.godownAssign.Godown.EntityNotFoundException.message", null)));
+        inboundDetails.setGodownId(godown.getId());
+        inboundDetailsRepo.save(inboundDetails);
     }
 
     /**

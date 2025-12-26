@@ -8,10 +8,10 @@ package com.upheadmanagment.millmitra.controllers.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.controllers.BaseController;
-import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundUpdateRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
@@ -315,6 +315,16 @@ public class InboundController {
                 toDate != null ? toDate.withHour(23).withMinute(59).withSecond(59) : LocalDateTime.now().with(LocalTime.MAX),
                 count
         ));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PatchMapping("/assign-godown")
+    public ResponseEntity<Object> updateGodown(@RequestParam Long inboundId, @RequestParam Long godownId) throws EntityNotFoundException {
+        inboundService.godownAssign(inboundId, godownId);
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(null);
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

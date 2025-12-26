@@ -6,7 +6,6 @@
 package com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning;
 
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
-import com.upheadmanagment.millmitra.enums.features.AttendanceStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -31,26 +29,26 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
     Optional<Attendance> findByIdAndDeletedFalse(Long id);
 
     @Query(value = """
-                SELECT a FROM Attendance a WHERE a.deleted = false
-                AND (:userId IS NULL OR a.userId = :userId)
-                AND (:status IS NULL OR a.attendanceStatus = :status)
+                SELECT * FROM attendance a WHERE a.deleted = false
+                AND (:userId IS NULL OR a.user_id = :userId)
+                AND (:status IS NULL OR a.attendance_status = :status)
                 AND (
-                        (:attendanceDate IS NOT NULL AND FUNCTION('DATE', a.createdAt) = :attendanceDate)
+                        (:attendanceDate IS NOT NULL AND DATE(a.created_at) = :attendanceDate)
                         OR
                         (:attendanceDate IS NULL
-                            AND (:startDate IS NULL OR FUNCTION('DATE', a.createdAt) >= :startDate)
-                            AND (:endDate IS NULL OR FUNCTION('DATE', a.createdAt) <= :endDate)
+                            AND (:startDate IS NULL OR DATE(a.created_at) >= :startDate)
+                            AND (:endDate IS NULL OR DATE(a.created_at) <= :endDate)
                         )
                     )
-                AND (:millIds IS NULL OR FUNCTION('JSON_OVERLAPS', a.associatedMillIds, :millIds) = true)
-            """)
+                AND (:millIds IS NULL OR JSON_OVERLAPS(a.associated_mill_ids, cast(:millIds as JSON)))
+            """, nativeQuery = true)
     Page<Attendance> findAllByDeletedFalse(
             @Param("userId") Long userId,
             @Param("attendanceDate") LocalDate attendanceDate,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
-            @Param("status") AttendanceStatus status,
-            @Param("millIds") List<Long> millIds,
+            @Param("status") String status,
+            @Param("millIds") String millIds,
             Pageable pageable);
 
     @Query("""

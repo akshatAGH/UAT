@@ -7,8 +7,8 @@
 package com.upheadmanagment.millmitra.entity.inward;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
-import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
@@ -33,6 +33,7 @@ import java.util.List;
 public class InboundDetails extends BaseEntity {
     private Long brokerId;
     private Long partyId;
+    private Long godownId;
     private Long shipmentId;
     private Long saudaId;
     private Long unloadingReportId;
