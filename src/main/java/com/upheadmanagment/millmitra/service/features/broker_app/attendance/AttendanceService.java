@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.repository.features.broker_app.goal_plannin
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -105,6 +106,7 @@ public class AttendanceService extends BrokerAppBaseService {
         return mapToDTO(updatedAttendance);
     }
 
+    @SneakyThrows
     public CustomResponseWithPage<List<AttendanceResponse>, HashMap<String, Integer>> getAllAttendanceRecords(Integer page, Integer size, Long userId,
                                                                                                               LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Long millId) throws AppException, InvalidArgumentException {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
@@ -123,7 +125,10 @@ public class AttendanceService extends BrokerAppBaseService {
             millIds = userAuthProvider.getUserDetails().getMills();
         }
 
-        attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveUserId, attendanceDate, startDate, endDate, status, millIds, pageable);
+        String statusStr = status != null ? status.name() : null;
+        String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
+
+        attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveUserId, attendanceDate, startDate, endDate, statusStr, millIdsJson, pageable);
 
         List<AttendanceResponse> responses = attendancePage.getContent().stream()
                 .map(this::mapToDTO)
@@ -152,6 +157,7 @@ public class AttendanceService extends BrokerAppBaseService {
      * @param status         Optional attendance status filter.
      * @return CustomResponseWithPage containing the user's attendance history.
      */
+    @SneakyThrows
     public CustomResponseWithPage<List<AttendanceResponse>, Object> yourAttendanceHistory(Integer page, Integer size,
                                                                                           LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status) throws AppException, InvalidArgumentException {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
@@ -160,7 +166,10 @@ public class AttendanceService extends BrokerAppBaseService {
         Long userId = user.getId();
         List<Long> millIds = userAuthProvider.getUserDetails().getMills();
 
-        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, attendanceDate, startDate, endDate, status, millIds, pageable);
+        String statusStr = status != null ? status.name() : null;
+        String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
+
+        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, attendanceDate, startDate, endDate, statusStr, millIdsJson, pageable);
 
         List<AttendanceResponse> responses = attendancePage.getContent().stream()
                 .map(this::mapToDTO)
