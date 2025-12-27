@@ -126,6 +126,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddressHindi(), existingBroker::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getContactNumber(), existingBroker::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getWhatsappNumber(), existingBroker::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getEmail(), existingBroker::setEmail);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getState(), existingBroker::setState);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateHindi(), existingBroker::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
@@ -308,6 +309,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(customerDto.getAddressHindi(), existingCustomer::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(customerDto.getContactNumber(), existingCustomer::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(customerDto.getWhatsappNumber(), existingCustomer::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getEmail(), existingCustomer::setEmail);
         PartialUpdateUtil.updateIfNotNull(customerDto.getState(), existingCustomer::setState);
         PartialUpdateUtil.updateIfNotNull(customerDto.getStateHindi(), existingCustomer::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(customerDto.isFavourite(), existingCustomer::setFavourite);

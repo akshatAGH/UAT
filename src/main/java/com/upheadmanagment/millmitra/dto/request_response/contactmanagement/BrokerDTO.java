@@ -14,8 +14,8 @@ import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -38,6 +38,7 @@ public class BrokerDTO extends BaseDTO {
     private String profileImage;
     @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
+    private String email;
     @RequireField(message = "State is required")
     private String state;
     private String stateHindi;
