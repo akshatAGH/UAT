@@ -39,6 +39,7 @@ public class CustomerDto extends BaseDTO {
     private String profileImage;
     @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
+    private String email;
     @RequireField(message = "State is required")
     private String state;
     private String stateHindi;

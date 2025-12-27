@@ -104,7 +104,7 @@ public class GodownController {
     public ResponseEntity<Object> getAllActiveGodowns() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(godownService.getAllActiveGodowns());
+        response.setData(godownService.getAllActiveGodown());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

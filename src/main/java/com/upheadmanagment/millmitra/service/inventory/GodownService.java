@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inventory.GodownDTO;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -136,7 +137,7 @@ public class GodownService extends BaseService {
      *
      * @return List of active godown DTOs
      */
-    public List<GodownDTO> getAllActiveGodowns() {
+    public List<GodownDTO> getAllActiveGodown() {
         log.info("Fetching all active godowns");
 
         List<Godown> godowns = godownRepo.findAllByDeletedFalseAndIsActiveTrue();
@@ -199,9 +200,20 @@ public class GodownService extends BaseService {
             throw new IllegalArgumentException("Godown with code " + godownDTO.getCode() + " already exists");
         }
 
-        Godown updatedGodown = modelMapper.map(godownDTO, Godown.class);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getName(), existingGodown::setName);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getNameHindi(), existingGodown::setNameHindi);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getCode(), existingGodown::setCode);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getLocation(), existingGodown::setLocation);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getLocationHindi(), existingGodown::setLocationHindi);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getCapacity(), existingGodown::setCapacity);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getCapacityUnit(), existingGodown::setCapacityUnit);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getDescription(), existingGodown::setDescription);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getDescriptionHindi(), existingGodown::setDescriptionHindi);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getContactPerson(), existingGodown::setContactPerson);
+        PartialUpdateUtil.updateIfNotNull(godownDTO.getContactNumber(), existingGodown::setContactNumber);
+        PartialUpdateUtil.updateBooleanIfNotNull(godownDTO.getIsActive(), existingGodown::setIsActive);
 
-        Godown savedGodown = godownRepo.save(updatedGodown);
+        Godown savedGodown = godownRepo.save(existingGodown);
         log.info("Godown updated successfully with id: {}", savedGodown.getId());
 
         return modelMapper.map(savedGodown, GodownDTO.class);

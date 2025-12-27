@@ -17,6 +17,9 @@ import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductBhaavBookRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
+import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
+import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,6 +30,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -41,6 +45,14 @@ public class NotificationServiceSales {
     private ApplicationEventPublisher applicationEventPublisher;
     @Autowired
     private ProductBhaavBookRepo productBhaavBookRepo;
+    @Autowired
+    private MailSender mailSender;
+    @Autowired
+    private RegionRepo regionRepo;
+    @Autowired
+    private ProductBagMappingRepo productBagMappingRepo;
+    @Autowired
+    private ProductSaudaResponseRepo productSaudaResponseRepo;
 
     /**
      * sendNotification - Sends a notification to brokers and customers.
@@ -78,6 +90,7 @@ public class NotificationServiceSales {
     /**
      * sendApproveNotification - Sends an approval notification.
      * Logic: Publishes a Sales WhatsApp approval message event with product and approval details.
+     * Also sends an email notification to the broker/customer.
      *
      * @param suppliersId          The SuppliersId object representing the recipient.
      * @param productSaudaResponse The ProductSaudaResponse entity containing response details.
@@ -85,21 +98,168 @@ public class NotificationServiceSales {
     @Async
     public void sendApproveNotification(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
         ProductBhaavBook productBhaavBook = productBhaavBookRepo.findByIdAndDeletedFalse(productSaudaResponse.getProductBhaavBookId()).orElse(ProductBhaavBook.builder().build());
+
+        // Send WhatsApp notification
         SalesWhatsAppApproveMessageEvent event = new SalesWhatsAppApproveMessageEvent(this, suppliersId, productSaudaResponse, productBhaavBook, 0, BigDecimal.ONE, productSaudaResponse.getExpectedDeliveryDate());
         applicationEventPublisher.publishEvent(event);
+
+        // Send Email notification
+        sendSalesSaudaEmail(suppliersId, productSaudaResponse);
     }
 
     /**
      * sendDirectApproveNotification - Sends an approval notification.
      * Logic: Publishes a Sales WhatsApp approval message event with product and approval details.
+     * Also sends an email notification to the broker/customer.
      *
      * @param suppliersId              The SuppliersId object representing the recipient.
      * @param purchaseOrderInformation The purchaseOrderInformation entity containing response details.
      */
     @Async
     public void sendDirectApproveNotification(SuppliersId suppliersId, PurchaseOrderInformationDTO purchaseOrderInformation) {
+        // Send WhatsApp notification
         SalesWhatsAppDirectApproveMessageEvent event = new SalesWhatsAppDirectApproveMessageEvent(this, suppliersId, purchaseOrderInformation, 0, BigDecimal.ONE, purchaseOrderInformation.getExpectedDeliveryDate());
         applicationEventPublisher.publishEvent(event);
+
+        // Send Email notification for direct sauda
+        sendDirectSalesSaudaEmail(suppliersId, purchaseOrderInformation);
+    }
+
+    /**
+     * sendSalesSaudaEmail - Sends email notification for sales sauda creation.
+     * Logic: Retrieves broker/customer details and sends an email with sauda information.
+     *
+     * @param suppliersId          The SuppliersId object representing the recipient.
+     * @param productSaudaResponse The ProductSaudaResponse entity containing sauda details.
+     */
+    private void sendSalesSaudaEmail(SuppliersId suppliersId, ProductSaudaResponse productSaudaResponse) {
+        try {
+            String productName = productBagMappingRepo.findById(Objects.requireNonNullElse(productSaudaResponse.getProductId(), 0L))
+                    .map(pbm -> pbm.getProduct() != null ? pbm.getProduct().getProductName() : "--")
+                    .orElse("--");
+
+            String regionName = regionRepo.findById(Objects.requireNonNullElse(productSaudaResponse.getRegionId(), 0L))
+                    .map(region -> region.getRegionName())
+                    .orElse("--");
+
+            String deliveryType = productSaudaResponse.getDeliveryType() != null ? productSaudaResponse.getDeliveryType().name() : "FOR";
+
+            if (Objects.nonNull(suppliersId.brokerId())) {
+                brokerRepo.findById(suppliersId.brokerId()).ifPresent(broker ->
+                        mailSender.sendSalesSaudaCreationEmail(
+                                broker.getEmail(),
+                                broker.getName(),
+                                productSaudaResponse.getProductSaudaId(),
+                                productName,
+                                Objects.requireNonNullElse(productSaudaResponse.getQuantityPerQuintal(), BigDecimal.ZERO),
+                                Objects.requireNonNullElse(productSaudaResponse.getProductUnitPrice(), BigDecimal.ZERO),
+                                regionName,
+                                "Mill Mitra",
+                                productSaudaResponse.getExpectedDeliveryDate(),
+                                deliveryType
+                        )
+                );
+            }
+
+            if (Objects.nonNull(suppliersId.customerId())) {
+                customerRepo.findById(suppliersId.customerId()).ifPresent(customer ->
+                        mailSender.sendSalesSaudaCreationEmail(
+                                customer.getEmail(),
+                                customer.getName(),
+                                productSaudaResponse.getProductSaudaId(),
+                                productName,
+                                Objects.requireNonNullElse(productSaudaResponse.getQuantityPerQuintal(), BigDecimal.ZERO),
+                                Objects.requireNonNullElse(productSaudaResponse.getProductUnitPrice(), BigDecimal.ZERO),
+                                regionName,
+                                "Mill Mitra",
+                                productSaudaResponse.getExpectedDeliveryDate(),
+                                deliveryType
+                        )
+                );
+            }
+        } catch (Exception e) {
+            log.error("Error sending sales sauda email notification: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * sendDirectSalesSaudaEmail - Sends email notification for direct sales sauda creation.
+     * Logic: Retrieves broker/customer details and sends an email with sauda information.
+     *
+     * @param suppliersId              The SuppliersId object representing the recipient.
+     * @param purchaseOrderInformation The PurchaseOrderInformationDTO containing sauda details.
+     */
+    private void sendDirectSalesSaudaEmail(SuppliersId suppliersId, PurchaseOrderInformationDTO purchaseOrderInformation) {
+        try {
+            // Get product name from the first product in the order
+            String productName = "--";
+            BigDecimal quantity = BigDecimal.ZERO;
+            BigDecimal price = BigDecimal.ZERO;
+
+            if (purchaseOrderInformation.getProductRequests() != null && !purchaseOrderInformation.getProductRequests().isEmpty()) {
+                var firstProduct = purchaseOrderInformation.getProductRequests().get(0);
+                productName = productBagMappingRepo.findById(firstProduct.id())
+                        .map(pbm -> pbm.getProduct() != null ? pbm.getProduct().getProductName() : "--")
+                        .orElse("--");
+                quantity = Objects.requireNonNullElse(firstProduct.quantityPerUnit(), BigDecimal.ZERO);
+                price = Objects.requireNonNullElse(firstProduct.productUnitPrice(), BigDecimal.ZERO);
+            }
+
+            String regionName = regionRepo.findById(Objects.requireNonNullElse(purchaseOrderInformation.getRegionId(), 0L))
+                    .map(region -> region.getRegionName())
+                    .orElse("--");
+
+            String deliveryType = purchaseOrderInformation.getDeliveryType() != null ? purchaseOrderInformation.getDeliveryType().name() : "FOR";
+
+            // Get sauda ID from product sauda response
+            String saudaId = "--";
+            if (purchaseOrderInformation.getProductSaudaResponseId() != null) {
+                saudaId = productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
+                        .map(ProductSaudaResponse::getProductSaudaId)
+                        .orElse("--");
+            }
+
+            final String finalProductName = productName;
+            final BigDecimal finalQuantity = quantity;
+            final BigDecimal finalPrice = price;
+            final String finalSaudaId = saudaId;
+
+            if (Objects.nonNull(suppliersId.brokerId())) {
+                brokerRepo.findById(suppliersId.brokerId()).ifPresent(broker ->
+                        mailSender.sendSalesSaudaCreationEmail(
+                                broker.getEmail(),
+                                broker.getName(),
+                                finalSaudaId,
+                                finalProductName,
+                                finalQuantity,
+                                finalPrice,
+                                regionName,
+                                "Mill Mitra",
+                                purchaseOrderInformation.getExpectedDeliveryDate(),
+                                deliveryType
+                        )
+                );
+            }
+
+            if (Objects.nonNull(suppliersId.customerId())) {
+                customerRepo.findById(suppliersId.customerId()).ifPresent(customer ->
+                        mailSender.sendSalesSaudaCreationEmail(
+                                customer.getEmail(),
+                                customer.getName(),
+                                finalSaudaId,
+                                finalProductName,
+                                finalQuantity,
+                                finalPrice,
+                                regionName,
+                                "Mill Mitra",
+                                purchaseOrderInformation.getExpectedDeliveryDate(),
+                                deliveryType
+                        )
+                );
+            }
+        } catch (Exception e) {
+            log.error("Error sending direct sales sauda email notification: {}", e.getMessage(), e);
+        }
     }
 
     /**

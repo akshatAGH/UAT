@@ -35,6 +35,7 @@ public class Broker extends BaseEntity {
     private String contactNumber;
     @Column(unique = true)
     private String whatsappNumber;
+    private String email;
     private String state;
     private String stateHindi;
     @Column(name = "is_favourite")
