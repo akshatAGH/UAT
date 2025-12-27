@@ -31,10 +31,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * AttendanceService - Service for managing attendance records.
@@ -58,7 +56,7 @@ public class AttendanceService extends BrokerAppBaseService {
         // If an attendance entry for today already exists, return the existing mapped response instead of creating a new one
         Optional<Attendance> existing = attendanceRepo.findTodayLatestByUserId(user.getId(), start, end);
         if (existing.isPresent()) {
-            return mapToDTO(existing.get());
+            return mapToDTO(existing.get(), null);
         }
 
         Attendance attendance = modelMapper.map(request, Attendance.class);
@@ -69,7 +67,7 @@ public class AttendanceService extends BrokerAppBaseService {
         attendance.setCheckInTime(LocalTime.now());
         attendance.setAttendanceStatus(AttendanceStatus.PRESENT);
         Attendance savedAttendance = attendanceRepo.save(attendance);
-        return mapToDTO(savedAttendance);
+        return mapToDTO(savedAttendance, user);
     }
 
     public AttendanceResponse attendanceCheckOut() throws AppException, InvalidArgumentException {
@@ -85,7 +83,7 @@ public class AttendanceService extends BrokerAppBaseService {
         }
         existingAttendance.setCheckOutTime(LocalTime.now());
         Attendance updatedAttendance = attendanceRepo.save(existingAttendance);
-        return mapToDTO(updatedAttendance);
+        return mapToDTO(updatedAttendance, user);
     }
 
     public AttendanceResponse updateAttendanceRecord(AttendanceRequest request) throws AppException, InvalidArgumentException {
@@ -103,12 +101,12 @@ public class AttendanceService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getStatus(), existingAttendance::setAttendanceStatus);
 
         Attendance updatedAttendance = attendanceRepo.save(existingAttendance);
-        return mapToDTO(updatedAttendance);
+        return mapToDTO(updatedAttendance, user);
     }
 
     @SneakyThrows
     public CustomResponseWithPage<List<AttendanceResponse>, HashMap<String, Integer>> getAllAttendanceRecords(Integer page, Integer size, Long userId,
-                                                                                                              LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Long millId) throws AppException, InvalidArgumentException {
+                                                                                                              LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Long millId) {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<Attendance> attendancePage;
 
@@ -129,9 +127,14 @@ public class AttendanceService extends BrokerAppBaseService {
         String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
 
         attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveUserId, attendanceDate, startDate, endDate, statusStr, millIdsJson, pageable);
+        Set<Long> userIds = attendancePage.getContent().stream()
+                .map(Attendance::getUserId)
+                .collect(Collectors.toSet());
+        Map<Long, User> users = userRepo.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, user -> user));
 
         List<AttendanceResponse> responses = attendancePage.getContent().stream()
-                .map(this::mapToDTO)
+                .map(e -> this.mapToDTO(e, users.getOrDefault(e.getUserId(), null)))
                 .toList();
 
         HashMap<String, Integer> responseMap = new HashMap<>();
@@ -159,7 +162,7 @@ public class AttendanceService extends BrokerAppBaseService {
      */
     @SneakyThrows
     public CustomResponseWithPage<List<AttendanceResponse>, Object> yourAttendanceHistory(Integer page, Integer size,
-                                                                                          LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status) throws AppException, InvalidArgumentException {
+                                                                                          LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status) {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
 
         User user = userAuthProvider.getUser();
@@ -172,7 +175,7 @@ public class AttendanceService extends BrokerAppBaseService {
         Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, attendanceDate, startDate, endDate, statusStr, millIdsJson, pageable);
 
         List<AttendanceResponse> responses = attendancePage.getContent().stream()
-                .map(this::mapToDTO)
+                .map(e -> this.mapToDTO(e, user))
                 .toList();
 
         return new CustomResponseWithPage<>(

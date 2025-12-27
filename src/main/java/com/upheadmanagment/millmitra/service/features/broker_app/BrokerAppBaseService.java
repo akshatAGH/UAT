@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plann
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.FeedbackResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
@@ -28,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * BaseServiceImpl
@@ -61,11 +63,13 @@ public class BrokerAppBaseService extends BaseService {
         return modelMapper.map(visit, VisitResponse.class);
     }
 
-    protected AttendanceResponse mapToDTO(Attendance attendance) {
+    protected AttendanceResponse mapToDTO(Attendance attendance, User user) {
         if (attendance == null) {
             return null;
         }
-        return modelMapper.map(attendance, AttendanceResponse.class);
+        AttendanceResponse mappedEntity = modelMapper.map(attendance, AttendanceResponse.class);
+        mappedEntity.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
+        return mappedEntity;
     }
 
     /**
