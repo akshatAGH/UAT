@@ -154,6 +154,7 @@ public class ShootingService extends BaseService {
             PartialUpdateUtil.updateIfNotNull(shootingDTO.getPowerFactor(), shooting::setPowerFactor);
             PartialUpdateUtil.updateIfNotNull(shootingDTO.getShootingTime(), shooting::setShootingTime);
             PartialUpdateUtil.updateIfNotNull(shootingDTO.getDryWheatMoisture(), shooting::setDryWheatMoisture);
+            PartialUpdateUtil.updateIfNotNull(shootingDTO.getWheatMoisture(), shooting::setWheatMoisture);
 
             if (shootingDTO.getMillDetails() != null) {
                 Map<Long, BigDecimal> millIdToConsumption = shootingDTO.getMillDetails().stream()
@@ -195,6 +196,7 @@ public class ShootingService extends BaseService {
         shooting.setPowerFactor(shootingDTO.getPowerFactor());
         shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion
         shooting.setDryWheatMoisture(shootingDTO.getDryWheatMoisture());
+        shooting.setWheatMoisture(shootingDTO.getWheatMoisture());
         shooting.setBagDetails(bagDetailsMap);
         return shooting;
     }
