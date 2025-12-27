@@ -56,7 +56,7 @@ public class AttendanceService extends BrokerAppBaseService {
         // If an attendance entry for today already exists, return the existing mapped response instead of creating a new one
         Optional<Attendance> existing = attendanceRepo.findTodayLatestByUserId(user.getId(), start, end);
         if (existing.isPresent()) {
-            return mapToDTO(existing.get(), null);
+            return mapToDTO(existing.get(), user);
         }
 
         Attendance attendance = modelMapper.map(request, Attendance.class);

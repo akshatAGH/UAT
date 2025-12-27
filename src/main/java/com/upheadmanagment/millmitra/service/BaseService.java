@@ -1687,6 +1687,9 @@ public class BaseService {
      * @return The mapped `UserDTO` object with additional details.
      */
     public UserDTO mapFromUserEntity(User user) {
+        if (user == null) {
+            return null;
+        }
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
         userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(this::mapFromMillEntity).toList());
         userDTO.setRole(collectRoleBase(user));
