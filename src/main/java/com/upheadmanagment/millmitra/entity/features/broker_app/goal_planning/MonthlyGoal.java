@@ -42,3 +42,25 @@ public class MonthlyGoal extends BaseEntity {
 
     private int year;
 }
+
+/*
+public class MonthlyGoal extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private Long salesExecutiveId;
+    private Long partyId;
+    private int monthOfYear;
+    private int year;
+}
+
+public class MonthlyGoalProductBase extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private Long monthlyGoalId;
+    private Long productBagMappingId;
+    private BigDecimal targetAmount;
+}
+
+ */

@@ -1382,7 +1382,7 @@ public class ProductSaudaService extends BaseService {
                 case COMMIT -> "New Sauda Committed";
                 case REQUEST -> "Sauda Approval Required";
                 case REJECT -> "Sauda Rejected";
-                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT -> "--";
+                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT, EXPIRED -> "--";
             };
             String message = String.format("%s has %s a sauda with %s for %s of %s (and ... more)",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
@@ -1390,7 +1390,7 @@ public class ProductSaudaService extends BaseService {
                         case COMMIT -> "committed";
                         case REJECT -> "rejected";
                         case REQUEST -> "requested approval for";
-                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED -> "--";
+                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED, EXPIRED -> "--";
                     },
                     partyName,
                     data.getQuantityPerQuintal(),
