@@ -596,6 +596,7 @@ public class ProductSaudaService extends BaseService {
         }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
+        purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
 
         ProductSaudaResponse saveProductSaudaResponse = this.saveProductSaudaResponse(purchaseOrderInformationDTO);
         purchaseOrderInformation.setProductSaudaResponseId(saveProductSaudaResponse.getId());
@@ -1177,6 +1178,7 @@ public class ProductSaudaService extends BaseService {
                         .billingAmount(productSaudaResponse.getQuantityPerQuintal().multiply(productSaudaResponse.getProductUnitPrice()))
                         .freightAmount(productSaudaResponse.getFreightUnitPrice())
                         .expectedDeliveryDate(productSaudaResponse.getExpectedDeliveryDate())
+                        .saudaExpiry(productSaudaResponse.getSaudaExpiry())
                         .productSaudaResponseId(productSaudaResponse.getId())
                         .networkSauda(true)
                         .build()
