@@ -1,0 +1,469 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.service.inward;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
+import com.upheadmanagment.millmitra.dto.request_response.inward.GatePassDTO;
+import com.upheadmanagment.millmitra.entity.inward.GatePass;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.repository.inward.GatePassRepo;
+import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+
+@Slf4j
+@Service
+public class GatePassService {
+
+    @Autowired
+    private GatePassRepo gatePassRepo;
+
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Autowired
+    private MassagesUtil massagesUtil;
+
+    @Autowired
+    private UserAuthProvider userAuthProvider;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    /**
+     * Creates a new gate pass.
+     *
+     * @param requestDTO The GatePassDTO containing gate pass details.
+     * @return GatePassDTO containing the saved gate pass details.
+     * @throws AppException If an error occurs while saving the gate pass.
+     */
+    @Transactional
+    public GatePassDTO createGatePass(GatePassDTO requestDTO) throws AppException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        try {
+            GatePass gatePass = modelMapper.map(requestDTO, GatePass.class);
+
+            // Set arrival date if not provided
+            if (Objects.isNull(gatePass.getArrivalDate())) {
+                gatePass.setArrivalDate(LocalDateTime.now());
+            }
+
+            // Set default truck image if not provided
+            if (!StringUtils.hasLength(gatePass.getTruckImage())) {
+                gatePass.setTruckImage(baseUrl + "/media/truck.png");
+            }
+
+            gatePass = gatePassRepo.save(gatePass);
+            log.info("Gate pass created successfully with ID: {}", gatePass.getId());
+            return mapToDTO(gatePass);
+        } catch (Exception e) {
+            log.error("Error while saving gate pass", e);
+            throw new AppException(massagesUtil.languageProcess("GatePassService.createGatePass.AppException.message", null));
+        }
+    }
+
+    /**
+     * Updates an existing gate pass.
+     *
+     * @param id         The ID of the gate pass to update.
+     * @param requestDTO The GatePassDTO containing updated gate pass details.
+     * @return GatePassDTO containing the updated gate pass details.
+     * @throws EntityNotFoundException If the gate pass with the given ID is not found.
+     * @throws AppException            If an error occurs while updating the gate pass.
+     */
+    @Transactional
+    public GatePassDTO updateGatePass(Long id, GatePassDTO requestDTO) throws EntityNotFoundException, AppException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+
+        GatePass existingGatePass = gatePassRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+
+        try {
+            // Update fields if provided
+            updateGatePassFields(existingGatePass, requestDTO);
+
+            // Set default truck image if empty
+            if (!StringUtils.hasLength(existingGatePass.getTruckImage())) {
+                existingGatePass.setTruckImage(baseUrl + "/media/truck.png");
+            }
+
+            existingGatePass = gatePassRepo.save(existingGatePass);
+            log.info("Gate pass updated successfully with ID: {}", existingGatePass.getId());
+            return mapToDTO(existingGatePass);
+        } catch (Exception e) {
+            log.error("Error while updating gate pass", e);
+            throw new AppException(massagesUtil.languageProcess("GatePassService.updateGatePass.AppException.message", null));
+        }
+    }
+
+    /**
+     * Retrieves a gate pass by its ID.
+     *
+     * @param id The ID of the gate pass to retrieve.
+     * @return GatePassDTO containing the gate pass details.
+     * @throws EntityNotFoundException If the gate pass with the given ID is not found.
+     */
+    public GatePassDTO getGatePassById(Long id) throws EntityNotFoundException {
+        GatePass gatePass = gatePassRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+        return mapToDTO(gatePass);
+    }
+
+    /**
+     * Retrieves all gate passes.
+     *
+     * @return List of GatePassDTO containing all gate pass details.
+     */
+    public List<GatePassDTO> getAllGatePasses() {
+        return gatePassRepo.findAllByDeletedFalse().stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Retrieves all gate passes with pagination.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of records per page.
+     * @return ContainWithPageInformation containing the list of gate passes and pagination details.
+     */
+    public ContainWithPageInformation getAllGatePassesPaginated(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
+        Page<GatePass> gatePassPage = gatePassRepo.findAllByDeletedFalse(pageable);
+
+        List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
+                .map(this::mapToDTO)
+                .toList();
+
+        return new ContainWithPageInformation(
+                gatePassDTOs,
+                new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
+        );
+    }
+
+    /**
+     * Soft deletes a gate pass by its ID.
+     *
+     * @param id The ID of the gate pass to delete.
+     * @return Boolean indicating the success of the delete operation.
+     * @throws EntityNotFoundException If the gate pass with the given ID is not found.
+     */
+    @Transactional
+    public Boolean deleteGatePass(Long id) throws EntityNotFoundException {
+        GatePass gatePass = gatePassRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        massagesUtil.languageProcess("GatePassService.gatePass.EntityNotFoundException.message", null)));
+
+        gatePass.setDeleted(true);
+        gatePassRepo.save(gatePass);
+        log.info("Gate pass deleted successfully with ID: {}", id);
+        return true;
+    }
+
+    /**
+     * Searches gate passes by truck number.
+     *
+     * @param truckNumber The truck number to search for.
+     * @return List of GatePassDTO matching the truck number.
+     */
+    public List<GatePassDTO> searchByTruckNumber(String truckNumber) {
+        return gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalse(truckNumber).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Searches gate passes by invoice number.
+     *
+     * @param invoiceNumber The invoice number to search for.
+     * @return List of GatePassDTO matching the invoice number.
+     */
+    public List<GatePassDTO> searchByInvoiceNumber(String invoiceNumber) {
+        return gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalse(invoiceNumber).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Searches gate passes by supplier name.
+     *
+     * @param supplier The supplier name to search for.
+     * @return List of GatePassDTO matching the supplier name.
+     */
+    public List<GatePassDTO> searchBySupplier(String supplier) {
+        return gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalse(supplier).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Retrieves gate passes within a date range.
+     *
+     * @param startDate The start date of the range.
+     * @param endDate   The end date of the range.
+     * @return List of GatePassDTO within the date range.
+     */
+    public List<GatePassDTO> getGatePassesByDateRange(LocalDateTime startDate, LocalDateTime endDate) {
+        return gatePassRepo.findByArrivalDateBetweenAndDeletedFalse(startDate, endDate).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Retrieves gate passes by parking station.
+     *
+     * @param parkingStation The parking station to filter by.
+     * @return List of GatePassDTO at the parking station.
+     */
+    public List<GatePassDTO> getGatePassesByParkingStation(String parkingStation) {
+        return gatePassRepo.findByParkingStationAndDeletedFalse(parkingStation).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Updates the fields of an existing gate pass entity.
+     *
+     * @param existingGatePass The existing gate pass entity.
+     * @param requestDTO       The DTO containing updated values.
+     */
+    private void updateGatePassFields(GatePass existingGatePass, GatePassDTO requestDTO) {
+        if (StringUtils.hasLength(requestDTO.getGatePassNumber())) {
+            existingGatePass.setGatePassNumber(requestDTO.getGatePassNumber());
+        }
+        if (StringUtils.hasLength(requestDTO.getTruckNumber())) {
+            existingGatePass.setTruckNumber(requestDTO.getTruckNumber());
+        }
+        if (StringUtils.hasLength(requestDTO.getTruckImage())) {
+            existingGatePass.setTruckImage(requestDTO.getTruckImage());
+        }
+        if (Objects.nonNull(requestDTO.getArrivalDate())) {
+            existingGatePass.setArrivalDate(requestDTO.getArrivalDate());
+        }
+        if (StringUtils.hasLength(requestDTO.getDriverName())) {
+            existingGatePass.setDriverName(requestDTO.getDriverName());
+        }
+        if (StringUtils.hasLength(requestDTO.getDriverImage())) {
+            existingGatePass.setDriverImage(requestDTO.getDriverImage());
+        }
+        if (StringUtils.hasLength(requestDTO.getInvoiceNumber())) {
+            existingGatePass.setInvoiceNumber(requestDTO.getInvoiceNumber());
+        }
+        if (Objects.nonNull(requestDTO.getInvoiceDate())) {
+            existingGatePass.setInvoiceDate(requestDTO.getInvoiceDate());
+        }
+        if (StringUtils.hasLength(requestDTO.getInvoiceImage())) {
+            existingGatePass.setInvoiceImage(requestDTO.getInvoiceImage());
+        }
+        if (StringUtils.hasLength(requestDTO.getSupplier())) {
+            existingGatePass.setSupplier(requestDTO.getSupplier());
+        }
+        if (Objects.nonNull(requestDTO.getWeight())) {
+            existingGatePass.setWeight(requestDTO.getWeight());
+        }
+        if (StringUtils.hasLength(requestDTO.getWeightUnit())) {
+            existingGatePass.setWeightUnit(requestDTO.getWeightUnit());
+        }
+        if (Objects.nonNull(requestDTO.getBags())) {
+            existingGatePass.setBags(requestDTO.getBags());
+        }
+        if (Objects.nonNull(requestDTO.getFreightAmount())) {
+            existingGatePass.setFreightAmount(requestDTO.getFreightAmount());
+        }
+        if (StringUtils.hasLength(requestDTO.getArrivalFrom())) {
+            existingGatePass.setArrivalFrom(requestDTO.getArrivalFrom());
+        }
+        if (StringUtils.hasLength(requestDTO.getParkingStation())) {
+            existingGatePass.setParkingStation(requestDTO.getParkingStation());
+        }
+    }
+
+    /**
+     * Maps a GatePass entity to GatePassDTO.
+     *
+     * @param gatePass The GatePass entity to map.
+     * @return GatePassDTO containing the mapped data.
+     */
+    private GatePassDTO mapToDTO(GatePass gatePass) {
+        GatePassDTO dto = modelMapper.map(gatePass, GatePassDTO.class);
+
+        // Map supplier entity if present
+        if (Objects.nonNull(gatePass.getSupplierEntity())) {
+            dto.setSupplierEntity(modelMapper.map(gatePass.getSupplierEntity(), PartyDto.class));
+        }
+
+        return dto;
+    }
+
+    // ==================== Associated Mill IDs Based Methods ====================
+
+    /**
+     * Gets the mills JSON string from the current user's authentication.
+     *
+     * @return JSON string representation of the user's associated mill IDs.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    private String getMillsJson() throws JsonProcessingException {
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+        return objectMapper.writeValueAsString(Objects.requireNonNullElse(authUserDetails.getMills(), List.of()));
+    }
+
+    /**
+     * Retrieves all gate passes for the current user's associated mills.
+     *
+     * @return List of GatePassDTO containing all gate pass details for user's mills.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    public List<GatePassDTO> getAllGatePassesByMill() throws JsonProcessingException {
+        String millsJson = getMillsJson();
+        return gatePassRepo.findAllByDeletedFalseAndAssociatedMillIdsIn(millsJson).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Retrieves all gate passes with pagination for the current user's associated mills.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of records per page.
+     * @return ContainWithPageInformation containing the list of gate passes and pagination details.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    public ContainWithPageInformation getAllGatePassesPaginatedByMill(int page, int size) throws JsonProcessingException {
+        String millsJson = getMillsJson();
+        Pageable pageable = PageRequest.of(page, size);
+        Page<GatePass> gatePassPage = gatePassRepo.findAllByDeletedFalseAndAssociatedMillIdsIn(millsJson, pageable);
+
+        List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
+                .map(this::mapToDTO)
+                .toList();
+
+        return new ContainWithPageInformation(
+                gatePassDTOs,
+                new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
+        );
+    }
+
+    /**
+     * Searches gate passes by truck number for the current user's associated mills.
+     *
+     * @param truckNumber The truck number to search for.
+     * @return List of GatePassDTO matching the truck number.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    public List<GatePassDTO> searchByTruckNumberByMill(String truckNumber) throws JsonProcessingException {
+        String millsJson = getMillsJson();
+        return gatePassRepo.findByTruckNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(truckNumber, millsJson).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Searches gate passes by invoice number for the current user's associated mills.
+     *
+     * @param invoiceNumber The invoice number to search for.
+     * @return List of GatePassDTO matching the invoice number.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    public List<GatePassDTO> searchByInvoiceNumberByMill(String invoiceNumber) throws JsonProcessingException {
+        String millsJson = getMillsJson();
+        return gatePassRepo.findByInvoiceNumberContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(invoiceNumber, millsJson).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Searches gate passes by supplier name for the current user's associated mills.
+     *
+     * @param supplier The supplier name to search for.
+     * @return List of GatePassDTO matching the supplier name.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    public List<GatePassDTO> searchBySupplierByMill(String supplier) throws JsonProcessingException {
+        String millsJson = getMillsJson();
+        return gatePassRepo.findBySupplierContainingIgnoreCaseAndDeletedFalseAndAssociatedMillIdsIn(supplier, millsJson).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Retrieves gate passes within a date range for the current user's associated mills.
+     *
+     * @param startDate The start date of the range.
+     * @param endDate   The end date of the range.
+     * @return List of GatePassDTO within the date range.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    public List<GatePassDTO> getGatePassesByDateRangeByMill(LocalDateTime startDate, LocalDateTime endDate) throws JsonProcessingException {
+        String millsJson = getMillsJson();
+        return gatePassRepo.findByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(startDate, endDate, millsJson).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /**
+     * Retrieves gate passes within a date range with pagination for the current user's associated mills.
+     *
+     * @param startDate The start date of the range.
+     * @param endDate   The end date of the range.
+     * @param page      The page number to retrieve.
+     * @param size      The number of records per page.
+     * @return ContainWithPageInformation containing the list of gate passes and pagination details.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    public ContainWithPageInformation getGatePassesByDateRangePaginatedByMill(LocalDateTime startDate, LocalDateTime endDate, int page, int size) throws JsonProcessingException {
+        String millsJson = getMillsJson();
+        Pageable pageable = PageRequest.of(page, size);
+        Page<GatePass> gatePassPage = gatePassRepo.findByArrivalDateBetweenAndDeletedFalseAndAssociatedMillIdsIn(startDate, endDate, millsJson, pageable);
+
+        List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
+                .map(this::mapToDTO)
+                .toList();
+
+        return new ContainWithPageInformation(
+                gatePassDTOs,
+                new Pagination(gatePassPage.getNumber(), gatePassPage.getTotalElements(), gatePassPage.getTotalPages())
+        );
+    }
+
+    /**
+     * Retrieves gate passes by parking station for the current user's associated mills.
+     *
+     * @param parkingStation The parking station to filter by.
+     * @return List of GatePassDTO at the parking station.
+     * @throws JsonProcessingException If JSON processing fails.
+     */
+    public List<GatePassDTO> getGatePassesByParkingStationByMill(String parkingStation) throws JsonProcessingException {
+        String millsJson = getMillsJson();
+        return gatePassRepo.findByParkingStationAndDeletedFalseAndAssociatedMillIdsIn(parkingStation, millsJson).stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+}
+
