@@ -54,6 +54,7 @@ public class PurchaseOrderInformation extends BaseEntity {
     private String supplierName;
 
     private LocalDateTime expectedDeliveryDate;
+    private LocalDateTime saudaExpiry;
     private boolean networkSauda;
     private boolean swapSauda;
 }

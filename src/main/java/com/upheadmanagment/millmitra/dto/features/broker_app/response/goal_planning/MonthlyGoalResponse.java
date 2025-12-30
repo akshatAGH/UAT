@@ -9,10 +9,10 @@ package com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plan
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import lombok.*;
 
-import java.math.BigDecimal;
+import java.util.List;
+
 
 /**
  * MonthlyGoalResponse Data Transfer Object for MonthlyGoal entity.
@@ -29,10 +29,8 @@ public class MonthlyGoalResponse extends BaseDTO {
 
     private UserDTO salesExecutive;
     private PartyDto party;
-    private ProductBagMappingDTO productBagMapping;
-    private BigDecimal targetAmount;
-    private BigDecimal previousMonthTargetAmount;
     private Integer monthOfYear;
     private Integer year;
+    private List<MonthlyGoalProductBaseResponse> productWiseDetails;
 }
 

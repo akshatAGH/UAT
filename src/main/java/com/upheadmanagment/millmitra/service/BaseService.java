@@ -144,6 +144,7 @@ import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -960,6 +961,9 @@ public class BaseService {
         }
 
         response.setPurchaseOrderInformation(purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
+        if (response.getPurchaseOrderInformation().getSaudaExpiry() != null && response.getPurchaseOrderInformation().getSaudaExpiry().toLocalDate().isBefore(LocalDate.now())) {
+            response.setOfficerStatus(ProductResponse.EXPIRED);
+        }
         return response;
     }
 
@@ -1189,6 +1193,29 @@ public class BaseService {
         response.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
         response.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
         response.getProduct().setTotalAmount(Objects.requireNonNullElse(response.getProduct().getQuantityPerUnit(), BigDecimal.ZERO.multiply(Objects.requireNonNullElse(response.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(response.getProduct().getFreightAmount(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(response.getProduct().getAdditionalAmount(), BigDecimal.ZERO))));
+        response.getProduct().setTallyItemName(response.getTallyItemName());
+        response.getProduct().setTallySalesAccountName(response.getTallySalesAccountName());
+        // Map new fields
+        if (entity.getParentProductBagMapping() != null) {
+            response.setParentId(entity.getParentProductBagMapping().getId());
+            if (entity.getParentProductBagMapping().getProduct() != null)
+                response.setParentProductSKU(entity.getParentProductBagMapping().getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getParentProductBagMapping().getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        }
+        response.setOperation(entity.getOperation());
+        response.setOperationValue(entity.getOperationValue());
+        return response;
+    }
+
+    public ProductBagMappingDTO mapFromProductBagMappingLite(ProductBagMapping entity) {
+        if (entity == null) {
+            return new ProductBagMappingDTO();
+        }
+        ProductBagMappingDTO response = modelMapper.map(entity, ProductBagMappingDTO.class);
+        response.setProduct(this.mapFromProductEntity(entity.getProduct()));
+        response.setProductSKU(response.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        response.setProductSKUHindi(Objects.requireNonNullElse(response.getProduct().getProductNameHindi(), response.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
+        response.getProduct().setProductSku(response.getProductSKU());
+        response.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
         response.getProduct().setTallyItemName(response.getTallyItemName());
         response.getProduct().setTallySalesAccountName(response.getTallySalesAccountName());
         // Map new fields

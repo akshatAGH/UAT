@@ -11,7 +11,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
+import java.util.List;
+
 
 /**
  * MonthlyGoalRequest Data Transfer Object for MonthlyGoal entity.
@@ -28,8 +29,8 @@ public class MonthlyGoalRequest {
     private Long id;
     private Long salesExecutiveId;
     private Long partyId;
-    private Long productBagMappingId;
-    private BigDecimal targetAmount;
     private int monthOfYear;
     private int year;
+
+    private List<MonthlyGoalProductBaseRequest> productWiseDetails;
 }

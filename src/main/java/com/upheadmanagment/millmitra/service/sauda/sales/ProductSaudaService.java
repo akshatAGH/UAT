@@ -596,6 +596,7 @@ public class ProductSaudaService extends BaseService {
         }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
+        purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
 
         ProductSaudaResponse saveProductSaudaResponse = this.saveProductSaudaResponse(purchaseOrderInformationDTO);
         purchaseOrderInformation.setProductSaudaResponseId(saveProductSaudaResponse.getId());
@@ -1177,6 +1178,7 @@ public class ProductSaudaService extends BaseService {
                         .billingAmount(productSaudaResponse.getQuantityPerQuintal().multiply(productSaudaResponse.getProductUnitPrice()))
                         .freightAmount(productSaudaResponse.getFreightUnitPrice())
                         .expectedDeliveryDate(productSaudaResponse.getExpectedDeliveryDate())
+                        .saudaExpiry(productSaudaResponse.getSaudaExpiry())
                         .productSaudaResponseId(productSaudaResponse.getId())
                         .networkSauda(true)
                         .build()
@@ -1380,7 +1382,7 @@ public class ProductSaudaService extends BaseService {
                 case COMMIT -> "New Sauda Committed";
                 case REQUEST -> "Sauda Approval Required";
                 case REJECT -> "Sauda Rejected";
-                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT -> "--";
+                case NEGOTIATE, DISPATCHED, SCHEDULED, PENDING, ACCEPT, EXPIRED -> "--";
             };
             String message = String.format("%s has %s a sauda with %s for %s of %s (and ... more)",
                     userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
@@ -1388,7 +1390,7 @@ public class ProductSaudaService extends BaseService {
                         case COMMIT -> "committed";
                         case REJECT -> "rejected";
                         case REQUEST -> "requested approval for";
-                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED -> "--";
+                        case NEGOTIATE, ACCEPT, PENDING, SCHEDULED, DISPATCHED, EXPIRED -> "--";
                     },
                     partyName,
                     data.getQuantityPerQuintal(),
