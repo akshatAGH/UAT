@@ -29,7 +29,7 @@ public interface MonthlyGoalRepo extends JpaRepository<MonthlyGoal, Long> {
     Optional<MonthlyGoal> findByIdAndDeletedFalse(Long id);
 
     @Query("""
-            SELECT mg FROM MonthlyGoal mg WHERE mg.deleted = false 
+            SELECT mg FROM MonthlyGoal mg WHERE mg.deleted = false
             AND (:salesExecutiveId IS NULL OR mg.salesExecutiveId = :salesExecutiveId)
             AND (:monthOfYear IS NULL OR mg.monthOfYear = :monthOfYear)
             AND (:year IS NULL OR mg.year = :year)
@@ -41,7 +41,7 @@ public interface MonthlyGoalRepo extends JpaRepository<MonthlyGoal, Long> {
             Pageable pageable);
 
     @Query("""
-            SELECT mg FROM MonthlyGoal mg WHERE mg.deleted = false 
+            SELECT mg FROM MonthlyGoal mg WHERE mg.deleted = false
             AND mg.salesExecutiveId IN :salesExecutiveIds
             AND (:monthOfYear IS NULL OR mg.monthOfYear = :monthOfYear)
             AND (:year IS NULL OR mg.year = :year)
@@ -52,8 +52,8 @@ public interface MonthlyGoalRepo extends JpaRepository<MonthlyGoal, Long> {
             @Param("year") Integer year,
             Pageable pageable);
 
-    Optional<MonthlyGoal> findBySalesExecutiveIdAndProductBagMappingIdAndMonthOfYearAndYearAndDeletedFalse(
-            Long salesExecutiveId, Long productBagMappingId, int monthOfYear, int year);
+//    Optional<MonthlyGoal> findBySalesExecutiveIdAndProductBagMappingIdAndMonthOfYearAndYearAndDeletedFalse(
+//            Long salesExecutiveId, Long productBagMappingId, int monthOfYear, int year);
 
     List<MonthlyGoal> findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(
             List<Long> salesExecutiveIds, int monthOfYear, int year);
@@ -61,9 +61,12 @@ public interface MonthlyGoalRepo extends JpaRepository<MonthlyGoal, Long> {
     Optional<MonthlyGoal> findBySalesExecutiveIdAndMonthOfYearAndYearAndDeletedFalse(
             Long salesExecutiveId, int monthOfYear, int year);
 
-    List<MonthlyGoal> findAllByProductBagMappingIdInAndMonthOfYearAndYearAndDeletedFalse(
-            List<Long> productBagMappingIds, int monthOfYear, int year);
+//    List<MonthlyGoal> findAllByProductBagMappingIdInAndMonthOfYearAndYearAndDeletedFalse(
+//            List<Long> productBagMappingIds, int monthOfYear, int year);
 
     List<MonthlyGoal> findAllByPartyIdInAndMonthOfYearAndYearAndDeletedFalse(
             List<Long> partyIds, int monthOfYear, int year);
+
+    List<MonthlyGoal> findAllByMonthOfYearAndYearAndDeletedFalse(
+            int monthOfYear, int year);
 }
