@@ -222,33 +222,27 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             );
         }
 
-        // Get all monthly goals for current and previous month
-        List<MonthlyGoal> currentMonthGoals = monthlyGoalRepo.findAllByMonthOfYearAndYearAndDeletedFalse(targetMonth, targetYear);
-        List<MonthlyGoal> previousMonthGoals = monthlyGoalRepo.findAllByMonthOfYearAndYearAndDeletedFalse(previousMonth, previousYear);
-
-        Set<Long> monthlyGoalIds = new HashSet<>();
-        currentMonthGoals.forEach(mg -> monthlyGoalIds.add(mg.getId()));
-        previousMonthGoals.forEach(mg -> monthlyGoalIds.add(mg.getId()));
-
         // Get all product base details for these monthly goals
-        Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap = getAllProductBaseDetails(monthlyGoalIds);
+        Map<Long, List<MonthlyGoalProductBase>> currentMonthData = monthlyGoalProductBaseRepo.findByMonthBases(
+                targetMonth,
+                targetYear,
+                productBagMappingId,
+                Pageable.unpaged()
+        ).stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getMonthlyGoalId));
 
-        // Aggregate product base details by productBagMappingId for current month
-        Map<Long, List<MonthlyGoalProductBase>> currentProductsByMapping = currentMonthGoals.stream()
-                .flatMap(mg -> productBaseDetailsMap.getOrDefault(mg.getId(), List.of()).stream())
-                .collect(Collectors.groupingBy(MonthlyGoalProductBase::getProductBagMappingId));
-
-        // Aggregate product base details by productBagMappingId for previous month
-        Map<Long, List<MonthlyGoalProductBase>> previousProductsByMapping = previousMonthGoals.stream()
-                .flatMap(mg -> productBaseDetailsMap.getOrDefault(mg.getId(), List.of()).stream())
-                .collect(Collectors.groupingBy(MonthlyGoalProductBase::getProductBagMappingId));
+        Map<Long, List<MonthlyGoalProductBase>> previousMonthData = monthlyGoalProductBaseRepo.findByMonthBases(
+                previousMonth,
+                previousYear,
+                productBagMappingId,
+                Pageable.unpaged()
+        ).stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getMonthlyGoalId));
 
         // Build response for each product bag mapping
         List<MonthlyGoalProductBaseResponse> responses = productBagMappings.stream()
                 .map(productBagMapping -> buildProductWiseResponse(
                         productBagMapping,
-                        currentProductsByMapping.getOrDefault(productBagMapping.getId(), List.of()),
-                        previousProductsByMapping.getOrDefault(productBagMapping.getId(), List.of())
+                        currentMonthData.getOrDefault(productBagMapping.getId(), List.of()),
+                        previousMonthData.getOrDefault(productBagMapping.getId(), List.of())
                 ))
                 .toList();
 
