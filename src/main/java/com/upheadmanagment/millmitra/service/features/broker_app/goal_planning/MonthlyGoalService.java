@@ -18,7 +18,6 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.Mo
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
-import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -49,7 +48,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
     private final MonthlyGoalRepo monthlyGoalRepo;
     private final MassagesUtil massagesUtil;
     private final MillService millService;
-    private final ProductBagMappingRepo productBagMappingRepo;
+    // product targets are managed via MonthlyGoalProductBaseService/repo
 
     /**
      * getAllMonthlyGoals - Retrieves all monthly goals with pagination and optional filters.
@@ -155,121 +154,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @return CustomResponseWithPage containing the list of monthly goals and pagination details.
      */
     public CustomResponseWithPage<List<MonthlyGoalResponse>, Object> getAllMonthlyGoalsByProduct(Integer page, Integer size, Long productBagMappingId,
-                                                                                                 Integer monthOfYear, Integer year) {
-        // Default to current month and year if not provided
-        LocalDate now = LocalDate.now();
-        int targetMonth = Objects.nonNull(monthOfYear) ? monthOfYear : now.getMonthValue();
-        int targetYear = Objects.nonNull(year) ? year : now.getYear();
-
-        // Calculate previous month and year
-        int previousMonth = targetMonth == 1 ? 12 : targetMonth - 1;
-        int previousYear = targetMonth == 1 ? targetYear - 1 : targetYear;
-
-        // Get all productBagMappings
-        List<com.upheadmanagment.millmitra.entity.settings.ProductBagMapping> productBagMappings =
-                productBagMappingRepo.findAllByDeletedFalse();
-
-        // Filter by productBagMappingId if provided
-        if (Objects.nonNull(productBagMappingId)) {
-            productBagMappings = productBagMappings.stream()
-                    .filter(pbm -> pbm.getId().equals(productBagMappingId))
-                    .toList();
-        }
-
-        // Apply pagination manually
-        int totalElements = productBagMappings.size();
-        int totalPages = 0;
-        int currentPage = 0;
-
-        if (Objects.nonNull(page) && Objects.nonNull(size) && size > 0) {
-            totalPages = (int) Math.ceil((double) totalElements / size);
-            currentPage = page;
-            int fromIndex = page * size;
-            int toIndex = Math.min(fromIndex + size, totalElements);
-            if (fromIndex < totalElements) {
-                productBagMappings = productBagMappings.subList(fromIndex, toIndex);
-            } else {
-                productBagMappings = new ArrayList<>();
-            }
-        }
-
-        if (productBagMappings.isEmpty()) {
-            return new CustomResponseWithPage<>(
-                    new ArrayList<>(),
-                    new Pagination(currentPage, totalElements, totalPages),
-                    null
-            );
-        }
-
-        List<Long> productBagMappingIds = productBagMappings.stream()
-                .map(com.upheadmanagment.millmitra.entity.settings.ProductBagMapping::getId)
-                .toList();
-
-        // Fetch current month goals for these productBagMappings
-        List<MonthlyGoal> currentMonthGoals = monthlyGoalRepo
-                .findAllByProductBagMappingIdInAndMonthOfYearAndYearAndDeletedFalse(productBagMappingIds, targetMonth, targetYear);
-
-        // Fetch previous month goals for these productBagMappings
-        List<MonthlyGoal> previousMonthGoals = monthlyGoalRepo
-                .findAllByProductBagMappingIdInAndMonthOfYearAndYearAndDeletedFalse(productBagMappingIds, previousMonth, previousYear);
-
-        // Create a map for quick lookup of current month goals by productBagMappingId
-        Map<Long, MonthlyGoal> currentGoalsMap = currentMonthGoals.stream()
-                .collect(Collectors.toMap(MonthlyGoal::getProductBagMappingId, Function.identity(), (a, b) -> a));
-
-        // Create a map for quick lookup of previous month goals by productBagMappingId
-        Map<Long, MonthlyGoal> previousGoalsMap = previousMonthGoals.stream()
-                .collect(Collectors.toMap(MonthlyGoal::getProductBagMappingId, Function.identity(), (a, b) -> a));
-
-        // Build response for each productBagMapping
-        List<MonthlyGoalResponse> responses = productBagMappings.stream()
-                .map(productBagMapping -> buildMonthlyGoalResponseByProduct(productBagMapping, currentGoalsMap, previousGoalsMap, targetMonth, targetYear))
-                .toList();
-
-        return new CustomResponseWithPage<>(
-                responses,
-                new Pagination(currentPage, totalElements, totalPages),
-                null
-        );
-    }
-
-    /**
-     * buildMonthlyGoalResponseByProduct - Builds a MonthlyGoalResponse for a productBagMapping.
-     *
-     * @param productBagMapping The productBagMapping entity.
-     * @param currentGoalsMap   Map of current month goals by productBagMappingId.
-     * @param previousGoalsMap  Map of previous month goals by productBagMappingId.
-     * @param monthOfYear       The target month.
-     * @param year              The target year.
-     * @return MonthlyGoalResponse containing the goal details.
-     */
-    private MonthlyGoalResponse buildMonthlyGoalResponseByProduct(
-            com.upheadmanagment.millmitra.entity.settings.ProductBagMapping productBagMapping,
-            Map<Long, MonthlyGoal> currentGoalsMap,
-            Map<Long, MonthlyGoal> previousGoalsMap,
-            int monthOfYear, int year) {
-
-        MonthlyGoal currentGoal = currentGoalsMap.get(productBagMapping.getId());
-        MonthlyGoal previousGoal = previousGoalsMap.get(productBagMapping.getId());
-
-        if (currentGoal != null) {
-            // Goal exists - map all data
-            MonthlyGoalResponse response = mapToDTO(currentGoal);
-            response.setProductBagMapping(mapFromProductBagMapping(productBagMapping));
-            response.setPreviousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null);
-            return response;
-        } else {
-            // Goal does not exist - return response with null values but keep monthOfYear and year
-            return MonthlyGoalResponse.builder()
-                    .salesExecutive(null)
-                    .party(null)
-                    .productBagMapping(mapFromProductBagMapping(productBagMapping))
-                    .targetAmount(null)
-                    .previousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null)
-                    .monthOfYear(monthOfYear)
-                    .year(year)
-                    .build();
-        }
+                                                                                                  Integer monthOfYear, Integer year) {
+        // Monthly goal product-level targets are handled by MonthlyGoalProductBase endpoints.
+        // This method is no longer applicable on MonthlyGoal entity level.
+        return new CustomResponseWithPage<>(new ArrayList<>(), new Pagination(0, 0L, 0), null);
     }
 
     /**
@@ -299,16 +187,12 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             // Goal exists - map all data
             MonthlyGoalResponse response = mapToDTO(currentGoal);
             response.setSalesExecutive(salesExecutiveDTO);
-            response.setPreviousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null);
             return response;
         } else {
             // Goal does not exist - return response with null values but keep monthOfYear and year
             return MonthlyGoalResponse.builder()
                     .salesExecutive(salesExecutiveDTO)
                     .party(null)
-                    .productBagMapping(null)
-                    .targetAmount(null)
-                    .previousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null)
                     .monthOfYear(monthOfYear)
                     .year(year)
                     .build();
@@ -397,8 +281,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
             PartialUpdateUtil.updateIfNotNull(request.getSalesExecutiveId(), monthlyGoal::setSalesExecutiveId);
             PartialUpdateUtil.updateIfNotNull(request.getPartyId(), monthlyGoal::setPartyId);
-            PartialUpdateUtil.updateIfNotNull(request.getProductBagMappingId(), monthlyGoal::setProductBagMappingId);
-            PartialUpdateUtil.updateIfNotNull(request.getTargetAmount(), monthlyGoal::setTargetAmount);
+
             if (request.getMonthOfYear() > 0) {
                 monthlyGoal.setMonthOfYear(request.getMonthOfYear());
             }
@@ -550,10 +433,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @return MonthlyGoalResponse containing the goal details.
      */
     private MonthlyGoalResponse buildMonthlyGoalResponseByParty(
-            Party party,
-            Map<Long, MonthlyGoal> currentGoalsMap,
-            Map<Long, MonthlyGoal> previousGoalsMap,
-            int monthOfYear, int year) {
+             Party party,
+             Map<Long, MonthlyGoal> currentGoalsMap,
+             Map<Long, MonthlyGoal> previousGoalsMap,
+             int monthOfYear, int year) {
 
         MonthlyGoal currentGoal = currentGoalsMap.get(party.getId());
         MonthlyGoal previousGoal = previousGoalsMap.get(party.getId());
@@ -562,16 +445,13 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             // Goal exists - map all data
             MonthlyGoalResponse response = mapToDTO(currentGoal);
             response.setParty(mapFromPartyEntity(party));
-            response.setPreviousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null);
+            // previous month product targets are handled separately
             return response;
         } else {
             // Goal does not exist - return response with null values but keep monthOfYear and year
             return MonthlyGoalResponse.builder()
                     .salesExecutive(null)
                     .party(mapFromPartyEntity(party))
-                    .productBagMapping(null)
-                    .targetAmount(null)
-                    .previousMonthTargetAmount(previousGoal != null ? previousGoal.getTargetAmount() : null)
                     .monthOfYear(monthOfYear)
                     .year(year)
                     .build();

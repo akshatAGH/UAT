@@ -10,8 +10,6 @@ import com.upheadmanagment.millmitra.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.math.BigDecimal;
-
 /**
  * MonthlyGoal
  *
@@ -31,15 +29,8 @@ public class MonthlyGoal extends BaseEntity {
     private Long id;
 
     private Long salesExecutiveId;
-
     private Long partyId;
-
-    private Long productBagMappingId;
-
-    private BigDecimal targetAmount;
-
     private int monthOfYear;
-
     private int year;
 }
 

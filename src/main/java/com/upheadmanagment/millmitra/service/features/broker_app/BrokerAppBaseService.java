@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service.features.broker_app;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.AttendanceResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalProductResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalProductBaseResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.FeedbackResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
@@ -18,6 +19,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Atten
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
+import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Feedback;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
@@ -161,9 +163,6 @@ public class BrokerAppBaseService extends BaseService {
         MonthlyGoalResponse response = MonthlyGoalResponse.builder()
                 .salesExecutive(null)
                 .party(null)
-                .productBagMapping(null)
-                .targetAmount(monthlyGoal.getTargetAmount())
-                .previousMonthTargetAmount(null)
                 .monthOfYear(monthlyGoal.getMonthOfYear())
                 .year(monthlyGoal.getYear())
                 .build();
@@ -188,12 +187,33 @@ public class BrokerAppBaseService extends BaseService {
                     .ifPresent(party -> response.setParty(mapFromPartyEntity(party)));
         }
 
-        // Map productBagMapping from ProductBagMapping entity
-        if (monthlyGoal.getProductBagMappingId() != null) {
-            productBagMappingRepo.findByIdAndDeletedFalse(monthlyGoal.getProductBagMappingId())
-                    .ifPresent(productBagMapping -> response.setProductBagMapping(mapFromProductBagMapping(productBagMapping)));
+        // Note: product-level targets are now stored in MonthlyGoalProductBase entity
+        return response;
+    }
+
+    /**
+     * mapToDTO - Maps a MonthlyGoalProductBase entity to a DTO.
+     *
+     * @param productBase The MonthlyGoalProductBase entity to map.
+     * @return MonthlyGoalProductBaseResponse containing the mapped details.
+     */
+    protected MonthlyGoalProductBaseResponse mapToDTO(MonthlyGoalProductBase productBase) {
+        if (productBase == null) {
+            return null;
         }
 
+        MonthlyGoalProductBaseResponse response = modelMapper.map(productBase, MonthlyGoalProductBaseResponse.class);
+
+        // Ensure monthlyGoalId is set
+        response.setMonthlyGoalId(productBase.getMonthlyGoalId());
+
+        // Map productBagMapping from ProductBagMapping entity
+        if (productBase.getProductBagMappingId() != null) {
+            productBagMappingRepo.findByIdAndDeletedFalse(productBase.getProductBagMappingId())
+                    .ifPresent(pbm -> response.setProductBagMapping(mapFromProductBagMapping(pbm)));
+        }
+
+        // previousMonthTargetAmount is set by the caller when needed
         return response;
     }
 }
