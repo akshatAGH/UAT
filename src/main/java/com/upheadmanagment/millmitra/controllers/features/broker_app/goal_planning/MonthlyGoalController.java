@@ -70,6 +70,23 @@ public class MonthlyGoalController implements BaseController {
     }
 
     /**
+     * getAllMonthlyGoalsByProduct - Retrieves all monthly goals by product with pagination and optional filters.
+     */
+    @GetMapping("/get-all-by-product")
+    public ResponseEntity<Object> getAllMonthlyGoalsByProduct(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) Long productBagMappingId,
+            @RequestParam(required = false) Integer monthOfYear,
+            @RequestParam(required = false) Integer year) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(monthlyGoalService.getAllMonthlyGoalsByProduct(page, size, productBagMappingId, monthOfYear, year));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * getMonthlyGoalById - Retrieves a monthly goal by ID.
      */
     @GetMapping("/get/{id}")

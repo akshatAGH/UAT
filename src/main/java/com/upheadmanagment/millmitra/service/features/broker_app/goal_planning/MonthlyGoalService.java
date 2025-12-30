@@ -174,13 +174,122 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @param productBagMappingId Optional productBagMapping ID to filter.
      * @param monthOfYear         Optional month to filter.
      * @param year                Optional year to filter.
-     * @return CustomResponseWithPage containing the list of monthly goals and pagination details.
+     * @return CustomResponseWithPage containing the list of monthly goals with product-wise details and pagination.
      */
-    public CustomResponseWithPage<List<MonthlyGoalResponse>, Object> getAllMonthlyGoalsByProduct(Integer page, Integer size, Long productBagMappingId,
-                                                                                                 Integer monthOfYear, Integer year) {
-        // Monthly goal product-level targets are handled by MonthlyGoalProductBase endpoints.
-        // This method is no longer applicable on MonthlyGoal entity level.
-        return new CustomResponseWithPage<>(new ArrayList<>(), new Pagination(0, 0L, 0), null);
+    public CustomResponseWithPage<List<MonthlyGoalProductBaseResponse>, Object> getAllMonthlyGoalsByProduct(Integer page, Integer size, Long productBagMappingId,
+                                                                                                            Integer monthOfYear, Integer year) {
+        // Default to current month and year if not provided
+        LocalDate now = LocalDate.now();
+        int targetMonth = Objects.nonNull(monthOfYear) ? monthOfYear : now.getMonthValue();
+        int targetYear = Objects.nonNull(year) ? year : now.getYear();
+
+        // Calculate previous month and year
+        int previousMonth = targetMonth == 1 ? 12 : targetMonth - 1;
+        int previousYear = targetMonth == 1 ? targetYear - 1 : targetYear;
+
+        // Get all product bag mappings
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
+
+        // Filter by productBagMappingId if provided
+        if (Objects.nonNull(productBagMappingId)) {
+            productBagMappings = productBagMappings.stream()
+                    .filter(pbm -> pbm.getId().equals(productBagMappingId))
+                    .toList();
+        }
+
+        // Apply pagination manually
+        int totalElements = productBagMappings.size();
+        int totalPages = 0;
+        int currentPage = 0;
+
+        if (Objects.nonNull(page) && Objects.nonNull(size) && size > 0) {
+            totalPages = (int) Math.ceil((double) totalElements / size);
+            currentPage = page;
+            int fromIndex = page * size;
+            int toIndex = Math.min(fromIndex + size, totalElements);
+            if (fromIndex < totalElements) {
+                productBagMappings = productBagMappings.subList(fromIndex, toIndex);
+            } else {
+                productBagMappings = new ArrayList<>();
+            }
+        }
+
+        if (productBagMappings.isEmpty()) {
+            return new CustomResponseWithPage<>(
+                    new ArrayList<>(),
+                    new Pagination(currentPage, totalElements, totalPages),
+                    null
+            );
+        }
+
+        // Get all monthly goals for current and previous month
+        List<MonthlyGoal> currentMonthGoals = monthlyGoalRepo.findAllByMonthOfYearAndYearAndDeletedFalse(targetMonth, targetYear);
+        List<MonthlyGoal> previousMonthGoals = monthlyGoalRepo.findAllByMonthOfYearAndYearAndDeletedFalse(previousMonth, previousYear);
+
+        Set<Long> monthlyGoalIds = new HashSet<>();
+        currentMonthGoals.forEach(mg -> monthlyGoalIds.add(mg.getId()));
+        previousMonthGoals.forEach(mg -> monthlyGoalIds.add(mg.getId()));
+
+        // Get all product base details for these monthly goals
+        Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap = getAllProductBaseDetails(monthlyGoalIds);
+
+        // Aggregate product base details by productBagMappingId for current month
+        Map<Long, List<MonthlyGoalProductBase>> currentProductsByMapping = currentMonthGoals.stream()
+                .flatMap(mg -> productBaseDetailsMap.getOrDefault(mg.getId(), List.of()).stream())
+                .collect(Collectors.groupingBy(MonthlyGoalProductBase::getProductBagMappingId));
+
+        // Aggregate product base details by productBagMappingId for previous month
+        Map<Long, List<MonthlyGoalProductBase>> previousProductsByMapping = previousMonthGoals.stream()
+                .flatMap(mg -> productBaseDetailsMap.getOrDefault(mg.getId(), List.of()).stream())
+                .collect(Collectors.groupingBy(MonthlyGoalProductBase::getProductBagMappingId));
+
+        // Build response for each product bag mapping
+        List<MonthlyGoalProductBaseResponse> responses = productBagMappings.stream()
+                .map(productBagMapping -> buildProductWiseResponse(
+                        productBagMapping,
+                        currentProductsByMapping.getOrDefault(productBagMapping.getId(), List.of()),
+                        previousProductsByMapping.getOrDefault(productBagMapping.getId(), List.of())
+                ))
+                .toList();
+
+        return new CustomResponseWithPage<>(
+                responses,
+                new Pagination(currentPage, totalElements, totalPages),
+                null
+        );
+    }
+
+    /**
+     * buildProductWiseResponse - Builds a MonthlyGoalProductBaseResponse for a productBagMapping with aggregated data.
+     *
+     * @param productBagMapping       The product bag mapping entity.
+     * @param currentProductBaseList  List of current month's product base details for this product.
+     * @param previousProductBaseList List of previous month's product base details for this product.
+     * @return MonthlyGoalProductBaseResponse containing the aggregated product goal details.
+     */
+    private MonthlyGoalProductBaseResponse buildProductWiseResponse(
+            ProductBagMapping productBagMapping,
+            List<MonthlyGoalProductBase> currentProductBaseList,
+            List<MonthlyGoalProductBase> previousProductBaseList
+    ) {
+        // Calculate total target amount for current month (sum of all sales executives' targets for this product)
+        java.math.BigDecimal currentTotalTarget = currentProductBaseList.stream()
+                .map(MonthlyGoalProductBase::getTargetAmount)
+                .filter(Objects::nonNull)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+
+        // Calculate total target amount for previous month
+        java.math.BigDecimal previousTotalTarget = previousProductBaseList.stream()
+                .map(MonthlyGoalProductBase::getTargetAmount)
+                .filter(Objects::nonNull)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+
+        return MonthlyGoalProductBaseResponse.builder()
+                .monthlyGoalId(null) // Aggregated data, no single monthly goal id
+                .productBagMapping(mapFromProductBagMappingLite(productBagMapping))
+                .targetAmount(currentTotalTarget.compareTo(java.math.BigDecimal.ZERO) == 0 ? null : currentTotalTarget)
+                .previousMonthTargetAmount(previousTotalTarget.compareTo(java.math.BigDecimal.ZERO) == 0 ? null : previousTotalTarget)
+                .build();
     }
 
     /**
