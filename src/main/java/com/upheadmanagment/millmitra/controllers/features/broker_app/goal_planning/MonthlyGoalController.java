@@ -119,4 +119,13 @@ public class MonthlyGoalController implements BaseController {
         response.setData(monthlyGoalService.deleteMonthlyGoal(id));
         return ResponseEntity.ok(response);
     }
+
+    @DeleteMapping("delete-by-product-wise-id")
+    public ResponseEntity<Object> deleteMonthlyGoalByProductWiseId(@RequestParam Long id) throws AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(monthlyGoalService.deleteMonthlyGoalProductBase(id));
+        return ResponseEntity.ok(response);
+    }
 }

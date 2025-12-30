@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.Mo
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,10 +30,8 @@ public interface MonthlyGoalProductBaseRepo extends JpaRepository<MonthlyGoalPro
 
     List<MonthlyGoalProductBase> findAllByMonthlyGoalIdAndDeletedFalse(Long monthlyGoalId);
 
-    List<MonthlyGoalProductBase> findAllByMonthlyGoalIdInAndDeletedFalse(List<Long> monthlyGoalIds);
+    List<MonthlyGoalProductBase> findAllByMonthlyGoalIdInAndDeletedFalse(Collection<Long> monthlyGoalIds);
 
-    List<MonthlyGoalProductBase> findAllByProductBagMappingIdAndDeletedFalse(Long productBagMappingId);
-
-    List<MonthlyGoalProductBase> findAllByProductBagMappingIdInAndDeletedFalse(List<Long> productBagMappingIds);
+    boolean existsByMonthlyGoalIdAndProductBagMappingIdAndDeletedFalse(Long monthlyGoalId, Long productBagMappingId);
 }
 

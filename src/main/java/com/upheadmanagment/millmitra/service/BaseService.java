@@ -1206,6 +1206,29 @@ public class BaseService {
         return response;
     }
 
+    public ProductBagMappingDTO mapFromProductBagMappingLite(ProductBagMapping entity) {
+        if (entity == null) {
+            return new ProductBagMappingDTO();
+        }
+        ProductBagMappingDTO response = modelMapper.map(entity, ProductBagMappingDTO.class);
+        response.setProduct(this.mapFromProductEntity(entity.getProduct()));
+        response.setProductSKU(response.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        response.setProductSKUHindi(Objects.requireNonNullElse(response.getProduct().getProductNameHindi(), response.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
+        response.getProduct().setProductSku(response.getProductSKU());
+        response.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
+        response.getProduct().setTallyItemName(response.getTallyItemName());
+        response.getProduct().setTallySalesAccountName(response.getTallySalesAccountName());
+        // Map new fields
+        if (entity.getParentProductBagMapping() != null) {
+            response.setParentId(entity.getParentProductBagMapping().getId());
+            if (entity.getParentProductBagMapping().getProduct() != null)
+                response.setParentProductSKU(entity.getParentProductBagMapping().getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getParentProductBagMapping().getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        }
+        response.setOperation(entity.getOperation());
+        response.setOperationValue(entity.getOperationValue());
+        return response;
+    }
+
     /**
      * Maps a `Products` entity to a list of `ProductDTO` objects.
      * This method retrieves additional information from the product bag mapping repository and sets the appropriate fields in each DTO.

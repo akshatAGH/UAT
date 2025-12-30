@@ -11,6 +11,8 @@ import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import lombok.*;
 
+import java.util.List;
+
 
 /**
  * MonthlyGoalResponse Data Transfer Object for MonthlyGoal entity.
@@ -29,5 +31,6 @@ public class MonthlyGoalResponse extends BaseDTO {
     private PartyDto party;
     private Integer monthOfYear;
     private Integer year;
+    private List<MonthlyGoalProductBaseResponse> productWiseDetails;
 }
 
