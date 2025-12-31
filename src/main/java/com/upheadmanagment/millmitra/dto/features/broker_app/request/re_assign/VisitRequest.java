@@ -21,11 +21,12 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class VisitRequest {
-    private Long id;
+    private Long id;                 // REQUIRED for Visit End / Revisit
     private Long visitTo;
     private String visitLocation;
     private LocalDateTime visitStart;
     private LocalDateTime visitEnd;
+    private LocalDateTime reVisitDate;
     private VisitStatus visitStatus;
 }
 

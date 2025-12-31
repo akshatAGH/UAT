@@ -34,6 +34,7 @@ public class Visit extends BaseEntity {
 
     private LocalDateTime visitStart;
     private LocalDateTime visitEnd;
+    private LocalDateTime reVisitDate;
     @Enumerated(EnumType.STRING)
     private VisitStatus visitStatus;
 

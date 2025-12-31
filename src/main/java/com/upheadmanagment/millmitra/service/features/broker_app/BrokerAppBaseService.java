@@ -74,7 +74,12 @@ public class BrokerAppBaseService extends BaseService {
         if (visit == null) {
             return null;
         }
-        return modelMapper.map(visit, VisitResponse.class);
+        VisitResponse response = modelMapper.map(visit, VisitResponse.class);
+        // Populate visitToDetails (party information) when visitTo is provided
+        if (visit.getVisitTo() != null) {
+            partyRepo.findByIdAndDeletedFalse(visit.getVisitTo()).ifPresent(party -> response.setVisitToDetails(mapFromPartyEntity(party)));
+        }
+        return response;
     }
 
     protected AttendanceResponse mapToDTO(Attendance attendance, User user) {

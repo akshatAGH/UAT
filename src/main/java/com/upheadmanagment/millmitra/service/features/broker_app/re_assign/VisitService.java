@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
@@ -41,9 +42,31 @@ public class VisitService extends BrokerAppBaseService {
 
     public VisitResponse createVisit(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
-        Visit visit = modelMapper.map(request, Visit.class);
-        visit.setDeleted(false);
-        visit.setUserId(user.getId());
+        Visit visit;
+
+        // VISIT START
+        if (request.getId() == null) {
+            visit = modelMapper.map(request, Visit.class);
+            visit.setUserId(user.getId());
+            visit.setDeleted(false);
+            visit.setVisitStatus(VisitStatus.PENDING);
+        }
+        // VISIT END / REVISIT
+        else {
+            visit = visitRepo.findById(request.getId())
+                    .orElseThrow(() -> new AppException("Visit not found"));
+
+            // VALIDATION HERE
+            validateVisitTimings(visit, request);
+
+            visit.setVisitEnd(request.getVisitEnd());
+            visit.setVisitStatus(request.getVisitStatus());
+
+            if (request.getVisitStatus() == VisitStatus.REVISIT_SCHEDULED) {
+                visit.setReVisitDate(request.getReVisitDate());
+            }
+        }
+
         Visit saved = visitRepo.save(visit);
         return mapToDTO(saved);
     }
@@ -140,5 +163,24 @@ public class VisitService extends BrokerAppBaseService {
         return new CustomResponseWithPage<>(responses, new Pagination(visitPage.getNumber(), visitPage.getTotalElements(), visitPage.getTotalPages()), null);
     }
 
+    private void validateVisitTimings(Visit visit, VisitRequest request) throws InvalidArgumentException {
+        // end > start
+        if (request.getVisitEnd() != null && visit.getVisitStart() != null) {
+            if (!request.getVisitEnd().isAfter(visit.getVisitStart())) {
+                throw new InvalidArgumentException("Visit end time must be after visit start time");
+            }
+        }
+
+        // revisitDate > end
+        if (request.getVisitStatus() == VisitStatus.REVISIT_SCHEDULED) {
+            if (request.getReVisitDate() == null) {
+                throw new InvalidArgumentException("Revisit date is required for REVISIT_SCHEDULED");
+            }
+
+            if (!request.getReVisitDate().isAfter(request.getVisitEnd())) {
+                throw new InvalidArgumentException("Revisit date must be after visit end time");
+            }
+        }
+    }
 }
 

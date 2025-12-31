@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import lombok.*;
 
@@ -32,6 +33,10 @@ public class VisitResponse extends BaseDTO {
     private LocalDateTime visitStart;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime visitEnd;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime reVisitDate;
     private VisitStatus visitStatus;
-}
 
+    // details about the visited party (retailer or distributor). nullable
+    private PartyDto visitToDetails;
+}
