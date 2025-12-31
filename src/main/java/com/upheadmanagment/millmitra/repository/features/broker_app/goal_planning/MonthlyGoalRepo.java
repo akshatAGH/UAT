@@ -61,8 +61,8 @@ public interface MonthlyGoalRepo extends JpaRepository<MonthlyGoal, Long> {
     Optional<MonthlyGoal> findBySalesExecutiveIdAndMonthOfYearAndYearAndDeletedFalse(
             Long salesExecutiveId, int monthOfYear, int year);
 
-//    List<MonthlyGoal> findAllByProductBagMappingIdInAndMonthOfYearAndYearAndDeletedFalse(
-//            List<Long> productBagMappingIds, int monthOfYear, int year);
+    boolean existsBySalesExecutiveIdAndMonthOfYearAndYearAndDeletedFalse(
+            Long salesExecutiveId, int monthOfYear, int year);
 
     List<MonthlyGoal> findAllByPartyIdInAndMonthOfYearAndYearAndDeletedFalse(
             List<Long> partyIds, int monthOfYear, int year);
