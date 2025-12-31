@@ -1,17 +1,30 @@
 package com.upheadmanagment.millmitra.repository.features.broker_app.expense;
 
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
+import com.upheadmanagment.millmitra.enums.features.ExpenseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface ExpenseRepo extends JpaRepository<Expense, Long> {
     Optional<Expense> findByIdAndDeletedFalse(Long id);
 
-//    List<Expense> findAllByUserIdAndDeletedFalseOrderByCreatedAtDesc(Long userId);
-//
-//    List<Expense> findAllByUserIdAndDeletedFalseAndCreatedAtBetweenOrderByCreatedAtDesc(Long userId, LocalDateTime from, LocalDateTime to);
-}
+    List<Expense> findAllByDeletedFalse();
 
+    @Query("""
+        SELECT e FROM Expense e
+        WHERE e.deleted = false
+        AND (:userId IS NULL OR e.userId = :userId)
+        AND (:status IS NULL OR e.expenseStatus = :status)
+    """)
+    List<Expense> findAllWithFilters(
+            @Param("userId") Long userId,
+            @Param("status") ExpenseStatus status
+    );
+
+}

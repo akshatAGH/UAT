@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
@@ -20,6 +21,8 @@ public class Expense extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private Long userId;
+    private LocalDate expenseDate;
     @Enumerated(EnumType.STRING)
     private ExpenseType expenseType;
     @Enumerated(EnumType.STRING)

@@ -14,6 +14,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.upheadmanagment.millmitra.enums.features.ExpenseStatus;
+import java.util.List;
+
 @RestController
 @RequestMapping(BaseController.BASE_URL_FEATURE + "/expense")
 @RequiredArgsConstructor
@@ -40,5 +43,28 @@ public class ExpenseController {
         return ResponseEntity.ok(response);
     }
 
-}
+    @PutMapping("/approve-or-reject")
+    public ResponseEntity<GlobalResponse<ExpenseResponse>> approveOrRejectExpense(
+            @RequestParam(name = "expenseId") Long expenseId,
+            @RequestParam(name = "status") ExpenseStatus status
+    ) throws EntityNotFoundException, InvalidArgumentException {
+        GlobalResponse<ExpenseResponse> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(expenseService.approveOrRejectExpense(expenseId, status));
+        return ResponseEntity.ok(response);
+    }
 
+    @GetMapping("/get-all")
+    public ResponseEntity<GlobalResponse<List<ExpenseResponse>>> getAllExpenses(
+            @RequestParam(name = "expenseStatus", required = false) ExpenseStatus expenseStatus,
+            @RequestParam(name = "userId", required = false) Long userId
+    ) throws AppException, InvalidArgumentException {
+        GlobalResponse<List<ExpenseResponse>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(expenseService.getAllExpenses(expenseStatus, userId));
+        return ResponseEntity.ok(response);
+    }
+
+}
