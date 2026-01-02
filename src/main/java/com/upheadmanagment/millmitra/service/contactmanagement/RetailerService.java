@@ -1,0 +1,200 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.service.contactmanagement;
+
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Retailer;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.RetailerRepo;
+import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
+import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.util.*;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RetailerService extends BaseService {
+
+    private final ModelMapper modelMapper;
+    private final RetailerRepo retailerRepo;
+    private final MassagesUtil massagesUtil;
+    private final RegionRepo regionRepo;
+
+    /**
+     * createRetailer - Creates a new retailer or updates an existing one.
+     * <p>
+     * Logic: Checks if the region exists, maps the DTO to an entity, sets default profile image if not provided,
+     * and saves the retailer.
+     *
+     * @param retailerDTO The retailer data to create or update.
+     * @return The created or updated RetailerDTO.
+     * @throws AppException             If an error occurs while saving the retailer.
+     * @throws EntityNotFoundException  If the region does not exist.
+     * @throws InvalidArgumentException If invalid arguments are provided.
+     */
+    @Transactional
+    public RetailerDto createRetailer(RetailerDto retailerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        if (!regionRepo.existsById(retailerDTO.getAssociatedRegion())) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("RegionService.global.EntityNotFoundException.message", null));
+        }
+        Retailer retailer = retailerRepo.findByWhatsappNumber(retailerDTO.getWhatsappNumber()).orElse(modelMapper.map(retailerDTO, Retailer.class));
+        try {
+            if (!StringUtils.hasLength(retailer.getProfileImage())) {
+                retailer.setProfileImage(baseUrl + "/media/retailer.jpeg");
+            }
+            retailer = retailerRepo.save(retailer);
+        } catch (Exception e) {
+            log.error("Error while saving retailer", e);
+            throw new AppException(massagesUtil.languageProcess("RetailerService.createRetailer.EntityNotFoundException.message", null));
+        }
+        return mapFromRetailerEntity(retailer);
+    }
+
+    /**
+     * deleteRetailer - Marks a retailer as deleted.
+     * <p>
+     * Logic: Fetches the retailer by ID, marks it as deleted, and saves the updated entity.
+     *
+     * @param id The ID of the retailer to delete.
+     * @return The updated RetailerDTO.
+     * @throws EntityNotFoundException If the retailer is not found.
+     */
+    public RetailerDto deleteRetailer(Long id) throws EntityNotFoundException {
+        Retailer retailer = retailerRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("RetailerService.deleteRetailer.EntityNotFoundException.message", null)));
+        retailer.setDeleted(true);
+        retailerRepo.save(retailer);
+        return mapFromRetailerEntity(retailer);
+    }
+
+    /**
+     * updateRetailer - Updates an existing retailer.
+     * <p>
+     * Logic: Fetches the retailer by ID, updates its fields if not null, sets default profile image if not provided,
+     * and saves the updated entity.
+     *
+     * @param retailerDTO The retailer data to update.
+     * @return The updated RetailerDTO.
+     * @throws EntityNotFoundException If the retailer is not found.
+     */
+    @Transactional
+    public RetailerDto updateRetailer(RetailerDto retailerDTO) throws EntityNotFoundException {
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        Retailer retailer = retailerRepo.findById(retailerDTO.getId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("RetailerService.updateRetailer.EntityNotFoundException.message", null)));
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getName(), retailer::setName);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getNameHindi(), retailer::setNameHindi);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAddress(), retailer::setAddress);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAddressHindi(), retailer::setAddressHindi);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getContactNumber(), retailer::setContactNumber);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getWhatsappNumber(), retailer::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getEmail(), retailer::setEmail);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getState(), retailer::setState);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getStateHindi(), retailer::setStateHindi);
+        PartialUpdateUtil.updateBooleanIfNotNull(retailerDTO.isFavourite(), retailer::setFavourite);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getProfileImage(), retailer::setProfileImage);
+        PartialUpdateUtil.updateBooleanIfNotNull(retailerDTO.isBlock(), retailer::setBlock);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLanguagePreference(), retailer::setLanguagePreference);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getTallyPartyLedger(), retailer::setTallyPartyLedger);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getPanNumber(), retailer::setPanNumber);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getGstNumber(), retailer::setGstNumber);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedRegion(), retailer::setAssociatedRegion);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedPriceMillForSales(), retailer::setAssociatedPriceMillForSales);
+        if (!StringUtils.hasLength(retailer.getProfileImage())) {
+            retailer.setProfileImage(baseUrl + "/media/retailer.jpeg");
+        }
+        retailer = retailerRepo.save(retailer);
+        return mapFromRetailerEntity(retailer);
+    }
+
+    /**
+     * getAllRetailers - Retrieves all retailers with pagination.
+     * <p>
+     * Logic: Fetches retailers that are not deleted, maps them to DTOs, and returns them with pagination information.
+     *
+     * @param page The page number to retrieve.
+     * @param size The number of items per page.
+     * @return A container with retailers and pagination information.
+     */
+    public ContainWithPageInformation getAllRetailers(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Retailer> retailerPage = retailerRepo.findAllByDeletedFalse(pageable);
+        List<RetailerDto> retailerDTOS = retailerPage.getContent().stream()
+                .map(retailer -> {
+                    RetailerDto dto = mapFromRetailerEntity(retailer);
+                    return dto;
+                })
+                .toList();
+        return new ContainWithPageInformation(
+                retailerDTOS,
+                new Pagination(retailerPage.getNumber(), retailerPage.getTotalElements(), retailerPage.getTotalPages())
+        );
+    }
+
+    /**
+     * getRetailerById - Retrieves a retailer by ID.
+     * <p>
+     * Logic: Fetches the retailer by ID, maps it to a DTO, and includes its segments if available.
+     *
+     * @param id The ID of the retailer to retrieve.
+     * @return The RetailerDTO of the requested retailer.
+     * @throws EntityNotFoundException If the retailer is not found.
+     */
+    public RetailerDto getRetailerById(Long id) throws EntityNotFoundException {
+        Retailer retailer = retailerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("RetailerService.updateRetailer.EntityNotFoundException.message", null)));
+        RetailerDto dto = mapFromRetailerEntity(retailer);
+        return dto;
+    }
+
+    /**
+     * getAllRetailers - Retrieves all retailers.
+     * <p>
+     * Logic: Fetches retailers based on the region ID if provided, or all retailers otherwise.
+     *
+     * @param regionId The region ID to filter retailers (optional).
+     * @return A list of RetailerDTOs.
+     */
+    public List<RetailerDto> getAllRetailers(Long regionId) {
+        if (regionId != null) {
+            return retailerRepo.findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(regionId).stream().map(this::mapFromRetailerEntity).toList();
+        } else {
+            return retailerRepo.findAllByBlockFalseAndDeletedFalse().stream().map(this::mapFromRetailerEntity).toList();
+        }
+    }
+
+    /**
+     * Map Retailer entity to RetailerDTO
+     *
+     * @param retailer The retailer entity to map
+     * @return The mapped RetailerDTO
+     */
+    private RetailerDto mapFromRetailerEntity(Retailer retailer) {
+        if (retailer == null) {
+            return null;
+        }
+        return modelMapper.map(retailer, RetailerDto.class);
+    }
+
+}
+

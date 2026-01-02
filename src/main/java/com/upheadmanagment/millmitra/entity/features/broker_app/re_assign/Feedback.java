@@ -30,7 +30,7 @@ public class Feedback extends BaseEntity {
     private Long id;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "visit_id", nullable = false, updatable = false, insertable = false)
+    @JoinColumn(name = "visit_id")
     private Visit visit;
 
     private Integer visitRating;  // e.g. 1–5
