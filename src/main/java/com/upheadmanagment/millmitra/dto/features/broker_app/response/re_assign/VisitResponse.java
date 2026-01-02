@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * DTO for Visit Response
@@ -40,6 +41,10 @@ public class VisitResponse extends BaseDTO {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime reVisitDate;
     private VisitStatus visitStatus;
+    //geo tagging
+    private String latitude;
+    private String longitude;
+    private List<String> imageUrls;
 
     // details about the visited party (retailer or distributor). nullable
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

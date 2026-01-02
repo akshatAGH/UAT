@@ -12,6 +12,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Entity representing a Visit made by a sales executive to a customer (retailer or distributor).
@@ -40,5 +41,9 @@ public class Visit extends BaseEntity {
     private LocalDateTime reVisitDate;
     @Enumerated(EnumType.STRING)
     private VisitStatus visitStatus;
+    //geo tagging
+    private String latitude;
+    private String longitude;
+    private List<String> imageUrls;
 
 }

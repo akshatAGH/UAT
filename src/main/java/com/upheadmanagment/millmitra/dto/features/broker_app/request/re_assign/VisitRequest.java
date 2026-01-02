@@ -13,6 +13,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * DTO for Visit Request
@@ -30,5 +31,9 @@ public class VisitRequest {
     private LocalDateTime visitEnd;
     private LocalDateTime reVisitDate;
     private VisitStatus visitStatus;
+    //geo tagging
+    private String latitude;
+    private String longitude;
+    private List<String> imageUrls;
 }
 

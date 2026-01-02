@@ -7,6 +7,7 @@ package com.upheadmanagment.millmitra.service.features.broker_app.re_assign;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.GeotaggingRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
@@ -219,6 +220,36 @@ public class VisitService extends BrokerAppBaseService {
                 throw new InvalidArgumentException("Revisit date must be after visit end time");
             }
         }
+    }
+
+    /**
+     * Adds geotagging information to a visit.
+     * Updates the visit record with latitude, longitude, and image URLs.
+     *
+     * @param request The VisitRequest containing the visit ID and geotagging data
+     * @return VisitResponse with updated geotagging information
+     * @throws AppException if the visit is not found
+     * @throws InvalidArgumentException if the geotagging data is invalid
+     */
+    public VisitResponse addGeotag(GeotaggingRequest request) throws AppException, InvalidArgumentException {
+        if (request.getId() == null) {
+            throw new InvalidArgumentException("Visit ID is required for geotagging");
+        }
+
+        Visit visit = visitRepo.findByIdAndDeletedFalse(request.getId())
+                .orElseThrow(() -> new AppException("Visit not found"));
+
+        // Update geotagging fields
+        PartialUpdateUtil.updateIfNotNull(request.getLatitude(), visit::setLatitude);
+        PartialUpdateUtil.updateIfNotNull(request.getLongitude(), visit::setLongitude);
+        PartialUpdateUtil.updateIfNotNull(request.getImageUrls(), visit::setImageUrls);
+
+        Visit updated = visitRepo.save(visit);
+        User user = userRepo.findById(updated.getUserId())
+                .orElseThrow(() -> new AppException("User not found"));
+        Party party = partyRepo.findByIdAndDeletedFalse(updated.getVisitTo())
+                .orElseThrow(() -> new AppException("Party not found"));
+        return mapToDTO(updated, user, party);
     }
 }
 

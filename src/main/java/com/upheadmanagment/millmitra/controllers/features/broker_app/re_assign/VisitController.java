@@ -7,6 +7,7 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.re_assign;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.controllers.BaseController;
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.GeotaggingRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
@@ -82,6 +83,15 @@ public class VisitController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(visitService.getAllVisits(page, size, userId, visitDate, status, millId));
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/geotagging")
+    public ResponseEntity<GlobalResponse<VisitResponse>> addGeotag(@RequestBody GeotaggingRequest request) throws AppException, InvalidArgumentException {
+        GlobalResponse<VisitResponse> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(visitService.addGeotag(request));
         return ResponseEntity.ok(response);
     }
 
