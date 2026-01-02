@@ -7,7 +7,6 @@ package com.upheadmanagment.millmitra.service.features.broker_app.re_assign;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
-import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.GeotaggingRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
@@ -231,7 +230,7 @@ public class VisitService extends BrokerAppBaseService {
      * @throws AppException if the visit is not found
      * @throws InvalidArgumentException if the geotagging data is invalid
      */
-    public VisitResponse addGeotag(GeotaggingRequest request) throws AppException, InvalidArgumentException {
+    public VisitResponse addGeotag(VisitRequest request) throws AppException, InvalidArgumentException {
         if (request.getId() == null) {
             throw new InvalidArgumentException("Visit ID is required for geotagging");
         }
