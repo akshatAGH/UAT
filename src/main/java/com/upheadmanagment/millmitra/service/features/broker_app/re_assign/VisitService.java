@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -28,12 +29,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -49,8 +45,15 @@ public class VisitService extends BrokerAppBaseService {
 
     public VisitResponse createVisit(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
-        Party party = partyRepo.findByIdAndDeletedFalse(request.getVisitTo())
-                .orElseThrow(() -> new AppException("Party not found"));
+
+        // Only fetch party if visitToType is DISTRIBUTOR or TRADER
+        Party party = null;
+        if (request.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                request.getVisitToType() == VisitPartyType.TRADER) {
+            party = partyRepo.findByIdAndDeletedFalse(request.getVisitTo())
+                    .orElseThrow(() -> new AppException("Party not found"));
+        }
+
         Visit visit;
 
         // VISIT START
@@ -102,8 +105,14 @@ public class VisitService extends BrokerAppBaseService {
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
         User user = userRepo.findById(visit.getUserId())
                 .orElseThrow(() -> new AppException("User not found"));
-        Party party = partyRepo.findByIdAndDeletedFalse(visit.getVisitTo())
-                .orElseThrow(() -> new AppException("Party not found"));
+
+        // Only fetch party if visitToType is DISTRIBUTOR or TRADER
+        Party party = null;
+        if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                visit.getVisitToType() == VisitPartyType.TRADER) {
+            party = partyRepo.findByIdAndDeletedFalse(visit.getVisitTo()).orElse(null);
+        }
+
         return mapToDTO(visit, user, party);
     }
 
@@ -151,7 +160,7 @@ public class VisitService extends BrokerAppBaseService {
         } else {
             millIdsJson = objectMapper.writeValueAsString(Objects.requireNonNullElseGet(millIds, List::of));
         }
-        
+
         if (isAll)
             visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, status, millIdsJson, pageable);
         else
@@ -160,12 +169,16 @@ public class VisitService extends BrokerAppBaseService {
         // Get all visits from the page
         List<Visit> visits = visitPage.getContent();
 
-        // Extract unique user IDs and party IDs in O(n) time
+        // Extract unique user IDs in O(n) time
         Set<Long> userIds = new HashSet<>();
         Set<Long> partyIds = new HashSet<>();
         for (Visit visit : visits) {
             userIds.add(visit.getUserId());
-            partyIds.add(visit.getVisitTo());
+            // Only collect party IDs for DISTRIBUTOR and TRADER types
+            if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                    visit.getVisitToType() == VisitPartyType.TRADER) {
+                partyIds.add(visit.getVisitTo());
+            }
         }
 
         List<Long> userIdList = userIds.stream().toList();
@@ -173,15 +186,23 @@ public class VisitService extends BrokerAppBaseService {
 
         // Batch fetch users and parties in O(k) time where k is the number of unique IDs
         List<User> users = userRepo.findByIdInAndDeletedFalse(userIdList);
-        List<Party> parties = partyRepo.findAllById(partyIdList);
+        List<Party> parties = partyIdList.isEmpty() ? List.of() : partyRepo.findAllById(partyIdList);
 
         // Create maps for O(1) lookup
         Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, u -> u));
         Map<Long, Party> partyMap = parties.stream().collect(Collectors.toMap(Party::getId, p -> p));
 
         // Map visits to responses with user and party details - O(n) time
+        // For DISTRIBUTOR/TRADER, pass the party; for others, mapToDTO handles the lookup internally
         List<VisitResponse> responses = visits.stream()
-                .map(visit -> mapToDTO(visit, userMap.get(visit.getUserId()), partyMap.get(visit.getVisitTo())))
+                .map(visit -> {
+                    Party party = null;
+                    if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                            visit.getVisitToType() == VisitPartyType.TRADER) {
+                        party = partyMap.get(visit.getVisitTo());
+                    }
+                    return mapToDTO(visit, userMap.get(visit.getUserId()), party);
+                })
                 .toList();
 
         HashMap<String, Integer> meta = new HashMap<>();
@@ -219,7 +240,7 @@ public class VisitService extends BrokerAppBaseService {
      *
      * @param request The VisitRequest containing the visit ID and geotagging data
      * @return VisitResponse with updated geotagging information
-     * @throws AppException if the visit is not found
+     * @throws AppException             if the visit is not found
      * @throws InvalidArgumentException if the geotagging data is invalid
      */
     public VisitResponse addGeotag(VisitRequest request) throws AppException, InvalidArgumentException {
@@ -238,8 +259,14 @@ public class VisitService extends BrokerAppBaseService {
         Visit updated = visitRepo.save(visit);
         User user = userRepo.findById(updated.getUserId())
                 .orElseThrow(() -> new AppException("User not found"));
-        Party party = partyRepo.findByIdAndDeletedFalse(updated.getVisitTo())
-                .orElseThrow(() -> new AppException("Party not found"));
+
+        // Only fetch party if visitToType is DISTRIBUTOR or TRADER
+        Party party = null;
+        if (updated.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                updated.getVisitToType() == VisitPartyType.TRADER) {
+            party = partyRepo.findByIdAndDeletedFalse(updated.getVisitTo()).orElse(null);
+        }
+
         return mapToDTO(updated, user, party);
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -10,7 +10,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import lombok.*;
@@ -46,9 +45,9 @@ public class VisitResponse extends BaseDTO {
     private String longitude;
     private List<String> imageUrls;
 
-    // details about the visited party (retailer or distributor). nullable
+    // details about the visited party (retailer, distributor, broker, or trader). nullable
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private PartyDto visitToDetails;
+    private BaseDTO visitToDetails;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private UserDTO user;
 }
