@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -15,8 +15,11 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plann
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.FeedbackResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
+import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
@@ -26,6 +29,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.Mo
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Feedback;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
+import com.upheadmanagment.millmitra.repository.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -49,6 +53,8 @@ public class BrokerAppBaseService extends BaseService {
     private ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RoutesRepo routesRepo;
+    @Autowired
+    private RetailerRepo retailerRepo;
 
     protected ExpenseResponse mapToDTO(Expense expense, User user) {
         if (expense == null) {
@@ -75,9 +81,57 @@ public class BrokerAppBaseService extends BaseService {
             return null;
         }
         VisitResponse response = modelMapper.map(visit, VisitResponse.class);
-        response.setVisitToDetails(Objects.requireNonNullElse(super.mapFromPartyEntity(party), null));
+
+        // Set visitToDetails based on visitToType
+        BaseDTO visitToDetails = null;
+        if (visit.getVisitToType() != null && visit.getVisitTo() != null) {
+            switch (visit.getVisitToType()) {
+                case DISTRIBUTOR:
+                case TRADER:
+                    // For DISTRIBUTOR and TRADER, return PartyDto
+                    if (party != null) {
+                        visitToDetails = super.mapFromPartyEntity(party);
+                    } else {
+                        visitToDetails = partyRepo.findByIdAndDeletedFalse(visit.getVisitTo())
+                                .map(super::mapFromPartyEntity)
+                                .orElse(null);
+                    }
+                    break;
+                case RETAILER:
+                    // For RETAILER, return RetailerDto
+                    visitToDetails = retailerRepo.findByIdAndDeletedFalse(visit.getVisitTo())
+                            .map(this::mapFromRetailerEntity)
+                            .orElse(null);
+                    break;
+                case BROKER:
+                    // For BROKER, return BrokerDTO
+                    visitToDetails = brokerRepo.findById(visit.getVisitTo())
+                            .filter(b -> !b.isDeleted())
+                            .map(super::mapFromBrokerEntityForPurchase)
+                            .orElse(null);
+                    break;
+            }
+        } else if (party != null) {
+            // Fallback: if visitToType is null, use party if provided
+            visitToDetails = super.mapFromPartyEntity(party);
+        }
+
+        response.setVisitToDetails(visitToDetails);
         response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
         return response;
+    }
+
+    /**
+     * Maps a Retailer entity to RetailerDto
+     *
+     * @param retailer The retailer entity to map
+     * @return The mapped RetailerDto
+     */
+    protected RetailerDto mapFromRetailerEntity(Retailer retailer) {
+        if (retailer == null) {
+            return null;
+        }
+        return modelMapper.map(retailer, RetailerDto.class);
     }
 
     protected AttendanceResponse mapToDTO(Attendance attendance, User user) {
