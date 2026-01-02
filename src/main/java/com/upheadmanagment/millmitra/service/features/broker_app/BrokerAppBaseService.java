@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
@@ -70,15 +71,13 @@ public class BrokerAppBaseService extends BaseService {
         return response;
     }
 
-    protected VisitResponse mapToDTO(Visit visit) {
+    protected VisitResponse mapToDTO(Visit visit, User user, Party party) {
         if (visit == null) {
             return null;
         }
         VisitResponse response = modelMapper.map(visit, VisitResponse.class);
-        // Populate visitToDetails (party information) when visitTo is provided
-        if (visit.getVisitTo() != null) {
-            partyRepo.findByIdAndDeletedFalse(visit.getVisitTo()).ifPresent(party -> response.setVisitToDetails(mapFromPartyEntity(party)));
-        }
+        response.setVisitToDetails(Objects.requireNonNullElse(super.mapFromPartyEntity(party), null));
+        response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
         return response;
     }
 
