@@ -7,7 +7,7 @@
 package com.upheadmanagment.millmitra.repository.features.contactmanagement;
 
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
-import com.upheadmanagment.millmitra.entity.features.contactmanagement.Retailer;
+import com.upheadmanagment.millmitra.entity.features.contactmanagement.Trader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,15 +19,15 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface RetailerRepo extends JpaRepository<Retailer, Long> {
+public interface TraderRepo extends JpaRepository<Trader, Long> {
 
     @Query("""
-                select r.party
-                from Retailer r
-                where r.deleted = false
-                and (:millIds is null or r.millId in :millIds)
+                select t.party
+                from Trader t
+                where t.deleted = false
+                and (:millIds is null or t.millId in :millIds)
             """)
-    Page<Party> findAllActiveRetailers(@Param("millIds") List<Long> millIds, Pageable pageable);
+    Page<Party> findAllActiveTraders(@Param("millIds") List<Long> millIds, Pageable pageable);
 
-    Optional<Retailer> findByParty_IdAndMillId(Long partyId, Long millId);
+    Optional<Trader> findByParty_IdAndMillId(Long partyId, Long millId);
 }

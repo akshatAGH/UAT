@@ -10,7 +10,7 @@ import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.service.features.contactmanagement.RetailerService;
+import com.upheadmanagment.millmitra.service.features.contactmanagement.TraderService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,29 +18,29 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * RetailerController - Controller for managing retailer related operations.
+ * TraderController - Controller for managing trader related operations.
  *
- * @implNote Retailer entity uses Party ID as primary key (shared primary key mapping)
+ * @implNote Trader entity uses Party ID as primary key (shared primary key mapping)
  * @since 17-12-25
  */
 @RestController
-@RequestMapping(BaseController.BASE_URL_FEATURE + "/retailers")
+@RequestMapping(BaseController.BASE_URL_FEATURE + "/traders")
 @RequiredArgsConstructor
-public class RetailerController implements BaseController {
+public class TraderController implements BaseController {
 
-    private final RetailerService retailerService;
+    private final TraderService traderService;
     private final MassagesUtil massagesUtil;
 
     /**
-     * createRetailer - Creates a retailer using Party ID.
+     * createTrader- Creates a Trader using Party ID.
      *
-     * @param partyId ID of the party to be converted into retailer
+     * @param partyId ID of the party to be converted into Trader
      * @return ResponseEntity with success message
      */
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<PartyDto>> createRetailer(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) {
+    public ResponseEntity<GlobalResponse<PartyDto>> createTrader(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) {
         GlobalResponse<PartyDto> response = new GlobalResponse<>();
-        response.setData(retailerService.createRetailer(partyId, millId));
+        response.setData(traderService.createTrader(partyId, millId));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
@@ -50,12 +50,12 @@ public class RetailerController implements BaseController {
     }
 
     /**
-     * getAllRetailers - Fetches all retailers.
+     * getAllTrader - Fetches all traders.
      *
-     * @return ResponseEntity containing list of retailers
+     * @return ResponseEntity containing list of traders
      */
     @GetMapping("/get")
-    public ResponseEntity<Object> getAllRetailers(
+    public ResponseEntity<Object> getAllTrader(
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
             @RequestParam(name = "size", defaultValue = "10", required = false) int size,
             @RequestParam(name = "millId", required = false) Long millId
@@ -65,20 +65,20 @@ public class RetailerController implements BaseController {
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
         );
-        response.setData(retailerService.getAllRetailers(page, size, millId));
+        response.setData(traderService.getAllTraders(page, size, millId));
 
         return ResponseEntity.ok(response);
     }
 
     /**
-     * deleteRetailer - Deletes retailer by Party ID.
+     * deleteTrader - Deletes trader by Party ID.
      *
-     * @param partyId Party ID / Retailer ID
+     * @param partyId Party ID / Trader ID
      * @return ResponseEntity with success message
      */
     @DeleteMapping("/delete")
-    public ResponseEntity<GlobalResponse<Void>> deleteRetailer(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) throws AppException {
-        retailerService.deleteRetailer(partyId, millId);
+    public ResponseEntity<GlobalResponse<Void>> deleteTrader(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) throws AppException {
+        traderService.deleteTrader(partyId, millId);
         GlobalResponse<Void> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(

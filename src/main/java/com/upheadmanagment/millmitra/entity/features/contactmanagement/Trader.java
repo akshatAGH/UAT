@@ -12,13 +12,13 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "retailer")
+@Table(name = "trader")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @EqualsAndHashCode(callSuper = true)
-public class Retailer extends BaseEntity {
+public class Trader extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
