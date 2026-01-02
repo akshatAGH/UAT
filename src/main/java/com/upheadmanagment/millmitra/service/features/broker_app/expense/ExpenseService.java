@@ -1,0 +1,101 @@
+package com.upheadmanagment.millmitra.service.features.broker_app.expense;
+
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.expense.ExpenseRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseResponse;
+import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.features.ExpenseStatus;
+import com.upheadmanagment.millmitra.enums.features.ExpenseType;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.features.broker_app.expense.ExpenseRepo;
+import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
+import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ExpenseService extends BrokerAppBaseService {
+
+    private final ExpenseRepo expenseRepo;
+
+    public ExpenseResponse createExpense(ExpenseRequest request) throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+        Expense entity = modelMapper.map(request, Expense.class);
+        entity.setDeleted(false);
+        entity.setUserId(user.getId());
+        entity.setExpenseStatus(ExpenseStatus.PENDING);
+        if(Objects.isNull(request.getExpenseType())) {
+            entity.setExpenseType(ExpenseType.OTHER_EXPENSES);
+        }
+        Expense saved = expenseRepo.save(entity);
+        return mapToDTO(saved, user);
+    }
+
+    public ExpenseResponse updateExpense(ExpenseRequest request) throws EntityNotFoundException {
+        Expense entity = expenseRepo.findByIdAndDeletedFalse(request.getId())
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
+        PartialUpdateUtil.updateIfNotNull(request.getExpenseDate(), entity::setExpenseDate);
+        PartialUpdateUtil.updateIfNotNull(request.getExpenseType(), entity::setExpenseType);
+        PartialUpdateUtil.updateIfNotNull(request.getAmount(), entity::setAmount);
+        PartialUpdateUtil.updateIfNotNull(request.getRemarks(), entity::setRemarks);
+        PartialUpdateUtil.updateIfNotNull(request.getImageUrl(), entity::setImageUrl);
+        Expense updated = expenseRepo.save(entity);
+        return mapToDTO(updated, null);
+    }
+
+    public ExpenseResponse approveOrRejectExpense(Long expenseId, ExpenseStatus status) throws EntityNotFoundException, InvalidArgumentException {
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name()) || userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
+            Expense entity = expenseRepo.findByIdAndDeletedFalse(expenseId)
+                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
+            if(!(status == ExpenseStatus.APPROVED || status == ExpenseStatus.REJECTED)) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("global.invalid.argument.message", null));
+            }
+            entity.setExpenseStatus(status);
+            entity.setUpdatedAt(LocalDateTime.now());
+            Expense updated = expenseRepo.save(entity);
+            User user = userRepo.findById(entity.getUserId()).orElse(null);
+            return mapToDTO(updated, user);
+        } else {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.invalid.argument.message", null));
+        }
+    }
+
+    public List<ExpenseResponse> getAllExpenses(ExpenseStatus expenseStatus, Long userId) throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+        boolean isAdminOrSaleHead =
+                userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name()) ||
+                        userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+
+        Long effectiveUserId;
+
+        if (isAdminOrSaleHead) {
+            effectiveUserId = userId;
+        } else {
+            if (userId != null && !userId.equals(user.getId())) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("global.invalid.argument.message", null));
+            }
+            effectiveUserId = user.getId();
+        }
+
+        List<Expense> expenses = expenseRepo.findAllWithFilters(effectiveUserId, expenseStatus);
+        Set<Long> userIds = new HashSet<>();
+        for(Expense expense : expenses) {
+            userIds.add(expense.getUserId());
+        }
+        List<Long> userIdList = userIds.stream().toList();
+        List<User> users = userRepo.findByIdInAndDeletedFalse(userIdList);
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, u -> u));
+        return expenses.stream()
+                .map(expense -> mapToDTO(expense, userMap.get(expense.getUserId())))
+                .toList();
+    }
+
+}

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -28,7 +28,7 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
     @Query(value = """
                 SELECT * FROM visit v WHERE v.deleted = false
                 AND (:userId IS NULL OR v.user_id = :userId)
-                AND (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate)
+                AND (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate) OR DATE(v.re_visit_date) = :visitDate
                 AND (:status IS NULL OR v.visit_status = :status)
                 AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
             """, nativeQuery = true)
@@ -43,7 +43,7 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
     @Query(value = """
                 SELECT * FROM visit v WHERE v.deleted = false
                 AND (v.user_id = :userId)
-                AND (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate)
+                AND (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate) OR DATE(v.re_visit_date) = :visitDate
                 AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
             """, nativeQuery = true)
     Page<Visit> findAllByFilter(

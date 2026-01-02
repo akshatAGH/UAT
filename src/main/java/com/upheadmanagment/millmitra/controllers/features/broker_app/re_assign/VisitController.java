@@ -85,15 +85,14 @@ public class VisitController {
         return ResponseEntity.ok(response);
     }
 
-//    @GetMapping("/get-by-sales-executive-id")
-//    public ResponseEntity<Object> getVisitsBySalesExecutiveId(@RequestParam Long salesExecutiveId,
-//                                                               @RequestParam(required = false) Integer page,
-//                                                               @RequestParam(required = false) Integer size) throws AppException, InvalidArgumentException {
-//        GlobalResponse<Object> response = new GlobalResponse<>();
-//        response.setStatus(HttpStatus.OK.value());
-//        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-//        response.setData(visitService.getVisitsBySalesExecutiveId(salesExecutiveId, page, size));
-//        return ResponseEntity.ok(response);
-//    }
+    @PostMapping("/geotagging")
+    public ResponseEntity<GlobalResponse<VisitResponse>> addGeotag(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
+        GlobalResponse<VisitResponse> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(visitService.addGeotag(request));
+        return ResponseEntity.ok(response);
+    }
+
 }
 

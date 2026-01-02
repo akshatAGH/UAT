@@ -5,6 +5,8 @@
  */
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,6 +14,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * DTO for Visit Request
@@ -21,11 +24,30 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class VisitRequest {
-    private Long id;
+    private Long id;                 // REQUIRED for Visit End / Revisit
     private Long visitTo;
+    private VisitPartyType visitToType;
     private String visitLocation;
     private LocalDateTime visitStart;
     private LocalDateTime visitEnd;
+    private LocalDateTime reVisitDate;
     private VisitStatus visitStatus;
+    //geo tagging
+    private String latitude;
+    private String longitude;
+    private List<String> imageUrls;
+
+    @JsonSetter("long")
+    public void setLongitude(String longitude) {
+        this.longitude = longitude;
+    }
+    @JsonSetter("lng")
+    public void setLatitudeFromLng(String latitude) {
+        this.latitude = latitude;
+    }
+    @JsonSetter("img")
+    public void setImageUrlsFromImg(List<String> imageUrls) {
+        this.imageUrls = imageUrls;
+    }
 }
 

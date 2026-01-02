@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.features.broker_app;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.AttendanceResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalProductResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalProductBaseResponse;
@@ -15,7 +16,9 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
+import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
@@ -47,6 +50,15 @@ public class BrokerAppBaseService extends BaseService {
     @Autowired
     private RoutesRepo routesRepo;
 
+    protected ExpenseResponse mapToDTO(Expense expense, User user) {
+        if (expense == null) {
+            return null;
+        }
+        ExpenseResponse response = modelMapper.map(expense, ExpenseResponse.class);
+        response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
+        return response;
+    }
+
     protected FeedbackResponse mapToDTO(Feedback feedback) {
         if (feedback == null) {
             return null;
@@ -58,11 +70,14 @@ public class BrokerAppBaseService extends BaseService {
         return response;
     }
 
-    protected VisitResponse mapToDTO(Visit visit) {
+    protected VisitResponse mapToDTO(Visit visit, User user, Party party) {
         if (visit == null) {
             return null;
         }
-        return modelMapper.map(visit, VisitResponse.class);
+        VisitResponse response = modelMapper.map(visit, VisitResponse.class);
+        response.setVisitToDetails(Objects.requireNonNullElse(super.mapFromPartyEntity(party), null));
+        response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
+        return response;
     }
 
     protected AttendanceResponse mapToDTO(Attendance attendance, User user) {

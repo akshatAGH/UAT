@@ -11,10 +11,13 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.V
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -26,8 +29,12 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Service class for managing Visit entities.
@@ -38,36 +45,66 @@ import java.util.Objects;
 public class VisitService extends BrokerAppBaseService {
 
     private final VisitRepo visitRepo;
+    private final PartyRepo partyRepo;
 
     public VisitResponse createVisit(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
-        Visit visit = modelMapper.map(request, Visit.class);
-        visit.setDeleted(false);
-        visit.setUserId(user.getId());
+        Party party = partyRepo.findByIdAndDeletedFalse(request.getVisitTo())
+                .orElseThrow(() -> new AppException("Party not found"));
+        Visit visit;
+
+        // VISIT START
+        if (request.getId() == null) {
+            visit = modelMapper.map(request, Visit.class);
+            visit.setUserId(user.getId());
+            visit.setDeleted(false);
+            visit.setVisitStatus(VisitStatus.PENDING);
+        }
+        // VISIT END / REVISIT
+        else {
+            visit = visitRepo.findById(request.getId())
+                    .orElseThrow(() -> new AppException("Visit not found"));
+
+            // VALIDATION HERE
+            validateVisitTimings(visit, request);
+
+            visit.setVisitEnd(request.getVisitEnd());
+            visit.setVisitStatus(request.getVisitStatus());
+
+            if (request.getVisitStatus() == VisitStatus.REVISIT_SCHEDULED) {
+                visit.setReVisitDate(request.getReVisitDate());
+            }
+        }
+
         Visit saved = visitRepo.save(visit);
-        return mapToDTO(saved);
+        return mapToDTO(saved, user, party);
     }
 
     public VisitResponse updateVisit(VisitRequest request) throws AppException, InvalidArgumentException {
-        userAuthProvider.getUser();
         Visit existing = visitRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
 
         // Partial updates
         PartialUpdateUtil.updateIfNotNull(request.getVisitTo(), existing::setVisitTo);
+        PartialUpdateUtil.updateIfNotNull(request.getVisitToType(), existing::setVisitToType);
         PartialUpdateUtil.updateIfNotNull(request.getVisitLocation(), existing::setVisitLocation);
         PartialUpdateUtil.updateIfNotNull(request.getVisitStart(), existing::setVisitStart);
         PartialUpdateUtil.updateIfNotNull(request.getVisitEnd(), existing::setVisitEnd);
+        PartialUpdateUtil.updateIfNotNull(request.getReVisitDate(), existing::setReVisitDate);
         PartialUpdateUtil.updateIfNotNull(request.getVisitStatus(), existing::setVisitStatus);
 
         Visit updated = visitRepo.save(existing);
-        return mapToDTO(updated);
+        return mapToDTO(updated, null, null);
     }
 
     public VisitResponse getVisitById(Long id) throws AppException {
         Visit visit = visitRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
-        return mapToDTO(visit);
+        User user = userRepo.findById(visit.getUserId())
+                .orElseThrow(() -> new AppException("User not found"));
+        Party party = partyRepo.findByIdAndDeletedFalse(visit.getVisitTo())
+                .orElseThrow(() -> new AppException("Party not found"));
+        return mapToDTO(visit, user, party);
     }
 
     public VisitResponse deleteVisit(Long id) throws AppException {
@@ -75,7 +112,7 @@ public class VisitService extends BrokerAppBaseService {
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
         visit.setDeleted(true);
         Visit deleted = visitRepo.save(visit);
-        return mapToDTO(deleted);
+        return mapToDTO(deleted, null, null);
     }
 
     public CustomResponseWithPage<List<VisitResponse>, HashMap<String, Integer>> getAllVisits(
@@ -120,8 +157,31 @@ public class VisitService extends BrokerAppBaseService {
         else
             visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, millIdsJson, pageable);
 
-        List<VisitResponse> responses = visitPage.getContent().stream()
-                .map(this::mapToDTO)
+        // Get all visits from the page
+        List<Visit> visits = visitPage.getContent();
+
+        // Extract unique user IDs and party IDs in O(n) time
+        Set<Long> userIds = new HashSet<>();
+        Set<Long> partyIds = new HashSet<>();
+        for (Visit visit : visits) {
+            userIds.add(visit.getUserId());
+            partyIds.add(visit.getVisitTo());
+        }
+
+        List<Long> userIdList = userIds.stream().toList();
+        List<Long> partyIdList = partyIds.stream().toList();
+
+        // Batch fetch users and parties in O(k) time where k is the number of unique IDs
+        List<User> users = userRepo.findByIdInAndDeletedFalse(userIdList);
+        List<Party> parties = partyRepo.findAllById(partyIdList);
+
+        // Create maps for O(1) lookup
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, u -> u));
+        Map<Long, Party> partyMap = parties.stream().collect(Collectors.toMap(Party::getId, p -> p));
+
+        // Map visits to responses with user and party details - O(n) time
+        List<VisitResponse> responses = visits.stream()
+                .map(visit -> mapToDTO(visit, userMap.get(visit.getUserId()), partyMap.get(visit.getVisitTo())))
                 .toList();
 
         HashMap<String, Integer> meta = new HashMap<>();
@@ -133,12 +193,54 @@ public class VisitService extends BrokerAppBaseService {
                 meta);
     }
 
-    public CustomResponseWithPage<List<VisitResponse>, Object> getVisitsBySalesExecutiveId(Long salesExecutiveId, Integer page, Integer size) {
-        Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
-        Page<Visit> visitPage = visitRepo.findAllByUserIdAndDeletedFalse(salesExecutiveId, pageable);
-        List<VisitResponse> responses = visitPage.getContent().stream().map(this::mapToDTO).toList();
-        return new CustomResponseWithPage<>(responses, new Pagination(visitPage.getNumber(), visitPage.getTotalElements(), visitPage.getTotalPages()), null);
+    private void validateVisitTimings(Visit visit, VisitRequest request) throws InvalidArgumentException {
+        // end > start
+        if (request.getVisitEnd() != null && visit.getVisitStart() != null) {
+            if (!request.getVisitEnd().isAfter(visit.getVisitStart())) {
+                throw new InvalidArgumentException("Visit end time must be after visit start time");
+            }
+        }
+
+        // revisitDate > end
+        if (request.getVisitStatus() == VisitStatus.REVISIT_SCHEDULED) {
+            if (request.getReVisitDate() == null) {
+                throw new InvalidArgumentException("Revisit date is required for REVISIT_SCHEDULED");
+            }
+
+            if (!request.getReVisitDate().isAfter(request.getVisitEnd())) {
+                throw new InvalidArgumentException("Revisit date must be after visit end time");
+            }
+        }
     }
 
+    /**
+     * Adds geotagging information to a visit.
+     * Updates the visit record with latitude, longitude, and image URLs.
+     *
+     * @param request The VisitRequest containing the visit ID and geotagging data
+     * @return VisitResponse with updated geotagging information
+     * @throws AppException if the visit is not found
+     * @throws InvalidArgumentException if the geotagging data is invalid
+     */
+    public VisitResponse addGeotag(VisitRequest request) throws AppException, InvalidArgumentException {
+        if (request.getId() == null) {
+            throw new InvalidArgumentException("Visit ID is required for geotagging");
+        }
+
+        Visit visit = visitRepo.findByIdAndDeletedFalse(request.getId())
+                .orElseThrow(() -> new AppException("Visit not found"));
+
+        // Update geotagging fields
+        PartialUpdateUtil.updateIfNotNull(request.getLatitude(), visit::setLatitude);
+        PartialUpdateUtil.updateIfNotNull(request.getLongitude(), visit::setLongitude);
+        PartialUpdateUtil.updateIfNotNull(request.getImageUrls(), visit::setImageUrls);
+
+        Visit updated = visitRepo.save(visit);
+        User user = userRepo.findById(updated.getUserId())
+                .orElseThrow(() -> new AppException("User not found"));
+        Party party = partyRepo.findByIdAndDeletedFalse(updated.getVisitTo())
+                .orElseThrow(() -> new AppException("Party not found"));
+        return mapToDTO(updated, user, party);
+    }
 }
 

@@ -6,11 +6,13 @@
 package com.upheadmanagment.millmitra.entity.features.broker_app.re_assign;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Entity representing a Visit made by a sales executive to a customer (retailer or distributor).
@@ -29,12 +31,19 @@ public class Visit extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long userId; // sales executive id
-    private Long visitTo; // retailer OR distributor
+    private Long visitTo; // retailer OR distributor OR trader
+    @Enumerated(EnumType.STRING)
+    private VisitPartyType visitToType;
     private String visitLocation;
 
     private LocalDateTime visitStart;
     private LocalDateTime visitEnd;
+    private LocalDateTime reVisitDate;
     @Enumerated(EnumType.STRING)
     private VisitStatus visitStatus;
+    //geo tagging
+    private String latitude;
+    private String longitude;
+    private List<String> imageUrls;
 
 }
