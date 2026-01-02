@@ -1,0 +1,54 @@
+/*
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.entity.contactmanagement;
+
+import com.upheadmanagment.millmitra.entity.BaseEntity;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
+
+@EqualsAndHashCode(callSuper = true)
+@Entity
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@Table(name = "retailer")
+@DynamicUpdate
+@Audited
+public class Retailer extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String name;
+    private String nameHindi;
+    private String address;
+    private String addressHindi;
+    private String contactNumber;
+    @Column(unique = true)
+    private String whatsappNumber;
+    private String email;
+    private String state;
+    private String stateHindi;
+    @Column(name = "is_favourite")
+    private boolean favourite;
+    private String profileImage;
+    private boolean block;
+
+    private Long associatedRegion;
+    private Long associatedPriceMillForSales;
+
+    private String tallyPartyLedger;
+
+    private String languagePreference;
+
+    private String panNumber;
+    //new field gst number
+    private String gstNumber;
+}
+
