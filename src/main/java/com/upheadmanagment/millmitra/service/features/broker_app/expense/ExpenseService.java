@@ -17,8 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +36,7 @@ public class ExpenseService extends BrokerAppBaseService {
             entity.setExpenseType(ExpenseType.OTHER_EXPENSES);
         }
         Expense saved = expenseRepo.save(entity);
-        return mapToDTO(saved);
+        return mapToDTO(saved, user);
     }
 
     public ExpenseResponse updateExpense(ExpenseRequest request) throws EntityNotFoundException {
@@ -48,7 +48,7 @@ public class ExpenseService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getRemarks(), entity::setRemarks);
         PartialUpdateUtil.updateIfNotNull(request.getImageUrl(), entity::setImageUrl);
         Expense updated = expenseRepo.save(entity);
-        return mapToDTO(updated);
+        return mapToDTO(updated, null);
     }
 
     public ExpenseResponse approveOrRejectExpense(Long expenseId, ExpenseStatus status) throws EntityNotFoundException, InvalidArgumentException {
@@ -61,7 +61,8 @@ public class ExpenseService extends BrokerAppBaseService {
             entity.setExpenseStatus(status);
             entity.setUpdatedAt(LocalDateTime.now());
             Expense updated = expenseRepo.save(entity);
-            return mapToDTO(updated);
+            User user = userRepo.findById(entity.getUserId()).orElse(null);
+            return mapToDTO(updated, user);
         } else {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.invalid.argument.message", null));
         }
@@ -84,9 +85,16 @@ public class ExpenseService extends BrokerAppBaseService {
             effectiveUserId = user.getId();
         }
 
-        return expenseRepo.findAllWithFilters(effectiveUserId, expenseStatus)
-                .stream()
-                .map(this::mapToDTO)
+        List<Expense> expenses = expenseRepo.findAllWithFilters(effectiveUserId, expenseStatus);
+        Set<Long> userIds = new HashSet<>();
+        for(Expense expense : expenses) {
+            userIds.add(expense.getUserId());
+        }
+        List<Long> userIdList = userIds.stream().toList();
+        List<User> users = userRepo.findByIdInAndDeletedFalse(userIdList);
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, u -> u));
+        return expenses.stream()
+                .map(expense -> mapToDTO(expense, userMap.get(expense.getUserId())))
                 .toList();
     }
 

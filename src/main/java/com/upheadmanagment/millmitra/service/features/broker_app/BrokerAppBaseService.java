@@ -50,13 +50,12 @@ public class BrokerAppBaseService extends BaseService {
     @Autowired
     private RoutesRepo routesRepo;
 
-    protected ExpenseResponse mapToDTO(Expense expense) {
+    protected ExpenseResponse mapToDTO(Expense expense, User user) {
         if (expense == null) {
             return null;
         }
         ExpenseResponse response = modelMapper.map(expense, ExpenseResponse.class);
-//        response.setCreatedBy(expense.getCreatedBy());
-//        response.setCreatedAt(expense.getCreatedAt());
+        response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
         return response;
     }
 

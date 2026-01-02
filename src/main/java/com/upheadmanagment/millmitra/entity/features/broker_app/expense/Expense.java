@@ -23,7 +23,6 @@ public class Expense extends BaseEntity {
     private Long id;
     private Long userId;
     private LocalDate expenseDate;
-    @Enumerated(EnumType.STRING)
     private ExpenseType expenseType;
     @Enumerated(EnumType.STRING)
     private ExpenseStatus expenseStatus;

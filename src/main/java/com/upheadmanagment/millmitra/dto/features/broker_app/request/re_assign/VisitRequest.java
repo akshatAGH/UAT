@@ -5,6 +5,7 @@
  */
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
 import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import lombok.AllArgsConstructor;
@@ -35,5 +36,18 @@ public class VisitRequest {
     private String latitude;
     private String longitude;
     private List<String> imageUrls;
+
+    @JsonSetter("long")
+    public void setLongitude(String longitude) {
+        this.longitude = longitude;
+    }
+    @JsonSetter("lng")
+    public void setLatitudeFromLng(String latitude) {
+        this.latitude = latitude;
+    }
+    @JsonSetter("img")
+    public void setImageUrlsFromImg(List<String> imageUrls) {
+        this.imageUrls = imageUrls;
+    }
 }
 

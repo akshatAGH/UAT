@@ -94,11 +94,7 @@ public class VisitService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getVisitStatus(), existing::setVisitStatus);
 
         Visit updated = visitRepo.save(existing);
-        User user = userRepo.findById(updated.getUserId())
-                .orElseThrow(() -> new AppException("User not found"));
-        Party party = partyRepo.findByIdAndDeletedFalse(updated.getVisitTo())
-                .orElseThrow(() -> new AppException("Party not found"));
-        return mapToDTO(updated, user, party);
+        return mapToDTO(updated, null, null);
     }
 
     public VisitResponse getVisitById(Long id) throws AppException {
@@ -116,11 +112,7 @@ public class VisitService extends BrokerAppBaseService {
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
         visit.setDeleted(true);
         Visit deleted = visitRepo.save(visit);
-        User user = userRepo.findById(visit.getUserId())
-                .orElseThrow(() -> new AppException("User not found"));
-        Party party = partyRepo.findByIdAndDeletedFalse(visit.getVisitTo())
-                .orElseThrow(() -> new AppException("Party not found"));
-        return mapToDTO(deleted, user, party);
+        return mapToDTO(deleted, null, null);
     }
 
     public CustomResponseWithPage<List<VisitResponse>, HashMap<String, Integer>> getAllVisits(
