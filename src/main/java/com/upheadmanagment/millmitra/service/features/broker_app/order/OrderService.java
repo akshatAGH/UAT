@@ -33,6 +33,9 @@ public class OrderService extends BrokerAppBaseService {
         entity.setDeleted(false);
         entity.setOrderStatus(OrderStatus.PENDING);
         Order saved = orderRepo.save(entity);
+        String orderNumber = "#ORD" + (1000 + saved.getId());
+        saved.setOrderNumber(orderNumber);
+        saved = orderRepo.save(saved);
         return mapToDTO(saved);
     }
 
