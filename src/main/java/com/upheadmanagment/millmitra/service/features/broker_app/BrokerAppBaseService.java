@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plann
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalProductBaseResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.OrderResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.FeedbackResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
@@ -26,6 +27,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.Da
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
+import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Feedback;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
@@ -55,6 +57,13 @@ public class BrokerAppBaseService extends BaseService {
     private RoutesRepo routesRepo;
     @Autowired
     private RetailerRepo retailerRepo;
+
+    protected OrderResponse mapToDTO(Order order) {
+        if (order == null) {
+            return null;
+        }
+        return modelMapper.map(order, OrderResponse.class);
+    }
 
     protected ExpenseResponse mapToDTO(Expense expense, User user) {
         if (expense == null) {
