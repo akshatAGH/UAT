@@ -14,6 +14,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
@@ -28,4 +29,13 @@ public class OrderResponse extends BaseDTO {
     private LocalDate orderDate;
     private BigDecimal orderValue;
     private OrderStatus orderStatus;
+    private Long distributorId;
+    private Long retailerId;
+    private List<CategorySummaryResponse> categorySummaries;
+
+    public record CategorySummaryResponse(
+            String categoryName,
+            List<ProductWiseInfoResponse> products
+    ) {
+    }
 }

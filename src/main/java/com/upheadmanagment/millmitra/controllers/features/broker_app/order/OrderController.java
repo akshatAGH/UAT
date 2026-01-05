@@ -74,6 +74,15 @@ public class OrderController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/default-info")
+    public ResponseEntity<GlobalResponse<List<OrderResponse.CategorySummaryResponse>>> getDefaultInfo() {
+        GlobalResponse<List<OrderResponse.CategorySummaryResponse>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(orderService.getDefaultInfo());
+        return ResponseEntity.ok(response);
+    }
 }
 
 

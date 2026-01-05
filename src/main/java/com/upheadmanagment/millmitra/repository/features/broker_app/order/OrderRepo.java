@@ -18,5 +18,5 @@ public interface OrderRepo extends JpaRepository<Order, Long> {
 
     Optional<Order> findByIdAndDeletedFalse(Long id);
 
-    List<Order> findByDeletedFalse();
+    List<Order> findAllByDeletedFalse();
 }
