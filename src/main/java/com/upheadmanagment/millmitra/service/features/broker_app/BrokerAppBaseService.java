@@ -12,6 +12,8 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plann
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalProductBaseResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.OrderResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.PaymentResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.FeedbackResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.RoutesResponse;
@@ -19,17 +21,19 @@ import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
-import com.upheadmanagment.millmitra.entity.contactmanagement.Retailer;
+import com.upheadmanagment.millmitra.entity.features.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
+import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
+import com.upheadmanagment.millmitra.entity.features.broker_app.order.Payment;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Feedback;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
-import com.upheadmanagment.millmitra.repository.contactmanagement.RetailerRepo;
+import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -56,12 +60,28 @@ public class BrokerAppBaseService extends BaseService {
     @Autowired
     private RetailerRepo retailerRepo;
 
+    protected PaymentResponse mapToDTO(Payment payment) {
+        if (payment == null) {
+            return null;
+        }
+        return modelMapper.map(payment, PaymentResponse.class);
+    }
+
+    protected OrderResponse mapToDTO(Order order) {
+        if (order == null) {
+            return null;
+        }
+        return modelMapper.map(order, OrderResponse.class);
+    }
+
     protected ExpenseResponse mapToDTO(Expense expense, User user) {
         if (expense == null) {
             return null;
         }
         ExpenseResponse response = modelMapper.map(expense, ExpenseResponse.class);
-        response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
+        if (user != null) {
+            response.setUser(super.mapFromUserEntity(user));
+        }
         return response;
     }
 
