@@ -21,7 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(BaseController.BASE_URL + "/retailer")
+@RequestMapping(BaseController.BASE_URL_FEATURE + "/retailer")
 public class RetailerController {
 
     @Autowired
