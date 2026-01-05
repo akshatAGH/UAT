@@ -79,7 +79,9 @@ public class BrokerAppBaseService extends BaseService {
             return null;
         }
         ExpenseResponse response = modelMapper.map(expense, ExpenseResponse.class);
-        response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
+        if (user != null) {
+            response.setUser(super.mapFromUserEntity(user));
+        }
         return response;
     }
 

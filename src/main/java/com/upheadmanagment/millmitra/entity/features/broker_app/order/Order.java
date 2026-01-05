@@ -4,7 +4,6 @@ import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.Id;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,7 +14,7 @@ import java.time.LocalDate;
 @Data
 @Builder
 @Entity
-@Table
+@Table(name = "sales_orders")
 public class Order extends BaseEntity {
 
     @Id
@@ -25,6 +24,5 @@ public class Order extends BaseEntity {
     private String orderNumber;
     private LocalDate orderDate;
     private BigDecimal orderValue;
-    @Enumerated(EnumType.STRING)
     private OrderStatus orderStatus;
 }

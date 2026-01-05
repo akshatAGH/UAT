@@ -4,7 +4,6 @@ import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.enums.features.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.Id;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -25,6 +24,5 @@ public class Payment extends BaseEntity {
     private Long invoiceId;
     private LocalDate paymentDate;
     private BigDecimal paymentAmount;
-    @Enumerated(EnumType.STRING)
     private PaymentStatus paymentStatus;
 }
