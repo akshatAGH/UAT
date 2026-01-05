@@ -27,4 +27,13 @@ public interface ExpenseRepo extends JpaRepository<Expense, Long> {
             @Param("status") ExpenseStatus status
     );
 
+    @Query("""
+        SELECT e.expenseStatus, COALESCE(SUM(e.amount), 0)
+        FROM Expense e
+        WHERE e.deleted = false
+        AND (:userId IS NULL OR e.userId = :userId)
+        GROUP BY e.expenseStatus
+    """)
+    List<Object[]> getExpenseSummary(Long userId);
+
 }
