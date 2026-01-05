@@ -87,7 +87,7 @@ public class OrderService extends BrokerAppBaseService {
         return orders
                 .stream()
                 .map(order -> {
-                            OrderResponse response = modelMapper.map(order, OrderResponse.class);
+                            OrderResponse response = mapToDTO(order);
                             response.setCategorySummaries(
                                     generateCategorySummaries(
                                             order.getProductWiseDetails()
