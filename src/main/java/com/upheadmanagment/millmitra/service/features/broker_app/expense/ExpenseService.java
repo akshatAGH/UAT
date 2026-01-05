@@ -2,6 +2,7 @@ package com.upheadmanagment.millmitra.service.features.broker_app.expense;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.expense.ExpenseRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseSummary;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -16,6 +17,7 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -96,6 +98,35 @@ public class ExpenseService extends BrokerAppBaseService {
         return expenses.stream()
                 .map(expense -> mapToDTO(expense, userMap.get(expense.getUserId())))
                 .toList();
+    }
+
+    public ExpenseSummary getExpenseSummary() throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+
+        boolean isAdminOrSaleHead =
+                userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name()) ||
+                        userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+
+        Long effectiveUserId = isAdminOrSaleHead ? null : user.getId();
+
+        List<Object[]> rows = expenseRepo.getExpenseSummary(effectiveUserId);
+
+        BigDecimal pending = BigDecimal.ZERO;
+        BigDecimal approved = BigDecimal.ZERO;
+
+        for (Object[] row : rows) {
+            ExpenseStatus status = (ExpenseStatus) row[0];
+            BigDecimal amount = (BigDecimal) row[1];
+
+            if (status == ExpenseStatus.PENDING) pending = amount;
+            if (status == ExpenseStatus.APPROVED) approved = amount;
+        }
+
+        return ExpenseSummary.builder()
+                .totalExpenses(pending.add(approved))
+                .pendingReimbursement(pending)
+                .reimbursed(approved)
+                .build();
     }
 
 }
