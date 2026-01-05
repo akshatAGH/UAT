@@ -7,28 +7,42 @@
 package com.upheadmanagment.millmitra.service.features.broker_app.order;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.OrderRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.ProductWiseInfoRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.OrderResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.ProductWiseInfoResponse;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
+import com.upheadmanagment.millmitra.entity.features.broker_app.order.ProductWiseDetails;
+import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.order.ProductWiseDetailsRepo;
+import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class OrderService extends BrokerAppBaseService {
 
+    private final ProductBagMappingRepo productBagMappingRepo;
     private final OrderRepo orderRepo;
+    private final ProductWiseDetailsRepo productWiseDetailsRepo;
 
-    public OrderResponse createOrder(OrderRequest request) throws AppException, InvalidArgumentException {
+    @Transactional
+    public OrderResponse createOrder(OrderRequest request) {
         Order entity = modelMapper.map(request, Order.class);
         entity.setDeleted(false);
         entity.setOrderStatus(OrderStatus.PENDING);
@@ -36,16 +50,21 @@ public class OrderService extends BrokerAppBaseService {
         String orderNumber = "#ORD" + (1000 + saved.getId());
         saved.setOrderNumber(orderNumber);
         saved = orderRepo.save(saved);
+        storeProductWiseDetails(request.getProductWiseDetails(), saved.getId());
         return mapToDTO(saved);
     }
 
+    @Transactional
     public OrderResponse updateOrder(OrderRequest request) throws EntityNotFoundException {
         Order entity = orderRepo.findByIdAndDeletedFalse(request.getId())
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
-        PartialUpdateUtil.updateIfNotNull(request.getOrderNumber(), entity::setOrderNumber);
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
         PartialUpdateUtil.updateIfNotNull(request.getOrderDate(), entity::setOrderDate);
         PartialUpdateUtil.updateIfNotNull(request.getOrderValue(), entity::setOrderValue);
+        PartialUpdateUtil.updateIfNotNull(request.getOrderStatus(), entity::setOrderStatus);
+        PartialUpdateUtil.updateIfNotNull(request.getDistributorId(), entity::setDistributorId);
+        PartialUpdateUtil.updateIfNotNull(request.getRetailerId(), entity::setRetailerId);
         Order updated = orderRepo.save(entity);
+        updateProductWiseDetailsEntity(entity.getProductWiseDetails(), request.getProductWiseDetails(), updated.getId());
         return mapToDTO(updated);
     }
 
@@ -56,9 +75,73 @@ public class OrderService extends BrokerAppBaseService {
     }
 
     public List<OrderResponse> getAllOrders() {
-        return orderRepo.findByDeletedFalse()
+        List<Order> orders = orderRepo.findAllByDeletedFalse();
+        CompletableFuture<Map<Long, ProductBagMapping>> productBagMappingFuture = CompletableFuture.supplyAsync(() -> productBagMappingRepo.findAllByDeletedFalse()
                 .stream()
-                .map(this::mapToDTO)
+                .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> pbm)));
+        CompletableFuture<Map<Long, ExMillPrice>> exMillPriceFuture = CompletableFuture.supplyAsync(() -> exMillPriceRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills())
+                .stream()
+                .collect(Collectors.toMap(ExMillPrice::getProductBagMappingId, emp -> emp)));
+        CompletableFuture.allOf(productBagMappingFuture, exMillPriceFuture).join();
+        Map<Long, ProductBagMapping> productBagMappingMap = productBagMappingFuture.join();
+        return orders
+                .stream()
+                .map(order -> {
+                            OrderResponse response = mapToDTO(order);
+                            response.setCategorySummaries(
+                                    generateCategorySummaries(
+                                            order.getProductWiseDetails()
+                                                    .stream()
+                                                    .map(pwd -> productBagMappingMap.get(pwd.getProductBagMappingId()))
+                                                    .collect(Collectors.toList()),
+                                            order.getProductWiseDetails()
+                                                    .stream()
+                                                    .collect(Collectors.toMap(
+                                                            ProductWiseDetails::getProductBagMappingId,
+                                                            pwd -> pwd
+                                                    ))
+                                    )
+                            );
+                            return response;
+                        }
+                )
+                .collect(Collectors.toList());
+    }
+
+    public List<OrderResponse.CategorySummaryResponse> getDefaultInfo() {
+        Map<Long, ExMillPrice> exMillPriceMap = exMillPriceRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills())
+                .stream()
+                .collect(Collectors.toMap(ExMillPrice::getProductBagMappingId, emp -> emp, (existing, replacement) -> {
+                    if (existing.getUnitPricePerBag() == null) return replacement;
+                    if (replacement.getUnitPricePerBag() == null) return existing;
+                    return existing.getUnitPricePerBag().compareTo(replacement.getUnitPricePerBag()) > 0 ? existing : replacement;
+                }));
+        return productBagMappingRepo.findAllByDeletedFalse()
+                .stream()
+                .filter(pwd -> pwd.getProduct() != null && pwd.getProduct().getProductName() != null)
+                .collect(Collectors.groupingBy(pwd -> pwd.getProduct().getProductName()))
+                .entrySet()
+                .stream()
+                .map(entry -> {
+                    String categoryName = entry.getKey();
+                    List<ProductWiseInfoResponse> products = entry.getValue()
+                            .stream()
+                            .map(pwd -> {
+                                ExMillPrice exMillPrice = exMillPriceMap.get(pwd.getId());
+                                BigDecimal unitRate = exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null;
+                                return ProductWiseInfoResponse.builder()
+                                        .productSku(
+                                                pwd.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(pwd.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)
+                                        )
+                                        .productBagMappingId(
+                                                pwd.getId()
+                                        )
+                                        .unitRate(unitRate)
+                                        .build();
+                            })
+                            .collect(Collectors.toList());
+                    return new OrderResponse.CategorySummaryResponse(categoryName, products);
+                })
                 .collect(Collectors.toList());
     }
 
@@ -69,4 +152,60 @@ public class OrderService extends BrokerAppBaseService {
         orderRepo.save(entity);
     }
 
+    private void updateProductWiseDetailsEntity(List<ProductWiseDetails> productWiseDetails, List<ProductWiseInfoRequest> infoRequest, Long orderId) {
+        Map<Long, ProductWiseInfoRequest> updateData = infoRequest.stream().filter(e -> e.getId() != null)
+                .collect(Collectors.toMap(ProductWiseInfoRequest::getId, pwd -> pwd));
+
+        ArrayList<ProductWiseDetails> finalData = productWiseDetails.stream().filter(e -> updateData.containsKey(e.getId())).peek(e -> {
+            ProductWiseInfoRequest request = updateData.get(e.getId());
+            PartialUpdateUtil.updateIfNotNull(request.getQuantity(), e::setQuantity);
+            BigDecimal totalPrice = e.getUnitRate().multiply(BigDecimal.valueOf(e.getQuantity()));
+            e.setPayableAmount(totalPrice);
+        }).collect(Collectors.toCollection(ArrayList::new));
+
+        finalData.addAll(
+                infoRequest.stream().filter(e -> e.getId() == null).map(infoRequestItem -> {
+                    ProductWiseDetails entity = modelMapper.map(infoRequestItem, ProductWiseDetails.class);
+                    entity.setOrderId(orderId);
+                    BigDecimal totalPrice = entity.getUnitRate().multiply(BigDecimal.valueOf(entity.getQuantity()));
+                    entity.setPayableAmount(totalPrice);
+                    return entity;
+                }).toList()
+        );
+        productWiseDetailsRepo.saveAll(finalData);
+    }
+
+    private void storeProductWiseDetails(List<ProductWiseInfoRequest> productWiseDetails, Long orderId) {
+        List<ProductWiseDetails> productWiseDetailsEntities = productWiseDetails.stream()
+                .map(infoRequest -> {
+                    ProductWiseDetails entity = modelMapper.map(infoRequest, ProductWiseDetails.class);
+                    entity.setOrderId(orderId);
+                    return entity;
+                })
+                .toList();
+        productWiseDetailsRepo.saveAll(productWiseDetailsEntities);
+    }
+
+    private List<OrderResponse.CategorySummaryResponse> generateCategorySummaries(List<ProductBagMapping> productBagMappings, Map<Long, ProductWiseDetails> wiseDetailsMap) {
+        return productBagMappings
+                .stream()
+                .filter(e -> wiseDetailsMap.containsKey(e.getId()))
+                .collect(Collectors.groupingBy(pwd -> pwd.getProduct().getProductName()))
+                .entrySet()
+                .stream()
+                .map(entry -> {
+                    String categoryName = entry.getKey();
+                    List<ProductWiseInfoResponse> products = entry.getValue()
+                            .stream()
+                            .map(pwd -> {
+                                ProductWiseDetails productWiseDetails = wiseDetailsMap.get(pwd.getId());
+                                ProductWiseInfoResponse response = modelMapper.map(productWiseDetails, ProductWiseInfoResponse.class);
+                                response.setProductSku(pwd.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(pwd.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+                                return response;
+                            })
+                            .collect(Collectors.toList());
+                    return new OrderResponse.CategorySummaryResponse(categoryName, products);
+                })
+                .collect(Collectors.toList());
+    }
 }

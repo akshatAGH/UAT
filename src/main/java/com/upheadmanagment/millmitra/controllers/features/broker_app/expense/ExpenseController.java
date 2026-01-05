@@ -3,6 +3,7 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.expense;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.expense.ExpenseRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseSummary;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -64,6 +65,15 @@ public class ExpenseController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(expenseService.getAllExpenses(expenseStatus, userId));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-summary")
+    public ResponseEntity<GlobalResponse<ExpenseSummary>> getExpenseSummary() throws AppException, InvalidArgumentException {
+        GlobalResponse<ExpenseSummary> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(expenseService.getExpenseSummary());
         return ResponseEntity.ok(response);
     }
 
