@@ -21,7 +21,6 @@ import java.time.LocalDate;
 @Builder
 public class OrderRequest {
     private Long id;
-    private String orderNumber;
     private LocalDate orderDate;
     private BigDecimal orderValue;
     private OrderStatus orderStatus; // update

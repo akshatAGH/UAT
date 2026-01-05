@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import jakarta.mail.Part;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -42,9 +43,9 @@ public class OrderService extends BrokerAppBaseService {
     public OrderResponse updateOrder(OrderRequest request) throws EntityNotFoundException {
         Order entity = orderRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
-        PartialUpdateUtil.updateIfNotNull(request.getOrderNumber(), entity::setOrderNumber);
         PartialUpdateUtil.updateIfNotNull(request.getOrderDate(), entity::setOrderDate);
         PartialUpdateUtil.updateIfNotNull(request.getOrderValue(), entity::setOrderValue);
+        PartialUpdateUtil.updateIfNotNull(request.getOrderStatus(), entity::setOrderStatus);
         Order updated = orderRepo.save(entity);
         return mapToDTO(updated);
     }
