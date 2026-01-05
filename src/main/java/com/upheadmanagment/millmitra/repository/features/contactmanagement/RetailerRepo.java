@@ -4,9 +4,9 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.repository.contactmanagement;
+package com.upheadmanagment.millmitra.repository.features.contactmanagement;
 
-import com.upheadmanagment.millmitra.entity.contactmanagement.Retailer;
+import com.upheadmanagment.millmitra.entity.features.contactmanagement.Retailer;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

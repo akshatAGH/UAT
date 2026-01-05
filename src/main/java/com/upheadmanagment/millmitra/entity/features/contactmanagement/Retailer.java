@@ -4,7 +4,7 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.entity.contactmanagement;
+package com.upheadmanagment.millmitra.entity.features.contactmanagement;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
 import jakarta.persistence.*;

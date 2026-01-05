@@ -4,16 +4,15 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.controllers.contactmanagement;
+package com.upheadmanagment.millmitra.controllers.features.contactmanagement;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.SegmentationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.contactmanagement.RetailerService;
+import com.upheadmanagment.millmitra.service.features.contactmanagement.RetailerService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
