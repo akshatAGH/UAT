@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -8,8 +8,8 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.re_assign;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
-import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.UserVisitResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -42,6 +42,15 @@ public class VisitController {
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(visitService.createVisit(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/sales-head/create")
+    public ResponseEntity<GlobalResponse<VisitResponse>> createHeadVisit(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
+        GlobalResponse<VisitResponse> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.CREATED.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(visitService.createVisitViaSealsHead(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

@@ -88,6 +88,45 @@ public class VisitService extends BrokerAppBaseService {
         return mapToDTO(saved, user, party);
     }
 
+    public VisitResponse createVisitViaSealsHead(VisitRequest request) throws AppException, InvalidArgumentException {
+        User user = User.builder().build();
+        // Only fetch party if visitToType is DISTRIBUTOR or TRADER
+        Party party = null;
+        if (request.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                request.getVisitToType() == VisitPartyType.TRADER) {
+            party = partyRepo.findByIdAndDeletedFalse(request.getVisitTo())
+                    .orElseThrow(() -> new AppException("Party not found"));
+        }
+
+        Visit visit;
+
+        // VISIT START
+        if (request.getId() == null) {
+            visit = modelMapper.map(request, Visit.class);
+            visit.setUserId(request.getUserId());
+            visit.setDeleted(false);
+            visit.setVisitStatus(VisitStatus.PENDING);
+        }
+        // VISIT END / REVISIT
+        else {
+            visit = visitRepo.findById(request.getId())
+                    .orElseThrow(() -> new AppException("Visit not found"));
+
+            // VALIDATION HERE
+            validateVisitTimings(visit, request);
+
+            visit.setVisitEnd(request.getVisitEnd());
+            visit.setVisitStatus(request.getVisitStatus());
+
+            if (request.getVisitStatus() == VisitStatus.REVISIT_SCHEDULED) {
+                visit.setReVisitDate(request.getReVisitDate());
+            }
+        }
+
+        Visit saved = visitRepo.save(visit);
+        return mapToDTO(saved, user, party);
+    }
+
     public VisitResponse updateVisit(VisitRequest request) throws AppException {
         Visit existing = visitRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
