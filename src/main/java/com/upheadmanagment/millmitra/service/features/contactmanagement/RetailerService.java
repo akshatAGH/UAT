@@ -65,7 +65,7 @@ public class RetailerService extends BaseService {
             retailer = retailerRepo.save(retailer);
         } catch (Exception e) {
             log.error("Error while saving retailer", e);
-            throw new AppException(massagesUtil.languageProcess("global.entity.notFound.message", null));
+            throw new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
         return mapFromRetailerEntity(retailer);
     }
@@ -80,7 +80,7 @@ public class RetailerService extends BaseService {
      * @throws EntityNotFoundException If the retailer is not found.
      */
     public RetailerDto deleteRetailer(Long id) throws EntityNotFoundException {
-        Retailer retailer = retailerRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
+        Retailer retailer = retailerRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
         retailer.setDeleted(true);
         retailerRepo.save(retailer);
         return mapFromRetailerEntity(retailer);
@@ -100,7 +100,7 @@ public class RetailerService extends BaseService {
     public RetailerDto updateRetailer(RetailerDto retailerDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Retailer retailer = retailerRepo.findById(retailerDTO.getId())
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getName(), retailer::setName);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getNameHindi(), retailer::setNameHindi);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getAddress(), retailer::setAddress);
@@ -160,7 +160,7 @@ public class RetailerService extends BaseService {
      * @throws EntityNotFoundException If the retailer is not found.
      */
     public RetailerDto getRetailerById(Long id) throws EntityNotFoundException {
-        Retailer retailer = retailerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
+        Retailer retailer = retailerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
         RetailerDto dto = mapFromRetailerEntity(retailer);
         return dto;
     }
