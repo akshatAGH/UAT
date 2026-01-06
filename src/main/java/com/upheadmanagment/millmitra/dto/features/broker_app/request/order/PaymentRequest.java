@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.order;
 
+import com.upheadmanagment.millmitra.enums.features.PaymentType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,6 +23,8 @@ public class PaymentRequest {
     private Long id;
     private Long orderId;
     private Long invoiceId;
+    private String invoiceNumber;
     private LocalDate paymentDate;
     private BigDecimal paymentAmount;
+    private PaymentType paymentType;
 }
