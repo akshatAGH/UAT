@@ -11,9 +11,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.Order
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.InvoiceBaseInfo;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.OrderResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.order.OrderService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +31,7 @@ public class OrderController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<OrderResponse>> createOrder(@RequestBody OrderRequest request) throws AppException, InvalidArgumentException {
+    public ResponseEntity<GlobalResponse<OrderResponse>> createOrder(@RequestBody OrderRequest request) {
         GlobalResponse<OrderResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
