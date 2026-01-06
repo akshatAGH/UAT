@@ -84,7 +84,7 @@ public class VisitService extends BrokerAppBaseService {
         return mapToDTO(saved, user, party);
     }
 
-    public VisitResponse updateVisit(VisitRequest request) throws AppException, InvalidArgumentException {
+    public VisitResponse updateVisit(VisitRequest request) throws AppException {
         Visit existing = visitRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
 
