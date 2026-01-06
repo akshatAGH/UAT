@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.enums.features.OrderStatus;
 import com.upheadmanagment.millmitra.enums.features.PaymentStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderSpecification;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.PaymentRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.ProductWiseDetailsRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
@@ -83,8 +84,8 @@ public class OrderService extends BrokerAppBaseService {
         return mapToDTO(entity);
     }
 
-    public List<OrderResponse> getAllOrders() {
-        List<Order> orders = orderRepo.findAllByDeletedFalse();
+    public List<OrderResponse> getAllOrders(Long userId, Long distributorId, Long retailerId) {
+        List<Order> orders = orderRepo.findAll(OrderSpecification.withFilters(userId, distributorId, retailerId));
         CompletableFuture<Map<Long, ProductBagMapping>> productBagMappingFuture = CompletableFuture.supplyAsync(() -> productBagMappingRepo.findAllByDeletedFalse()
                 .stream()
                 .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> pbm)));
