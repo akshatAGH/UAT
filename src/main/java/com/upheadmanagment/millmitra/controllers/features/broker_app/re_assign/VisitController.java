@@ -9,6 +9,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.UserVisitResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -21,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Controller for managing Visit entities.
@@ -91,6 +93,15 @@ public class VisitController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(visitService.addGeotag(request));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/grouped-by-user")
+    public ResponseEntity<GlobalResponse<List<UserVisitResponse>>> getVisitsByUserGrouped(@RequestParam(required = false) Long millId) throws AppException, JsonProcessingException {
+        GlobalResponse<List<UserVisitResponse>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(visitService.getVisitsByUserGrouped(millId));
         return ResponseEntity.ok(response);
     }
 
