@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -54,4 +55,10 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
     );
 
     Page<Visit> findAllByUserIdAndDeletedFalse(Long userId, Pageable pageable);
+
+    @Query(value = """
+                SELECT * FROM visit v WHERE v.deleted = false
+                AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
+            """, nativeQuery = true)
+    List<Visit> findAllByFilterGrouped(@Param("millIds") String millIds);
 }

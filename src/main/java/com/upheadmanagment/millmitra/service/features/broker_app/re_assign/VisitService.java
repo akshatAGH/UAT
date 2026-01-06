@@ -9,6 +9,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.UserVisitResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
@@ -269,5 +270,81 @@ public class VisitService extends BrokerAppBaseService {
 
         return mapToDTO(updated, user, party);
     }
+
+    /**
+     * Get all visits grouped by sales executive (user).
+     * Groups visits by their associated user and returns them with user details.
+     *
+     * @param millId Optional mill ID to filter visits by specific mill
+     * @return List of UserVisitResponse containing user details and their associated visits
+     * @throws AppException             if an error occurs while fetching visits
+     * @throws JsonProcessingException  if JSON processing fails
+     */
+    public List<UserVisitResponse> getVisitsByUserGrouped(Long millId) throws AppException, JsonProcessingException {
+        List<Visit> visits;
+
+        if (millId != null) {
+            // Get visits for specific mill
+            String millIdsJson = objectMapper.writeValueAsString(List.of(millId));
+            visits = visitRepo.findAllByFilterGrouped(millIdsJson);
+        } else {
+            // Get all visits
+            visits = visitRepo.findAll();
+        }
+
+        // Filter out deleted visits
+        visits = visits.stream().filter(v -> !v.isDeleted()).toList();
+
+        // Group visits by userId
+        Map<Long, List<Visit>> visitsByUser = visits.stream()
+                .collect(Collectors.groupingBy(Visit::getUserId));
+
+        // Fetch all unique user IDs in batch
+        List<Long> userIds = new ArrayList<>(visitsByUser.keySet());
+        List<User> users = userRepo.findByIdInAndDeletedFalse(userIds);
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, u -> u));
+
+        // Extract all unique party IDs for DISTRIBUTOR and TRADER visits
+        Set<Long> partyIds = new HashSet<>();
+        for (Visit visit : visits) {
+            if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                    visit.getVisitToType() == VisitPartyType.TRADER) {
+                partyIds.add(visit.getVisitTo());
+            }
+        }
+
+        // Batch fetch parties
+        List<Party> parties = partyIds.isEmpty() ? List.of() : partyRepo.findAllById(new ArrayList<>(partyIds));
+        Map<Long, Party> partyMap = parties.stream().collect(Collectors.toMap(Party::getId, p -> p));
+
+        // Build UserVisitResponse list
+        return visitsByUser.entrySet().stream()
+                .map(entry -> {
+                    Long userId = entry.getKey();
+                    List<Visit> userVisits = entry.getValue();
+                    User user = userMap.get(userId);
+
+                    // Map visits to VisitResponse
+                    List<VisitResponse> visitResponses = userVisits.stream()
+                            .map(visit -> {
+                                Party party = null;
+                                if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                                        visit.getVisitToType() == VisitPartyType.TRADER) {
+                                    party = partyMap.get(visit.getVisitTo());
+                                }
+                                VisitResponse visitResponse = mapToDTO(visit, user, party);
+                                visitResponse.setUser(null);
+                                return visitResponse;
+                            })
+                            .toList();
+
+                    return UserVisitResponse.builder()
+                            .user(user != null ? mapFromUserEntity(user) : null)
+                            .visits(visitResponses)
+                            .build();
+                })
+                .toList();
+    }
 }
+
 
