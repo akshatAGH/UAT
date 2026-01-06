@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.features.broker_app;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.AttendanceResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.document.DocumentResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.expense.ExpenseResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalProductResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.DailyGoalResponse;
@@ -22,6 +23,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.Reta
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
+import com.upheadmanagment.millmitra.entity.features.broker_app.document.Document;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoalProducts;
@@ -62,6 +64,13 @@ public class BrokerAppBaseService extends BaseService {
     private RetailerRepo retailerRepo;
     @Autowired
     private DistributorRepo distributorRepo;
+
+    protected DocumentResponse mapToDTO(Document document) {
+        if (document == null) {
+            return null;
+        }
+        return modelMapper.map(document, DocumentResponse.class);
+    }
 
     protected PaymentResponse mapToDTO(Payment payment) {
         if (payment == null) {
