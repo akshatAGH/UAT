@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -40,7 +40,6 @@ public class RetailerDto extends BaseDTO {
     @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
     private String email;
-    @RequireField(message = "State is required")
     private String state;
     private String stateHindi;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
