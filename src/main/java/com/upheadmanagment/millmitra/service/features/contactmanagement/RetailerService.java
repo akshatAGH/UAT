@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -12,7 +12,6 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.Reta
 import com.upheadmanagment.millmitra.entity.features.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -29,7 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.util.*;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -49,15 +48,14 @@ public class RetailerService extends BaseService {
      *
      * @param retailerDTO The retailer data to create or update.
      * @return The created or updated RetailerDTO.
-     * @throws AppException             If an error occurs while saving the retailer.
-     * @throws EntityNotFoundException  If the region does not exist.
-     * @throws InvalidArgumentException If invalid arguments are provided.
+     * @throws AppException            If an error occurs while saving the retailer.
+     * @throws EntityNotFoundException If the region does not exist.
      */
     @Transactional
-    public RetailerDto createRetailer(RetailerDto retailerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public RetailerDto createRetailer(RetailerDto retailerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         if (!regionRepo.existsById(retailerDTO.getAssociatedRegion())) {
-            throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null));
+            throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
         Retailer retailer = retailerRepo.findByWhatsappNumber(retailerDTO.getWhatsappNumber()).orElse(modelMapper.map(retailerDTO, Retailer.class));
         try {
@@ -67,7 +65,7 @@ public class RetailerService extends BaseService {
             retailer = retailerRepo.save(retailer);
         } catch (Exception e) {
             log.error("Error while saving retailer", e);
-            throw new AppException(massagesUtil.languageProcess("global.entity.notFound.message", null));
+            throw new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
         return mapFromRetailerEntity(retailer);
     }
@@ -82,7 +80,7 @@ public class RetailerService extends BaseService {
      * @throws EntityNotFoundException If the retailer is not found.
      */
     public RetailerDto deleteRetailer(Long id) throws EntityNotFoundException {
-        Retailer retailer = retailerRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
+        Retailer retailer = retailerRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
         retailer.setDeleted(true);
         retailerRepo.save(retailer);
         return mapFromRetailerEntity(retailer);
@@ -102,7 +100,7 @@ public class RetailerService extends BaseService {
     public RetailerDto updateRetailer(RetailerDto retailerDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Retailer retailer = retailerRepo.findById(retailerDTO.getId())
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getName(), retailer::setName);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getNameHindi(), retailer::setNameHindi);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getAddress(), retailer::setAddress);
@@ -162,7 +160,7 @@ public class RetailerService extends BaseService {
      * @throws EntityNotFoundException If the retailer is not found.
      */
     public RetailerDto getRetailerById(Long id) throws EntityNotFoundException {
-        Retailer retailer = retailerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
+        Retailer retailer = retailerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
         RetailerDto dto = mapFromRetailerEntity(retailer);
         return dto;
     }

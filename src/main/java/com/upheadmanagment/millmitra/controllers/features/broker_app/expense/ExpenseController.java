@@ -48,7 +48,7 @@ public class ExpenseController {
     public ResponseEntity<GlobalResponse<ExpenseResponse>> approveOrRejectExpense(
             @RequestParam(name = "expenseId") Long expenseId,
             @RequestParam(name = "status") ExpenseStatus status
-    ) throws EntityNotFoundException, InvalidArgumentException {
+    ) throws EntityNotFoundException, InvalidArgumentException, AppException {
         GlobalResponse<ExpenseResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
