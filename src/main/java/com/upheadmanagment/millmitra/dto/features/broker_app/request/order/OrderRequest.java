@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -23,5 +24,8 @@ public class OrderRequest {
     private Long id;
     private LocalDate orderDate;
     private BigDecimal orderValue;
-    private OrderStatus orderStatus; // update
+    private OrderStatus orderStatus;
+    private Long distributorId;
+    private Long retailerId;
+    private List<ProductWiseInfoRequest> productWiseDetails;
 }
