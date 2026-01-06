@@ -8,8 +8,8 @@ package com.upheadmanagment.millmitra.service.features.broker_app.re_assign;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
-import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.UserVisitResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
@@ -277,10 +277,9 @@ public class VisitService extends BrokerAppBaseService {
      *
      * @param millId Optional mill ID to filter visits by specific mill
      * @return List of UserVisitResponse containing user details and their associated visits
-     * @throws AppException             if an error occurs while fetching visits
-     * @throws JsonProcessingException  if JSON processing fails
+     * @throws JsonProcessingException if JSON processing fails
      */
-    public List<UserVisitResponse> getVisitsByUserGrouped(Long millId) throws AppException, JsonProcessingException {
+    public List<UserVisitResponse> getVisitsByUserGrouped(Long millId) throws JsonProcessingException {
         List<Visit> visits;
 
         if (millId != null) {
@@ -345,6 +344,7 @@ public class VisitService extends BrokerAppBaseService {
                 })
                 .toList();
     }
+
 }
 
 
