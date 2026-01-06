@@ -221,7 +221,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
 
         // Group orders by retailer
         Map<Long, BigDecimal> retailerSales = orders.stream()
-//                .filter(o -> o.getRetailerId() != null && o.getOrderStatus() == OrderStatus.DELIVERED)
+                .filter(o -> o.getRetailerId() != null)
                 .collect(Collectors.groupingBy(
                         Order::getRetailerId,
                         Collectors.mapping(
@@ -232,6 +232,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
 
         // Group orders by distributor
         Map<Long, BigDecimal> distributorSales = orders.stream()
+                .filter(o -> o.getDistributorId() != null)
 //                .filter(o -> o.getDistributorId() != null && o.getOrderStatus() == OrderStatus.DELIVERED)
                 .collect(Collectors.groupingBy(
                         Order::getDistributorId,
