@@ -27,5 +27,6 @@ public class OrderRequest {
     private OrderStatus orderStatus;
     private Long distributorId;
     private Long retailerId;
+    private Long visitId;
     private List<ProductWiseInfoRequest> productWiseDetails;
 }

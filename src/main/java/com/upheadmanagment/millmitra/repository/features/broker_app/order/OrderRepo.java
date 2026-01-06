@@ -9,11 +9,15 @@ package com.upheadmanagment.millmitra.repository.features.broker_app.order;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface OrderRepo extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
@@ -23,4 +27,9 @@ public interface OrderRepo extends JpaRepository<Order, Long>, JpaSpecificationE
     List<Order> findAllByDeletedFalse();
 
     List<Order> findAllByOrderDateBetweenAndDeletedFalse(LocalDate fromDate, LocalDate toDate);
+
+    @Query("SELECT DISTINCT o.visitId FROM Order o WHERE o.deleted = false AND o.visitId IS NOT NULL " +
+            "AND (:fromDate IS NULL OR o.createdAt >= :fromDate) " +
+            "AND (:toDate IS NULL OR o.createdAt <= :toDate)")
+    Set<Long> findAllVisitIdsByDateRange(@Param("fromDate") LocalDateTime fromDate, @Param("toDate") LocalDateTime toDate);
 }

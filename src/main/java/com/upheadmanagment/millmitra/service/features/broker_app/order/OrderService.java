@@ -21,9 +21,9 @@ import com.upheadmanagment.millmitra.enums.features.OrderStatus;
 import com.upheadmanagment.millmitra.enums.features.PaymentStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
-import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderSpecification;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.PaymentRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.ProductWiseDetailsRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.spec.OrderSpecification;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
@@ -73,6 +73,7 @@ public class OrderService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getOrderStatus(), entity::setOrderStatus);
         PartialUpdateUtil.updateIfNotNull(request.getDistributorId(), entity::setDistributorId);
         PartialUpdateUtil.updateIfNotNull(request.getRetailerId(), entity::setRetailerId);
+        PartialUpdateUtil.updateIfNotNull(request.getVisitId(), entity::setVisitId);
         Order updated = orderRepo.save(entity);
         updateProductWiseDetailsEntity(entity.getProductWiseDetails(), request.getProductWiseDetails(), updated.getId());
         return mapToDTO(updated);
@@ -84,8 +85,8 @@ public class OrderService extends BrokerAppBaseService {
         return mapToDTO(entity);
     }
 
-    public List<OrderResponse> getAllOrders(Long userId, Long distributorId, Long retailerId) {
-        List<Order> orders = orderRepo.findAll(OrderSpecification.withFilters(userId, distributorId, retailerId));
+    public List<OrderResponse> getAllOrders(Long userId, Long distributorId, Long retailerId, Long visitId) {
+        List<Order> orders = orderRepo.findAll(OrderSpecification.withFilters(userId, distributorId, retailerId, visitId));
         CompletableFuture<Map<Long, ProductBagMapping>> productBagMappingFuture = CompletableFuture.supplyAsync(() -> productBagMappingRepo.findAllByDeletedFalse()
                 .stream()
                 .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> pbm)));

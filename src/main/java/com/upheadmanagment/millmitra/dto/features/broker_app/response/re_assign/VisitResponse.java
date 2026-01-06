@@ -50,4 +50,5 @@ public class VisitResponse extends BaseDTO {
     private BaseDTO visitToDetails;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private UserDTO user;
+    private boolean orderPlaced;
 }

@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
@@ -20,7 +21,9 @@ import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.spec.OrderSpecification;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +46,7 @@ public class VisitService extends BrokerAppBaseService {
 
     private final VisitRepo visitRepo;
     private final PartyRepo partyRepo;
+    private final OrderRepo orderRepo;
 
     public VisitResponse createVisit(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
@@ -136,6 +140,15 @@ public class VisitService extends BrokerAppBaseService {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<Visit> visitPage;
 
+        Set<Long> visitIdsWithOrders = orderRepo.findAll(
+                        OrderSpecification.collectVisitId(
+                                visitDate != null ? visitDate.atStartOfDay() : null,
+                                visitDate != null ? visitDate.plusDays(1).atStartOfDay() : null
+                        ))
+                .stream()
+                .map(Order::getVisitId)
+                .collect(Collectors.toSet());
+
         Long effectiveUserId;
         List<Long> millIds;
         boolean isAll = false;
@@ -203,6 +216,10 @@ public class VisitService extends BrokerAppBaseService {
                         party = partyMap.get(visit.getVisitTo());
                     }
                     return mapToDTO(visit, userMap.get(visit.getUserId()), party);
+                })
+                .peek(response -> {
+                    // Set orderPlaced flag
+                    response.setOrderPlaced(visitIdsWithOrders.contains(response.getId()));
                 })
                 .toList();
 

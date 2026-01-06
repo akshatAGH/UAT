@@ -61,11 +61,12 @@ public class OrderController {
     public ResponseEntity<GlobalResponse<List<OrderResponse>>> getAllOrders(
             @RequestParam(name = "userId", required = false) Long userId,
             @RequestParam(name = "distributorId", required = false) Long distributorId,
-            @RequestParam(name = "retailerId", required = false) Long retailerId) {
+            @RequestParam(name = "retailerId", required = false) Long retailerId,
+            @RequestParam(name = "visitId", required = false) Long visitId) {
         GlobalResponse<List<OrderResponse>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(orderService.getAllOrders(userId, distributorId, retailerId));
+        response.setData(orderService.getAllOrders(userId, distributorId, retailerId, visitId));
         return ResponseEntity.ok(response);
     }
 

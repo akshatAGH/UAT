@@ -33,6 +33,7 @@ public class OrderResponse extends BaseDTO {
     private OrderStatus orderStatus;
     private Long distributorId;
     private Long retailerId;
+    private Long visitId;
     private PartyDto distributor;
     private RetailerDto retailer;
     private List<CategorySummaryResponse> categorySummaries;
