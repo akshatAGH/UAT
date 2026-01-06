@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,4 +20,6 @@ public interface OrderRepo extends JpaRepository<Order, Long> {
     Optional<Order> findByIdAndDeletedFalse(Long id);
 
     List<Order> findAllByDeletedFalse();
+
+    List<Order> findAllByOrderDateBetweenAndDeletedFalse(LocalDate fromDate, LocalDate toDate);
 }

@@ -8,15 +8,20 @@ package com.upheadmanagment.millmitra.service.features.broker_app.order;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.OrderRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.ProductWiseInfoRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.InvoiceBaseInfo;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.OrderResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.PaymentResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.ProductWiseInfoResponse;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
+import com.upheadmanagment.millmitra.entity.features.broker_app.order.Payment;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.ProductWiseDetails;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
+import com.upheadmanagment.millmitra.enums.features.PaymentStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.order.PaymentRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.ProductWiseDetailsRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
@@ -27,10 +32,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 @Service
@@ -40,6 +48,7 @@ public class OrderService extends BrokerAppBaseService {
     private final ProductBagMappingRepo productBagMappingRepo;
     private final OrderRepo orderRepo;
     private final ProductWiseDetailsRepo productWiseDetailsRepo;
+    private final PaymentRepo paymentRepo;
 
     @Transactional
     public OrderResponse createOrder(OrderRequest request) {
@@ -145,6 +154,36 @@ public class OrderService extends BrokerAppBaseService {
                 .collect(Collectors.toList());
     }
 
+    public List<InvoiceBaseInfo> getInvoiceBaseInfo(LocalDateTime fromDate, LocalDateTime toDate) {
+        List<Order> orders = orderRepo.findAllByOrderDateBetweenAndDeletedFalse(fromDate.toLocalDate(), toDate.toLocalDate());
+        Set<Long> orderIds = orders.stream().map(Order::getId).collect(Collectors.toSet());
+        List<Payment> payments = paymentRepo.findAllByOrderIdInAndDeletedFalse(orderIds);
+
+        return orders.stream().map(
+                entity -> {
+                    AtomicReference<BigDecimal> totalPayments = new AtomicReference<>(BigDecimal.ZERO);
+                    List<PaymentResponse> paymentsResponse = payments.stream()
+                            .filter(payment -> payment.getOrderId().equals(entity.getId()))
+                            .map(e -> {
+                                totalPayments.updateAndGet(current -> current.add(e.getPaymentAmount() != null ? e.getPaymentAmount() : BigDecimal.ZERO));
+                                return mapToDTO(e);
+                            }).toList();
+                    BigDecimal orderValue = entity.getOrderValue() != null ? entity.getOrderValue() : BigDecimal.ZERO;
+                    OrderResponse orderResponse = mapToDTO(entity);
+                    return InvoiceBaseInfo.builder()
+                            .order(orderResponse)
+                            .overallPaymentStatus(
+                                    determinePaymentStatus(
+                                            totalPayments.get(),
+                                            orderValue
+                                    )
+                            )
+                            .payments(paymentsResponse)
+                            .build();
+                }
+        ).collect(Collectors.toList());
+    }
+
     public void deleteOrder(Long orderId) throws EntityNotFoundException {
         Order entity = orderRepo.findByIdAndDeletedFalse(orderId)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.notFound.message", null)));
@@ -207,5 +246,15 @@ public class OrderService extends BrokerAppBaseService {
                     return new OrderResponse.CategorySummaryResponse(categoryName, products);
                 })
                 .collect(Collectors.toList());
+    }
+
+    private PaymentStatus determinePaymentStatus(BigDecimal totalPayments, BigDecimal orderValue) {
+        if (totalPayments.compareTo(BigDecimal.ZERO) == 0) {
+            return PaymentStatus.PENDING;
+        } else if (totalPayments.compareTo(orderValue) >= 0) {
+            return PaymentStatus.COMPLETED;
+        } else {
+            return PaymentStatus.PARTIALLY_PAID;
+        }
     }
 }

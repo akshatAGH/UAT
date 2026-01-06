@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.order.Payment;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,5 +22,7 @@ public interface PaymentRepo extends JpaRepository<Payment, Long> {
     List<Payment> findByDeletedFalse();
 
     List<Payment> findByOrderIdAndDeletedFalse(Long orderId);
+
+    List<Payment> findAllByOrderIdInAndDeletedFalse(Collection<Long> orderIds);
 }
 

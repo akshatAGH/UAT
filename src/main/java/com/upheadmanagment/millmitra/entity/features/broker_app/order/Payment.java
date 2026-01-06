@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.entity.features.broker_app.order;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
@@ -22,6 +28,7 @@ public class Payment extends BaseEntity {
     private Long id;
     private Long orderId;
     private Long invoiceId;
+    private Long invoiceNumber;
     private LocalDate paymentDate;
     private BigDecimal paymentAmount;
     private PaymentStatus paymentStatus;

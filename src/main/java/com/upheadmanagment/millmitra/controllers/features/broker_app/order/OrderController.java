@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.order;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.OrderRequest;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.InvoiceBaseInfo;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.OrderResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -20,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -81,6 +83,17 @@ public class OrderController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(orderService.getDefaultInfo());
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/invoice-base-info")
+    public ResponseEntity<GlobalResponse<List<InvoiceBaseInfo>>> getInvoiceBaseInfo(
+            @RequestParam(name = "fromDate") LocalDateTime fromDate,
+            @RequestParam(name = "toDate") LocalDateTime toDate) {
+        GlobalResponse<List<InvoiceBaseInfo>> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(orderService.getInvoiceBaseInfo(fromDate, toDate));
         return ResponseEntity.ok(response);
     }
 }
