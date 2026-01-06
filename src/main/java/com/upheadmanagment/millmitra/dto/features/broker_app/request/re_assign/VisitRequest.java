@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -26,6 +26,7 @@ import java.util.List;
 public class VisitRequest {
     private Long id;                 // REQUIRED for Visit End / Revisit
     private Long visitTo;
+    private Long userId;
     private VisitPartyType visitToType;
     private String visitLocation;
     private LocalDateTime visitStart;
@@ -41,10 +42,12 @@ public class VisitRequest {
     public void setLongitude(String longitude) {
         this.longitude = longitude;
     }
+
     @JsonSetter("lng")
     public void setLatitudeFromLng(String latitude) {
         this.latitude = latitude;
     }
+
     @JsonSetter("img")
     public void setImageUrlsFromImg(List<String> imageUrls) {
         this.imageUrls = imageUrls;
