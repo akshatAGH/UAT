@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.service.features.broker_app.expense;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.expense.ExpenseRequest;
@@ -35,7 +41,7 @@ public class ExpenseService extends BrokerAppBaseService {
         entity.setDeleted(false);
         entity.setUserId(user.getId());
         entity.setExpenseStatus(ExpenseStatus.PENDING);
-        if(Objects.isNull(request.getExpenseType())) {
+        if (Objects.isNull(request.getExpenseType())) {
             entity.setExpenseType(ExpenseType.OTHER_EXPENSES);
         }
         Expense saved = expenseRepo.save(entity);
@@ -57,7 +63,7 @@ public class ExpenseService extends BrokerAppBaseService {
     @Transactional
     public ExpenseResponse approveOrRejectExpense(Long expenseId, ExpenseStatus status) throws EntityNotFoundException, InvalidArgumentException, AppException {
         boolean isAdminOrSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name()) ||
-                        userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+                userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
 
         if (!isAdminOrSaleHead) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
@@ -81,7 +87,6 @@ public class ExpenseService extends BrokerAppBaseService {
         return mapToDTO(updated, expenseOwner);
     }
 
-
     public List<ExpenseResponse> getAllExpenses(ExpenseStatus expenseStatus, Long userId) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
         boolean isAdminOrSaleHead =
@@ -101,7 +106,7 @@ public class ExpenseService extends BrokerAppBaseService {
 
         List<Expense> expenses = expenseRepo.findAllWithFilters(effectiveUserId, expenseStatus);
         Set<Long> userIds = new HashSet<>();
-        for(Expense expense : expenses) {
+        for (Expense expense : expenses) {
             userIds.add(expense.getUserId());
         }
         List<Long> userIdList = userIds.stream().toList();
@@ -127,17 +132,40 @@ public class ExpenseService extends BrokerAppBaseService {
         BigDecimal approved = BigDecimal.ZERO;
 
         for (Object[] row : rows) {
+            if (row.length != 2) continue;
             ExpenseStatus status = (ExpenseStatus) row[0];
             BigDecimal amount = (BigDecimal) row[1];
 
             if (status == ExpenseStatus.PENDING) pending = amount;
             if (status == ExpenseStatus.APPROVED) approved = amount;
         }
+        List<ExpenseResponse> expenseResponses = getAllExpenses(ExpenseStatus.PENDING, effectiveUserId).stream().collect(
+                Collectors.collectingAndThen(
+                        Collectors.groupingBy(
+                                ExpenseResponse::getExpenseType,
+                                Collectors.reducing(
+                                        BigDecimal.ZERO,
+                                        ExpenseResponse::getAmount,
+                                        BigDecimal::add
+                                )
+                        ), map -> {
+                            List<ExpenseResponse> summaries = new ArrayList<>();
+                            for (Map.Entry<ExpenseType, BigDecimal> entry : map.entrySet()) {
+                                ExpenseResponse summary = new ExpenseResponse();
+                                summary.setExpenseType(entry.getKey());
+                                summary.setAmount(entry.getValue());
+                                summaries.add(summary);
+                            }
+                            return summaries;
+                        }
+                )
+        );
 
         return ExpenseSummary.builder()
                 .totalExpenses(pending.add(approved))
                 .pendingReimbursement(pending)
                 .reimbursed(approved)
+                .expenses(expenseResponses)
                 .build();
     }
 

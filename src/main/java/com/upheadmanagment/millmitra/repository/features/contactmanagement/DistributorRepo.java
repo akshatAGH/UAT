@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -15,6 +15,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,4 +31,6 @@ public interface DistributorRepo extends JpaRepository<Distributor, Long> {
     Page<Party> findAllActiveDistributorParties(@Param("millIds") List<Long> millIds, Pageable pageable);
 
     Optional<Distributor> findByParty_IdAndMillId(Long partyId, Long millId);
+
+    List<Distributor> findAllByIdInAndDeletedFalse(Collection<Long> ids);
 }

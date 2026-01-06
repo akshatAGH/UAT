@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.entity.features.broker_app.order;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.enums.features.PaymentStatus;
+import com.upheadmanagment.millmitra.enums.features.PaymentType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -28,8 +29,9 @@ public class Payment extends BaseEntity {
     private Long id;
     private Long orderId;
     private Long invoiceId;
-    private Long invoiceNumber;
+    private String invoiceNumber;
     private LocalDate paymentDate;
     private BigDecimal paymentAmount;
     private PaymentStatus paymentStatus;
+    private PaymentType paymentType;
 }

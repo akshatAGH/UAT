@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
 package com.upheadmanagment.millmitra.repository.features.broker_app.expense;
 
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
@@ -17,23 +23,22 @@ public interface ExpenseRepo extends JpaRepository<Expense, Long> {
     List<Expense> findAllByDeletedFalse();
 
     @Query("""
-        SELECT e FROM Expense e
-        WHERE e.deleted = false
-        AND (:userId IS NULL OR e.userId = :userId)
-        AND (:status IS NULL OR e.expenseStatus = :status)
-    """)
+                SELECT e FROM Expense e
+                WHERE e.deleted = false
+                AND (:userId IS NULL OR e.userId = :userId)
+                AND (:status IS NULL OR e.expenseStatus = :status)
+            """)
     List<Expense> findAllWithFilters(
             @Param("userId") Long userId,
             @Param("status") ExpenseStatus status
     );
 
     @Query("""
-        SELECT e.expenseStatus, COALESCE(SUM(e.amount), 0)
-        FROM Expense e
-        WHERE e.deleted = false
-        AND (:userId IS NULL OR e.userId = :userId)
-        GROUP BY e.expenseStatus
-    """)
+                SELECT e.expenseStatus, COALESCE(SUM(e.amount), 0)
+                FROM Expense e
+                WHERE e.deleted = false
+                AND (:userId IS NULL OR e.userId = :userId)
+                GROUP BY e.expenseStatus
+            """)
     List<Object[]> getExpenseSummary(Long userId);
-
 }

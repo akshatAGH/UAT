@@ -43,6 +43,8 @@ public class PaymentService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getInvoiceId(), entity::setInvoiceId);
         PartialUpdateUtil.updateIfNotNull(request.getPaymentDate(), entity::setPaymentDate);
         PartialUpdateUtil.updateIfNotNull(request.getPaymentAmount(), entity::setPaymentAmount);
+        PartialUpdateUtil.updateIfNotNull(request.getInvoiceNumber(), entity::setInvoiceNumber);
+        PartialUpdateUtil.updateIfNotNull(request.getPaymentType(), entity::setPaymentType);
         Payment updated = paymentRepo.save(entity);
         return mapToDTO(updated);
     }

@@ -54,7 +54,7 @@ public class RetailerService extends BaseService {
     @Transactional
     public RetailerDto createRetailer(RetailerDto retailerDTO) throws AppException, EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        if (!regionRepo.existsById(retailerDTO.getAssociatedRegion())) {
+        if (retailerDTO.getAssociatedRegion() != null && !regionRepo.existsById(retailerDTO.getAssociatedRegion())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
         Retailer retailer = retailerRepo.findByWhatsappNumber(retailerDTO.getWhatsappNumber()).orElse(modelMapper.map(retailerDTO, Retailer.class));
