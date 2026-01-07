@@ -160,7 +160,9 @@ public class BrokerAppBaseService extends BaseService {
         }
 
         response.setVisitToDetails(visitToDetails);
-        response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
+        if (user != null) {
+            response.setUser(Objects.requireNonNullElse(super.mapFromUserEntity(user), null));
+        }
         return response;
     }
 
