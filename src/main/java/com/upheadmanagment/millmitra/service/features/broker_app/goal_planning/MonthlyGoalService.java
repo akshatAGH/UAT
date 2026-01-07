@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.Mo
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalProductBaseRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
@@ -74,10 +75,12 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @return CustomResponseWithPage containing the list of monthly goals and pagination details.
      */
     public CustomResponseWithPage<List<MonthlyGoalResponse>, Object> getAllMonthlyGoals(Integer page, Integer size, Long salesExecutiveId,
-                                                                                        Integer monthOfYear, Integer year) {
+                                                                                        Integer monthOfYear, Integer year) throws AppException, InvalidArgumentException {
         CompletableFuture<List<ProductBagMapping>> productBagMappingsFuture = CompletableFuture.supplyAsync(productBagMappingRepo::findAllByDeletedFalse);
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
 
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_MANAGER.name()))
+            salesExecutiveId = userAuthProvider.getUser().getId();
         // Default to current month and year if not provided
         LocalDate now = LocalDate.now();
         int targetMonth = Objects.nonNull(monthOfYear) ? monthOfYear : now.getMonthValue();
@@ -108,8 +111,9 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         // Filter by salesExecutiveId if provided
         if (Objects.nonNull(salesExecutiveId)) {
+            Long finalSalesExecutiveId = salesExecutiveId;
             salesExecutives = salesExecutives.stream()
-                    .filter(se -> se.getId().equals(salesExecutiveId))
+                    .filter(se -> se.getId().equals(finalSalesExecutiveId))
                     .toList();
         }
 
