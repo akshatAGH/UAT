@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -52,6 +52,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -157,7 +158,8 @@ public class ProductionService {
      */
     public ProductionDetailsDTO getProductionDetails() throws AppException {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
-        LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0);
+        //Set Asia/Kolkata Offset
+        LocalTime currentTime = LocalDateTime.now().toLocalTime().withSecond(0).atOffset(ZoneOffset.ofHoursMinutes(5, 30)).toLocalTime();
 
         TimeFormat timeFormat = timeFormatRepo.findFirstByToHourBeforeOrderByToHourDesc(currentTime)
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.time.format.not.found", null)));
