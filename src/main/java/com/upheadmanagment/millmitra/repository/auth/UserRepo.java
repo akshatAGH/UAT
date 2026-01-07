@@ -32,6 +32,8 @@ public interface UserRepo extends JpaRepository<User, Long>, JpaSpecificationExe
 
     List<User> findByIdInAndDeletedFalse(List<Long> ids);
 
+    Page<User> findByIdInAndDeletedFalse(List<Long> ids, Pageable pageable);
+
     @Query("SELECT new com.upheadmanagment.millmitra.repository.helper.UserDetailsWithRoles(u.id, u.email, u.firstName, u.lastName,u.username, CAST(GROUP_CONCAT(r.roleName) AS string) ) " +
             "FROM User u JOIN UserRoles ur ON u.id = ur.userId AND ur.deleted = false LEFT JOIN Role r ON ur.roleId = r.id AND r.deleted= false WHERE u.deleted = false GROUP BY u.id")
     List<UserDetailsWithRoles> findAllUsers();
