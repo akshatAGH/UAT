@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.repository.auth.RoleRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserMillRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserRolesRepo;
+import com.upheadmanagment.millmitra.repository.auth.spec.UserSpecification;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -72,13 +73,14 @@ public class UserService extends BaseService {
     /**
      * Collects roles from the user and maps them to a list of strings.
      *
+     * @param role Optional role to filter users by
      * @return A list of role names.
      * @implNote This method retrieves all users from the repository, maps each user entity to a UserDTO,
      * @author SUNIT MAL
      * @since 09-12-25
      */
-    public List<UserDTO> findAllUser() {
-        return userRepository.findAllByDeletedFalse().stream().map(user -> {
+    public List<UserDTO> findAllUser(Roles role) {
+        return userRepository.findAll(UserSpecification.withFilters(role)).stream().map(user -> {
             // Map User to UserDTO
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Map and process mill details
