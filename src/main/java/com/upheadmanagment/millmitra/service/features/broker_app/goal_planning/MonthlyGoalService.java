@@ -78,9 +78,6 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                                                                                         Integer monthOfYear, Integer year) throws AppException, InvalidArgumentException {
         CompletableFuture<List<ProductBagMapping>> productBagMappingsFuture = CompletableFuture.supplyAsync(productBagMappingRepo::findAllByDeletedFalse);
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
-
-        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_MANAGER.name()))
-            salesExecutiveId = userAuthProvider.getUser().getId();
         // Default to current month and year if not provided
         LocalDate now = LocalDate.now();
         int targetMonth = Objects.nonNull(monthOfYear) ? monthOfYear : now.getMonthValue();
@@ -98,22 +95,23 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                     "",
                     pageable
             );
-        } else {
+        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
             salesExecutivePage = userRepo.findAllBaseOnRole(
                     Roles.SALE_MANAGER,
                     "",
                     userAuthProvider.getUserDetails().getMills(),
                     pageable
             );
+        } else {
+            salesExecutivePage = userRepo.findByIdInAndDeletedFalse(List.of(userAuthProvider.getUser().getId()), pageable);
         }
 
         List<User> salesExecutives = salesExecutivePage.getContent();
 
         // Filter by salesExecutiveId if provided
         if (Objects.nonNull(salesExecutiveId)) {
-            Long finalSalesExecutiveId = salesExecutiveId;
             salesExecutives = salesExecutives.stream()
-                    .filter(se -> se.getId().equals(finalSalesExecutiveId))
+                    .filter(se -> se.getId().equals(salesExecutiveId))
                     .toList();
         }
 
