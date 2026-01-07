@@ -34,6 +34,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -47,6 +48,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class UserService extends BaseService {
+    @Value("${system.username-sequence}")
+    private String usernameSequence;
     @Autowired
     private UserRepo userRepository;
     @Autowired
@@ -453,7 +456,7 @@ public class UserService extends BaseService {
      */
     private String usernameGenerator(SignUpDTO signUpDto) {
         int randomNum = (int) (Math.random() * 99999);
-        String username = signUpDto.getFirstName().toLowerCase() + signUpDto.getLastName().toLowerCase() + randomNum;
+        String username = usernameSequence + signUpDto.getFirstName().toLowerCase() + signUpDto.getLastName().toLowerCase() + randomNum;
         if (userRepository.findByUsernameAndDeletedFalse(username).isPresent()) {
             return usernameGenerator(signUpDto);
         }

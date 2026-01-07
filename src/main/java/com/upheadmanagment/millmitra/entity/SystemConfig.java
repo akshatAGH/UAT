@@ -1,0 +1,39 @@
+/*
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.envers.Audited;
+
+@EqualsAndHashCode(callSuper = true)
+@AllArgsConstructor
+@NoArgsConstructor
+@Data
+@Builder
+@Entity
+@Table
+@DynamicUpdate
+@Audited
+public class SystemConfig extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String featureKey;
+
+    @Enumerated(EnumType.STRING)
+    private FeatureValue featureValue;
+
+    private enum FeatureValue {
+        ENABLED,
+        DISABLED
+    }
+
+}
+
