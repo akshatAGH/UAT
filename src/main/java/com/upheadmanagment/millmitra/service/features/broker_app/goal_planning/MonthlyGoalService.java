@@ -749,8 +749,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         return mapToDTO(monthlyGoalProductBaseRepo.save(entity));
     }
 
-    public void deleteMonthlyGoalBaseOnParent(Long id)
-            throws AppException {
+    public void deleteMonthlyGoalBaseOnParent(Long id) {
 
         List<MonthlyGoalProductBase> entitys = monthlyGoalProductBaseRepo.findAllByMonthlyGoalIdAndDeletedFalse(id).stream().peek(
                 mgb -> mgb.setDeleted(true)
