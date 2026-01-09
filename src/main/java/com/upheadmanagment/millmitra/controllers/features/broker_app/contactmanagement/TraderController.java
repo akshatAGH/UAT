@@ -1,16 +1,15 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.controllers.features.contactmanagement;
+package com.upheadmanagment.millmitra.controllers.features.broker_app.contactmanagement;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
-import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.service.features.contactmanagement.TraderService;
+import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.TraderService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -38,9 +37,9 @@ public class TraderController implements BaseController {
      * @return ResponseEntity with success message
      */
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<PartyDto>> createTrader(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) {
+    public ResponseEntity<GlobalResponse<PartyDto>> createTrader(@RequestParam("partyId") Long partyId) {
         GlobalResponse<PartyDto> response = new GlobalResponse<>();
-        response.setData(traderService.createTrader(partyId, millId));
+        response.setData(traderService.createTrader(partyId));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
@@ -57,15 +56,14 @@ public class TraderController implements BaseController {
     @GetMapping("/get")
     public ResponseEntity<Object> getAllTrader(
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
-            @RequestParam(name = "size", defaultValue = "10", required = false) int size,
-            @RequestParam(name = "millId", required = false) Long millId
+            @RequestParam(name = "size", defaultValue = "10", required = false) int size
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
         );
-        response.setData(traderService.getAllTraders(page, size, millId));
+        response.setData(traderService.getAllTraders(page, size));
 
         return ResponseEntity.ok(response);
     }
@@ -77,9 +75,9 @@ public class TraderController implements BaseController {
      * @return ResponseEntity with success message
      */
     @DeleteMapping("/delete")
-    public ResponseEntity<GlobalResponse<Void>> deleteTrader(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) throws AppException {
-        traderService.deleteTrader(partyId, millId);
-        GlobalResponse<Void> response = new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<PartyDto>> deleteTrader(@RequestParam("partyId") Long partyId) {
+        GlobalResponse<PartyDto> response = new GlobalResponse<>();
+        response.setData(traderService.deleteTrader(partyId));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)

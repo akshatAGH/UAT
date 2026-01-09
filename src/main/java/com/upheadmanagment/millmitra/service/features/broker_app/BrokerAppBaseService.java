@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.Reta
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
+import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.document.Document;
 import com.upheadmanagment.millmitra.entity.features.broker_app.expense.Expense;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.DailyGoal;
@@ -34,9 +35,7 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.order.Payment;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Feedback;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
-import com.upheadmanagment.millmitra.entity.features.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
-import com.upheadmanagment.millmitra.repository.features.contactmanagement.DistributorRepo;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -62,8 +61,6 @@ public class BrokerAppBaseService extends BaseService {
     private RoutesRepo routesRepo;
     @Autowired
     private RetailerRepo retailerRepo;
-    @Autowired
-    private DistributorRepo distributorRepo;
 
     protected DocumentResponse mapToDTO(Document document) {
         if (document == null) {
@@ -89,8 +86,8 @@ public class BrokerAppBaseService extends BaseService {
                     .ifPresent(retailer -> response.setRetailer(mapFromRetailerEntity(retailer)));
         }
         if (order.getDistributorId() != null) {
-            distributorRepo.findById(order.getDistributorId()).ifPresent(
-                    distributor -> response.setDistributor(super.mapFromPartyEntity(distributor.getParty()))
+            partyRepo.findById(order.getDistributorId()).ifPresent(
+                    distributor -> response.setDistributor(super.mapFromPartyEntity(distributor))
             );
         }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -54,12 +54,10 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Party> findByWhatsappNumber(String whatsappNumber);
 
     List<Party> findAllByBlockFalseAndSalesSupplierTrue();
-    
+
     List<Party> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
 
     Optional<Party> findByIdAndDeletedFalse(Long id);
-
-    Optional<Party> findByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
 
     boolean existsByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
 
@@ -68,4 +66,14 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Party> findByWhatsappNumberAndIdNotAndDeletedFalse(String whatsappNumber, Long id);
 
     Optional<Party> findByWhatsappNumberAndDeletedFalse(String whatsappNumber);
+
+    Page<Party> findAllByDistributorTrueAndDeletedFalse(Pageable pageable);
+
+    Page<Party> findAllByTraderTrueAndDeletedFalse(Pageable pageable);
+
+    List<Party> findAllByIdInAndDistributorTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
+
+    List<Party> findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
+
+    Optional<Party> findByIdAndTraderTrueAndDeletedFalse(Long id);
 }

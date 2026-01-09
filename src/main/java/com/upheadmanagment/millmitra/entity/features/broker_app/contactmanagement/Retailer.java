@@ -4,7 +4,7 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.entity.features.contactmanagement;
+package com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
 import jakarta.persistence.*;
@@ -42,13 +42,12 @@ public class Retailer extends BaseEntity {
 
     private Long associatedRegion;
     private Long associatedPriceMillForSales;
-
     private String tallyPartyLedger;
-
     private String languagePreference;
 
     private String panNumber;
     //new field gst number
     private String gstNumber;
+    private Long associatedTrader;
 }
 

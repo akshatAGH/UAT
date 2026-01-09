@@ -4,15 +4,14 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.controllers.features.contactmanagement;
+package com.upheadmanagment.millmitra.controllers.features.broker_app.contactmanagement;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.features.contactmanagement.RetailerService;
+import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.RetailerService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,14 +88,13 @@ public class RetailerController {
      *
      * @param retailerDTO the DTO containing details of the retailer to be created
      * @return ResponseEntity containing a GlobalResponse with the created RetailerDTO details
-     * @throws AppException             if an error occurs while creating the retailer
-     * @throws EntityNotFoundException  if a required entity is not found during creation
-     * @throws InvalidArgumentException if the provided retailer details are invalid
+     * @throws AppException            if an error occurs while creating the retailer
+     * @throws EntityNotFoundException if a required entity is not found during creation
      * @implNote This endpoint allows the creation of a new retailer.
      * @apiNote {@code POST /api/v1/mill-mitra/retailer/create}
      */
     @PostMapping("/create")
-    public ResponseEntity<Object> createRetailer(@RequestBody @Valid RetailerDto retailerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> createRetailer(@RequestBody @Valid RetailerDto retailerDTO) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
         response.setData(retailerService.createRetailer(retailerDTO));
@@ -109,13 +107,12 @@ public class RetailerController {
      *
      * @param id the ID of the retailer to be deleted
      * @return ResponseEntity containing a GlobalResponse with the deletion status
-     * @throws EntityNotFoundException  if no retailer is found for the given ID
-     * @throws InvalidArgumentException if the provided ID is invalid
+     * @throws EntityNotFoundException if no retailer is found for the given ID
      * @implNote This endpoint deletes a retailer based on the provided ID.
      * @apiNote {@code DELETE /api/v1/mill-mitra/retailer/delete?id={id}}
      */
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteRetailer(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> deleteRetailer(@RequestParam(name = "id") Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -128,17 +125,28 @@ public class RetailerController {
      *
      * @param retailerDTO the DTO containing updated details of the retailer
      * @return ResponseEntity containing a GlobalResponse with the updated RetailerDTO details
-     * @throws EntityNotFoundException  if the retailer to be updated is not found
-     * @throws InvalidArgumentException if the provided retailer details are invalid
+     * @throws EntityNotFoundException if the retailer to be updated is not found
      * @implNote This endpoint allows the update of an existing retailer.
      * @apiNote {@code PUT /api/v1/mill-mitra/retailer/update}
      */
     @PutMapping("/update")
-    public ResponseEntity<Object> updateRetailer(@RequestBody @Valid RetailerDto retailerDTO) throws EntityNotFoundException, InvalidArgumentException {
+    public ResponseEntity<Object> updateRetailer(@RequestBody @Valid RetailerDto retailerDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(retailerService.updateRetailer(retailerDTO));
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/assign-trader")
+    public ResponseEntity<Object> assignTraderToRetailer(
+            @RequestParam("retailerId") Long retailerId,
+            @RequestParam("traderId") Long traderId
+    ) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(retailerService.associatedTrader(retailerId, traderId));
         return ResponseEntity.ok(response);
     }
 
