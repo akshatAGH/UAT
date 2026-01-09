@@ -58,11 +58,6 @@ public class PartyDto extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> segmentIds;
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private Boolean distributor;
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private Boolean trader;
-
     private Long totalSauda;
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
@@ -88,4 +83,7 @@ public class PartyDto extends BaseDTO {
     private String bankName;
     private String bankBranch;
     private String bankAddress;
+
+    private boolean distributor;
+    private boolean trader;
 }

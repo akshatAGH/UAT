@@ -1,16 +1,15 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.controllers.features.contactmanagement;
+package com.upheadmanagment.millmitra.controllers.features.broker_app.contactmanagement;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
-import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.service.features.contactmanagement.DistributorService;
+import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.DistributorService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -38,10 +37,10 @@ public class DistributorController implements BaseController {
      * @return ResponseEntity with success message
      */
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<PartyDto>> createDistributor(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) {
+    public ResponseEntity<GlobalResponse<PartyDto>> createDistributor(@RequestParam("partyId") Long partyId) {
         GlobalResponse<PartyDto> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(distributorService.createDistributor(partyId, millId));
+        response.setData(distributorService.createDistributor(partyId));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -54,13 +53,12 @@ public class DistributorController implements BaseController {
     @GetMapping("/get")
     public ResponseEntity<Object> getAllDistributors(
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
-            @RequestParam(name = "size", defaultValue = "10", required = false) int size,
-            @RequestParam(name = "millId", required = false) Long millId
+            @RequestParam(name = "size", defaultValue = "10", required = false) int size
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(distributorService.getAllDistributors(page, size, millId));
+        response.setData(distributorService.getAllDistributors(page, size));
 
         return ResponseEntity.ok(response);
     }
@@ -72,10 +70,9 @@ public class DistributorController implements BaseController {
      * @return ResponseEntity with success message
      */
     @DeleteMapping("/delete")
-    public ResponseEntity<GlobalResponse<Void>> deleteDistributor(@RequestParam("partyId") Long partyId, @RequestParam("millId") Long millId) throws AppException {
-
-        distributorService.deleteDistributor(partyId, millId);
-        GlobalResponse<Void> response = new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<PartyDto>> deleteDistributor(@RequestParam("partyId") Long partyId) {
+        GlobalResponse<PartyDto> response = new GlobalResponse<>();
+        response.setData(distributorService.deleteDistributor(partyId));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);

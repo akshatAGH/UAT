@@ -4,12 +4,12 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.service.features.contactmanagement;
+package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement;
 
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
-import com.upheadmanagment.millmitra.entity.features.contactmanagement.Retailer;
+import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
