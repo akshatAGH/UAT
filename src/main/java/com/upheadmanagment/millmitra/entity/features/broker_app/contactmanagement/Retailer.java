@@ -48,6 +48,6 @@ public class Retailer extends BaseEntity {
     private String panNumber;
     //new field gst number
     private String gstNumber;
-    private Long associatedParty;
+    private Long associatedTrader;
 }
 

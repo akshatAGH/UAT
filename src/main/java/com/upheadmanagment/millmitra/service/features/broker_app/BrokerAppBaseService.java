@@ -35,7 +35,6 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.order.Payment;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Feedback;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
-import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
@@ -62,8 +61,6 @@ public class BrokerAppBaseService extends BaseService {
     private RoutesRepo routesRepo;
     @Autowired
     private RetailerRepo retailerRepo;
-    @Autowired
-    private PartyRepo distributorRepo;
 
     protected DocumentResponse mapToDTO(Document document) {
         if (document == null) {

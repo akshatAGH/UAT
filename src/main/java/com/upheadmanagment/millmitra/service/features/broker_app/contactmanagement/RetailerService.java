@@ -9,12 +9,13 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
-import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
@@ -29,11 +30,16 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class RetailerService extends BaseService {
+public class RetailerService extends BrokerAppBaseService {
 
     private final ModelMapper modelMapper;
     private final RetailerRepo retailerRepo;
@@ -138,9 +144,19 @@ public class RetailerService extends BaseService {
     public ContainWithPageInformation getAllRetailers(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Retailer> retailerPage = retailerRepo.findAllByDeletedFalse(pageable);
+        Set<Long> associatedTraderIds = retailerPage.getContent().stream()
+                .map(Retailer::getAssociatedTrader)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, Party> traderMap = partyRepo.findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
+                .collect(Collectors.toMap(Party::getId, trader -> trader));
         List<RetailerDto> retailerDTOS = retailerPage.getContent().stream()
                 .map(retailer -> {
                     RetailerDto dto = mapFromRetailerEntity(retailer);
+                    if (retailer.getAssociatedTrader() != null)
+                        dto.setAssociatedTrader(
+                                super.mapFromPartyEntity(traderMap.get(retailer.getAssociatedTrader()))
+                        );
                     return dto;
                 })
                 .toList();
@@ -181,18 +197,18 @@ public class RetailerService extends BaseService {
         }
     }
 
-    /**
-     * Map Retailer entity to RetailerDTO
-     *
-     * @param retailer The retailer entity to map
-     * @return The mapped RetailerDTO
-     */
-    private RetailerDto mapFromRetailerEntity(Retailer retailer) {
-        if (retailer == null) {
-            return null;
-        }
-        return modelMapper.map(retailer, RetailerDto.class);
+    public RetailerDto associatedTrader(Long id, Long traderId) {
+        AtomicReference<Retailer> atomicReference = new AtomicReference<>();
+        retailerRepo.findByIdAndDeletedFalse(id).ifPresent(
+                retailer -> partyRepo.findByIdAndTraderTrueAndDeletedFalse(traderId).ifPresent(
+                        trader -> {
+                            retailer.setAssociatedTrader(trader.getId());
+                            retailerRepo.save(retailer);
+                            atomicReference.set(retailer);
+                        }
+                )
+        );
+        return mapFromRetailerEntity(atomicReference.get());
     }
-
 }
 

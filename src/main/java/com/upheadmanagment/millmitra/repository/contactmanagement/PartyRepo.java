@@ -74,4 +74,6 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     List<Party> findAllByIdInAndDistributorTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
 
     List<Party> findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
+
+    Optional<Party> findByIdAndTraderTrueAndDeletedFalse(Long id);
 }

@@ -77,5 +77,7 @@ public class RetailerDto extends BaseDTO {
     private String panNumber;
     //new field gst number
     private String gstNumber;
+
+    private PartyDto associatedTrader;
 }
 
