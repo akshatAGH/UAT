@@ -15,7 +15,7 @@ import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
-import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
@@ -563,9 +563,9 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         int previousMonth = targetMonth == 1 ? 12 : targetMonth - 1;
         int previousYear = targetMonth == 1 ? targetYear - 1 : targetYear;
 
-        // Get all parties
-        List<Party> parties =
-                partyRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
+        // Get all customers (sales suppliers)
+        List<Customer> parties =
+                customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
 
         // Filter by partyId if provided
         if (Objects.nonNull(partyId)) {
@@ -600,7 +600,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         }
 
         List<Long> partyIds = parties.stream()
-                .map(Party::getId)
+                .map(Customer::getId)
                 .toList();
 
         // Fetch current month goals for these parties
@@ -642,7 +642,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @return MonthlyGoalResponse containing the goal details.
      */
     private MonthlyGoalResponse buildMonthlyGoalResponseByParty(
-            Party party,
+            Customer party,
             Map<Long, MonthlyGoal> currentGoalsMap,
             Map<Long, MonthlyGoal> previousGoalsMap,
             int monthOfYear, int year) {
@@ -651,16 +651,13 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         MonthlyGoal previousGoal = previousGoalsMap.get(party.getId());
 
         if (currentGoal != null) {
-            // Goal exists - map all data
             MonthlyGoalResponse response = mapToDTO(currentGoal);
-            response.setParty(mapFromPartyEntity(party));
-            // previous month product targets are handled separately
+            response.setParty(mapFromCustomerEntityForSales(party));
             return response;
         } else {
-            // Goal does not exist - return response with null values but keep monthOfYear and year
             return MonthlyGoalResponse.builder()
                     .salesExecutive(null)
-                    .party(mapFromPartyEntity(party))
+                    .party(mapFromCustomerEntityForSales(party))
                     .monthOfYear(monthOfYear)
                     .year(year)
                     .build();

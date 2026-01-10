@@ -79,7 +79,4 @@ public class Party extends BaseEntity {
     private String bankName;
     private String bankBranch;
     private String bankAddress;
-
-    private boolean distributor;
-    private boolean trader;
 }

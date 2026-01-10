@@ -8,7 +8,7 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.contactman
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.DistributorService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
@@ -31,16 +31,16 @@ public class DistributorController implements BaseController {
     private final MassagesUtil massagesUtil;
 
     /**
-     * createDistributor - Creates a distributor using Party ID.
+     * createDistributor - Creates a distributor using Customer ID.
      *
-     * @param partyId ID of the party to be converted into distributor
+     * @param customerId ID of the customer to be converted into distributor
      * @return ResponseEntity with success message
      */
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<PartyDto>> createDistributor(@RequestParam("partyId") Long partyId) {
-        GlobalResponse<PartyDto> response = new GlobalResponse<>();
+    public ResponseEntity<GlobalResponse<CustomerDto>> createDistributor(@RequestParam("partyId") Long customerId) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
-        response.setData(distributorService.createDistributor(partyId));
+        response.setData(distributorService.createDistributor(customerId));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -64,18 +64,17 @@ public class DistributorController implements BaseController {
     }
 
     /**
-     * deleteDistributor - Deletes distributor by Party ID.
+     * deleteDistributor - Deletes distributor by Customer ID.
      *
-     * @param partyId Party ID / il ID
+     * @param customerId Customer ID
      * @return ResponseEntity with success message
      */
     @DeleteMapping("/delete")
-    public ResponseEntity<GlobalResponse<PartyDto>> deleteDistributor(@RequestParam("partyId") Long partyId) {
-        GlobalResponse<PartyDto> response = new GlobalResponse<>();
-        response.setData(distributorService.deleteDistributor(partyId));
+    public ResponseEntity<GlobalResponse<CustomerDto>> deleteDistributor(@RequestParam("partyId") Long customerId) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setData(distributorService.deleteDistributor(customerId));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
 }
-

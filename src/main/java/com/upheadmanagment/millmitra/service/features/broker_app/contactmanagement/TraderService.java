@@ -8,9 +8,9 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
-import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
-import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @RequiredArgsConstructor
 public class TraderService extends BrokerAppBaseService {
 
-    private final PartyRepo partyRepo;
+    private final CustomerRepo customerRepo;
 
     /**
      * getAllTraders - Retrieves a paginated list of all active Traders.
@@ -43,21 +43,21 @@ public class TraderService extends BrokerAppBaseService {
      * @param size it uses for pagination it represents size of page
      * @return returns CustomResponseWithPage containing list of TraderDto and pagination info
      */
-    public CustomResponseWithPage<List<PartyDto>, Object> getAllTraders(int page, int size) {
+    public CustomResponseWithPage<List<CustomerDto>, Object> getAllTraders(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
 
-        Page<Party> partyPage = partyRepo.findAllByTraderTrueAndDeletedFalse(pageable);
+        Page<Customer> customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
 
-        List<PartyDto> partyList = partyPage.getContent().stream()
-                .map(this::mapFromPartyEntity)
+        List<CustomerDto> partyList = customerPage.getContent().stream()
+                .map(this::mapFromCustomerEntityForSales)
                 .toList();
 
         return new CustomResponseWithPage<>(
                 partyList,
                 new Pagination(
-                        partyPage.getNumber(),
-                        partyPage.getTotalElements(),
-                        partyPage.getTotalPages()
+                        customerPage.getNumber(),
+                        customerPage.getTotalElements(),
+                        customerPage.getTotalPages()
                 ),
                 null
         );
@@ -72,30 +72,30 @@ public class TraderService extends BrokerAppBaseService {
      * 3. Ensure Trader does not already exist for Party
      * 4. Create and save Trader using shared primary key
      *
-     * @param partyId ID of the Party
+     * @param customerId ID of the Customer
      */
     @Transactional
-    public PartyDto createTrader(Long partyId) {
-        AtomicReference<Party> party = new AtomicReference<>(Party.builder().build());
-        partyRepo.findByIdAndDeletedFalse(partyId).ifPresent(partyEntity -> {
-            partyEntity.setTrader(true);
-            party.set(partyRepo.save(partyEntity));
+    public CustomerDto createTrader(Long customerId) {
+        AtomicReference<Customer> customer = new AtomicReference<>(Customer.builder().build());
+        customerRepo.findByIdAndDeletedFalse(customerId).ifPresent(customerEntity -> {
+            customerEntity.setTrader(true);
+            customer.set(customerRepo.save(customerEntity));
         });
-        return mapFromPartyEntity(party.get());
+        return this.mapFromCustomerEntityForSales(customer.get());
     }
 
     /**
      * deleteTrader - Deletes a trader by Party ID.
      *
-     * @param partyId Party ID / Trader ID
+     * @param customerId Customer ID / Trader ID
      */
     @Transactional
-    public PartyDto deleteTrader(Long partyId) {
-        AtomicReference<Party> party = new AtomicReference<>(Party.builder().build());
-        partyRepo.findByIdAndDeletedFalse(partyId).ifPresent(partyEntity -> {
-            partyEntity.setTrader(false);
-            party.set(partyRepo.save(partyEntity));
+    public CustomerDto deleteTrader(Long customerId) {
+        AtomicReference<Customer> customer = new AtomicReference<>(Customer.builder().build());
+        customerRepo.findByIdAndDeletedFalse(customerId).ifPresent(customerEntity -> {
+            customerEntity.setTrader(false);
+            customer.set(customerRepo.save(customerEntity));
         });
-        return mapFromPartyEntity(party.get());
+        return this.mapFromCustomerEntityForSales(customer.get());
     }
 }

@@ -7,12 +7,13 @@
 package com.upheadmanagment.millmitra.service.features.broker_app.dashboard;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.dashboard.BrokerDashboardResponse;
-import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalProductBaseRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
@@ -37,6 +38,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
     private final MonthlyGoalRepo monthlyGoalRepo;
     private final MonthlyGoalProductBaseRepo monthlyGoalProductBaseRepo;
     private final RetailerRepo retailerRepo;
+    private final CustomerRepo customerRepo;
 
     public BrokerDashboardResponse getDashboard(LocalDate fromDate, LocalDate toDate) {
         // Get all orders in the date range
@@ -285,17 +287,17 @@ public class BrokerDashboardService extends BrokerAppBaseService {
         // Fetch distributor info
         Set<Long> distributorIds = distributorSales.keySet();
         if (!distributorIds.isEmpty()) {
-            List<Party> parties = partyRepo.findAllByIdInAndDistributorTrueAndSalesSupplierTrueAndDeletedFalse(distributorIds);
-            for (Party party : parties) {
-                BigDecimal achieved = distributorSales.getOrDefault(party.getId(), BigDecimal.ZERO);
-                BigDecimal target = partyTargets.getOrDefault(party.getId(), BigDecimal.ZERO);
+            List<Customer> customers = customerRepo.findAllByIdInAndDistributorTrueAndSalesSupplierTrueAndDeletedFalse(distributorIds);
+            for (Customer customer : customers) {
+                BigDecimal achieved = distributorSales.getOrDefault(customer.getId(), BigDecimal.ZERO);
+                BigDecimal target = partyTargets.getOrDefault(customer.getId(), BigDecimal.ZERO);
                 BigDecimal percentage = target.compareTo(BigDecimal.ZERO) > 0
                         ? achieved.multiply(BigDecimal.valueOf(100)).divide(target, 2, RoundingMode.HALF_UP)
                         : BigDecimal.ZERO;
 
                 topCustomers.add(BrokerDashboardResponse.TopCustomer.builder()
-                        .customerId(party.getId())
-                        .customerName(party.getName())
+                        .customerId(customer.getId())
+                        .customerName(customer.getName())
                         .customerType("Distributor")
                         .target(target)
                         .achieved(achieved)

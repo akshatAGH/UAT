@@ -8,7 +8,7 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.contactman
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.TraderService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
@@ -31,15 +31,15 @@ public class TraderController implements BaseController {
     private final MassagesUtil massagesUtil;
 
     /**
-     * createTrader- Creates a Trader using Party ID.
+     * createTrader- Creates a Trader using Customer ID.
      *
-     * @param partyId ID of the party to be converted into Trader
+     * @param customerId ID of the customer to be converted into Trader
      * @return ResponseEntity with success message
      */
     @PostMapping("/create")
-    public ResponseEntity<GlobalResponse<PartyDto>> createTrader(@RequestParam("partyId") Long partyId) {
-        GlobalResponse<PartyDto> response = new GlobalResponse<>();
-        response.setData(traderService.createTrader(partyId));
+    public ResponseEntity<GlobalResponse<CustomerDto>> createTrader(@RequestParam("partyId") Long customerId) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setData(traderService.createTrader(customerId));
         response.setStatus(HttpStatus.CREATED.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
@@ -69,15 +69,15 @@ public class TraderController implements BaseController {
     }
 
     /**
-     * deleteTrader - Deletes trader by Party ID.
+     * deleteTrader - Deletes trader by Customer ID.
      *
-     * @param partyId Party ID / Trader ID
+     * @param customerId Customer ID / Trader ID
      * @return ResponseEntity with success message
      */
     @DeleteMapping("/delete")
-    public ResponseEntity<GlobalResponse<PartyDto>> deleteTrader(@RequestParam("partyId") Long partyId) {
-        GlobalResponse<PartyDto> response = new GlobalResponse<>();
-        response.setData(traderService.deleteTrader(partyId));
+    public ResponseEntity<GlobalResponse<CustomerDto>> deleteTrader(@RequestParam("partyId") Long customerId) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setData(traderService.deleteTrader(customerId));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
