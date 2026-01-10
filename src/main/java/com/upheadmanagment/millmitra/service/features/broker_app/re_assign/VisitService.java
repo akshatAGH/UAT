@@ -12,7 +12,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
-import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -20,7 +20,6 @@ import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.spec.OrderSpecification;
@@ -45,18 +44,17 @@ import java.util.stream.Collectors;
 public class VisitService extends BrokerAppBaseService {
 
     private final VisitRepo visitRepo;
-    private final PartyRepo partyRepo;
     private final OrderRepo orderRepo;
 
     public VisitResponse createVisit(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
 
-        // Only fetch party if visitToType is DISTRIBUTOR or TRADER
-        Party party = null;
+        // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
+        Customer customer = null;
         if (request.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
                 request.getVisitToType() == VisitPartyType.TRADER) {
-            party = partyRepo.findByIdAndDeletedFalse(request.getVisitTo())
-                    .orElseThrow(() -> new AppException("Party not found"));
+            customer = customerRepo.findByIdAndDeletedFalse(request.getVisitTo())
+                    .orElseThrow(() -> new AppException("Customer not found"));
         }
 
         Visit visit;
@@ -85,17 +83,17 @@ public class VisitService extends BrokerAppBaseService {
         }
 
         Visit saved = visitRepo.save(visit);
-        return mapToDTO(saved, user, party);
+        return mapToDTO(saved, user, customer);
     }
 
     public VisitResponse createVisitViaSealsHead(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = User.builder().build();
-        // Only fetch party if visitToType is DISTRIBUTOR or TRADER
-        Party party = null;
+        // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
+        Customer customer = null;
         if (request.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
                 request.getVisitToType() == VisitPartyType.TRADER) {
-            party = partyRepo.findByIdAndDeletedFalse(request.getVisitTo())
-                    .orElseThrow(() -> new AppException("Party not found"));
+            customer = customerRepo.findByIdAndDeletedFalse(request.getVisitTo())
+                    .orElseThrow(() -> new AppException("Customer not found"));
         }
 
         Visit visit;
@@ -124,7 +122,7 @@ public class VisitService extends BrokerAppBaseService {
         }
 
         Visit saved = visitRepo.save(visit);
-        return mapToDTO(saved, user, party);
+        return mapToDTO(saved, user, customer);
     }
 
     public VisitResponse updateVisit(VisitRequest request) throws AppException {
@@ -150,14 +148,14 @@ public class VisitService extends BrokerAppBaseService {
         User user = userRepo.findById(visit.getUserId())
                 .orElseThrow(() -> new AppException("User not found"));
 
-        // Only fetch party if visitToType is DISTRIBUTOR or TRADER
-        Party party = null;
+        // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
+        Customer customer = null;
         if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
                 visit.getVisitToType() == VisitPartyType.TRADER) {
-            party = partyRepo.findByIdAndDeletedFalse(visit.getVisitTo()).orElse(null);
+            customer = customerRepo.findByIdAndDeletedFalse(visit.getVisitTo()).orElse(null);
         }
 
-        return mapToDTO(visit, user, party);
+        return mapToDTO(visit, user, customer);
     }
 
     public VisitResponse deleteVisit(Long id) throws AppException {
@@ -227,7 +225,6 @@ public class VisitService extends BrokerAppBaseService {
         Set<Long> partyIds = new HashSet<>();
         for (Visit visit : visits) {
             userIds.add(visit.getUserId());
-            // Only collect party IDs for DISTRIBUTOR and TRADER types
             if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
                     visit.getVisitToType() == VisitPartyType.TRADER) {
                 partyIds.add(visit.getVisitTo());
@@ -239,22 +236,22 @@ public class VisitService extends BrokerAppBaseService {
 
         // Batch fetch users and parties in O(k) time where k is the number of unique IDs
         List<User> users = userRepo.findByIdInAndDeletedFalse(userIdList);
-        List<Party> parties = partyIdList.isEmpty() ? List.of() : partyRepo.findAllById(partyIdList);
+        List<Customer> customers = partyIdList.isEmpty() ? List.of() : customerRepo.findAllById(partyIdList);
 
         // Create maps for O(1) lookup
         Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, u -> u));
-        Map<Long, Party> partyMap = parties.stream().collect(Collectors.toMap(Party::getId, p -> p));
+        Map<Long, Customer> customerMap = customers.stream().collect(Collectors.toMap(Customer::getId, c -> c));
 
         // Map visits to responses with user and party details - O(n) time
         // For DISTRIBUTOR/TRADER, pass the party; for others, mapToDTO handles the lookup internally
         List<VisitResponse> responses = visits.stream()
                 .map(visit -> {
-                    Party party = null;
+                    Customer customer = null;
                     if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
                             visit.getVisitToType() == VisitPartyType.TRADER) {
-                        party = partyMap.get(visit.getVisitTo());
+                        customer = customerMap.get(visit.getVisitTo());
                     }
-                    return mapToDTO(visit, userMap.get(visit.getUserId()), party);
+                    return mapToDTO(visit, userMap.get(visit.getUserId()), customer);
                 })
                 .peek(response -> {
                     // Set orderPlaced flag
@@ -317,14 +314,14 @@ public class VisitService extends BrokerAppBaseService {
         User user = userRepo.findById(updated.getUserId())
                 .orElseThrow(() -> new AppException("User not found"));
 
-        // Only fetch party if visitToType is DISTRIBUTOR or TRADER
-        Party party = null;
+        // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
+        Customer customer = null;
         if (updated.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
                 updated.getVisitToType() == VisitPartyType.TRADER) {
-            party = partyRepo.findByIdAndDeletedFalse(updated.getVisitTo()).orElse(null);
+            customer = customerRepo.findByIdAndDeletedFalse(updated.getVisitTo()).orElse(null);
         }
 
-        return mapToDTO(updated, user, party);
+        return mapToDTO(updated, user, customer);
     }
 
     /**
@@ -369,8 +366,8 @@ public class VisitService extends BrokerAppBaseService {
         }
 
         // Batch fetch parties
-        List<Party> parties = partyIds.isEmpty() ? List.of() : partyRepo.findAllById(new ArrayList<>(partyIds));
-        Map<Long, Party> partyMap = parties.stream().collect(Collectors.toMap(Party::getId, p -> p));
+        List<Customer> customers = partyIds.isEmpty() ? List.of() : customerRepo.findAllById(new ArrayList<>(partyIds));
+        Map<Long, Customer> customerMap = customers.stream().collect(Collectors.toMap(Customer::getId, c -> c));
 
         // Build UserVisitResponse list
         return visitsByUser.entrySet().stream()
@@ -382,12 +379,12 @@ public class VisitService extends BrokerAppBaseService {
                     // Map visits to VisitResponse
                     List<VisitResponse> visitResponses = userVisits.stream()
                             .map(visit -> {
-                                Party party = null;
+                                Customer customer = null;
                                 if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
                                         visit.getVisitToType() == VisitPartyType.TRADER) {
-                                    party = partyMap.get(visit.getVisitTo());
+                                    customer = customerMap.get(visit.getVisitTo());
                                 }
-                                VisitResponse visitResponse = mapToDTO(visit, user, party);
+                                VisitResponse visitResponse = mapToDTO(visit, user, customer);
                                 visitResponse.setUser(null);
                                 return visitResponse;
                             })
@@ -402,5 +399,3 @@ public class VisitService extends BrokerAppBaseService {
     }
 
 }
-
-

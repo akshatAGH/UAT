@@ -8,9 +8,9 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
-import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
-import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -34,28 +34,28 @@ import java.util.concurrent.atomic.AtomicReference;
 @RequiredArgsConstructor
 public class DistributorService extends BrokerAppBaseService {
 
-    private final PartyRepo partyRepo;
+    private final CustomerRepo customerRepo;
 
     /**
      * getAllDistributors - Retrieves all distributors.
      *
      * @return List of all distributors
      */
-    public CustomResponseWithPage<List<PartyDto>, Object> getAllDistributors(int page, int size) {
+    public CustomResponseWithPage<List<CustomerDto>, Object> getAllDistributors(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
 
-        Page<Party> partyPage = partyRepo.findAllByDistributorTrueAndDeletedFalse(pageable);
+        Page<Customer> customerPage = customerRepo.findAllByDistributorTrueAndDeletedFalse(pageable);
 
-        List<PartyDto> partyList = partyPage.getContent().stream()
-                .map(this::mapFromPartyEntity)
+        List<CustomerDto> partyList = customerPage.getContent().stream()
+                .map(this::mapFromCustomerEntityForSales)
                 .toList();
 
         return new CustomResponseWithPage<>(
                 partyList,
                 new Pagination(
-                        partyPage.getNumber(),
-                        partyPage.getTotalElements(),
-                        partyPage.getTotalPages()
+                        customerPage.getNumber(),
+                        customerPage.getTotalElements(),
+                        customerPage.getTotalPages()
                 ),
                 null
         );
@@ -70,30 +70,30 @@ public class DistributorService extends BrokerAppBaseService {
      * 3. Ensure Distributor does not already exist for Party
      * 4. Create and save Distributor using shared primary key
      *
-     * @param partyId ID of the Party
+     * @param customerId ID of the Party
      */
     @Transactional
-    public PartyDto createDistributor(Long partyId) {
-        AtomicReference<Party> party = new AtomicReference<>(Party.builder().build());
-        partyRepo.findByIdAndDeletedFalse(partyId).ifPresent(partyEntity -> {
-            partyEntity.setDistributor(true);
-            party.set(partyRepo.save(partyEntity));
+    public CustomerDto createDistributor(Long customerId) {
+        AtomicReference<Customer> customer = new AtomicReference<>(Customer.builder().build());
+        customerRepo.findByIdAndDeletedFalse(customerId).ifPresent(customerEntity -> {
+            customerEntity.setDistributor(true);
+            customer.set(customerRepo.save(customerEntity));
         });
-        return mapFromPartyEntity(party.get());
+        return this.mapFromCustomerEntityForSales(customer.get());
     }
 
     /**
      * deleteDistributor - Deletes a distributor by Party ID.
      *
-     * @param partyId Party ID / Distributor ID
+     * @param customerId Party ID / Distributor ID
      */
     @Transactional
-    public PartyDto deleteDistributor(Long partyId) {
-        AtomicReference<Party> party = new AtomicReference<>(Party.builder().build());
-        partyRepo.findByIdAndDeletedFalse(partyId).ifPresent(partyEntity -> {
-            partyEntity.setDistributor(false);
-            party.set(partyRepo.save(partyEntity));
+    public CustomerDto deleteDistributor(Long customerId) {
+        AtomicReference<Customer> customer = new AtomicReference<>(Customer.builder().build());
+        customerRepo.findByIdAndDeletedFalse(customerId).ifPresent(customerEntity -> {
+            customerEntity.setDistributor(false);
+            customer.set(customerRepo.save(customerEntity));
         });
-        return mapFromPartyEntity(party.get());
+        return this.mapFromCustomerEntityForSales(customer.get());
     }
 }

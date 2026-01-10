@@ -83,7 +83,4 @@ public class PartyDto extends BaseDTO {
     private String bankName;
     private String bankBranch;
     private String bankAddress;
-
-    private boolean distributor;
-    private boolean trader;
 }

@@ -9,10 +9,11 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
-import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
@@ -45,6 +46,7 @@ public class RetailerService extends BrokerAppBaseService {
     private final RetailerRepo retailerRepo;
     private final MassagesUtil massagesUtil;
     private final RegionRepo regionRepo;
+    private final CustomerRepo customerRepo;
 
     /**
      * createRetailer - Creates a new retailer or updates an existing one.
@@ -148,14 +150,14 @@ public class RetailerService extends BrokerAppBaseService {
                 .map(Retailer::getAssociatedTrader)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, Party> traderMap = partyRepo.findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
-                .collect(Collectors.toMap(Party::getId, trader -> trader));
+        Map<Long, Customer> traderMap = customerRepo.findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
+                .collect(Collectors.toMap(Customer::getId, trader -> trader));
         List<RetailerDto> retailerDTOS = retailerPage.getContent().stream()
                 .map(retailer -> {
                     RetailerDto dto = mapFromRetailerEntity(retailer);
                     if (retailer.getAssociatedTrader() != null)
                         dto.setAssociatedTrader(
-                                super.mapFromPartyEntity(traderMap.get(retailer.getAssociatedTrader()))
+                                super.mapFromCustomerEntityForSales(traderMap.get(retailer.getAssociatedTrader()))
                         );
                     return dto;
                 })
@@ -200,7 +202,7 @@ public class RetailerService extends BrokerAppBaseService {
     public RetailerDto associatedTrader(Long id, Long traderId) {
         AtomicReference<Retailer> atomicReference = new AtomicReference<>();
         retailerRepo.findByIdAndDeletedFalse(id).ifPresent(
-                retailer -> partyRepo.findByIdAndTraderTrueAndDeletedFalse(traderId).ifPresent(
+                retailer -> customerRepo.findByIdAndTraderTrueAndDeletedFalse(traderId).ifPresent(
                         trader -> {
                             retailer.setAssociatedTrader(trader.getId());
                             retailerRepo.save(retailer);
@@ -211,4 +213,3 @@ public class RetailerService extends BrokerAppBaseService {
         return mapFromRetailerEntity(atomicReference.get());
     }
 }
-

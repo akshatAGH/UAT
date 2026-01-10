@@ -9,7 +9,7 @@ package com.upheadmanagment.millmitra.dto.features.broker_app.response.order;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
 import lombok.*;
@@ -34,7 +34,7 @@ public class OrderResponse extends BaseDTO {
     private Long distributorId;
     private Long retailerId;
     private Long visitId;
-    private PartyDto distributor;
+    private CustomerDto distributor;
     private RetailerDto retailer;
     private List<CategorySummaryResponse> categorySummaries;
 

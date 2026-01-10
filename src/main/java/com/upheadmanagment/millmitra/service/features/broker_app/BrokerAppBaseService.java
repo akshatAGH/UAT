@@ -21,7 +21,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.Rout
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.entity.auth.User;
-import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.document.Document;
@@ -86,8 +86,8 @@ public class BrokerAppBaseService extends BaseService {
                     .ifPresent(retailer -> response.setRetailer(mapFromRetailerEntity(retailer)));
         }
         if (order.getDistributorId() != null) {
-            partyRepo.findById(order.getDistributorId()).ifPresent(
-                    distributor -> response.setDistributor(super.mapFromPartyEntity(distributor))
+            customerRepo.findById(order.getDistributorId()).ifPresent(
+                    distributor -> response.setDistributor(this.mapFromCustomerEntityForSales(distributor))
             );
         }
 
@@ -116,7 +116,7 @@ public class BrokerAppBaseService extends BaseService {
         return response;
     }
 
-    protected VisitResponse mapToDTO(Visit visit, User user, Party party) {
+    protected VisitResponse mapToDTO(Visit visit, User user, Customer customer) {
         if (visit == null) {
             return null;
         }
@@ -128,12 +128,12 @@ public class BrokerAppBaseService extends BaseService {
             switch (visit.getVisitToType()) {
                 case DISTRIBUTOR:
                 case TRADER:
-                    // For DISTRIBUTOR and TRADER, return PartyDto
-                    if (party != null) {
-                        visitToDetails = super.mapFromPartyEntity(party);
+                    // For DISTRIBUTOR and TRADER, return CustomerDto
+                    if (customer != null) {
+                        visitToDetails = super.mapFromCustomerEntityForSales(customer);
                     } else {
-                        visitToDetails = partyRepo.findByIdAndDeletedFalse(visit.getVisitTo())
-                                .map(super::mapFromPartyEntity)
+                        visitToDetails = customerRepo.findByIdAndDeletedFalse(visit.getVisitTo())
+                                .map(super::mapFromCustomerEntityForSales)
                                 .orElse(null);
                     }
                     break;
@@ -151,9 +151,9 @@ public class BrokerAppBaseService extends BaseService {
                             .orElse(null);
                     break;
             }
-        } else if (party != null) {
-            // Fallback: if visitToType is null, use party if provided
-            visitToDetails = super.mapFromPartyEntity(party);
+        } else if (customer != null) {
+            // Fallback: if visitToType is null, use customer if provided
+            visitToDetails = super.mapFromCustomerEntityForSales(customer);
         }
 
         response.setVisitToDetails(visitToDetails);
@@ -292,10 +292,10 @@ public class BrokerAppBaseService extends BaseService {
                     .ifPresent(user -> response.setSalesExecutive(mapFromUserEntity(user)));
         }
 
-        // Map party from Party entity
+        // Map party (customer for sales) from Customer entity
         if (monthlyGoal.getPartyId() != null) {
-            partyRepo.findById(monthlyGoal.getPartyId())
-                    .ifPresent(party -> response.setParty(mapFromPartyEntity(party)));
+            customerRepo.findByIdAndDeletedFalse(monthlyGoal.getPartyId())
+                    .ifPresent(customer -> response.setParty(mapFromCustomerEntityForSales(customer)));
         }
 
         // Note: product-level targets are now stored in MonthlyGoalProductBase entity

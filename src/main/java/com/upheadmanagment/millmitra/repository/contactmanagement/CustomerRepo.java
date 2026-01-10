@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -59,4 +59,15 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
     Optional<Customer> findByIdAndDeletedFalse(Long id);
 
     Optional<Customer> findByWhatsappNumberAndDeletedFalse(String whatsappNumber);
+
+    // Distributor / Trader (moved from Party)
+    Page<Customer> findAllByDistributorTrueAndDeletedFalse(Pageable pageable);
+
+    Page<Customer> findAllByTraderTrueAndDeletedFalse(Pageable pageable);
+
+    List<Customer> findAllByIdInAndDistributorTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
+
+    List<Customer> findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
+
+    Optional<Customer> findByIdAndTraderTrueAndDeletedFalse(Long id);
 }
