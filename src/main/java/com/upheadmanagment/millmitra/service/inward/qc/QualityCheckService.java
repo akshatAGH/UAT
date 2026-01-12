@@ -25,6 +25,7 @@ import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.dynamic_form.Questions;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.purchase.QualityCheckType;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.purchase.form.ElementType;
 import com.upheadmanagment.millmitra.enums.purchase.form.FormSuffix;
@@ -54,12 +55,14 @@ import org.springframework.util.StringUtils;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -236,18 +239,21 @@ public class QualityCheckService extends BaseService {
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
+            qualityCheckReport.setQualityCheckType(QualityCheckType.INITIAL);
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
             sendInitialQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
             sendInitialQCCompleteToUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
             sendInitialQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
         } else if (inboundDetails.getIntermediateQualityCheckReportId() == null) {
             inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
+            qualityCheckReport.setQualityCheckType(QualityCheckType.INTERMEDIATE);
             inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
             sendIntermediateQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
             sendIntermediateQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
             sendIntermediateQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
         } else {
             inboundDetails.setFinalQualityCheckReportId(qualityCheckReport.getId());
+            qualityCheckReport.setQualityCheckType(QualityCheckType.FINAL);
             inboundDetails.setSaudaStatus(SaudaStatus.QC_FINAL_COMPLETE);
             sendFinalQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
             sendFinalQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
@@ -265,14 +271,46 @@ public class QualityCheckService extends BaseService {
                     e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
             );
             sendQCclaimRequiredNotification(inboundDetails);
-            // Save QC Claim details when all QC reports are completed mainly for final QC report todo: Need to boolean value calculation base on all 3 QC reports
+            QCDataRecord otherQcReport = collectAllQCData(qualityCheckReport.getSaudaId(), qualityCheckReport.getShipmentId());
+
+            BigDecimal averageMoisture = moisture.value() != null && moisture.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    moisture.value().add(otherQcReport.moisture()).divide(BigDecimal.valueOf(otherQcReport.moistureCount() + 1), 2, RoundingMode.HALF_UP)
+                    : otherQcReport.moisture().divide(
+                    BigDecimal.valueOf(otherQcReport.moistureCount() > 0 ? otherQcReport.moistureCount() : 1), 2, RoundingMode.HALF_UP);
+
+            BigDecimal averageHectorLiter = hectorLiter.value() != null && hectorLiter.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    hectorLiter.value().add(otherQcReport.hectorLiter()).divide(BigDecimal.valueOf(otherQcReport.hectorLiterCount() + 1), 2, RoundingMode.HALF_UP)
+                    : otherQcReport.hectorLiter().divide(
+                    BigDecimal.valueOf(otherQcReport.hectorLiterCount() > 0 ? otherQcReport.hectorLiterCount() : 1), 2, RoundingMode.HALF_UP);
+
+            BigDecimal averageRefraction = refraction.value() != null && refraction.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    refraction.value().add(otherQcReport.refraction()).divide(BigDecimal.valueOf(otherQcReport.refractionCount() + 1), 2, RoundingMode.HALF_UP)
+                    : otherQcReport.refraction().divide(
+                    BigDecimal.valueOf(otherQcReport.refractionCount() > 0 ? otherQcReport.refractionCount() : 1), 2, RoundingMode.HALF_UP);
+
+            BigDecimal averageGluten = gluten.value() != null && gluten.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    gluten.value().add(otherQcReport.gluten()).divide(BigDecimal.valueOf(otherQcReport.glutenCount() + 1), 2, RoundingMode.HALF_UP)
+                    : otherQcReport.gluten().divide(
+                    BigDecimal.valueOf(otherQcReport.glutenCount() > 0 ? otherQcReport.glutenCount() : 1), 2, RoundingMode.HALF_UP);
+
+            BigDecimal averageSedimentationValue = sedimentationValue.value() != null && sedimentationValue.value().compareTo(BigDecimal.ZERO) > 0 ?
+                    sedimentationValue.value().add(otherQcReport.sedimentationValue()).divide(BigDecimal.valueOf(otherQcReport.sedimentationValueCount() + 1), 2, RoundingMode.HALF_UP)
+                    : otherQcReport.sedimentationValue().divide(
+                    BigDecimal.valueOf(otherQcReport.sedimentationValueCount() > 0 ? otherQcReport.sedimentationValueCount() : 1), 2, RoundingMode.HALF_UP);
+
+            // Save QC Claim details when all QC reports are completed mainly for final QC report
+            boolean isFinalMoistureClaim = isWithinLimit("moisture", averageMoisture);
+            boolean isFinalHectorLiterClaim = isWithinLimit("hectorLiter", averageHectorLiter);
+            boolean isFinalRefractionClaim = isWithinLimit("refraction", averageRefraction);
+            boolean isFinalGluten = isWithinLimit("gluten", averageGluten);
+            boolean isFinalSedimentationValue = isWithinLimit("sedimentationValue", averageSedimentationValue);
             qcClaimRepo.save(QCClaim.builder()
                     .qualityCheckReportId(qualityCheckReport.getId())
-                    .hectorLiterClaim(isHectorLiterClaim)
-                    .moistureClaim(isMoistureClaim)
-                    .refractionClaim(isRefractionClaim)
-                    .glutenClaim(isGluten)
-                    .sedimentationValueClaim(isSedimentationValue)
+                    .hectorLiterClaim(isFinalHectorLiterClaim)
+                    .moistureClaim(isFinalMoistureClaim)
+                    .refractionClaim(isFinalRefractionClaim)
+                    .glutenClaim(isFinalGluten)
+                    .sedimentationValueClaim(isFinalSedimentationValue)
                     .build());
         }
 
@@ -939,4 +977,77 @@ public class QualityCheckService extends BaseService {
         }
     }
 
+    /**
+     * collectAllQCData - Collects and aggregates quality check data for a given sauda and shipment.
+     * <p>
+     * Logic:
+     * This method retrieves all quality check reports for a specific shipment and sauda,
+     * then aggregates the values (moisture, hectorLiter, refraction, gluten, sedimentationValue)
+     * from these reports into a single QualityCheckReport object.
+     *
+     * @param saudaId    The ID of the sauda.
+     * @param shipmentId The ID of the shipment.
+     * @return A QualityCheckReport object containing the aggregated values from all relevant QC reports.
+     */
+    private QCDataRecord collectAllQCData(Long saudaId, Long shipmentId) {
+        Map<QualityCheckType, QualityCheckReport> qcReports = qualityCheckReportRepo.findByShipmentIdAndDeletedFalse(shipmentId).stream()
+                .filter(qc -> qc.getSaudaId().equals(saudaId))
+                .collect(Collectors.toMap(QualityCheckReport::getQualityCheckType, qc -> qc, (existing, replacement) -> existing));
+
+        BigDecimal totalMoisture = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal totalHectorLiter = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal totalRefraction = BigDecimal.ZERO;
+        int refractionCount = 0;
+        BigDecimal totalGluten = BigDecimal.ZERO;
+        int glutenCount = 0;
+        BigDecimal totalSedimentationValue = BigDecimal.ZERO;
+        int sedimentationValueCount = 0;
+
+        for (QualityCheckReport qc : qcReports.values()) {
+            if (qc.getMoisture() != null && qc.getMoisture().compareTo(BigDecimal.ZERO) > 0) {
+                totalMoisture = totalMoisture.add(qc.getMoisture());
+                moistureCount++;
+            }
+            if (qc.getHectorLiter() != null && qc.getHectorLiter().compareTo(BigDecimal.ZERO) > 0) {
+                totalHectorLiter = totalHectorLiter.add(qc.getHectorLiter());
+                hectorLiterCount++;
+            }
+            if (qc.getRefraction() != null && qc.getRefraction().compareTo(BigDecimal.ZERO) > 0) {
+                totalRefraction = totalRefraction.add(qc.getRefraction());
+                refractionCount++;
+            }
+            if (qc.getGluten() != null && qc.getGluten().compareTo(BigDecimal.ZERO) > 0) {
+                totalGluten = totalGluten.add(qc.getGluten());
+                glutenCount++;
+            }
+            if (qc.getSedimentationValue() != null && qc.getSedimentationValue().compareTo(BigDecimal.ZERO) > 0) {
+                totalSedimentationValue = totalSedimentationValue.add(qc.getSedimentationValue());
+                sedimentationValueCount++;
+            }
+        }
+
+        return new QCDataRecord(
+                totalMoisture, moistureCount,
+                totalHectorLiter, hectorLiterCount,
+                totalRefraction, refractionCount,
+                totalGluten, glutenCount,
+                totalSedimentationValue, sedimentationValueCount
+        );
+    }
+
+    private record QCDataRecord(
+            BigDecimal moisture,
+            int moistureCount,
+            BigDecimal hectorLiter,
+            int hectorLiterCount,
+            BigDecimal refraction,
+            int refractionCount,
+            BigDecimal gluten,
+            int glutenCount,
+            BigDecimal sedimentationValue,
+            int sedimentationValueCount
+    ) {
+    }
 }
