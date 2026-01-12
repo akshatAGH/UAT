@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -173,6 +173,7 @@ public class InwardWeightService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getWeightTime(), existingInwardWeight::setWeightTime);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getGrossWeight(), existingInwardWeight::setGrossWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getTareWeight(), existingInwardWeight::setTareWeight);
+        PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getExtraWeight(), existingInwardWeight::setExtraWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getNetWeight(), existingInwardWeight::setNetWeight);
 
         WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().toLocalDate().atStartOfDay(), LocalDateTime.now())
@@ -470,6 +471,19 @@ public class InwardWeightService extends BaseService {
                 display.set(false);
             }
         }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
+            display.set(false);
+        } else {
+            if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                display.set(false);
+            }
+        }
         if (inboundDetails.getInwardWeightId() != null) {
             Optional<InwardWeight> weightOptional = inwardWeightRepo.findById(inboundDetails.getInwardWeightId());
             if (weightOptional.isEmpty()) {
@@ -507,3 +521,4 @@ public class InwardWeightService extends BaseService {
         return dto;
     }
 }
+
