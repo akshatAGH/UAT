@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -20,6 +20,7 @@ public enum Roles {
     DEPT_HEAD,
     PRODUCTION_EXECUTIVE,
     PRODUCTION_STOCK_MANAGER,
+    SECURITY_GUARD,
     TRANSPORT_SUPERVISOR;
 
     public static boolean isRoleContains(String role) {
