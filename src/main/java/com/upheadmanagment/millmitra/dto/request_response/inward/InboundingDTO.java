@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -9,13 +9,13 @@ package com.upheadmanagment.millmitra.dto.request_response.inward;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
 import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckReportDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
-import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
 import lombok.*;
 
@@ -80,6 +80,8 @@ public class InboundingDTO extends BaseDTO {
     public QualityCheckReportDTO initialQualityCheckReport;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public QualityCheckReportDTO intermediateQualityCheckReport;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public QualityCheckReportDTO finalQualityCheckReport;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public UnloadingReportDTO unloadingReport;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

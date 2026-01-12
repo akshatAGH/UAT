@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -39,6 +39,7 @@ public class InboundDetails extends BaseEntity {
     private Long unloadingReportId;
     private Long initialQualityCheckReportId;
     private Long intermediateQualityCheckReportId;
+    private Long finalQualityCheckReportId;
     private Long inwardWeightId;
     private BigDecimal paymentAmount;
     private BigDecimal deductedPaymentAmount;
