@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -61,7 +61,13 @@ public class ProductService extends BaseService {
      */
     @Transactional
     public ProductDTO createProduct(ProductDTO request) {
-        Products products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProductName()).orElse(modelMapper.map(request, Products.class));
+        Products products;
+        if (request.getId() != null) {
+            products = productsRepo.findByIdAndDeletedFalse(request.getId()).orElse(
+                    productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProductName()).orElse(modelMapper.map(request, Products.class))
+            );
+        } else
+            products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProductName()).orElse(modelMapper.map(request, Products.class));
         products.setDeleted(false);
         if (request.getChakkiProduct() != null) {
             products.setChakkiProduct(request.getChakkiProduct());
