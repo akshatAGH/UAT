@@ -35,23 +35,39 @@ public class OutsourceMainProductService extends BaseService {
      * createOutsourceMainProduct - Creates a new outsource main product.
      * <p>
      * Logic:
-     * This method creates a new OutsourceMainProduct entity by mapping from DTO,
-     * associates it with a product, and saves it to the database.
+     * This method checks if an outsource main product with the same product and bag weight exists and is marked as deleted.
+     * If found, it reuses the outsource main product; otherwise, it creates a new outsource main product entity.
      *
      * @param request The DTO containing the details of the outsource main product to be created.
      * @return The created outsource main product as a OutsourceMainProductDTO.
-     * @throws EntityNotFoundException If the product is not found.
      */
     @Transactional
-    public OutsourceMainProductDTO createOutsourceMainProduct(OutsourceMainProductDTO request) throws EntityNotFoundException {
-        Products product = productsRepo.findByIdAndDeletedFalse(request.getProduct().getId())
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductService.Global.EntityNotFoundException.message", null)));
+    public OutsourceMainProductDTO createOutsourceMainProduct(OutsourceMainProductDTO request) {
+        Products products;
+        if (request.getId() != null) {
+            products = productsRepo.findByIdAndDeletedFalse(request.getProduct().getId()).orElse(
+                    productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProduct().getProductName()).orElse(modelMapper.map(request, Products.class))
+            );
+        } else {
+            products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProduct().getProductName()).orElse(modelMapper.map(request, Products.class));
+        }
+        products.setDeleted(false);
+        Products finalProducts = productsRepo.save(products);
 
-        OutsourceMainProduct outsourceMainProduct = OutsourceMainProduct.builder()
-                .product(product)
-                .bagWeight(request.getBagWeight().doubleValue())
-                .gstPercentage(request.getGstPercentage())
-                .build();
+        OutsourceMainProduct outsourceMainProduct = outsourceMainProductRepo
+                .findByProductAndBagWeight(finalProducts, request.getBagWeight().doubleValue())
+                .orElseGet(() -> OutsourceMainProduct.builder()
+                        .product(finalProducts)
+                        .bagWeight(request.getBagWeight().doubleValue())
+                        .gstPercentage(request.getGstPercentage())
+                        .build());
+
+        outsourceMainProduct.setDeleted(false);
+        outsourceMainProduct.setProduct(finalProducts);
+        outsourceMainProduct.setBagWeight(request.getBagWeight().doubleValue());
+        if (request.getGstPercentage() != null) {
+            outsourceMainProduct.setGstPercentage(request.getGstPercentage());
+        }
 
         outsourceMainProduct = outsourceMainProductRepo.save(outsourceMainProduct);
         return mapToDTO(outsourceMainProduct);
