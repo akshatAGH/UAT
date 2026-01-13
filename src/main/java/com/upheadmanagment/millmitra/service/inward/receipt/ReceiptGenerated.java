@@ -1,12 +1,12 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 package com.upheadmanagment.millmitra.service.inward.receipt;
 
-import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
 import com.upheadmanagment.millmitra.entity.settings.purchase.ReceiptInformation;
 import com.upheadmanagment.millmitra.enums.purchase.ReceiptType;
 import com.upheadmanagment.millmitra.exception.AppException;
@@ -82,10 +82,10 @@ public class ReceiptGenerated extends BaseService {
                 BigDecimal netWeight = grossWeight.subtract(deductedWeight);
 
                 // 2. Rate and Gross Amount
-                BigDecimal ratePerKg = (inboundingDTO.getSauda() != null && inboundingDTO.getSauda().getBhaav() != null ?
-                        inboundingDTO.getSauda().getBhaav().getPrice() : BigDecimal.ZERO)
+                BigDecimal ratePerKg = (inboundingDTO.getSauda() != null && inboundingDTO.getSauda().getPrice() != null ?
+                        inboundingDTO.getSauda().getPrice() : BigDecimal.ZERO)
                         .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-                BigDecimal grossAmount = netWeight.multiply(ratePerKg);
+                BigDecimal grossAmount = netWeight.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
 
                 // 3. Advance Deducted
                 BigDecimal advanceDeducted = inboundingDTO.getDeductedPaymentAmount() != null ?
@@ -105,9 +105,12 @@ public class ReceiptGenerated extends BaseService {
                         .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
                         : BigDecimal.ZERO;
 
+//                BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
+//                        .multiply(retentionChargesPercentage)
+//                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+
                 BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
-                        .multiply(retentionChargesPercentage)
-                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                        .multiply(retentionChargesPercentage).setScale(0, RoundingMode.HALF_UP);
 
                 // 7. Amount after retention
                 BigDecimal amountAfterRetention = subtotalAfterDiscount.subtract(retentionAmount);
@@ -122,9 +125,9 @@ public class ReceiptGenerated extends BaseService {
                             continue;
                         qualityClaimAmount = qualityClaimAmount.add(BigDecimal.valueOf(claim.getClaimAmount()));
                     }
-                }
+                } // Calculate dynamic height for quality claim section (base 22 + 10 per claim)
 
-                // Calculate dynamic height for quality claim section (base 22 + 10 per claim)
+                qualityClaimAmount = qualityClaimAmount.setScale(0, RoundingMode.HALF_UP);
 
                 // 9. Amount after quality claim
                 BigDecimal amountAfterQualityClaim = amountAfterRetention.subtract(qualityClaimAmount);

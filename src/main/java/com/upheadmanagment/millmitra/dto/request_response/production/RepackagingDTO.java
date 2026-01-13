@@ -1,0 +1,38 @@
+/*
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.dto.request_response.production;
+
+import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.OutsourceMainProductDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import lombok.*;
+
+import java.math.BigDecimal;
+
+/**
+ * RepackagingDTO
+ * DTO for capturing repackaged quantity of outsourced products
+ * 
+ * @author SUNIT MAL
+ * @since 13-01-26
+ */
+@EqualsAndHashCode(callSuper = true)
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class RepackagingDTO extends BaseDTO {
+
+    private OutsourceMainProductDTO outsourceMainProduct;
+    
+    private ProductBagMappingDTO toProductBagMapping;
+    
+    private BigDecimal quantity;
+    
+    private String outsourceProductName;
+    private String repackedProductName;
+}

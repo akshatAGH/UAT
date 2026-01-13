@@ -42,6 +42,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.transport.Transp
 import com.upheadmanagment.millmitra.dto.request_response.sauda.transport.TransportSaudaDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.SchedulerPropertiesDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.OutsourceMainProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCatalogue;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
@@ -68,6 +69,7 @@ import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.prices.Freight;
 import com.upheadmanagment.millmitra.entity.prices.Realization;
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
+import com.upheadmanagment.millmitra.entity.production.Repackaging;
 import com.upheadmanagment.millmitra.entity.production.Shooting;
 import com.upheadmanagment.millmitra.entity.production.SmallPacking;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.BhaavBook;
@@ -80,10 +82,7 @@ import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaTerm;
 import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
 import com.upheadmanagment.millmitra.entity.sauda.transport.TransportRequest;
 import com.upheadmanagment.millmitra.entity.sauda.transport.TransporterSauda;
-import com.upheadmanagment.millmitra.entity.settings.Mill;
-import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
-import com.upheadmanagment.millmitra.entity.settings.Products;
-import com.upheadmanagment.millmitra.entity.settings.SchedulerProperties;
+import com.upheadmanagment.millmitra.entity.settings.*;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
 import com.upheadmanagment.millmitra.entity.settings.purchase.ReceiptInformation;
 import com.upheadmanagment.millmitra.entity.settings.purchase.ShortageMargin;
@@ -285,12 +284,7 @@ public class BaseService {
     @Lazy
     protected StateInformationFromCache stateInformationFromCache;
     @Autowired
-    @Lazy
-    protected SchedulerPropertiesRepo schedulerPropertiesRepo;
-    @Autowired
     protected ObjectMapper objectMapper;
-    @Autowired
-    private SchedulerRepository schedulerRepository;
     @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
 
@@ -1842,6 +1836,13 @@ public class BaseService {
         return (perBagPrice / bagWeightKg) * 100.0;
     }
 
+    /**
+     * Maps a `TemporaryLeader` entity to a `TemporaryLeaderDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param temporaryLeader The `TemporaryLeader` entity to map.
+     * @return The mapped `TemporaryLeaderDTO` object with additional details.
+     */
     public TemporaryLeaderDTO mapFromTemporaryLeaderEntity(TemporaryLeader temporaryLeader) {
         if (temporaryLeader == null) {
             return null;
@@ -1851,23 +1852,33 @@ public class BaseService {
         return response;
     }
 
+    /**
+     * Saves JSON data to a file in the classpath resource under /data asynchronously.
+     *
+     * @param data The JSON data to save.
+     */
     @Async
-    protected void saveToFile(String fileName, JsonNode data) {
+    protected void saveToFile(JsonNode data) {
         try {
             ObjectMapper mapper = new ObjectMapper();
             // Save to classpath resource under /data
-            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), fileName);
+            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), "purchase-ledger.json");
             mapper.writeValue(file, data);
         } catch (IOException | NullPointerException e) {
             log.info("Failed to save ledger data to file: {}", e.getMessage());
         }
     }
 
-    protected JsonNode readFromFile(String fileName) {
+    /**
+     * Reads JSON data from a file in the classpath resource under /data.
+     *
+     * @return The JSON data as a JsonNode, or null if an error occurs.
+     */
+    protected JsonNode readFromFile() {
         try {
             ObjectMapper mapper = new ObjectMapper();
             // Read from classpath resource under /data
-            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), fileName);
+            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), "purchase-ledger.json");
             return mapper.readTree(file);
         } catch (IOException | NullPointerException e) {
             log.error("Failed to read ledger data from file: {}", e.getMessage());
@@ -1887,5 +1898,59 @@ public class BaseService {
             return null;
         }
         return modelMapper.map(entity, RealizationDTO.class);
+    }
+
+    /**
+     * mapToDTO - Maps an OutsourceMainProduct entity to a OutsourceMainProductDTO.
+     *
+     * @param entity The OutsourceMainProduct entity to be mapped.
+     * @return The mapped OutsourceMainProductDTO.
+     */
+    protected OutsourceMainProductDTO mapToDTO(OutsourceMainProduct entity) {
+        OutsourceMainProductDTO dto = modelMapper.map(entity, OutsourceMainProductDTO.class);
+        dto.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
+        if (entity.getProduct() != null) {
+            ProductDTO productDTO = modelMapper.map(entity.getProduct(), ProductDTO.class);
+            dto.setProduct(productDTO);
+            dto.setProductSKU(entity.getProduct().getProductName() + " " + entity.getBagWeight() + " KG");
+            dto.setProductSKUHindi(entity.getProduct().getProductNameHindi() + " " + entity.getBagWeight() + " KG");
+        }
+        return dto;
+    }
+
+    /**
+     * mapToDTO - Maps a Repackaging entity to a RepackagingDTO.
+     *
+     * @param entity The Repackaging entity to be mapped
+     * @return The mapped RepackagingDTO
+     */
+    protected RepackagingDTO mapToDTO(Repackaging entity) {
+        RepackagingDTO dto = modelMapper.map(entity, RepackagingDTO.class);
+
+        if (entity.getOutsourceMainProduct() != null) {
+            OutsourceMainProductDTO outsourceProductDTO = modelMapper.map(entity.getOutsourceMainProduct(), OutsourceMainProductDTO.class);
+            dto.setOutsourceMainProduct(outsourceProductDTO);
+
+            if (entity.getOutsourceMainProduct().getProduct() != null) {
+                dto.setOutsourceProductName(
+                        entity.getOutsourceMainProduct().getProduct().getProductName() + " " +
+                                entity.getOutsourceMainProduct().getBagWeight() + " KG"
+                );
+            }
+        }
+
+        if (entity.getToProductBagMapping() != null) {
+            ProductBagMappingDTO toProductDTO = modelMapper.map(entity.getToProductBagMapping(), ProductBagMappingDTO.class);
+            dto.setToProductBagMapping(toProductDTO);
+
+            if (entity.getToProductBagMapping().getProduct() != null) {
+                dto.setRepackedProductName(
+                        entity.getToProductBagMapping().getProduct().getProductName() + " " +
+                                entity.getToProductBagMapping().getBagWeight() + " KG"
+                );
+            }
+        }
+
+        return dto;
     }
 }

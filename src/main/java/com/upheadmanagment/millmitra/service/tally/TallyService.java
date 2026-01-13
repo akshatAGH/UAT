@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -172,16 +172,16 @@ public class TallyService extends BaseService {
             if (response.getStatusCode().is2xxSuccessful()) {
                 JsonNode data = response.getBody();
                 if (response.getBody() == null || response.getBody().get("response") == null) {
-                    return super.readFromFile("purchase-ledger.json");
+                    return super.readFromFile();
                 }
-                super.saveToFile("purchase-ledger.json", data);
+                super.saveToFile(data);
                 return data;
             }
         } catch (Exception e) {
             log.error("Tally fetch failed, reading from file. Error: {}", e.getMessage());
         }
 
-        return super.readFromFile("purchase-ledger.json");
+        return super.readFromFile();
     }
 
     /**
