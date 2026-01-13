@@ -1241,7 +1241,8 @@ public class ProductionService {
         smallPackingTotalShiftReportRepo.save(smallPackingTotalShiftReport);
         ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                 this.getShiftId(LocalDateTime.now(), null));
-        this.smallPackingStockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
+//        this.smallPackingStockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
+        this.stockUpdate(productBagMapping, smallPackingTotalShiftReport.getQuantity(), shiftIdLog);
     }
 
     /**
@@ -1266,7 +1267,8 @@ public class ProductionService {
         if (smallPackingTotalShiftReport.isPresent()) {
             ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                     this.getShiftId(LocalDateTime.now(), null));
-            this.smallPackingStockReduce(productBagMapping, smallPackingTotalShiftReport.get().getQuantity(), shiftIdLog);
+//            this.smallPackingStockReduce(productBagMapping, smallPackingTotalShiftReport.get().getQuantity(), shiftIdLog);
+            this.stockReduce(productBagMapping, smallPackingTotalShiftReport.get().getQuantity(), shiftIdLog);
             smallPackingTotalShiftReport.get().setQuantity(smallPackingTotalShiftReport.get().getQuantity().subtract(quantity));
             smallPackingTotalShiftReportRepo.save(smallPackingTotalShiftReport.get());
         }
@@ -1622,13 +1624,17 @@ public class ProductionService {
     @Transactional
     protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
-                productBagMapping.getId(), shiftIdLog.getStartTime(), shiftIdLog.getEndTime()
+                productBagMapping.getId(), shiftIdLog.getStartTime().toLocalDate().atStartOfDay(), shiftIdLog.getStartTime().withHour(23).withMinute(59).withSecond(59)
         ).orElseGet(() -> {
-            List<StockStatement> stockStatements = stockStatementRepo.findAllByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(productBagMapping.getId());
-            BigDecimal openingStock = stockStatements.isEmpty() ? BigDecimal.ZERO :
-                    Objects.requireNonNullElse(stockStatements.get(0).getOpening(), BigDecimal.ZERO)
-                            .add(Objects.requireNonNullElse(stockStatements.get(0).getProduction(), BigDecimal.ZERO))
-                            .subtract(Objects.requireNonNullElse(stockStatements.get(0).getConsumption(), BigDecimal.ZERO));
+            StockStatement stockStatements = stockStatementRepo.findLatestByProductBagMappingIdAndDeletedFalse(productBagMapping.getId()).orElse(
+                    StockStatement.builder().opening(BigDecimal.ZERO).build()
+            );
+            BigDecimal openingStock = Objects.requireNonNullElse(stockStatements.getOpening(), BigDecimal.ZERO)
+                    .add(Objects.requireNonNullElse(stockStatements.getProduction(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(stockStatements.getRepackagingIn(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(stockStatements.getDispatch(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(stockStatements.getAdjustment(), BigDecimal.ZERO));
+
             return StockStatement.builder()
                     .opening(openingStock)
                     .productBagMappingId(productBagMapping.getId())

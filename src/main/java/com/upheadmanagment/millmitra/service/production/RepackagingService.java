@@ -7,12 +7,12 @@
 package com.upheadmanagment.millmitra.service.production;
 
 import com.upheadmanagment.millmitra.dto.request_response.production.RepackagingDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.OutsourceMainProductDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.entity.inventory.StockStatement;
 import com.upheadmanagment.millmitra.entity.production.Repackaging;
 import com.upheadmanagment.millmitra.entity.settings.OutsourceMainProduct;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.repository.inventory.StockStatementRepo;
 import com.upheadmanagment.millmitra.repository.production.RepackagingRepo;
 import com.upheadmanagment.millmitra.repository.setting.OutsourceMainProductRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
@@ -20,33 +20,31 @@ import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
-import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * RepackagingService
  * Service for managing repackaging operations for outsourced products
- * 
+ *
  * @author SUNIT MAL
  * @since 13-01-26
  */
 @Service
+@RequiredArgsConstructor
 public class RepackagingService extends BaseService {
-    @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
-    private MassagesUtil massagesUtil;
-    @Autowired
-    private RepackagingRepo repackagingRepo;
-    @Autowired
-    private OutsourceMainProductRepo outsourceMainProductRepo;
-    @Autowired
-    private ProductBagMappingRepo productBagMappingRepo;
+
+    private final MassagesUtil massagesUtil;
+    private final RepackagingRepo repackagingRepo;
+    private final OutsourceMainProductRepo outsourceMainProductRepo;
+    private final ProductBagMappingRepo productBagMappingRepo;
+    private final StockStatementRepo stockStatementRepo;
 
     /**
      * createRepackaging - Creates a new repackaging record.
@@ -79,6 +77,9 @@ public class RepackagingService extends BaseService {
                 .build();
 
         repackaging = repackagingRepo.save(repackaging);
+
+        LocalDateTime now = LocalDateTime.now();
+        stockUpdate(toProductBagMapping, request.getQuantity(), now);
         return mapToDTO(repackaging);
     }
 
@@ -97,7 +98,7 @@ public class RepackagingService extends BaseService {
         Repackaging repackaging = repackagingRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         massagesUtil.languageProcess("RepackagingService.Global.EntityNotFoundException.message", null)));
-
+        BigDecimal previousQuantity = Objects.requireNonNullElse(repackaging.getQuantity(), BigDecimal.ZERO);
         if (request.getOutsourceMainProduct() != null && request.getOutsourceMainProduct().getId() != null) {
             OutsourceMainProduct outsourceMainProduct = outsourceMainProductRepo
                     .findByIdAndDeletedFalse(request.getOutsourceMainProduct().getId())
@@ -115,8 +116,9 @@ public class RepackagingService extends BaseService {
         }
 
         PartialUpdateUtil.updateIfNotNull(request.getQuantity(), repackaging::setQuantity);
-
         repackaging = repackagingRepo.save(repackaging);
+
+        stockUpdate(repackaging.getToProductBagMapping(), repackaging.getQuantity().subtract(previousQuantity), repackaging.getCreatedAt());
         return mapToDTO(repackaging);
     }
 
@@ -193,7 +195,7 @@ public class RepackagingService extends BaseService {
      * This method fetches all repackaging records created within the specified date range.
      *
      * @param startDate The start date of the range
-     * @param endDate The end date of the range
+     * @param endDate   The end date of the range
      * @return A list of repackaging records as RepackagingDTOs
      */
     public List<RepackagingDTO> getRepackagingByDateRange(LocalDateTime startDate, LocalDateTime endDate) {
@@ -223,38 +225,33 @@ public class RepackagingService extends BaseService {
     }
 
     /**
-     * mapToDTO - Maps a Repackaging entity to a RepackagingDTO.
+     * stockUpdate - Updates the stock statement for a product.
+     * Logic: Adds the production quantity to the stock statement for the shift.
      *
-     * @param entity The Repackaging entity to be mapped
-     * @return The mapped RepackagingDTO
+     * @param productBagMapping The product bag mapping entity.
+     * @param amount            The production quantity.
+     * @param localDateTime     The date and time of the production.
      */
-    private RepackagingDTO mapToDTO(Repackaging entity) {
-        RepackagingDTO dto = modelMapper.map(entity, RepackagingDTO.class);
-        
-        if (entity.getOutsourceMainProduct() != null) {
-            OutsourceMainProductDTO outsourceProductDTO = modelMapper.map(entity.getOutsourceMainProduct(), OutsourceMainProductDTO.class);
-            dto.setOutsourceMainProduct(outsourceProductDTO);
-            
-            if (entity.getOutsourceMainProduct().getProduct() != null) {
-                dto.setOutsourceProductName(
-                    entity.getOutsourceMainProduct().getProduct().getProductName() + " " +
-                    entity.getOutsourceMainProduct().getBagWeight() + " KG"
-                );
-            }
-        }
-        
-        if (entity.getToProductBagMapping() != null) {
-            ProductBagMappingDTO toProductDTO = modelMapper.map(entity.getToProductBagMapping(), ProductBagMappingDTO.class);
-            dto.setToProductBagMapping(toProductDTO);
-            
-            if (entity.getToProductBagMapping().getProduct() != null) {
-                dto.setRepackedProductName(
-                    entity.getToProductBagMapping().getProduct().getProductName() + " " +
-                    entity.getToProductBagMapping().getBagWeight() + " KG"
-                );
-            }
-        }
-        
-        return dto;
+    private void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, LocalDateTime localDateTime) {
+        StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+                productBagMapping.getId(), localDateTime.toLocalDate().atStartOfDay(), localDateTime.withHour(23).withMinute(59).withSecond(59)
+        ).orElseGet(() -> {
+            StockStatement stockStatements = stockStatementRepo.findLatestByProductBagMappingIdAndDeletedFalse(productBagMapping.getId()).orElse(
+                    StockStatement.builder().opening(BigDecimal.ZERO).build()
+            );
+            BigDecimal openingStock = Objects.requireNonNullElse(stockStatements.getOpening(), BigDecimal.ZERO)
+                    .add(Objects.requireNonNullElse(stockStatements.getProduction(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(stockStatements.getRepackagingIn(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(stockStatements.getDispatch(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(stockStatements.getAdjustment(), BigDecimal.ZERO));
+
+            return StockStatement.builder()
+                    .opening(openingStock)
+                    .productBagMappingId(productBagMapping.getId())
+                    .repackagingIn(BigDecimal.ZERO)
+                    .build();
+        });
+        stockStatement.setRepackagingIn(stockStatement.getRepackagingIn().add(amount));
+        stockStatementRepo.save(stockStatement);
     }
 }
