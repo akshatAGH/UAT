@@ -46,10 +46,10 @@ public class OutsourceMainProductService extends BaseService {
         Products products;
         if (request.getId() != null) {
             products = productsRepo.findByIdAndDeletedFalse(request.getProduct().getId()).orElse(
-                    productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProduct().getProductName()).orElse(modelMapper.map(request, Products.class))
+                    productsRepo.findByProductNameIgnoreCaseAndDeletedFalse(request.getProduct().getProductName()).orElse(modelMapper.map(request.getProduct(), Products.class))
             );
         } else {
-            products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProduct().getProductName()).orElse(modelMapper.map(request, Products.class));
+            products = productsRepo.findByProductNameIgnoreCaseAndDeletedFalse(request.getProduct().getProductName()).orElse(modelMapper.map(request.getProduct(), Products.class));
         }
         products.setDeleted(false);
         Products finalProducts = productsRepo.save(products);

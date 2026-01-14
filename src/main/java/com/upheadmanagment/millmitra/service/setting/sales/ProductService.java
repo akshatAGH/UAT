@@ -64,10 +64,10 @@ public class ProductService extends BaseService {
         Products products;
         if (request.getId() != null) {
             products = productsRepo.findByIdAndDeletedFalse(request.getId()).orElse(
-                    productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProductName()).orElse(modelMapper.map(request, Products.class))
+                    productsRepo.findByProductNameIgnoreCaseAndDeletedFalse(request.getProductName()).orElse(modelMapper.map(request, Products.class))
             );
         } else
-            products = productsRepo.findByProductNameIgnoreCaseAndDeletedTrue(request.getProductName()).orElse(modelMapper.map(request, Products.class));
+            products = productsRepo.findByProductNameIgnoreCaseAndDeletedFalse(request.getProductName()).orElse(modelMapper.map(request, Products.class));
         products.setDeleted(false);
         if (request.getChakkiProduct() != null) {
             products.setChakkiProduct(request.getChakkiProduct());
