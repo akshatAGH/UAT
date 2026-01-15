@@ -955,8 +955,10 @@ public class BaseService {
         }
 
         response.setPurchaseOrderInformation(purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
-        if (response.getPurchaseOrderInformation().getSaudaExpiry() != null && response.getPurchaseOrderInformation().getSaudaExpiry().toLocalDate().isBefore(LocalDate.now())) {
-            response.setOfficerStatus(ProductResponse.EXPIRED);
+        if (response.getPurchaseOrderInformation() != null) {
+            if (response.getPurchaseOrderInformation().getSaudaExpiry() != null && response.getPurchaseOrderInformation().getSaudaExpiry().toLocalDate().isBefore(LocalDate.now())) {
+                response.setOfficerStatus(ProductResponse.EXPIRED);
+            }
         }
         return response;
     }
