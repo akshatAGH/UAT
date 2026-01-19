@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -39,6 +39,7 @@ public class GatePassDTO extends BaseDTO {
 
     private String invoiceImage;
     private String supplier;
+    private Long supplierId;
     private BigDecimal weight;
     private String weightUnit;
     private Integer bags;

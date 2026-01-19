@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -52,6 +52,7 @@ public class GatePass extends BaseEntity {
     private LocalDateTime invoiceDate;
     private String invoiceImage;
     private String supplier;
+    private Long supplierId;
     private BigDecimal weight;
     private String weightUnit;
     private Integer bags;
@@ -61,13 +62,16 @@ public class GatePass extends BaseEntity {
     private String arrivalFrom;
     private String parkingStation;
 
-    // Map supplierEntity by comparing supplier (Shipment) to name (Party) in a case-insensitive way
+    // Map supplierEntity by comparing supplier (GatePass) to name (Party) in a case-insensitive way
     // Use Hibernate's JoinFormula to avoid creating any DB foreign key/column and perform the join using SQL subquery.
     // NotAudited because Envers doesn't support @JoinFormula
     @NotAudited
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumnsOrFormulas({
-            @JoinColumnOrFormula(formula = @JoinFormula(value = "(SELECT p.id FROM party p WHERE LOWER(p.name) = LOWER(supplier) LIMIT 1)", referencedColumnName = "id"))
+            @JoinColumnOrFormula(formula = @JoinFormula(value = "(SELECT p.id FROM party p WHERE " +
+                    "(p.name IS NOT NULL AND LOWER(p.name) = LOWER(supplier)) OR " +
+                    "(p.tally_party_ledger IS NOT NULL AND LOWER(p.tally_party_ledger) = LOWER(supplier)) " +
+                    "LIMIT 1)", referencedColumnName = "id"))
 
     })
     @JsonManagedReference

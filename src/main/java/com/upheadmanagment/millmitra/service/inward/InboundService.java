@@ -237,6 +237,10 @@ public class InboundService extends BaseService {
             inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(id, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
         }
         InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(inboundDetails);
+        if (inboundingDTO.getShipment().getSupplierResponse() == null)
+            if (inboundingDTO.getShipment().getSupplierId() != null)
+                partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
+                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntityForPurchase(party)));
         inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
         return inboundingDTO;
     }
@@ -301,6 +305,10 @@ public class InboundService extends BaseService {
             groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream().map(e -> {
                 InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                 inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+                if (inboundingDTO.getShipment().getSupplierResponse() == null)
+                    if (inboundingDTO.getShipment().getSupplierId() != null)
+                        partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
+                                .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntityForPurchase(party)));
                 return inboundingDTO;
             }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
@@ -308,6 +316,10 @@ public class InboundService extends BaseService {
                     .stream().map(e -> {
                         InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                         inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+                        if (inboundingDTO.getShipment().getSupplierResponse() == null)
+                            if (inboundingDTO.getShipment().getSupplierId() != null)
+                                partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
+                                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntityForPurchase(party)));
                         return inboundingDTO;
                     }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         }
