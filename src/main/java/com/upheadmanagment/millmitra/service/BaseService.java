@@ -104,10 +104,7 @@ import com.upheadmanagment.millmitra.repository.auth.RoleRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserMillRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserRolesRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.TransporterRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.*;
 import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchProductsRecordRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryLogRepo;
@@ -224,6 +221,9 @@ public class BaseService {
     @Autowired
     @Lazy
     protected CustomerRepo customerRepo;
+    @Autowired
+    @Lazy
+    protected CustomerSalesManagerRepo customerSalesManagerRepo;
     @Autowired
     @Lazy
     protected UserRepo userRepo;
@@ -1386,6 +1386,24 @@ public class BaseService {
         SaudaSummery saudaReport = getSaudaReportForSales(customer.getId(), false);
         response.setTotalSauda((long) saudaReport.saudaCount());
         response.setTotalPrice(saudaReport.totalSaudaAmount());
+
+        // Load sales managers for distributor/trader
+        if (customer.isDistributor() || customer.isTrader()) {
+            List<Long> salesManagerIds = customerSalesManagerRepo.findAllByCustomerIdAndDeletedFalse(customer.getId())
+                    .stream()
+                    .map(CustomerSalesManager::getSalesManagerId)
+                    .toList();
+
+            if (!salesManagerIds.isEmpty()) {
+                List<UserDTO> salesManagers = userRepo.findAllById(salesManagerIds)
+                        .stream()
+                        .filter(user -> !user.isDeleted())
+                        .map(this::mapFromUserEntity)
+                        .toList();
+                response.setSalesManagers(salesManagers.isEmpty() ? null : salesManagers);
+            }
+        }
+
         return response;
     }
 

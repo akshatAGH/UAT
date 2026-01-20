@@ -11,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.annotation.RequireField;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
@@ -82,4 +83,12 @@ public class CustomerDto extends BaseDTO {
     // moved from Party
     private boolean distributor;
     private boolean trader;
+
+    // Sales Manager many-to-many mapping
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private List<Long> salesManagerIds;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<UserDTO> salesManagers;
 }

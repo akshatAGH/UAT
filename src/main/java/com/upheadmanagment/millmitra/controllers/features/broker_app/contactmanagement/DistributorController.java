@@ -16,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * DistributorController - Controller for managing distributor related operations.
  *
@@ -74,6 +76,78 @@ public class DistributorController implements BaseController {
         GlobalResponse<CustomerDto> response = new GlobalResponse<>();
         response.setData(distributorService.deleteDistributor(customerId));
         response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * assignSalesManager - Assigns a single sales manager to a distributor.
+     *
+     * @param distributorId  Distributor ID
+     * @param salesManagerId Sales Manager ID
+     * @return ResponseEntity with updated distributor
+     */
+    @PostMapping("/{distributorId}/sales-manager/{salesManagerId}")
+    public ResponseEntity<GlobalResponse<CustomerDto>> assignSalesManager(
+            @PathVariable Long distributorId,
+            @PathVariable Long salesManagerId) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(distributorService.assignSalesManager(distributorId, salesManagerId));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * assignMultipleSalesManagers - Assigns multiple sales managers to a distributor.
+     *
+     * @param distributorId   Distributor ID
+     * @param salesManagerIds List of Sales Manager IDs
+     * @return ResponseEntity with updated distributor
+     */
+    @PostMapping("/{distributorId}/sales-managers")
+    public ResponseEntity<GlobalResponse<CustomerDto>> assignMultipleSalesManagers(
+            @PathVariable Long distributorId,
+            @RequestBody List<Long> salesManagerIds) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(distributorService.assignMultipleSalesManagers(distributorId, salesManagerIds));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * unassignSalesManager - Removes a sales manager from a distributor.
+     *
+     * @param distributorId  Distributor ID
+     * @param salesManagerId Sales Manager ID
+     * @return ResponseEntity with updated distributor
+     */
+    @DeleteMapping("/{distributorId}/sales-manager/{salesManagerId}")
+    public ResponseEntity<GlobalResponse<CustomerDto>> unassignSalesManager(
+            @PathVariable Long distributorId,
+            @PathVariable Long salesManagerId) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(distributorService.unassignSalesManager(distributorId, salesManagerId));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * updateSalesManagers - Updates the complete list of sales managers for a distributor.
+     *
+     * @param distributorId   Distributor ID
+     * @param salesManagerIds New list of Sales Manager IDs
+     * @return ResponseEntity with updated distributor
+     */
+    @PutMapping("/{distributorId}/sales-managers")
+    public ResponseEntity<GlobalResponse<CustomerDto>> updateSalesManagers(
+            @PathVariable Long distributorId,
+            @RequestBody List<Long> salesManagerIds) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(distributorService.updateSalesManagers(distributorId, salesManagerIds));
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }

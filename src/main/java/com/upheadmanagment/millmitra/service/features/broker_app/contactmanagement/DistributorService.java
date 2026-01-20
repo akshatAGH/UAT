@@ -10,10 +10,14 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomRespon
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class DistributorService extends BrokerAppBaseService {
 
     private final CustomerRepo customerRepo;
+    private final CustomerSalesManagerRepo customerSalesManagerRepo;
 
     /**
      * getAllDistributors - Retrieves all distributors.
@@ -95,5 +100,137 @@ public class DistributorService extends BrokerAppBaseService {
             customer.set(customerRepo.save(customerEntity));
         });
         return this.mapFromCustomerEntityForSales(customer.get());
+    }
+
+    /**
+     * assignSalesManager - Assigns a single sales manager to a distributor.
+     *
+     * @param distributorId  ID of the Distributor
+     * @param salesManagerId ID of the Sales Manager (User)
+     * @return Updated CustomerDto with sales manager assignment
+     */
+    @SneakyThrows
+    @Transactional
+    public CustomerDto assignSalesManager(Long distributorId, Long salesManagerId) {
+        // Validate distributor exists
+        Customer distributor = customerRepo.findByIdAndDeletedFalse(distributorId)
+                .orElseThrow(() -> new InvalidArgumentException("Distributor not found with ID: " + distributorId));
+
+        if (!distributor.isDistributor()) {
+            throw new InvalidArgumentException("Customer is not a distributor");
+        }
+
+        // Validate sales manager exists
+        userRepo.findById(salesManagerId)
+                .orElseThrow(() -> new InvalidArgumentException("Sales Manager not found with ID: " + salesManagerId));
+
+        // Check if assignment already exists
+        if (!customerSalesManagerRepo.existsByCustomerIdAndSalesManagerIdAndDeletedFalse(distributorId, salesManagerId)) {
+            CustomerSalesManager assignment = CustomerSalesManager.builder()
+                    .customerId(distributorId)
+                    .salesManagerId(salesManagerId)
+                    .build();
+            customerSalesManagerRepo.save(assignment);
+        }
+
+        return this.mapFromCustomerEntityForSales(distributor);
+    }
+
+    /**
+     * assignMultipleSalesManagers - Assigns multiple sales managers to a distributor.
+     *
+     * @param distributorId   ID of the Distributor
+     * @param salesManagerIds List of Sales Manager IDs
+     * @return Updated CustomerDto with sales manager assignments
+     */
+    @SneakyThrows
+    @Transactional
+    public CustomerDto assignMultipleSalesManagers(Long distributorId, List<Long> salesManagerIds) {
+        // Validate distributor exists
+        Customer distributor = customerRepo.findByIdAndDeletedFalse(distributorId)
+                .orElseThrow(() -> new InvalidArgumentException("Distributor not found with ID: " + distributorId));
+
+        if (!distributor.isDistributor()) {
+            throw new InvalidArgumentException("Customer is not a distributor");
+        }
+
+        // Assign each sales manager
+        for (Long salesManagerId : salesManagerIds) {
+            if (userRepo.existsById(salesManagerId) &&
+                    !customerSalesManagerRepo.existsByCustomerIdAndSalesManagerIdAndDeletedFalse(distributorId, salesManagerId)) {
+                CustomerSalesManager assignment = CustomerSalesManager.builder()
+                        .customerId(distributorId)
+                        .salesManagerId(salesManagerId)
+                        .build();
+                customerSalesManagerRepo.save(assignment);
+            }
+        }
+
+        return this.mapFromCustomerEntityForSales(distributor);
+    }
+
+    /**
+     * unassignSalesManager - Removes a sales manager assignment from a distributor.
+     *
+     * @param distributorId  ID of the Distributor
+     * @param salesManagerId ID of the Sales Manager to remove
+     * @return Updated CustomerDto
+     */
+    @SneakyThrows
+    @Transactional
+    public CustomerDto unassignSalesManager(Long distributorId, Long salesManagerId) {
+        Customer distributor = customerRepo.findByIdAndDeletedFalse(distributorId)
+                .orElseThrow(() -> new InvalidArgumentException("Distributor not found with ID: " + distributorId));
+
+        customerSalesManagerRepo.findByCustomerIdAndSalesManagerIdAndDeletedFalse(distributorId, salesManagerId)
+                .ifPresent(assignment -> {
+                    assignment.setDeleted(true);
+                    customerSalesManagerRepo.save(assignment);
+                });
+
+        return this.mapFromCustomerEntityForSales(distributor);
+    }
+
+    /**
+     * updateSalesManagers - Updates the complete list of sales managers for a distributor.
+     * Removes old assignments and creates new ones.
+     *
+     * @param distributorId   ID of the Distributor
+     * @param salesManagerIds New list of Sales Manager IDs
+     * @return Updated CustomerDto
+     */
+    @SneakyThrows
+    @Transactional
+    public CustomerDto updateSalesManagers(Long distributorId, List<Long> salesManagerIds) {
+        // Validate distributor exists
+        Customer distributor = customerRepo.findByIdAndDeletedFalse(distributorId)
+                .orElseThrow(() -> new InvalidArgumentException("Distributor not found with ID: " + distributorId));
+
+        if (!distributor.isDistributor()) {
+            throw new InvalidArgumentException("Customer is not a distributor");
+        }
+
+        // Remove all existing assignments
+        List<CustomerSalesManager> existingAssignments = customerSalesManagerRepo
+                .findAllByCustomerIdAndDeletedFalse(distributorId);
+        existingAssignments.forEach(assignment -> {
+            assignment.setDeleted(true);
+            customerSalesManagerRepo.save(assignment);
+        });
+
+        // Create new assignments
+        if (salesManagerIds != null && !salesManagerIds.isEmpty()) {
+            for (Long salesManagerId : salesManagerIds) {
+                if (userRepo.existsById(salesManagerId)) {
+                    CustomerSalesManager assignment = CustomerSalesManager.builder()
+                            .customerId(distributorId)
+                            .salesManagerId(salesManagerId)
+                            .build();
+                    customerSalesManagerRepo.save(assignment);
+                }
+            }
+        }
+
+        return this.mapFromCustomerEntityForSales(distributor);
     }
 }

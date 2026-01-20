@@ -16,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * TraderController - Controller for managing trader related operations.
  *
@@ -82,6 +84,78 @@ public class TraderController implements BaseController {
         response.setMessage(
                 massagesUtil.languageProcess("global.success.message", null)
         );
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * assignSalesManager - Assigns a single sales manager to a trader.
+     *
+     * @param traderId       Trader ID
+     * @param salesManagerId Sales Manager ID
+     * @return ResponseEntity with updated trader
+     */
+    @PostMapping("/{traderId}/sales-manager/{salesManagerId}")
+    public ResponseEntity<GlobalResponse<CustomerDto>> assignSalesManager(
+            @PathVariable Long traderId,
+            @PathVariable Long salesManagerId) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(traderService.assignSalesManager(traderId, salesManagerId));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * assignMultipleSalesManagers - Assigns multiple sales managers to a trader.
+     *
+     * @param traderId        Trader ID
+     * @param salesManagerIds List of Sales Manager IDs
+     * @return ResponseEntity with updated trader
+     */
+    @PostMapping("/{traderId}/sales-managers")
+    public ResponseEntity<GlobalResponse<CustomerDto>> assignMultipleSalesManagers(
+            @PathVariable Long traderId,
+            @RequestBody List<Long> salesManagerIds) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(traderService.assignMultipleSalesManagers(traderId, salesManagerIds));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * unassignSalesManager - Removes a sales manager from a trader.
+     *
+     * @param traderId       Trader ID
+     * @param salesManagerId Sales Manager ID
+     * @return ResponseEntity with updated trader
+     */
+    @DeleteMapping("/{traderId}/sales-manager/{salesManagerId}")
+    public ResponseEntity<GlobalResponse<CustomerDto>> unassignSalesManager(
+            @PathVariable Long traderId,
+            @PathVariable Long salesManagerId) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(traderService.unassignSalesManager(traderId, salesManagerId));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * updateSalesManagers - Updates the complete list of sales managers for a trader.
+     *
+     * @param traderId        Trader ID
+     * @param salesManagerIds New list of Sales Manager IDs
+     * @return ResponseEntity with updated trader
+     */
+    @PutMapping("/{traderId}/sales-managers")
+    public ResponseEntity<GlobalResponse<CustomerDto>> updateSalesManagers(
+            @PathVariable Long traderId,
+            @RequestBody List<Long> salesManagerIds) {
+        GlobalResponse<CustomerDto> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(traderService.updateSalesManagers(traderId, salesManagerIds));
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return ResponseEntity.ok(response);
     }
 }
