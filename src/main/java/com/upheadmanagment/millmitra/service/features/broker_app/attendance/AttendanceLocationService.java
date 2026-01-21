@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.request.attendance.
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.LiveLocationResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance.LocationLogResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.AttendanceLocationLog;
@@ -19,18 +20,24 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.AttendanceLocationLogRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.AttendanceRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -42,11 +49,22 @@ import java.util.stream.Collectors;
  */
 @Service
 @Slf4j
-@RequiredArgsConstructor
 public class AttendanceLocationService extends BrokerAppBaseService {
 
     private final AttendanceLocationLogRepo locationLogRepo;
     private final AttendanceRepo attendanceRepo;
+    private final PlatformTransactionManager transactionManager;
+    private final TaskExecutor attendanceLoggingExecutor;
+
+    public AttendanceLocationService(AttendanceLocationLogRepo locationLogRepo,
+                                     AttendanceRepo attendanceRepo,
+                                     PlatformTransactionManager transactionManager,
+                                     @Qualifier("attendanceLoggingExecutor") TaskExecutor attendanceLoggingExecutor) {
+        this.locationLogRepo = locationLogRepo;
+        this.attendanceRepo = attendanceRepo;
+        this.transactionManager = transactionManager;
+        this.attendanceLoggingExecutor = attendanceLoggingExecutor;
+    }
 
     /**
      * Log location for the authenticated user
@@ -66,8 +84,39 @@ public class AttendanceLocationService extends BrokerAppBaseService {
     /**
      * Log location with attendance tracking - automatically fetches today's attendance and links location
      */
-    @Transactional
     public LocationLogResponse logLocationWithAttendance(LocationLogRequest request) throws AppException, InvalidArgumentException {
+        CompletableFuture<LocationLogResponse> future = CompletableFuture.supplyAsync(
+                () -> runInTransaction(() -> {
+                    try {
+                        return logLocationWithAttendanceInternal(request);
+                    } catch (AppException | InvalidArgumentException e) {
+                        throw new RuntimeException(e);
+                    }
+                }),
+                attendanceLoggingExecutor
+        );
+
+        try {
+            return future.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AppException("Location logging task was interrupted");
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException && cause.getCause() != null) {
+                cause = cause.getCause();
+            }
+            if (cause instanceof AppException appException) {
+                throw appException;
+            }
+            if (cause instanceof InvalidArgumentException invalidArgumentException) {
+                throw invalidArgumentException;
+            }
+            throw new AppException(cause != null ? cause.getMessage() : "Failed to log location with attendance");
+        }
+    }
+
+    private LocationLogResponse logLocationWithAttendanceInternal(LocationLogRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
 
         // Get today's attendance for the user
@@ -109,15 +158,15 @@ public class AttendanceLocationService extends BrokerAppBaseService {
             Integer page,
             Integer size) throws AppException, InvalidArgumentException {
 
-        User requestingUser = userAuthProvider.getUser();
+        Long requestingUserId = userAuthProvider.getUser().getId();
         Long effectiveUserId;
 
         // Check permissions
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name()) ||
                 userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
-            effectiveUserId = userId != null ? userId : requestingUser.getId();
+            effectiveUserId = userId != null ? userId : requestingUserId;
         } else {
-            effectiveUserId = requestingUser.getId();
+            effectiveUserId = requestingUserId;
         }
 
         // Default time range if not provided
@@ -157,12 +206,15 @@ public class AttendanceLocationService extends BrokerAppBaseService {
      * Get live location tracking for multiple users
      */
     public List<LiveLocationResponse> getLiveLocations(List<Long> userIds) throws AppException, InvalidArgumentException {
-        User requestingUser = userAuthProvider.getUser();
 
         // Check permissions - only ADMIN and SALE_HEAD can track multiple users
         if (!userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name()) &&
                 !userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
             throw new AppException(massagesUtil.languageProcess("global.access.denied.message", null));
+        }
+
+        if (userIds == null || userIds.isEmpty()) {
+            throw new InvalidArgumentException("User list cannot be empty");
         }
 
         // Get locations updated in last 5 minutes
@@ -248,7 +300,7 @@ public class AttendanceLocationService extends BrokerAppBaseService {
     private LocationLogResponse mapLocationLogToDTO(AttendanceLocationLog log, User user) {
         LocationLogResponse response = modelMapper.map(log, LocationLogResponse.class);
         if (user != null) {
-            response.setUser(modelMapper.map(user, com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO.class));
+            response.setUser(modelMapper.map(user, UserDTO.class));
         }
         return response;
     }
@@ -277,5 +329,10 @@ public class AttendanceLocationService extends BrokerAppBaseService {
         }
 
         return response;
+    }
+
+    private <T> T runInTransaction(Supplier<T> action) {
+        TransactionTemplate template = new TransactionTemplate(transactionManager);
+        return template.execute(status -> action.get());
     }
 }

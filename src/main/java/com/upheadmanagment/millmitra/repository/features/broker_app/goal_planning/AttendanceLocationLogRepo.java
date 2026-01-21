@@ -28,9 +28,11 @@ import java.util.List;
 public interface AttendanceLocationLogRepo extends JpaRepository<AttendanceLocationLog, Long> {
 
     @Query("""
-            SELECT a FROM AttendanceLocationLog a 
-            WHERE a.deleted = false 
-            AND a.userId = :userId 
+            SELECT a FROM AttendanceLocationLog a
+            WHERE a.deleted = false
+            AND a.userId = :userId
+            AND a.createdAt BETWEEN :startTime AND :endTime
+            ORDER BY a.createdAt DESC
             """)
     Page<AttendanceLocationLog> findByUserIdAndTimeRange(
             @Param("userId") Long userId,
@@ -40,33 +42,26 @@ public interface AttendanceLocationLogRepo extends JpaRepository<AttendanceLocat
     );
 
     @Query("""
-            SELECT a FROM AttendanceLocationLog a 
-            WHERE a.deleted = false 
+            SELECT a FROM AttendanceLocationLog a
+            WHERE a.deleted = false
             AND a.attendanceId = :attendanceId
+            ORDER BY a.createdAt DESC
             """)
     Page<AttendanceLocationLog> findByAttendanceId(
             @Param("attendanceId") Long attendanceId,
             Pageable pageable
     );
 
-    @Query("""
-            SELECT a FROM AttendanceLocationLog a 
-            WHERE a.deleted = false 
-            AND a.userId = :userId
-            LIMIT 1
-            """)
-    AttendanceLocationLog findLatestByUserId(@Param("userId") Long userId);
-
     @Query(value = """
             SELECT a.* FROM attendance_location_log a
             INNER JOIN (
-                SELECT user_id, MAX(logged_at) as max_logged_at
+                SELECT user_id, MAX(created_at) AS max_created_at
                 FROM attendance_location_log
                 WHERE deleted = false
                 AND user_id IN :userIds
-                AND logged_at >= :sinceTime
+                AND created_at >= :sinceTime
                 GROUP BY user_id
-            ) latest ON a.user_id = latest.user_id AND a.logged_at = latest.max_logged_at
+            ) latest ON a.user_id = latest.user_id AND a.created_at = latest.max_created_at
             WHERE a.deleted = false
             """, nativeQuery = true)
     List<AttendanceLocationLog> findLatestLocationsByUserIds(
@@ -77,19 +72,10 @@ public interface AttendanceLocationLogRepo extends JpaRepository<AttendanceLocat
     @Modifying
     @Transactional
     @Query("""
-            UPDATE AttendanceLocationLog a 
-            SET a.deleted = true 
+            UPDATE AttendanceLocationLog a
+            SET a.deleted = true
+            WHERE a.deleted = false AND a.createdAt < :cutoffDate
             """)
     int deleteLogsOlderThan(@Param("cutoffDate") LocalDateTime cutoffDate);
 
-    @Query("""
-            SELECT COUNT(a) FROM AttendanceLocationLog a 
-            WHERE a.deleted = false 
-            AND a.userId = :userId 
-            """)
-    long countByUserIdAndTimeRange(
-            @Param("userId") Long userId,
-            @Param("startTime") LocalDateTime startTime,
-            @Param("endTime") LocalDateTime endTime
-    );
 }

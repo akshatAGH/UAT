@@ -5,14 +5,11 @@
  */
 package com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 /**
  * LiveLocationResponse Data Transfer Object for live location tracking.
@@ -33,13 +30,6 @@ public class LiveLocationResponse {
     private String userRole;
     private Double latitude;
     private Double longitude;
-    private String locationAddress;
-
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime lastUpdated;
-
-    private Double accuracy;
-    private Double speed;
     private Long attendanceId;
     private String attendanceStatus;
 }
