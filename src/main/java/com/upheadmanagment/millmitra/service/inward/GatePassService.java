@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.GatePassDTO;
 import com.upheadmanagment.millmitra.entity.inward.GatePass;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.inward.GatePassRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -43,6 +44,9 @@ public class GatePassService {
     private GatePassRepo gatePassRepo;
 
     @Autowired
+    private PartyRepo partyRepo;
+
+    @Autowired
     private ModelMapper modelMapper;
 
     @Autowired
@@ -66,6 +70,19 @@ public class GatePassService {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         try {
             GatePass gatePass = modelMapper.map(requestDTO, GatePass.class);
+
+            // Auto-generate gate pass number if not provided
+            if (!StringUtils.hasLength(gatePass.getGatePassNumber())) {
+                gatePass.setGatePassNumber(generateGatePassNumber());
+            }
+
+            // Set supplierId from Party repository if supplier name is provided
+            if (StringUtils.hasLength(gatePass.getSupplier())) {
+                GatePass finalGatePass = gatePass;
+                partyRepo.findByNameOrTallyPartyLedgerAndDeletedFalse(gatePass.getSupplier()).ifPresent(
+                        party -> finalGatePass.setSupplierId(party.getId())
+                );
+            }
 
             // Set arrival date if not provided
             if (Objects.isNull(gatePass.getArrivalDate())) {
@@ -106,6 +123,14 @@ public class GatePassService {
         try {
             // Update fields if provided
             updateGatePassFields(existingGatePass, requestDTO);
+
+            // Set supplierId from Party repository if supplier name is provided
+            if (StringUtils.hasLength(existingGatePass.getSupplier())) {
+                GatePass finalGatePass = existingGatePass;
+                partyRepo.findByNameOrTallyPartyLedgerAndDeletedFalse(existingGatePass.getSupplier()).ifPresent(
+                        party -> finalGatePass.setSupplierId(party.getId())
+                );
+            }
 
             // Set default truck image if empty
             if (!StringUtils.hasLength(existingGatePass.getTruckImage())) {
@@ -465,5 +490,26 @@ public class GatePassService {
                 .map(this::mapToDTO)
                 .toList();
     }
+
+    /**
+     * Generates a unique gate pass number.
+     * Format: GP-YYYYMMDD-XXXX (where XXXX is a sequential number)
+     *
+     * @return Generated gate pass number.
+     */
+    private String generateGatePassNumber() {
+        String datePrefix = "GP-" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"));
+
+        // Get the count of gate passes created today to generate sequential number
+        long count = gatePassRepo.findAllByDeletedFalse().stream()
+                .filter(gp -> gp.getGatePassNumber() != null && gp.getGatePassNumber().startsWith(datePrefix))
+                .count();
+
+        // Generate sequential number with padding
+        String sequentialNumber = String.format("%04d", count + 1);
+
+        return datePrefix + "-" + sequentialNumber;
+    }
 }
+
 

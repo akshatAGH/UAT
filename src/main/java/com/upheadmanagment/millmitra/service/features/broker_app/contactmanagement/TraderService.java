@@ -10,10 +10,14 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomRespon
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class TraderService extends BrokerAppBaseService {
 
     private final CustomerRepo customerRepo;
+    private final CustomerSalesManagerRepo customerSalesManagerRepo;
 
     /**
      * getAllTraders - Retrieves a paginated list of all active Traders.
@@ -97,5 +102,137 @@ public class TraderService extends BrokerAppBaseService {
             customer.set(customerRepo.save(customerEntity));
         });
         return this.mapFromCustomerEntityForSales(customer.get());
+    }
+
+    /**
+     * assignSalesManager - Assigns a single sales manager to a trader.
+     *
+     * @param traderId       ID of the Trader
+     * @param salesManagerId ID of the Sales Manager (User)
+     * @return Updated CustomerDto with sales manager assignment
+     */
+    @SneakyThrows
+    @Transactional
+    public CustomerDto assignSalesManager(Long traderId, Long salesManagerId) {
+        // Validate trader exists
+        Customer trader = customerRepo.findByIdAndDeletedFalse(traderId)
+                .orElseThrow(() -> new InvalidArgumentException("Trader not found with ID: " + traderId));
+
+        if (!trader.isTrader()) {
+            throw new InvalidArgumentException("Customer is not a trader");
+        }
+
+        // Validate sales manager exists
+        userRepo.findById(salesManagerId)
+                .orElseThrow(() -> new InvalidArgumentException("Sales Manager not found with ID: " + salesManagerId));
+
+        // Check if assignment already exists
+        if (!customerSalesManagerRepo.existsByCustomerIdAndSalesManagerIdAndDeletedFalse(traderId, salesManagerId)) {
+            CustomerSalesManager assignment = CustomerSalesManager.builder()
+                    .customerId(traderId)
+                    .salesManagerId(salesManagerId)
+                    .build();
+            customerSalesManagerRepo.save(assignment);
+        }
+
+        return this.mapFromCustomerEntityForSales(trader);
+    }
+
+    /**
+     * assignMultipleSalesManagers - Assigns multiple sales managers to a trader.
+     *
+     * @param traderId        ID of the Trader
+     * @param salesManagerIds List of Sales Manager IDs
+     * @return Updated CustomerDto with sales manager assignments
+     */
+    @SneakyThrows
+    @Transactional
+    public CustomerDto assignMultipleSalesManagers(Long traderId, List<Long> salesManagerIds) {
+        // Validate trader exists
+        Customer trader = customerRepo.findByIdAndDeletedFalse(traderId)
+                .orElseThrow(() -> new InvalidArgumentException("Trader not found with ID: " + traderId));
+
+        if (!trader.isTrader()) {
+            throw new InvalidArgumentException("Customer is not a trader");
+        }
+
+        // Assign each sales manager
+        for (Long salesManagerId : salesManagerIds) {
+            if (userRepo.existsById(salesManagerId) &&
+                    !customerSalesManagerRepo.existsByCustomerIdAndSalesManagerIdAndDeletedFalse(traderId, salesManagerId)) {
+                CustomerSalesManager assignment = CustomerSalesManager.builder()
+                        .customerId(traderId)
+                        .salesManagerId(salesManagerId)
+                        .build();
+                customerSalesManagerRepo.save(assignment);
+            }
+        }
+
+        return this.mapFromCustomerEntityForSales(trader);
+    }
+
+    /**
+     * unassignSalesManager - Removes a sales manager assignment from a trader.
+     *
+     * @param traderId       ID of the Trader
+     * @param salesManagerId ID of the Sales Manager to remove
+     * @return Updated CustomerDto
+     */
+    @SneakyThrows
+    @Transactional
+    public CustomerDto unassignSalesManager(Long traderId, Long salesManagerId) {
+        Customer trader = customerRepo.findByIdAndDeletedFalse(traderId)
+                .orElseThrow(() -> new InvalidArgumentException("Trader not found with ID: " + traderId));
+
+        customerSalesManagerRepo.findByCustomerIdAndSalesManagerIdAndDeletedFalse(traderId, salesManagerId)
+                .ifPresent(assignment -> {
+                    assignment.setDeleted(true);
+                    customerSalesManagerRepo.save(assignment);
+                });
+
+        return this.mapFromCustomerEntityForSales(trader);
+    }
+
+    /**
+     * updateSalesManagers - Updates the complete list of sales managers for a trader.
+     * Removes old assignments and creates new ones.
+     *
+     * @param traderId        ID of the Trader
+     * @param salesManagerIds New list of Sales Manager IDs
+     * @return Updated CustomerDto
+     */
+    @SneakyThrows
+    @Transactional
+    public CustomerDto updateSalesManagers(Long traderId, List<Long> salesManagerIds) {
+        // Validate trader exists
+        Customer trader = customerRepo.findByIdAndDeletedFalse(traderId)
+                .orElseThrow(() -> new InvalidArgumentException("Trader not found with ID: " + traderId));
+
+        if (!trader.isTrader()) {
+            throw new InvalidArgumentException("Customer is not a trader");
+        }
+
+        // Remove all existing assignments
+        List<CustomerSalesManager> existingAssignments = customerSalesManagerRepo
+                .findAllByCustomerIdAndDeletedFalse(traderId);
+        existingAssignments.forEach(assignment -> {
+            assignment.setDeleted(true);
+            customerSalesManagerRepo.save(assignment);
+        });
+
+        // Create new assignments
+        if (salesManagerIds != null && !salesManagerIds.isEmpty()) {
+            for (Long salesManagerId : salesManagerIds) {
+                if (userRepo.existsById(salesManagerId)) {
+                    CustomerSalesManager assignment = CustomerSalesManager.builder()
+                            .customerId(traderId)
+                            .salesManagerId(salesManagerId)
+                            .build();
+                    customerSalesManagerRepo.save(assignment);
+                }
+            }
+        }
+
+        return this.mapFromCustomerEntityForSales(trader);
     }
 }

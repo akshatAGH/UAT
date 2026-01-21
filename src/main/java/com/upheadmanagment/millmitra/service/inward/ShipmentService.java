@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -73,18 +73,22 @@ public class ShipmentService {
     public ShipmentDTO saveShipment(ShipmentDTO requestDTO) throws AppException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Shipment shipment = modelMapper.map(requestDTO, Shipment.class);
-        shipment.setArrivalDate(LocalDateTime.now());
+        partyRepo.findByNameOrTallyPartyLedgerAndDeletedFalse(shipment.getSupplier()).ifPresent(
+                party -> shipment.setSupplierId(party.getId())
+        );
+        Shipment finalShipment = shipment;
+        finalShipment.setArrivalDate(LocalDateTime.now());
         try {
-            if (!StringUtils.hasLength(shipment.getTruckImage())) {
-                shipment.setTruckImage(baseUrl + "/media/truck.png");
+            if (!StringUtils.hasLength(finalShipment.getTruckImage())) {
+                finalShipment.setTruckImage(baseUrl + "/media/truck.png");
             }
-            shipment = shipmentRepo.save(shipment);
+            finalShipment = shipmentRepo.save(finalShipment);
         } catch (Exception e) {
             log.error("Error while saving shipment", e);
             throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message", null));
         }
         InboundingDTO inboundingDTO = InboundingDTO.builder()
-                .shipmentId(shipment.getId())
+                .shipmentId(finalShipment.getId())
                 .brokerId(requestDTO.getBrokerId())
                 .partyId(requestDTO.getPartyId())
                 .saudaId(requestDTO.getSaudaId())
@@ -94,13 +98,13 @@ public class ShipmentService {
             inboundService.saveProductDetails(inboundingDTO);
         } catch (Exception e) {
             log.error("Error while saving inbound details", e);
-            shipmentRepo.delete(shipment);
+            shipmentRepo.delete(finalShipment);
             throw new AppException(massagesUtil.languageProcess("ShipmentService.saveShipment.AppException.message", null));
         }
-        notificationSendToPurchaseHead(shipment, userAuthProvider.getUserDetails().getMills());
-        notificationSendToPurchaseExecutive(shipment);
-        notificationSendToLabTechnician(shipment);
-        return modelMapper.map(shipment, ShipmentDTO.class);
+        notificationSendToPurchaseHead(finalShipment, userAuthProvider.getUserDetails().getMills());
+        notificationSendToPurchaseExecutive(finalShipment);
+        notificationSendToLabTechnician(finalShipment);
+        return modelMapper.map(finalShipment, ShipmentDTO.class);
     }
 
     /**
