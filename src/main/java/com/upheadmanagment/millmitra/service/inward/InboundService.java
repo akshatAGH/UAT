@@ -240,7 +240,7 @@ public class InboundService extends BaseService {
         if (inboundingDTO.getShipment().getSupplierResponse() == null)
             if (inboundingDTO.getShipment().getSupplierId() != null)
                 partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
-                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntityForPurchase(party)));
+                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
         inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
         return inboundingDTO;
     }
@@ -308,7 +308,7 @@ public class InboundService extends BaseService {
                 if (inboundingDTO.getShipment().getSupplierResponse() == null)
                     if (inboundingDTO.getShipment().getSupplierId() != null)
                         partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
-                                .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntityForPurchase(party)));
+                                .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
                 return inboundingDTO;
             }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
@@ -319,7 +319,7 @@ public class InboundService extends BaseService {
                         if (inboundingDTO.getShipment().getSupplierResponse() == null)
                             if (inboundingDTO.getShipment().getSupplierId() != null)
                                 partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
-                                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntityForPurchase(party)));
+                                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
                         return inboundingDTO;
                     }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         }
