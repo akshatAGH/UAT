@@ -84,6 +84,9 @@ public class CustomerDto extends BaseDTO {
     private boolean distributor;
     private boolean trader;
 
+    private Double latitude;
+    private Double longitude;
+
     // Sales Manager many-to-many mapping
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> salesManagerIds;

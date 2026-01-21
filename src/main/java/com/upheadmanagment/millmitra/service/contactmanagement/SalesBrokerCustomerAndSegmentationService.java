@@ -323,6 +323,8 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(customerDto.getPanNumber(), existingCustomer::setPanNumber);
         // allow updating gst number via partial update
         PartialUpdateUtil.updateIfNotNull(customerDto.getGstNumber(), existingCustomer::setGstNumber);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getLatitude(), existingCustomer::setLatitude);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getLongitude(), existingCustomer::setLongitude);
 
 
         try {

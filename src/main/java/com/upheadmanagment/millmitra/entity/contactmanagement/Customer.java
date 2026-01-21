@@ -65,4 +65,7 @@ public class Customer extends BaseEntity {
     // moved from Party
     private boolean distributor;
     private boolean trader;
+
+    private Double latitude;
+    private Double longitude;
 }
