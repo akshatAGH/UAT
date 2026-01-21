@@ -47,4 +47,8 @@ public class Attendance extends BaseEntity {
 
     @Convert(converter = LenientLocalTimeConverter.class)
     private LocalTime checkOutTime;
+
+    // Location tracking fields
+    private Double latitude;
+    private Double longitude;
 }

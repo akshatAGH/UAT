@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -44,6 +44,9 @@ public class AttendanceResponse extends BaseDTO {
     private LocalTime checkInTime;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm:ss")
     private LocalTime checkOutTime;
+
+    private Double latitude;
+    private Double longitude;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private UserDTO user;
