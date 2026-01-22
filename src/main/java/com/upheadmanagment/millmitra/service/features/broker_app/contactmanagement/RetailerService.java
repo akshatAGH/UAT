@@ -127,6 +127,8 @@ public class RetailerService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getGstNumber(), retailer::setGstNumber);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedRegion(), retailer::setAssociatedRegion);
         PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedPriceMillForSales(), retailer::setAssociatedPriceMillForSales);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLatitude(), retailer::setLatitude);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLongitude(), retailer::setLongitude);
         if (!StringUtils.hasLength(retailer.getProfileImage())) {
             retailer.setProfileImage(baseUrl + "/media/retailer.jpeg");
         }
@@ -179,8 +181,7 @@ public class RetailerService extends BrokerAppBaseService {
      */
     public RetailerDto getRetailerById(Long id) throws EntityNotFoundException {
         Retailer retailer = retailerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
-        RetailerDto dto = mapFromRetailerEntity(retailer);
-        return dto;
+        return mapFromRetailerEntity(retailer);
     }
 
     /**

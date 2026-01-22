@@ -49,5 +49,7 @@ public class Retailer extends BaseEntity {
     //new field gst number
     private String gstNumber;
     private Long associatedTrader;
-}
 
+    private Double latitude;
+    private Double longitude;
+}

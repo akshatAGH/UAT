@@ -79,5 +79,7 @@ public class RetailerDto extends BaseDTO {
     private String gstNumber;
 
     private CustomerDto associatedTrader;
-}
 
+    private Double latitude;
+    private Double longitude;
+}

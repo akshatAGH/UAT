@@ -287,6 +287,7 @@ public class BaseService {
     protected ObjectMapper objectMapper;
     @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
+    
 
     /**
      * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.
