@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.*;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
@@ -287,6 +288,10 @@ public class BaseService {
     protected ObjectMapper objectMapper;
     @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
+
+    public BaseService() {
+        objectMapper.registerModule(new JavaTimeModule());
+    }
 
     /**
      * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.

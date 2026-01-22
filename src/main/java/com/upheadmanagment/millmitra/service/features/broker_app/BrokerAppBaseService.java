@@ -56,7 +56,7 @@ import java.util.Objects;
 @Slf4j
 public class BrokerAppBaseService extends BaseService {
     @Autowired
-    private ProductBagMappingRepo productBagMappingRepo;
+    protected ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RoutesRepo routesRepo;
     @Autowired

@@ -6,7 +6,43 @@
 
 package com.upheadmanagment.millmitra.service.features.broker_app.open_sauda;
 
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.open_sauda.OpenSaudaRequest;
+import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
+import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
+import com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda;
+import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
+import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
+import com.upheadmanagment.millmitra.entity.sauda.transport.TransportRequest;
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
+import com.upheadmanagment.millmitra.entity.settings.sales.Region;
+import com.upheadmanagment.millmitra.enums.TransportSaudaType;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
+import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
+import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
+import com.upheadmanagment.millmitra.service.notification.FirebaseService;
+import com.upheadmanagment.millmitra.service.notification.NotificationServiceSales;
+import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaTermService;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * OpenSauda
@@ -14,19 +50,199 @@ import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseSe
  * @author SUNIT MAL
  * @since 21-01-26
  */
+@Service
+@RequiredArgsConstructor
+@Slf4j
 public class OpenSaudaService extends BrokerAppBaseService {
 
+    private final OpenSalesSaudaRepo openSalesSaudaRepo;
+    private final ProductSaudaTermService productSaudaTermService;
+    private final SalesSaudaHelper salesSaudaHelper;
+    private final FirebaseService firebaseService;
+    private final NotificationServiceSales notificationServiceSales;
+
+    /**
+     * directDispatch - Processes a direct dispatch request.
+     * Logic: Saves the Purchase Order Information and related entities, and sends notifications.
+     *
+     * @param openSaudaRequest The DTO containing details of the direct dispatch.
+     * @return The created PurchaseOrderInformationDTO.
+     */
+    @Transactional
+    public PurchaseOrderInformationDTO standardLoanSauda(OpenSaudaRequest openSaudaRequest) {
+        PurchaseOrderInformationDTO purchaseOrderInformationDTO = modelMapper.map(openSaudaRequest, PurchaseOrderInformationDTO.class);
+        AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
+        log.info("Direct Dispatch Information region: {}", purchaseOrderInformationDTO.getRegion());
+        if (purchaseOrderInformationDTO.getBrokerId() <= 0L) {
+            purchaseOrderInformationDTO.setBrokerId(null);
+        }
+        if (purchaseOrderInformationDTO.getCustomerId() <= 0L) {
+            purchaseOrderInformationDTO.setCustomerId(null);
+        }
+        PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
+        purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
+        purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
+
+        ProductSaudaResponse saveProductSaudaResponse = this.saveProductSaudaResponse(purchaseOrderInformationDTO);
+        purchaseOrderInformation.setProductSaudaResponseId(saveProductSaudaResponse.getId());
+        PurchaseOrderInformation savepurchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
+        purchaseOrderInformationDTO.getProductRequests().forEach(
+                product -> {
+                    BigDecimal valuePerQuintal;
+                    BigDecimal valuePerBag;
+                    String type;
+                    double bagWeight = super.productBagMappingRepo.findById(product.id())
+                            .map(ProductBagMapping::getBagWeight)
+                            .orElse(100.0);
+
+                    if (product.quantityPerUnit() == null && product.quantityPerBag() == null) {
+                        valuePerQuintal = null;
+                        valuePerBag = null;
+                        type = openSaudaRequest.getType();
+                    } else if (product.quantityPerBag() != null) {
+                        valuePerQuintal = salesSaudaHelper.getQuintalValueFromBag(product.quantityPerBag(), bagWeight);
+                        valuePerBag = product.quantityPerBag();
+                        type = "BAG";
+                    } else {
+                        valuePerQuintal = product.quantityPerUnit();
+                        valuePerBag = salesSaudaHelper.getBagValueFromQuintal(product.quantityPerUnit(), bagWeight);
+                        type = "QUINTAL";
+                    }
+
+                    DirectSaudaProduct directSaudaProduct = DirectSaudaProduct.builder()
+                            .productId(product.id())
+                            .productQuantityPerQuintal(valuePerQuintal)
+                            .productQuantityPerBag(valuePerBag)
+                            .unitPricePerQuintal(Objects.requireNonNullElseGet(product.productUnitPrice(), () -> {
+                                List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdInAndDeletedFalse(product.id(), authUserDetails.getMills());
+                                return exMillPrices.stream()
+                                        .map(ExMillPrice::getUnitPricePerQuintal)
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                                        .divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), 3, RoundingMode.DOWN);
+                            }))
+                            .type(type)
+                            .purchaseOrderInformationId(savepurchaseOrderInformation)
+                            .build();
+
+                    if (purchaseOrderInformationDTO.getDeliveryType().equals(DeliveryType.EX_MILL)) {
+                        directSaudaProduct.setFreightAmount(BigDecimal.ZERO);
+                        directSaudaProduct.setAdditionalAmount(BigDecimal.ZERO);
+                    } else {
+                        directSaudaProduct.setFreightAmount(product.freightAmount());
+                        directSaudaProduct.setAdditionalAmount(product.additionalAmount());
+                    }
+
+                    directSaudaProductRepo.save(directSaudaProduct);
+                }
+        );
+        purchaseOrderInformationDTO.getSaudaTerm().setProductSaudaResponseId(saveProductSaudaResponse.getId());
+        productSaudaTermService.createProductSaudaTerm(purchaseOrderInformationDTO.getSaudaTerm());
+        SuppliersId suppliersId = new SuppliersId(purchaseOrderInformationDTO.getBrokerId(), purchaseOrderInformationDTO.getCustomerId());
+
+        if (purchaseOrderInformationDTO.getDeliveryType().equals(DeliveryType.FOR)) {
+            transportRequestRepo.save(TransportRequest.builder()
+                    .regionId(purchaseOrderInformationDTO.getRegionId())
+                    .productIds(List.of())
+                    .status(ResponseStatus.PENDING)
+                    .type(TransportSaudaType.INITIAL)
+                    .productSaudaResponseId(saveProductSaudaResponse.getId())
+                    .build());
+        }
+
+        PurchaseOrderInformationDTO responseDto = this.mapFromDirectDispatchEntity(savepurchaseOrderInformation);
+        ProductSaudaResponseDTO data = this.mapFromProductSaudaResponseEntity(saveProductSaudaResponse);
+        openSalesSaudaRepo.save(
+                OpenSalesSauda.builder()
+                        .totalQuantity(openSaudaRequest.getTotalQuantity())
+                        .purchaseOrderInformationId(responseDto.getId())
+                        .type(responseDto.getType())
+                        .build()
+        );
+        sendCreateSalesSaudaNotification(responseDto, data, responseDto.getDeliveryType());
+        notificationServiceSales.sendDirectApproveNotification(suppliersId, responseDto);
+        return responseDto;
+    }
+
+    /**
+     * saveProductSaudaResponse - Saves a Product Sauda Response.
+     * Logic: Generates a unique Sauda ID, maps the DTO to an entity, and saves it in the repository.
+     *
+     * @param purchaseOrderInformationDTO The DTO containing details of the Purchase Order Information.
+     * @return The saved ProductSaudaResponse entity.
+     */
+    @Transactional
+    protected ProductSaudaResponse saveProductSaudaResponse(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
+        List<String> saudaIds = productSaudaResponseRepo.findAllSaudaIdsWhichAreNotNull();
+
+        ProductSaudaResponse productSaudaResponse = ProductSaudaResponse.builder()
+                .brokerId(purchaseOrderInformationDTO.getBrokerId())
+                .customerId(purchaseOrderInformationDTO.getCustomerId())
+                .millIds(userAuthProvider.getUserDetails().getMills())
+                .regionId(purchaseOrderInformationDTO.getRegionId())
+                .directDispatch(true)
+                .officerStatus(ProductResponse.SCHEDULED)
+                .supplierStatus(ProductResponse.ACCEPT)
+                .productBhaavBookId(null)
+                .deliveryType(purchaseOrderInformationDTO.getDeliveryType())
+                .expectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate())
+                .build();
+        productSaudaResponse.setProductSaudaId(salesSaudaHelper.generateSaudaId(saudaIds));
+        return productSaudaResponseRepo.save(productSaudaResponse);
+    }
+
+    /**
+     * sendCreateSalesSaudaNotification - Sends a notification for creating a sale Sauda.
+     * Logic: Constructs a message based on the delivery type and sends it to the sale head.
+     *
+     * @param purchaseOrderInformationDTO The DTO containing details of the Purchase Order Information.
+     * @param data                        The Product Sauda Response DTO.
+     * @param deliveryType                The type of delivery (FOR or Ex-Mill).
+     */
+    @Async
+    protected void sendCreateSalesSaudaNotification(PurchaseOrderInformationDTO purchaseOrderInformationDTO,
+                                                    ProductSaudaResponseDTO data, DeliveryType deliveryType) {
+        try {
+            // Get the customer name, if present, or fallback to the broker's name if not
+            String partyName = "Unknown";
+            if (Objects.nonNull(data.getCustomerId())) {
+                partyName = customerRepo.findById(data.getCustomerId())
+                        .map(Customer::getName)
+                        .orElse("--");
+            } else if (Objects.nonNull(data.getBrokerId())) {
+                partyName = brokerRepo.findById(data.getBrokerId())
+                        .map(Broker::getName)
+                        .orElse("--");
+            }
+
+            // Formulate the message depending on the delivery type (FOR or Ex-Mill)
+            String message = deliveryType.equals(DeliveryType.FOR) ?
+                    String.format("%s has created a new FOR sauda with %s",
+                            userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
+                            partyName)
+                    :
+                    String.format("%s has created a new Ex-Mill sauda with %s for %s",
+                            userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
+                            partyName,
+                            regionRepo.findById(purchaseOrderInformationDTO.getRegionId()).map(Region::getRegionName).orElse("Unknown"));
+
+            // Send the notification
+            firebaseService.sendNotification(
+                    "New Direct Open Sauda",
+                    message,
+                    "saudaSummaryList",
+                    Roles.SALE_HEAD,
+                    Map.of(
+                            "arguments", objectMapper.writeValueAsString(
+                                    Map.of(
+                                            "title", data.getCreatedAt(),
+                                            "data", data,
+                                            "from", ProductResponse.COMMIT
+                                    )
+                            )
+                    )
+            );
+        } catch (Exception e) {
+            log.error("Error sending notification when perform create a sale sauda: {}", e.getMessage());
+        }
+    }
 }
-
-/*
-Now make this feature OpenSauda for sales Sauda. with different table maintained.
-
-3 products decides the price for all related products based on % sharing. (Bakery Maida, Chakki Atta, Bran) when the sauda is booked -->
-The Sales sauda is created based on qty (20 tons) --> sauda is booked --> when the dispatch happens the customer may ask for 10Tons only,
-and it can be mixed products (2 ton Suji, 3 ton Bran, 5 ton Bakery maida).
-
-Outcome - When the sauda is booked, Then we to freeze the price for that day for 3 products --> Bran, Bakery Maida, Chakki atta.
-
-The order should have an option should update the products while dispatch. The order is generated based on Qty (the product is unknown)
-
-*/
