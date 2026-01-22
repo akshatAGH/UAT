@@ -245,4 +245,5 @@ public class OpenSaudaService extends BrokerAppBaseService {
             log.error("Error sending notification when perform create a sale sauda: {}", e.getMessage());
         }
     }
+    
 }

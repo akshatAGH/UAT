@@ -67,6 +67,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -75,6 +76,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -105,6 +107,11 @@ public class ProductSaudaService extends BaseService {
     private final FirebaseService firebaseService;
     private final DispatchDeliveryRepo dispatchDeliveryRepo;
     private final SalesSaudaHelper salesSaudaHelper;
+    private final OpenSalesSaudaRepo openSalesSaudaRepo;
+
+    @Value("${mill_mitra.open_sauda.accessibility.enabled}")
+    private boolean openSaudaAccessibilityEnabled;
+
 
     /**
      * createProductBhaavBook - Creates a new Product Bhaav Book.
@@ -374,6 +381,11 @@ public class ProductSaudaService extends BaseService {
      * @throws JsonProcessingException If an error occurs while processing JSON data.
      */
     public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) throws JsonProcessingException {
+        Map<Long, BigDecimal> openSaudaExistingIds = new HashMap<>();
+        if (openSaudaAccessibilityEnabled) {
+            openSalesSaudaRepo.findAllByCreatedAtBetweenAndDeletedFalse(dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().atTime(LocalTime.MAX))
+                    .forEach(e -> openSaudaExistingIds.put(e.getPurchaseOrderInformationId(), e.getTotalQuantity()));
+        }
         List<Long> mills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         String millsJson = objectMapper.writeValueAsString(mills);
         LocalDate today = dateTime.toLocalDate();
@@ -384,7 +396,15 @@ public class ProductSaudaService extends BaseService {
         return Stream.concat(
                 productSaudaResponses.stream(),
                 productSaudaResponseRepo.findAllDirectSauda(today.atStartOfDay(), today.atTime(23, 59, 59), millsJson).stream()
-        ).distinct().map(this::mapFromProductSaudaResponseEntity).toList();
+        ).distinct().map(this::mapFromProductSaudaResponseEntity).peek(
+                dto -> {
+                    if (openSaudaExistingIds.containsKey(dto.getId())) {
+                        BigDecimal totalQuantity = openSaudaExistingIds.get(dto.getId());
+                        dto.setOpenSauda(true);
+                        dto.setTotalQuantity(totalQuantity);
+                    }
+                }
+        ).toList();
     }
 
     /**

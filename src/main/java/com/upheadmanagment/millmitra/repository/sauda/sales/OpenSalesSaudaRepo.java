@@ -10,9 +10,10 @@ import com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
 public interface OpenSalesSaudaRepo extends JpaRepository<OpenSalesSauda, Long> {
-    List<OpenSalesSauda> findByCustomerId(Long customerId);
+    List<OpenSalesSauda> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 }
