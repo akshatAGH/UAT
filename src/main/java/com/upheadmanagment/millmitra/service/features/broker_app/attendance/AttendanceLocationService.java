@@ -117,7 +117,7 @@ public class AttendanceLocationService extends BrokerAppBaseService {
     }
 
     private LocationLogResponse logLocationWithAttendanceInternal(LocationLogRequest request) throws AppException, InvalidArgumentException {
-        User user = userAuthProvider.getUser();
+        User user = userRepo.findById(request.getUserId()).orElse(userAuthProvider.getUser());
 
         // Get today's attendance for the user
         LocalDateTime todayStart = LocalDate.now().atStartOfDay();
