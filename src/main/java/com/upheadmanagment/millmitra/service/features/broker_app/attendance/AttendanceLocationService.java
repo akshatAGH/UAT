@@ -85,10 +85,13 @@ public class AttendanceLocationService extends BrokerAppBaseService {
      * Log location with attendance tracking - automatically fetches today's attendance and links location
      */
     public LocationLogResponse logLocationWithAttendance(LocationLogRequest request) throws AppException, InvalidArgumentException {
+        // Capture user in the main thread to propagate to async task
+        final User currentUser = userAuthProvider.getUser();
+
         CompletableFuture<LocationLogResponse> future = CompletableFuture.supplyAsync(
                 () -> runInTransaction(() -> {
                     try {
-                        return logLocationWithAttendanceInternal(request);
+                        return logLocationWithAttendanceInternal(request, currentUser);
                     } catch (AppException | InvalidArgumentException e) {
                         throw new RuntimeException(e);
                     }
@@ -116,8 +119,10 @@ public class AttendanceLocationService extends BrokerAppBaseService {
         }
     }
 
-    private LocationLogResponse logLocationWithAttendanceInternal(LocationLogRequest request) throws AppException, InvalidArgumentException {
-        User user = userRepo.findById(request.getUserId()).orElse(userAuthProvider.getUser());
+    private LocationLogResponse logLocationWithAttendanceInternal(LocationLogRequest request, User currentUser) throws AppException, InvalidArgumentException {
+        User user = request.getUserId() != null
+                ? userRepo.findById(request.getUserId()).orElse(currentUser)
+                : currentUser;
 
         // Get today's attendance for the user
         LocalDateTime todayStart = LocalDate.now().atStartOfDay();

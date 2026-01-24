@@ -8,7 +8,10 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.open_sauda
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.open_sauda.OpenSaudaRequest;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.open_sauda.OpenSaudaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -27,5 +30,10 @@ public class OpenSaudaController {
     @PostMapping("/standard-loan")
     public ResponseEntity<PurchaseOrderInformationDTO> standardLoanSauda(@RequestBody OpenSaudaRequest openSaudaRequest) {
         return ResponseEntity.ok(openSaudaService.standardLoanSauda(openSaudaRequest));
+    }
+
+    @PostMapping("/dispatch")
+    public ResponseEntity<DispatchDeliveryDTO> dispatch(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
+        return ResponseEntity.ok(openSaudaService.dispatch(dispatchDeliveryDTO));
     }
 }
