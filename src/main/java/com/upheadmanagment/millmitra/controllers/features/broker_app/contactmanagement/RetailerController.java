@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.RetailerService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
@@ -38,7 +39,7 @@ public class RetailerController {
      * @apiNote {@code GET /api/v1/mill-mitra/retailer/global/get-all}
      */
     @GetMapping("/global/get-all")
-    public ResponseEntity<Object> getAllRetailers(@RequestParam(name = "regionId", required = false) Long regionId) {
+    public ResponseEntity<Object> getAllRetailers(@RequestParam(name = "regionId", required = false) Long regionId) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
@@ -57,7 +58,7 @@ public class RetailerController {
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getRetailers(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
-                                               @RequestParam(name = "size", defaultValue = "10", required = false) int size) {
+                                               @RequestParam(name = "size", defaultValue = "10", required = false) int size) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.controllers.features.broker_app.dashboard;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.dashboard.BrokerDashboardResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.dashboard.BrokerDashboardService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +35,7 @@ public class BrokerDashboardController {
     @GetMapping("/get")
     public ResponseEntity<GlobalResponse<BrokerDashboardResponse>> getDashboard(
             @RequestParam(name = "fromDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(name = "toDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+            @RequestParam(name = "toDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) throws AppException, InvalidArgumentException {
         GlobalResponse<BrokerDashboardResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));

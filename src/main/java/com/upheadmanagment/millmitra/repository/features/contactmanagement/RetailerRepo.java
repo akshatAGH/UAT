@@ -28,10 +28,15 @@ public interface RetailerRepo extends JpaRepository<Retailer, Long> {
 
     Optional<Retailer> findByIdAndDeletedFalse(Long id);
 
-    List<Retailer> findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(Long regionId);
+    List<Retailer> findAllByAssociatedRegionAndDeletedFalse(Long associatedRegion);
+
+    List<Retailer> findAllByAssociatedTraderInAndDeletedFalse(Collection<Long> traderIds);
+
+    Page<Retailer> findAllByAssociatedTraderInAndDeletedFalse(Collection<Long> traderIds, Pageable pageable);
+
+    List<Retailer> findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(Long associatedRegion);
 
     List<Retailer> findAllByBlockFalseAndDeletedFalse();
 
-    List<Retailer> findAllByIdInAndDeletedFalse(Collection<Long> ids);
+    List<Retailer> findAllByIdInAndDeletedFalse(Collection<Long> id);
 }
-

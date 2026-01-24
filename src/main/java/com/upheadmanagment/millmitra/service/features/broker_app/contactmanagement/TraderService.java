@@ -9,11 +9,12 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -38,20 +39,30 @@ import java.util.concurrent.atomic.AtomicReference;
 @RequiredArgsConstructor
 public class TraderService extends BrokerAppBaseService {
 
-    private final CustomerRepo customerRepo;
-    private final CustomerSalesManagerRepo customerSalesManagerRepo;
-
     /**
-     * getAllTraders - Retrieves a paginated list of all active Traders.
+     * getAllTraders - Retrieves a paginated list of all active Traders based on role.
      *
      * @param page it uses for pagination it represents page number
      * @param size it uses for pagination it represents size of page
      * @return returns CustomResponseWithPage containing list of TraderDto and pagination info
      */
-    public CustomResponseWithPage<List<CustomerDto>, Object> getAllTraders(int page, int size) {
+    public CustomResponseWithPage<List<CustomerDto>, Object> getAllTraders(int page, int size) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
+        User user = userAuthProvider.getUser();
 
-        Page<Customer> customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
+        Page<Customer> customerPage;
+        if (user.getActiveRole() == Roles.ADMIN || user.getActiveRole() == Roles.SALE_HEAD) {
+            customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
+        } else if (user.getActiveRole() == Roles.SALE_MANAGER) {
+            List<Long> assignedCustomerIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
+                    .stream()
+                    .map(CustomerSalesManager::getCustomerId)
+                    .toList();
+            customerPage = customerRepo.findAllByIdInAndTraderTrueAndDeletedFalse(assignedCustomerIds, pageable);
+        } else {
+            // Default for others
+            customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
+        }
 
         List<CustomerDto> partyList = customerPage.getContent().stream()
                 .map(this::mapFromCustomerEntityForSales)

@@ -9,11 +9,12 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -38,18 +39,28 @@ import java.util.concurrent.atomic.AtomicReference;
 @RequiredArgsConstructor
 public class DistributorService extends BrokerAppBaseService {
 
-    private final CustomerRepo customerRepo;
-    private final CustomerSalesManagerRepo customerSalesManagerRepo;
-
     /**
-     * getAllDistributors - Retrieves all distributors.
+     * getAllDistributors - Retrieves all distributors based on role restriction.
      *
-     * @return List of all distributors
+     * @return List of distributors
      */
-    public CustomResponseWithPage<List<CustomerDto>, Object> getAllDistributors(int page, int size) {
+    public CustomResponseWithPage<List<CustomerDto>, Object> getAllDistributors(int page, int size) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
+        User user = userAuthProvider.getUser();
 
-        Page<Customer> customerPage = customerRepo.findAllByDistributorTrueAndDeletedFalse(pageable);
+        Page<Customer> customerPage;
+        if (user.getActiveRole() == Roles.ADMIN || user.getActiveRole() == Roles.SALE_HEAD) {
+            customerPage = customerRepo.findAllByDistributorTrueAndDeletedFalse(pageable);
+        } else if (user.getActiveRole() == Roles.SALE_MANAGER) {
+            List<Long> assignedCustomerIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
+                    .stream()
+                    .map(CustomerSalesManager::getCustomerId)
+                    .toList();
+            customerPage = customerRepo.findAllByIdInAndDistributorTrueAndDeletedFalse(assignedCustomerIds, pageable);
+        } else {
+            // Default fallback or unrestricted for other roles if any
+            customerPage = customerRepo.findAllByDistributorTrueAndDeletedFalse(pageable);
+        }
 
         List<CustomerDto> partyList = customerPage.getContent().stream()
                 .map(this::mapFromCustomerEntityForSales)
