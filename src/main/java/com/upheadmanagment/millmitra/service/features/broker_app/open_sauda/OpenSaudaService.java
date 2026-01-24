@@ -9,6 +9,9 @@ package com.upheadmanagment.millmitra.service.features.broker_app.open_sauda;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.open_sauda.OpenSaudaRequest;
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
@@ -26,11 +29,18 @@ import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.sauda.sales.DirectSaudaProductRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.PurchaseOrderInformationRepo;
+import com.upheadmanagment.millmitra.service.dispatch.DispatchDeliveryService;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.service.notification.NotificationServiceSales;
 import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaTermService;
+import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +50,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -60,13 +71,56 @@ public class OpenSaudaService extends BrokerAppBaseService {
     private final SalesSaudaHelper salesSaudaHelper;
     private final FirebaseService firebaseService;
     private final NotificationServiceSales notificationServiceSales;
+    private final DispatchDeliveryService dispatchDeliveryService;
+    private final ProductSaudaResponseRepo productSaudaResponseRepo;
+    private final PurchaseOrderInformationRepo purchaseOrderInformationRepo;
+    private final DirectSaudaProductRepo directSaudaProductRepo;
+    private final MassagesUtil massagesUtil;
+
+    /**
+     * dispatch - Processes a dispatch request for Open Sauda.
+     * Logic: Updates DirectSaudaProduct quantity and delegates to DispatchDeliveryService.
+     *
+     * @param dispatchDeliveryDTO The DTO containing details of the dispatch.
+     * @return The created DispatchDeliveryDTO.
+     */
+    @Transactional
+    public DispatchDeliveryDTO dispatch(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
+        DispatchDeliveryDTO createdDispatch = dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO);
+
+        if (dispatchDeliveryDTO.getProductSaudaResponseId() != null) {
+            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)));
+
+            purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId())
+                    .ifPresent(poi -> {
+                        Map<Long, DirectSaudaProduct> directSaudaProductMap = new HashMap<>();
+                        directSaudaProductRepo.findByPurchaseOrderInformationId(poi).forEach(dsp -> directSaudaProductMap.put(dsp.getProductId(), dsp));
+
+                        for (DeliveryLogDTO deliveryLogDTO : createdDispatch.getDeliveryLog()) {
+                            for (DispatchProductsRecordDTO recordDTO : deliveryLogDTO.getDispatchProducts()) {
+                                if (directSaudaProductMap.containsKey(recordDTO.getProductId())) {
+                                    DirectSaudaProduct dsp = directSaudaProductMap.get(recordDTO.getProductId());
+                                    BigDecimal dispatchedQty = recordDTO.getQuantity();
+
+                                    BigDecimal currentBagQty = Objects.requireNonNullElse(dsp.getProductQuantityPerBag(), BigDecimal.ZERO);
+                                    BigDecimal newBagQty = currentBagQty.subtract(dispatchedQty);
+                                    if (newBagQty.compareTo(BigDecimal.ZERO) < 0) {
+                                        newBagQty = BigDecimal.ZERO;
+                                    }
+                                    dsp.setProductQuantityPerBag(newBagQty);
+                                    directSaudaProductRepo.save(dsp);
+                                }
+                            }
+                        }
+                    });
+        }
+        return createdDispatch;
+    }
 
     /**
      * directDispatch - Processes a direct dispatch request.
      * Logic: Saves the Purchase Order Information and related entities, and sends notifications.
-     *
-     * @param openSaudaRequest The DTO containing details of the direct dispatch.
-     * @return The created PurchaseOrderInformationDTO.
      */
     @Transactional
     public PurchaseOrderInformationDTO standardLoanSauda(OpenSaudaRequest openSaudaRequest) {
@@ -245,5 +299,5 @@ public class OpenSaudaService extends BrokerAppBaseService {
             log.error("Error sending notification when perform create a sale sauda: {}", e.getMessage());
         }
     }
-    
+
 }
