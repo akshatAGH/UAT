@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTe
 import com.upheadmanagment.millmitra.dto.request_response.setting.form.UserAnswerDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.entity.inward.Shipment;
 import com.upheadmanagment.millmitra.entity.inward.qc.QCClaim;
@@ -34,6 +35,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.repository.inward.*;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
@@ -101,6 +103,8 @@ public class QualityCheckService extends BaseService {
     @Autowired
     private MillRepo millRepo;
     @Autowired
+    private GodownRepo godownRepo;
+    @Autowired
     private ObjectMapper objectMapper;
 
     /**
@@ -156,20 +160,28 @@ public class QualityCheckService extends BaseService {
                 SaudaStatus.PAYMENT_COMPLETED.name(),
                 SaudaStatus.UNLOADING_COMPLETE.name());
         return inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
-                entity -> Map.of(
-                        "Shipment",
-                        modelMapper.map(
-                                entity.getShipmentId() != null
-                                        ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build())
-                                        : Shipment.builder().build(),
-                                ShipmentDTO.class
-                        ),
-                        "Status",
-                        entity.getSaudaStatus().name(),
-                        "initialQualityCheckReportId", entity.getInitialQualityCheckReportId() == null ? -1 : entity.getInitialQualityCheckReportId(),
-                        "intermediateQualityCheckReportId", entity.getIntermediateQualityCheckReportId() != null ? entity.getIntermediateQualityCheckReportId() : -1,
-                        "finalQualityCheckReportId", entity.getFinalQualityCheckReportId() != null ? entity.getFinalQualityCheckReportId() : -1
-                )
+                entity -> {
+                    Godown godown = entity.getGodownId() != null
+                            ? godownRepo.findById(entity.getGodownId()).orElse(null)
+                            : null;
+                    return Map.of(
+                            "inboundId", entity.getId(),
+                            "godownId", entity.getGodownId() != null ? entity.getGodownId() : -1,
+                            "godownName", godown != null ? godown.getName() : "--",
+                            "Shipment",
+                            modelMapper.map(
+                                    entity.getShipmentId() != null
+                                            ? shipmentRepo.findById(entity.getShipmentId()).orElse(Shipment.builder().build())
+                                            : Shipment.builder().build(),
+                                    ShipmentDTO.class
+                            ),
+                            "Status",
+                            entity.getSaudaStatus().name(),
+                            "initialQualityCheckReportId", entity.getInitialQualityCheckReportId() == null ? -1 : entity.getInitialQualityCheckReportId(),
+                            "intermediateQualityCheckReportId", entity.getIntermediateQualityCheckReportId() != null ? entity.getIntermediateQualityCheckReportId() : -1,
+                            "finalQualityCheckReportId", entity.getFinalQualityCheckReportId() != null ? entity.getFinalQualityCheckReportId() : -1
+                    );
+                }
         ).toList();
     }
 
