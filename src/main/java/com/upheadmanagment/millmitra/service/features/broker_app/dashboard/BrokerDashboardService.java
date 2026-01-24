@@ -7,13 +7,19 @@
 package com.upheadmanagment.millmitra.service.features.broker_app.dashboard;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.dashboard.BrokerDashboardResponse;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
 import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
+import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalProductBaseRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
@@ -39,11 +45,43 @@ public class BrokerDashboardService extends BrokerAppBaseService {
     private final MonthlyGoalProductBaseRepo monthlyGoalProductBaseRepo;
     private final RetailerRepo retailerRepo;
     private final CustomerRepo customerRepo;
+    private final CustomerSalesManagerRepo customerSalesManagerRepo;
 
-    public BrokerDashboardResponse getDashboard(LocalDate fromDate, LocalDate toDate) {
+    public BrokerDashboardResponse getDashboard(LocalDate fromDate, LocalDate toDate) throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+
+        Set<Long> allowedPartyIds = new HashSet<>();
+        Set<Long> allowedRetailerIds = new HashSet<>();
+        boolean isRestricted = false;
+
+        if (user.getActiveRole() == Roles.SALE_MANAGER) {
+            isRestricted = true;
+            List<CustomerSalesManager> assignments = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId());
+            assignments.forEach(a -> allowedPartyIds.add(a.getCustomerId()));
+
+            if (!allowedPartyIds.isEmpty()) {
+                retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(allowedPartyIds)
+                        .forEach(r -> allowedRetailerIds.add(r.getId()));
+            }
+        }
+
+        final boolean restricted = isRestricted;
+        final Set<Long> pIds = allowedPartyIds;
+        final Set<Long> rIds = allowedRetailerIds;
+
         // Get all orders in the date range
-        CompletableFuture<List<Order>> ordersFuture = CompletableFuture.supplyAsync(() ->
-                orderRepo.findAllByOrderDateBetweenAndDeletedFalse(fromDate, toDate));
+        CompletableFuture<List<Order>> ordersFuture = CompletableFuture.supplyAsync(() -> {
+            List<Order> orders = orderRepo.findAllByOrderDateBetweenAndDeletedFalse(fromDate, toDate);
+            if (restricted) {
+                return orders.stream()
+                        .filter(o -> {
+                            if (o.getDistributorId() != null && pIds.contains(o.getDistributorId())) return true;
+                            return o.getRetailerId() != null && rIds.contains(o.getRetailerId());
+                        })
+                        .collect(Collectors.toList());
+            }
+            return orders;
+        });
 
         // Get all monthly goals for the period
         int fromMonth = fromDate.getMonthValue();
@@ -51,8 +89,18 @@ public class BrokerDashboardService extends BrokerAppBaseService {
         int fromYear = fromDate.getYear();
         int toYear = toDate.getYear();
 
-        CompletableFuture<List<MonthlyGoal>> monthlyGoalsFuture = CompletableFuture.supplyAsync(() ->
-                getMonthlyGoalsForPeriod(fromMonth, toMonth, fromYear, toYear));
+        CompletableFuture<List<MonthlyGoal>> monthlyGoalsFuture = CompletableFuture.supplyAsync(() -> {
+            List<MonthlyGoal> goals = getMonthlyGoalsForPeriod(fromMonth, toMonth, fromYear, toYear);
+            if (restricted) {
+                return goals.stream()
+                        .filter(g -> {
+                            if (g.getPartyId() == null) return false;
+                            return pIds.contains(g.getPartyId()) || rIds.contains(g.getPartyId());
+                        })
+                        .collect(Collectors.toList());
+            }
+            return goals;
+        });
 
         CompletableFuture.allOf(ordersFuture, monthlyGoalsFuture).join();
 

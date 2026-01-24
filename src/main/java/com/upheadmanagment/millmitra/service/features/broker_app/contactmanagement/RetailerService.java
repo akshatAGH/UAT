@@ -9,11 +9,16 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
 import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
+import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
@@ -30,10 +35,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -47,6 +49,7 @@ public class RetailerService extends BrokerAppBaseService {
     private final MassagesUtil massagesUtil;
     private final RegionRepo regionRepo;
     private final CustomerRepo customerRepo;
+    private final CustomerSalesManagerRepo customerSalesManagerRepo;
 
     /**
      * createRetailer - Creates a new retailer or updates an existing one.
@@ -137,7 +140,7 @@ public class RetailerService extends BrokerAppBaseService {
     }
 
     /**
-     * getAllRetailers - Retrieves all retailers with pagination.
+     * getAllRetailers - Retrieves all retailers with pagination and role restriction.
      * <p>
      * Logic: Fetches retailers that are not deleted, maps them to DTOs, and returns them with pagination information.
      *
@@ -145,22 +148,55 @@ public class RetailerService extends BrokerAppBaseService {
      * @param size The number of items per page.
      * @return A container with retailers and pagination information.
      */
-    public ContainWithPageInformation getAllRetailers(int page, int size) {
+    public ContainWithPageInformation getAllRetailers(int page, int size) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Retailer> retailerPage = retailerRepo.findAllByDeletedFalse(pageable);
+        User user = userAuthProvider.getUser();
+
+        Page<Retailer> retailerPage;
+
+        if (user.getActiveRole() == Roles.ADMIN || user.getActiveRole() == Roles.SALE_HEAD) {
+            retailerPage = retailerRepo.findAllByDeletedFalse(pageable);
+        } else if (user.getActiveRole() == Roles.SALE_MANAGER) {
+            List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
+                    .stream()
+                    .map(CustomerSalesManager::getCustomerId)
+                    .toList();
+            if (assignedTraderIds.isEmpty()) {
+                return new ContainWithPageInformation(
+                        Collections.emptyList(),
+                        new Pagination(page, 0, 0)
+                );
+            }
+            retailerPage = retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds, pageable);
+        } else {
+            // Fallback
+            retailerPage = retailerRepo.findAllByDeletedFalse(pageable);
+        }
+
         Set<Long> associatedTraderIds = retailerPage.getContent().stream()
                 .map(Retailer::getAssociatedTrader)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, Customer> traderMap = customerRepo.findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
-                .collect(Collectors.toMap(Customer::getId, trader -> trader));
+
+        Map<Long, Customer> traderMap;
+        if (!associatedTraderIds.isEmpty()) {
+            traderMap = customerRepo.findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
+                    .collect(Collectors.toMap(Customer::getId, trader -> trader));
+        } else {
+            traderMap = Collections.emptyMap();
+        }
+
         List<RetailerDto> retailerDTOS = retailerPage.getContent().stream()
                 .map(retailer -> {
                     RetailerDto dto = mapFromRetailerEntity(retailer);
-                    if (retailer.getAssociatedTrader() != null)
-                        dto.setAssociatedTrader(
-                                super.mapFromCustomerEntityForSales(traderMap.get(retailer.getAssociatedTrader()))
-                        );
+                    if (retailer.getAssociatedTrader() != null) {
+                        Customer trader = traderMap.get(retailer.getAssociatedTrader());
+                        if (trader != null) {
+                            dto.setAssociatedTrader(
+                                    super.mapFromCustomerEntityForSales(trader)
+                            );
+                        }
+                    }
                     return dto;
                 })
                 .toList();
@@ -192,7 +228,28 @@ public class RetailerService extends BrokerAppBaseService {
      * @param regionId The region ID to filter retailers (optional).
      * @return A list of RetailerDTOs.
      */
-    public List<RetailerDto> getAllRetailers(Long regionId) {
+    public List<RetailerDto> getAllRetailers(Long regionId) throws AppException, InvalidArgumentException {
+        User user = userAuthProvider.getUser();
+
+        if (user.getActiveRole() == Roles.SALE_MANAGER) {
+            List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
+                    .stream()
+                    .map(CustomerSalesManager::getCustomerId)
+                    .toList();
+            if (assignedTraderIds.isEmpty()) {
+                return Collections.emptyList();
+            }
+
+            List<Retailer> retailers = retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds);
+            if (regionId != null) {
+                return retailers.stream()
+                        .filter(r -> regionId.equals(r.getAssociatedRegion()))
+                        .map(this::mapFromRetailerEntity)
+                        .toList();
+            }
+            return retailers.stream().map(this::mapFromRetailerEntity).toList();
+        }
+
         if (regionId != null) {
             return retailerRepo.findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(regionId).stream().map(this::mapFromRetailerEntity).toList();
         } else {

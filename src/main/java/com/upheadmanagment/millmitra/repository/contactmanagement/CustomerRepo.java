@@ -63,11 +63,15 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
     // Distributor / Trader (moved from Party)
     Page<Customer> findAllByDistributorTrueAndDeletedFalse(Pageable pageable);
 
+    Page<Customer> findAllByIdInAndDistributorTrueAndDeletedFalse(Collection<Long> ids, Pageable pageable);
+
     Page<Customer> findAllByTraderTrueAndDeletedFalse(Pageable pageable);
 
-    List<Customer> findAllByIdInAndDistributorTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
+    Page<Customer> findAllByIdInAndTraderTrueAndDeletedFalse(Collection<Long> ids, Pageable pageable);
 
     List<Customer> findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
 
     Optional<Customer> findByIdAndTraderTrueAndDeletedFalse(Long id);
+
+    List<Customer> findAllByIdInAndDistributorTrueAndSalesSupplierTrueAndDeletedFalse(Collection<Long> id);
 }
