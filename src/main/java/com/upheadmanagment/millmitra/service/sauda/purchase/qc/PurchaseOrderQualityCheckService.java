@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.sauda.purchase.qc;
 
 import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QCFieldValuesDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.qc.PurchaseOrderQCRecord;
 import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.form.UserAnswerDTO;
 import com.upheadmanagment.millmitra.entity.purchase.qc.PurchaseOrderQualityCheckReport;
@@ -23,9 +24,11 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -43,6 +46,35 @@ public class PurchaseOrderQualityCheckService {
     private MassagesUtil massagesUtil;
     @Autowired
     private QuestionsRepo questionsRepo;
+
+    public List<PurchaseOrderQCRecord> getAllQCReports(LocalDateTime fromDate, LocalDateTime toDate, int count) {
+        List<PurchaseOrderQualityCheckReport> reports;
+        if (count > 0) {
+            reports = purchaseOrderQualityCheckReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate, Pageable.ofSize(count));
+        } else {
+            reports = purchaseOrderQualityCheckReportRepo.findAllByCreatedAtBetweenAndDeletedFalse(fromDate, toDate);
+        }
+
+        return reports.stream().map(r -> new PurchaseOrderQCRecord(
+                r.getId(),
+                r.getPurchaseOrderId(),
+                r.getCreatedAt(),
+                new PurchaseOrderQCRecord.QCValues(
+                        formatValue(r.getMoisture(), r.getMoistureSuffix()),
+                        formatValue(r.getHectorLiter(), r.getHectorLiterSuffix()),
+                        formatValue(r.getRefraction(), r.getRefractionSuffix()),
+                        formatValue(r.getGluten(), r.getGlutenSuffix()),
+                        r.getGlutenType() != null ? r.getGlutenType() : "--",
+                        formatValue(r.getSedimentationValue(), r.getSedimentationValueSuffix())
+                )
+        )).toList();
+    }
+
+    private String formatValue(BigDecimal value, FormSuffix suffix) {
+        if (value == null) return "--";
+        String s = suffix != null && suffix != FormSuffix.NONE ? " " + suffix.getValue() : "";
+        return value + s;
+    }
 
     @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {

@@ -7,9 +7,16 @@
 package com.upheadmanagment.millmitra.repository.production;
 
 import com.upheadmanagment.millmitra.entity.production.qc.ProductionQualityCheckReport;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 @Repository
 public interface ProductionQualityCheckReportRepo extends JpaRepository<ProductionQualityCheckReport, Long> {
+    List<ProductionQualityCheckReport> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to);
+
+    List<ProductionQualityCheckReport> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to, Pageable pageable);
 }
