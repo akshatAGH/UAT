@@ -157,6 +157,7 @@ public class QualityCheckService extends BaseService {
                 SaudaStatus.QC_STARTED.name(),
                 SaudaStatus.QC_INITIAL_COMPLETE.name(),
                 SaudaStatus.QC_INTERMEDIATE_COMPLETE.name(),
+                SaudaStatus.QC_FINAL_COMPLETE.name(),
                 SaudaStatus.PAYMENT_COMPLETED.name(),
                 SaudaStatus.UNLOADING_COMPLETE.name());
         return inboundDetailsRepo.findAllBySaudaStatusesAndCreatedAtBetween(saudaStatuses, dateOnly.atStartOfDay(), dateOnly.plusDays(1).atStartOfDay()).stream().map(
@@ -166,7 +167,7 @@ public class QualityCheckService extends BaseService {
                             : null;
                     return Map.of(
                             "inboundId", entity.getId(),
-                            "godownId", entity.getGodownId() != null ? entity.getGodownId() : -1,
+                            "godownId", godown != null ? godown.getId() : -1,
                             "godownName", godown != null ? godown.getName() : "--",
                             "Shipment",
                             modelMapper.map(

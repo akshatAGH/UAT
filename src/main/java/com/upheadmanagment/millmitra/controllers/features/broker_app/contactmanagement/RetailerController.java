@@ -139,7 +139,11 @@ public class RetailerController {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/assign-trader")
+    //    @PatchMapping("/assign-trader")
+    @RequestMapping(
+            value = "/assign-trader",
+            method = {RequestMethod.POST, RequestMethod.PATCH}
+    )
     public ResponseEntity<Object> assignTraderToRetailer(
             @RequestParam("retailerId") Long retailerId,
             @RequestParam("traderId") Long traderId
