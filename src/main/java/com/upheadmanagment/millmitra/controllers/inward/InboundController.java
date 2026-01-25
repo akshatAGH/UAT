@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -318,7 +318,10 @@ public class InboundController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PatchMapping("/assign-godown")
+    @RequestMapping(
+            value = "/assign-godown",
+            method = {RequestMethod.POST, RequestMethod.PATCH}
+    )
     public ResponseEntity<Object> updateGodown(@RequestParam Long inboundId, @RequestParam Long godownId) throws EntityNotFoundException {
         inboundService.godownAssign(inboundId, godownId);
         GlobalResponse<Object> response = new GlobalResponse<>();
