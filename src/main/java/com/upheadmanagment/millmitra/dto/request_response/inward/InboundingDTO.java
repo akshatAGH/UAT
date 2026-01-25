@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.GodownDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
 import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckReportDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
@@ -44,6 +45,8 @@ public class InboundingDTO extends BaseDTO {
     public Long intermediateQualityCheckReportId;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public Long inwardWeightId;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Long godownId;
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
     public BigDecimal paymentAmount;
@@ -84,6 +87,8 @@ public class InboundingDTO extends BaseDTO {
     public QualityCheckReportDTO finalQualityCheckReport;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public UnloadingReportDTO unloadingReport;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public GodownDTO godown;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public List<Claims> claims;
     // Bank / payment account information

@@ -13,10 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.*;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestResponseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.*;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
@@ -107,6 +104,7 @@ import com.upheadmanagment.millmitra.repository.auth.UserRolesRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.*;
 import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchProductsRecordRepo;
+import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryLogRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryRequestRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryStockReportRepo;
@@ -287,7 +285,9 @@ public class BaseService {
     protected ObjectMapper objectMapper;
     @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
-    
+    @Autowired
+    private GodownRepo godownRepo;
+
 
     /**
      * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.
@@ -641,6 +641,19 @@ public class BaseService {
                 display.set(false);
             }
         }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
+            display.set(false);
+        } else {
+            if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                display.set(false);
+            }
+        }
         if (inboundDetails.getInwardWeightId() != null) {
             Optional<InwardWeight> weightOptional = inwardWeightRepo.findById(inboundDetails.getInwardWeightId());
             if (weightOptional.isEmpty()) {
@@ -675,6 +688,11 @@ public class BaseService {
         dto.setPaymentDisplay(display.get());
         if (inboundDetails.getTotalClaimCount() > 0) {
             dto.setClaimTriggered(true);
+        }
+        if (inboundDetails.getGodownId() != null) {
+            godownRepo.findById(inboundDetails.getGodownId()).ifPresent(
+                    e -> dto.setGodown(modelMapper.map(e, GodownDTO.class))
+            );
         }
 
         dto.setBroker(dto.getSauda().getBroker());
