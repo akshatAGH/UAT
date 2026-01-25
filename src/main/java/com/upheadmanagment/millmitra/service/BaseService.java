@@ -287,7 +287,7 @@ public class BaseService {
     protected ObjectMapper objectMapper;
     @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
-    
+
 
     /**
      * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.
@@ -638,6 +638,19 @@ public class BaseService {
                 });
             } else {
                 dto.setIntermediateQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                display.set(false);
+            }
+        }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
+            display.set(false);
+        } else {
+            if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
                 display.set(false);
             }
         }
