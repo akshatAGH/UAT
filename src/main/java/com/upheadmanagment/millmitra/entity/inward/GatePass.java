@@ -61,6 +61,7 @@ public class GatePass extends BaseEntity {
 
     private String arrivalFrom;
     private String parkingStation;
+    private boolean assignedToSauda;
 
     // Map supplierEntity by comparing supplier (GatePass) to name (Party) in a case-insensitive way
     // Use Hibernate's JoinFormula to avoid creating any DB foreign key/column and perform the join using SQL subquery.

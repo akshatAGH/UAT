@@ -73,4 +73,13 @@ public class ProductionQCController {
         ));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @GetMapping("/Quality_Check/get-by-reference-id")
+    public ResponseEntity<Object> getQCReportByReferenceId(@RequestParam Long referenceId) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(productionQualityCheckService.getQCReportByReferenceId(referenceId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

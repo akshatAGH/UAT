@@ -55,6 +55,7 @@ public class OpenSaudaRequest extends BaseDTO {
     private BigDecimal freightAmount;
     private BigDecimal additionalAmount;
     private BigDecimal discount;
+    private String discountUnit;
     private BigDecimal GST;
     private BigDecimal totalAmount;
 

@@ -46,8 +46,8 @@ public class GatePassDTO extends BaseDTO {
     private BigDecimal freightAmount;
     private String arrivalFrom;
     private String parkingStation;
+    private Boolean assignedToSauda;
 
     // Response field for supplier entity
     private PartyDto supplierEntity;
 }
-
