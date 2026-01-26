@@ -19,4 +19,6 @@ public interface ProductionQualityCheckReportRepo extends JpaRepository<Producti
     List<ProductionQualityCheckReport> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to);
 
     List<ProductionQualityCheckReport> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime from, LocalDateTime to, Pageable pageable);
+
+    List<ProductionQualityCheckReport> findAllByReferenceIdAndDeletedFalse(Long referenceId);
 }

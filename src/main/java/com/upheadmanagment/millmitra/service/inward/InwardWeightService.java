@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.GodownDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
@@ -30,6 +31,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.repository.inventory.ShortageMarginRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatStockRepo;
 import com.upheadmanagment.millmitra.repository.inward.*;
@@ -111,6 +113,8 @@ public class InwardWeightService extends BaseService {
     private SaudaTermRepo saudaTermRepo;
     @Autowired
     private ShortageMarginRepo shortageMarginRepo;
+    @Autowired
+    private GodownRepo godownRepo;
 
     /**
      * createShipmentWeight
@@ -434,6 +438,11 @@ public class InwardWeightService extends BaseService {
         }
         if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
             display.set(false);
+        }
+        if (inboundDetails.getGodownId() != null) {
+            godownRepo.findById(inboundDetails.getGodownId()).ifPresentOrElse(godown -> dto.setGodown(modelMapper.map(godown, GodownDTO.class)), () -> dto.setGodown(null));
+        } else {
+            dto.setGodown(null);
         }
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));

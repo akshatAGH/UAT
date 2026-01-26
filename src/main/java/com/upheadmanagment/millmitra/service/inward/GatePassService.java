@@ -94,6 +94,8 @@ public class GatePassService {
                 gatePass.setTruckImage(baseUrl + "/media/truck.png");
             }
 
+            gatePass.setAssignedToSauda(Boolean.TRUE.equals(requestDTO.getAssignedToSauda()));
+
             gatePass = gatePassRepo.save(gatePass);
             log.info("Gate pass created successfully with ID: {}", gatePass.getId());
             return mapToDTO(gatePass);
@@ -327,6 +329,9 @@ public class GatePassService {
         if (StringUtils.hasLength(requestDTO.getParkingStation())) {
             existingGatePass.setParkingStation(requestDTO.getParkingStation());
         }
+        if (Objects.nonNull(requestDTO.getAssignedToSauda())) {
+            existingGatePass.setAssignedToSauda(requestDTO.getAssignedToSauda());
+        }
     }
 
     /**
@@ -511,5 +516,4 @@ public class GatePassService {
         return datePrefix + "-" + sequentialNumber;
     }
 }
-
 

@@ -120,6 +120,21 @@ public class ProductionQualityCheckService {
         return formDataService.getDynamicFormByElementType(ElementType.QUALITY_CHECK_SALES);
     }
 
+    public List<ElementTemplateDTO> getQCReportByReferenceId(Long referenceId) {
+        List<ProductionQualityCheckReport> reports = productionQualityCheckReportRepo.findAllByReferenceIdAndDeletedFalse(referenceId);
+        return reports.stream()
+                .map(report -> {
+                    try {
+                        return formDataService.collectFormWithAnswer(report.getElementId(), report.getId());
+                    } catch (EntityNotFoundException e) {
+                        log.error("Error fetching form for report id: {}", report.getId(), e);
+                        return null;
+                    }
+                })
+                .filter(java.util.Objects::nonNull)
+                .toList();
+    }
+
     private DeclareFieldValue getClaimFieldValue(String accessKey, List<UserAnswerDTO> userAnswerList) {
         for (UserAnswerDTO userAnswer : userAnswerList) {
             if (userAnswer.getAccessKey().equalsIgnoreCase(accessKey)) {
