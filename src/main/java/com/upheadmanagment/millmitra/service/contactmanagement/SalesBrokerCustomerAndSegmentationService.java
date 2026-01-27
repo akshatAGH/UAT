@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
 import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -32,6 +33,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -46,6 +48,8 @@ import java.util.stream.Collectors;
 @Service
 public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     @Autowired
+    private OpenSalesSaudaRepo openSalesSaudaRepo;
+    @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
     private ModelMapper modelMapper;
@@ -59,6 +63,8 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
+    @Value("${mill_mitra.open_sauda.accessibility.enabled}")
+    private boolean openSaudaAccessibilityEnabled;
 
     /**
      * updatePartyLanguagePreferenceByWhatsappNumber - Updates the language preference of a party by WhatsApp number.
@@ -795,6 +801,13 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
                                     response.getPurchaseOrderInformation().setCustomer(null);
                                     response.setResponseBy(null);
                                 }
+                                if (openSaudaAccessibilityEnabled) {
+                                    openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
+                                            .ifPresent(openSalesSauda -> {
+                                                response.setOpenSauda(true);
+                                                response.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                            });
+                                }
                                 return response;
                             })
                             .toList();
@@ -816,6 +829,13 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
                                     response.getPurchaseOrderInformation().setBroker(null);
                                     response.getPurchaseOrderInformation().setCustomer(null);
                                     response.setResponseBy(null);
+                                }
+                                if (openSaudaAccessibilityEnabled) {
+                                    openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
+                                            .ifPresent(openSalesSauda -> {
+                                                response.setOpenSauda(true);
+                                                response.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                            });
                                 }
                                 return response;
                             })

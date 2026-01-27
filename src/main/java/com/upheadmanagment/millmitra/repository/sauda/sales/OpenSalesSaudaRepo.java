@@ -12,8 +12,13 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface OpenSalesSaudaRepo extends JpaRepository<OpenSalesSauda, Long> {
     List<OpenSalesSauda> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
+
+    List<OpenSalesSauda> findAllByPurchaseOrderInformationIdInAndDeletedFalse(List<Long> purchaseOrderInformationIds);
+
+    Optional<OpenSalesSauda> findByPurchaseOrderInformationIdAndDeletedFalse(Long purchaseOrderInformationId);
 }
