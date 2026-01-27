@@ -800,13 +800,13 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
                                     response.getPurchaseOrderInformation().setBroker(null);
                                     response.getPurchaseOrderInformation().setCustomer(null);
                                     response.setResponseBy(null);
-                                }
-                                if (openSaudaAccessibilityEnabled) {
-                                    openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
-                                            .ifPresent(openSalesSauda -> {
-                                                response.setOpenSauda(true);
-                                                response.setTotalQuantity(openSalesSauda.getTotalQuantity());
-                                            });
+                                    if (openSaudaAccessibilityEnabled) {
+                                        openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
+                                                .ifPresent(openSalesSauda -> {
+                                                    response.setOpenSauda(true);
+                                                    response.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                                });
+                                    }
                                 }
                                 return response;
                             })
@@ -829,13 +829,13 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
                                     response.getPurchaseOrderInformation().setBroker(null);
                                     response.getPurchaseOrderInformation().setCustomer(null);
                                     response.setResponseBy(null);
-                                }
-                                if (openSaudaAccessibilityEnabled) {
-                                    openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
-                                            .ifPresent(openSalesSauda -> {
-                                                response.setOpenSauda(true);
-                                                response.setTotalQuantity(openSalesSauda.getTotalQuantity());
-                                            });
+                                    if (openSaudaAccessibilityEnabled) {
+                                        openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
+                                                .ifPresent(openSalesSauda -> {
+                                                    response.setOpenSauda(true);
+                                                    response.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                                });
+                                    }
                                 }
                                 return response;
                             })
