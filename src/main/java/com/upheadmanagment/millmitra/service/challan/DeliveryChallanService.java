@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.challan;
 
 import com.upheadmanagment.millmitra.dto.request_response.challan.ChallanItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
 import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
@@ -149,14 +150,16 @@ public class DeliveryChallanService extends BaseService {
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).ifPresent(
                     saudaResponse -> response.setSaudaNumber(saudaResponse.getProductSaudaId())
             );
-            response.setPurchaseOrderInformation(super.mapFromDirectDispatchEntity(purchaseOrderInformation));
+            PurchaseOrderInformationDTO poForm = super.mapFromDirectDispatchEntity(purchaseOrderInformation);
             if (openSaudaAccessibilityEnabled) {
                 openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(purchaseOrderInformation.getId())
                         .ifPresent(openSalesSauda -> {
-                            response.getPurchaseOrderInformation().setOpenSauda(true);
-                            response.getPurchaseOrderInformation().setTotalQuantity(openSalesSauda.getTotalQuantity());
+                            poForm.setOpenSauda(true);
+                            poForm.setTotalQuantity(openSalesSauda.getTotalQuantity());
                         });
             }
+            response.setPurchaseOrderInformation(poForm);
+
         }
 
         return response;
