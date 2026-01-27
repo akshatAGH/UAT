@@ -151,7 +151,7 @@ public class DeliveryChallanService extends BaseService {
             );
             response.setPurchaseOrderInformation(super.mapFromDirectDispatchEntity(purchaseOrderInformation));
             if (openSaudaAccessibilityEnabled) {
-                openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
+                openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(purchaseOrderInformation.getId())
                         .ifPresent(openSalesSauda -> {
                             response.getPurchaseOrderInformation().setOpenSauda(true);
                             response.getPurchaseOrderInformation().setTotalQuantity(openSalesSauda.getTotalQuantity());
