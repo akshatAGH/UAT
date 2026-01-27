@@ -16,6 +16,9 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSau
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
+import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
+import com.upheadmanagment.millmitra.entity.dispatch.DispatchDelivery;
+import com.upheadmanagment.millmitra.entity.dispatch.DispatchProductsRecord;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
 import com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda;
@@ -28,9 +31,12 @@ import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
+import com.upheadmanagment.millmitra.enums.sales.DispatchType;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.dispatch.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.DirectSaudaProductRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
@@ -50,10 +56,9 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 /**
  * OpenSauda
@@ -76,6 +81,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
     private final PurchaseOrderInformationRepo purchaseOrderInformationRepo;
     private final DirectSaudaProductRepo directSaudaProductRepo;
     private final MassagesUtil massagesUtil;
+    private final DispatchDeliveryRepo dispatchDeliveryRepo;
 
     /**
      * dispatch - Processes a dispatch request for Open Sauda.
@@ -86,7 +92,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
      */
     @Transactional
     public DispatchDeliveryDTO dispatch(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
-        DispatchDeliveryDTO createdDispatch = dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO);
+        DispatchDeliveryDTO createdDispatch = createDispatchDelivery(dispatchDeliveryDTO);
 
         if (dispatchDeliveryDTO.getProductSaudaResponseId() != null) {
             ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
@@ -308,4 +314,145 @@ public class OpenSaudaService extends BrokerAppBaseService {
         }
     }
 
+    @Transactional
+    public DispatchDeliveryDTO createDispatchDelivery(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
+        if (dispatchDeliveryDTO.getDispatchType().equals(DispatchType.CREDIT)) {
+            if (dispatchDeliveryDTO.getProductSaudaResponseId() == null) {
+                throw new InvalidArgumentException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Required.message", null));
+            }
+            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)));
+            OpenSalesSauda openSalesSauda = openSalesSaudaRepo.findByPurchaseOrderInformationId(
+                    purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId())
+                            .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)))
+                            .getId()
+            ).orElseThrow(() -> new AppException(massagesUtil.languageProcess("OpenSaudaService.openSalesSauda.notFound.message", null)));
+
+            ProductResponse status;
+            AtomicReference<BigDecimal> totalQuantity = new AtomicReference<>(BigDecimal.ZERO);
+            dispatchDeliveryDTO.getDeliveryLog().forEach(log -> log.getDispatchProducts().forEach(
+                    record -> totalQuantity.getAndUpdate(
+                            qty -> qty.add(record.getQuantity()
+                            ))
+            ));
+            if (openSalesSauda.getTotalQuantity().equals(totalQuantity.get())) {
+                log.info("Full Dispatch");
+                status = ProductResponse.DISPATCHED;
+            } else {
+                log.info("Partial Dispatch");
+                status = ProductResponse.SCHEDULED;
+            }
+
+            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
+                    .productSaudaResponseId(productSaudaResponse.getId())
+                    .dispatchType(dispatchDeliveryDTO.getDispatchType())
+                    .status(DispatchStatus.DISPATCHED)
+                    .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
+                    .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
+                    .senderName(dispatchDeliveryDTO.getSenderName())
+                    .brokerId(dispatchDeliveryDTO.getBrokerId())
+                    .customerId(dispatchDeliveryDTO.getCustomerId())
+                    .build();
+
+            List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
+
+            List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
+                    .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
+                    .toList();
+            Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
+
+            dispatchDeliveryRepo.save(dispatchDelivery);
+
+            for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
+                DeliveryLog deliveryLog = DeliveryLog.builder()
+                        .transporterName(deliveryLogDTO.getTransporterName())
+                        .dispatchDeliveryId(dispatchDelivery.getId())
+                        .truckName(deliveryLogDTO.getTruckName())
+                        .inTime(deliveryLogDTO.getInTime())
+                        .outTime(deliveryLogDTO.getOutTime())
+                        .build();
+                deliveryLog = deliveryLogRepo.save(deliveryLog);
+                for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                    if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
+                        continue;
+                    }
+                    if (dispatchProductsRecordDTO.isPartialDispatch()) {
+                        log.info("Scheduled again");
+                        status = ProductResponse.SCHEDULED;
+                    }
+                    ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
+                    if (productBagMapping == null) {
+                        throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
+                    }
+                    DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
+                            .productId(productBagMapping.getId())
+                            .deliveryLogId(deliveryLog.getId())
+                            .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .build();
+                    dispatchProductsRecords.add(dispatchProductsRecord);
+                }
+            }
+            log.info(" Status {}", productSaudaResponse.getOfficerStatus());
+            productSaudaResponse.setOfficerStatus(status);
+            productSaudaResponseRepo.save(productSaudaResponse);
+            dispatchDeliveryService.saveDispatchProductsRecords(dispatchProductsRecords);
+            log.info(" Update One Status {}", productSaudaResponse.getOfficerStatus());
+
+            DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
+            dispatchDeliveryService.sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+            dispatchDeliveryService.sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+            return deliveryDTO;
+        } else {
+            DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
+                    .productSaudaResponseId(dispatchDeliveryDTO.getProductSaudaResponseId())
+                    .dispatchType(dispatchDeliveryDTO.getDispatchType())
+                    .status(DispatchStatus.DISPATCHED)
+                    .deliveryType(dispatchDeliveryDTO.getDeliveryType() == null ? DeliveryType.EX_MILL : dispatchDeliveryDTO.getDeliveryType())
+                    .loadingCharges(dispatchDeliveryDTO.getLoadingCharges())
+                    .senderName(dispatchDeliveryDTO.getSenderName())
+                    .brokerId(dispatchDeliveryDTO.getBrokerId())
+                    .customerId(dispatchDeliveryDTO.getCustomerId())
+                    .build();
+
+            List<DispatchProductsRecord> dispatchProductsRecords = new ArrayList<>();
+
+            List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
+                    .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
+                    .toList();
+            Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
+
+            dispatchDeliveryRepo.save(dispatchDelivery);
+
+            for (DeliveryLogDTO deliveryLogDTO : dispatchDeliveryDTO.getDeliveryLog()) {
+                DeliveryLog deliveryLog = DeliveryLog.builder()
+                        .transporterName(deliveryLogDTO.getTransporterName())
+                        .dispatchDeliveryId(dispatchDelivery.getId())
+                        .truckName(deliveryLogDTO.getTruckName())
+                        .inTime(deliveryLogDTO.getInTime())
+                        .outTime(deliveryLogDTO.getOutTime())
+                        .build();
+                deliveryLog = deliveryLogRepo.save(deliveryLog);
+                for (DispatchProductsRecordDTO dispatchProductsRecordDTO : deliveryLogDTO.getDispatchProducts()) {
+                    if (dispatchProductsRecords.stream().anyMatch(record -> record.getProductId().equals(dispatchProductsRecordDTO.getProductId()))) {
+                        continue;
+                    }
+                    ProductBagMapping productBagMapping = productsMap.get(dispatchProductsRecordDTO.getProductId());
+                    if (productBagMapping == null) {
+                        throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
+                    }
+                    DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
+                            .productId(productBagMapping.getId())
+                            .deliveryLogId(deliveryLog.getId())
+                            .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .build();
+                    dispatchProductsRecords.add(dispatchProductsRecord);
+                }
+            }
+            dispatchDeliveryService.saveDispatchProductsRecords(dispatchProductsRecords);
+            return mapFromDispatchDeliveryEntity(dispatchDelivery);
+        }
+
+    }
 }
