@@ -359,7 +359,8 @@ public class OpenSaudaService extends BrokerAppBaseService {
             List<Long> productIds = dispatchDeliveryDTO.getDeliveryLog().stream()
                     .flatMap(log -> log.getDispatchProducts().stream().map(DispatchProductsRecordDTO::getProductId))
                     .toList();
-            Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllById(productIds).stream()
+
+            Map<Long, ProductBagMapping> productsMap = productBagMappingRepo.findAllByIdIn(productIds).stream()
                     .collect(Collectors.toMap(ProductBagMapping::getId, productBagMapping -> productBagMapping));
 
             dispatchDeliveryRepo.save(dispatchDelivery);
