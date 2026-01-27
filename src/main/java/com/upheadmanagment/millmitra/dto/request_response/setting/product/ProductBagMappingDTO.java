@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 public class ProductBagMappingDTO extends BaseDTO {
 
     private ProductDTO product;
-
+    private Long productSaudaId;
     private BigDecimal bagWeight;
     private boolean internalBrand;
     private boolean chakkiProduct;

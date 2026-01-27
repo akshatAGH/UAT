@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.challan;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import lombok.AllArgsConstructor;
@@ -27,11 +28,13 @@ public class DeliveryChallanDTO {
     private Long saudaId;
     private String saudaNumber;
     private Long millId;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime challanDate;
     private BigDecimal totalQuantity;
     private BigDecimal globalQuantity;
     private DispatchStatus status;
     private Boolean notifiedToDispatcher;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime dispatcherNotifiedAt;
     private List<ChallanItemDTO> items;
     private PurchaseOrderInformationDTO purchaseOrderInformation;
