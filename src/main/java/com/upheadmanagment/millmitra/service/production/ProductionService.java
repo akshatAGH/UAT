@@ -146,9 +146,11 @@ public class ProductionService {
             throw new AppException(massagesUtil.languageProcess("global.shift.not.found", null));
         }
         Shift shift = shiftProperties.getShift();
+        ShiftIdLog shiftIdLog = getShiftId(LocalDate.now().atTime(currentTime), shiftProperties);
         return Map.of(
-                "shiftId", getShiftId(LocalDate.now().atTime(currentTime), shiftProperties).getShiftId(),
-                "currentShift", shift
+                "shiftId", shiftIdLog.getShiftId(),
+                "currentShift", shift,
+                "referenceId", shiftIdLog.getId()
         );
     }
 
