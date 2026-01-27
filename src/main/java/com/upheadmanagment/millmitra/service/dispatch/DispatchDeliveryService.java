@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -380,7 +380,7 @@ public class DispatchDeliveryService extends BaseService {
      * @param dispatchType The DispatchDelivery entity to map.
      */
     @Async
-    protected void sendOrderDispatchNotification(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType, DispatchDeliveryDTO dto) {
+    public void sendOrderDispatchNotification(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType, DispatchDeliveryDTO dto) {
         try {
             String productBagMappingNames = dto.getDeliveryLog().stream()
                     .map(e -> e.getDispatchProducts().stream().map(i ->
@@ -420,7 +420,7 @@ public class DispatchDeliveryService extends BaseService {
      * @param dispatchType The DispatchDelivery entity to map.
      */
     @Async
-    protected void sendOrderDispatchNotificationSalesExecutive(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType, DispatchDeliveryDTO dto) {
+    public void sendOrderDispatchNotificationSalesExecutive(ProductSaudaResponse data, DeliveryType deliveryType, DispatchType dispatchType, DispatchDeliveryDTO dto) {
         try {
             String productBagMappingNames = dto.getDeliveryLog().stream()
                     .map(e -> e.getDispatchProducts().stream().map(i ->

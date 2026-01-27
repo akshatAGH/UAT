@@ -21,4 +21,6 @@ public interface OpenSalesSaudaRepo extends JpaRepository<OpenSalesSauda, Long> 
     List<OpenSalesSauda> findAllByPurchaseOrderInformationIdInAndDeletedFalse(List<Long> purchaseOrderInformationIds);
 
     Optional<OpenSalesSauda> findByPurchaseOrderInformationIdAndDeletedFalse(Long purchaseOrderInformationId);
+
+    Optional<OpenSalesSauda> findByPurchaseOrderInformationId(Long id);
 }
