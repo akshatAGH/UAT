@@ -85,4 +85,6 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     private boolean networkSauda;
     private boolean swapSauda;
     private String saudaId;
+    private boolean openSauda;
+    private BigDecimal totalQuantity;
 }

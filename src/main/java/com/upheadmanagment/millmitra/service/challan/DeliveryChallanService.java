@@ -16,11 +16,13 @@ import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -39,6 +41,9 @@ public class DeliveryChallanService extends BaseService {
 
     private final DeliveryChallanRepo deliveryChallanRepo;
     private final ChallanItemRepo challanItemRepo;
+    private final OpenSalesSaudaRepo openSalesSaudaRepo;
+    @Value("${mill_mitra.open_sauda.accessibility.enabled}")
+    private boolean openSaudaAccessibilityEnabled;
 
     @Transactional
     public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
@@ -145,6 +150,13 @@ public class DeliveryChallanService extends BaseService {
                     saudaResponse -> response.setSaudaNumber(saudaResponse.getProductSaudaId())
             );
             response.setPurchaseOrderInformation(super.mapFromDirectDispatchEntity(purchaseOrderInformation));
+            if (openSaudaAccessibilityEnabled) {
+                openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
+                        .ifPresent(openSalesSauda -> {
+                            response.getPurchaseOrderInformation().setOpenSauda(true);
+                            response.getPurchaseOrderInformation().setTotalQuantity(openSalesSauda.getTotalQuantity());
+                        });
+            }
         }
 
         return response;
