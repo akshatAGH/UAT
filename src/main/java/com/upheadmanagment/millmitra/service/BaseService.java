@@ -1016,6 +1016,7 @@ public class BaseService {
         }
         directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(directSaudaProduct -> {
             ProductBagMappingDTO product = productBagMappingRepo.findById(directSaudaProduct.getProductId()).map(this::mapFromProductBagMapping).orElse(ProductBagMappingDTO.builder().build());
+            product.setProductSaudaId(directSaudaProduct.getId());
             if (directSaudaProduct.getProductQuantityPerQuintal() != null) {
                 product.getProduct().setQuantityPerUnit(directSaudaProduct.getProductQuantityPerQuintal());
             }

@@ -11,21 +11,26 @@ import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChalla
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
+import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
 import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.Year;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -35,12 +40,12 @@ public class DeliveryChallanService extends BaseService {
 
     private final DeliveryChallanRepo deliveryChallanRepo;
     private final ChallanItemRepo challanItemRepo;
-    
+
     @Transactional
     public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
         DeliveryChallan challan = new DeliveryChallan();
         challan.setSaudaId(dto.getSaudaId());
-        challan.setSaudaNumber(dto.getSaudaNumber());
+        challan.setSaudaNumber(null);
         challan.setMillId(dto.getMillId());
         challan.setChallanDate(dto.getChallanDate() != null ? dto.getChallanDate() : LocalDateTime.now());
         challan.setTotalQuantity(dto.getTotalQuantity());
@@ -57,15 +62,31 @@ public class DeliveryChallanService extends BaseService {
         final DeliveryChallan savedChallan = deliveryChallanRepo.save(challan);
 
         if (dto.getItems() != null) {
+            Map<Long, DirectSaudaProduct> saudaProducts = directSaudaProductRepo.findAllById(
+                    dto.getItems().stream()
+                            .map(ChallanItemDTO::getSaudaItemId)
+                            .collect(Collectors.toList())
+            ).stream().collect(
+                    Collectors.toMap(DirectSaudaProduct::getId, product -> product)
+            );
             List<ChallanItem> items = dto.getItems().stream().map(itemDto -> {
-                ChallanItem item = new ChallanItem();
-                item.setDeliveryChallan(savedChallan);
-                item.setSaudaItemId(itemDto.getSaudaItemId());
-                item.setProductName(itemDto.getProductName());
-                item.setUnitPrice(itemDto.getUnitPrice());
-                item.setQuantityToDispatch(itemDto.getQuantityToDispatch());
-                item.setActualDeliveredQuantity(itemDto.getActualDeliveredQuantity());
-                return item;
+                DirectSaudaProduct saudaProduct = saudaProducts.get(itemDto.getSaudaItemId());
+                if (saudaProduct != null) {
+                    ChallanItem item = new ChallanItem();
+                    item.setDeliveryChallan(savedChallan);
+                    item.setSaudaItemId(saudaProduct.getId());
+                    item.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
+                    productBagMappingRepo.findByIdAndDeletedFalse(
+                            saudaProduct.getProductId()
+                    ).ifPresent(productBagMapping ->
+                            item.setProductName(productBagMapping.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)));
+                    item.setQuantityToDispatch(itemDto.getQuantityToDispatch());
+                    item.setActualDeliveredQuantity(BigDecimal.ZERO); // TODO : Need to mapped with dynamic value
+                    return item;
+                } else {
+                    log.warn("DirectSaudaProduct not found for id: {}", itemDto.getSaudaItemId());
+                    return null;
+                }
             }).collect(Collectors.toList());
             challanItemRepo.saveAll(items);
         }
@@ -102,17 +123,28 @@ public class DeliveryChallanService extends BaseService {
     private DeliveryChallanDTO mapToDTO(DeliveryChallan challan, PurchaseOrderInformation purchaseOrderInformation) {
         List<ChallanItem> items = challanItemRepo.findByDeliveryChallanId(challan.getId());
         DeliveryChallanDTO response = modelMapper.map(challan, DeliveryChallanDTO.class);
-
         if (response.getItems() == null) {
-            response.setItems(new java.util.ArrayList<>());
+            response.setItems(new ArrayList<>());
         }
 
         items.forEach(item -> {
             ChallanItemDTO itemDTO = modelMapper.map(item, ChallanItemDTO.class);
+            DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
+            if (saudaProduct != null) {
+                itemDTO.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
+                productBagMappingRepo.findByIdAndDeletedFalse(
+                        saudaProduct.getProductId()
+                ).ifPresent(productBagMapping ->
+                        itemDTO.setProductName(productBagMapping.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null))
+                );
+            }
             response.getItems().add(itemDTO);
         });
 
         if (purchaseOrderInformation != null) {
+            productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).ifPresent(
+                    saudaResponse -> response.setSaudaNumber(saudaResponse.getProductSaudaId())
+            );
             response.setPurchaseOrderInformation(modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class));
         }
 
