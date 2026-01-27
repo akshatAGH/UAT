@@ -8,7 +8,6 @@ package com.upheadmanagment.millmitra.service.challan;
 
 import com.upheadmanagment.millmitra.dto.request_response.challan.ChallanItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
 import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
@@ -145,7 +144,7 @@ public class DeliveryChallanService extends BaseService {
             productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).ifPresent(
                     saudaResponse -> response.setSaudaNumber(saudaResponse.getProductSaudaId())
             );
-            response.setPurchaseOrderInformation(modelMapper.map(purchaseOrderInformation, PurchaseOrderInformationDTO.class));
+            response.setPurchaseOrderInformation(super.mapFromDirectDispatchEntity(purchaseOrderInformation));
         }
 
         return response;
