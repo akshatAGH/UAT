@@ -35,6 +35,7 @@ import com.upheadmanagment.millmitra.repository.setting.*;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
+import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
 import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -110,6 +111,8 @@ public class ProductionService {
     private FirebaseService firebaseService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private ProductionQualityCheckService productionQualityCheckService;
 
     /**
      * calculateShiftDuration - Calculates the duration of a shift in hours.
@@ -507,6 +510,7 @@ public class ProductionService {
         if (productBagMappings.isEmpty()) {
             return ProductionTableDTO.builder()
                     .shiftId(shiftIdLog.getShiftId())
+                    .referenceId(shiftIdLog.getId())
                     .headerInformation(List.of())
                     .bodyInformation(List.of())
                     .footerInformation(List.of())
@@ -698,6 +702,8 @@ public class ProductionService {
         shootingRepo.findByShiftIdAndDeletedFalse(shiftIdLog.getShiftId()).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
+        tableDTO.setReferenceId(shiftIdLog.getId());
+        tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(shiftIdLog.getId()));
         reprocessingRepo.findByShiftId(shiftIdLog.getShiftId()).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
         return tableDTO;
     }
@@ -752,11 +758,13 @@ public class ProductionService {
         }
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
         String shiftId = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
+        Long referenceId = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).map(ShiftIdLog::getId).orElse(null);
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
 
         if (productBagMappings.isEmpty()) {
             return ProductionTableDTO.builder()
                     .shiftId(shiftId)
+                    .referenceId(referenceId)
                     .headerInformation(List.of())
                     .bodyInformation(List.of())
                     .footerInformation(List.of())
@@ -915,6 +923,8 @@ public class ProductionService {
         shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         tableDTO.setShiftId(shiftId);
+        tableDTO.setReferenceId(referenceId);
+        tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(referenceId));
         reprocessingRepo.findByShiftId(shiftId).ifPresent(reprocessing -> tableDTO.setReprocessing(this.mapFromReprocessingEntity(reprocessing)));
         return tableDTO;
     }
@@ -1111,6 +1121,8 @@ public class ProductionService {
         tableDTO.setFooterInformation(footerInformation);
         tableDTO.setBodyInformation(bodyInformation);
         tableDTO.setShiftId(shiftIdLog.getShiftId());
+        tableDTO.setReferenceId(shiftIdLog.getId());
+        tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(shiftIdLog.getId()));
         return tableDTO;
     }
 
