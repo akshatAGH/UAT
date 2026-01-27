@@ -151,13 +151,11 @@ public class DeliveryChallanService extends BaseService {
                     saudaResponse -> response.setSaudaNumber(saudaResponse.getProductSaudaId())
             );
             PurchaseOrderInformationDTO poForm = super.mapFromDirectDispatchEntity(purchaseOrderInformation);
-            if (openSaudaAccessibilityEnabled) {
-                openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(purchaseOrderInformation.getId())
-                        .ifPresent(openSalesSauda -> {
-                            poForm.setOpenSauda(true);
-                            poForm.setTotalQuantity(openSalesSauda.getTotalQuantity());
-                        });
-            }
+            openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(purchaseOrderInformation.getId())
+                    .ifPresent(openSalesSauda -> {
+                        poForm.setOpenSauda(true);
+                        poForm.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                    });
             response.setPurchaseOrderInformation(poForm);
 
         }

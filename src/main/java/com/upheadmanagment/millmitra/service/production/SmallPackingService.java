@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -30,6 +30,7 @@ import com.upheadmanagment.millmitra.repository.setting.*;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -90,6 +91,10 @@ public class SmallPackingService extends BaseService {
     private ShootingRepo shootingRepo;
     @Autowired
     private ShootingService shootingService;
+    @Autowired
+    private ShiftIdLogRepo shiftIdLogRepo;
+    @Autowired
+    private ProductionQualityCheckService productionQualityCheckService;
 
     /**
      * getSmallPacking - Retrieves small packing details.
@@ -295,6 +300,7 @@ public class SmallPackingService extends BaseService {
         if (productBagMappings.isEmpty()) {
             return ProductionTableDTO.builder()
                     .shiftId(shiftIdLog.getShiftId())
+                    .referenceId(shiftIdLog.getId())
                     .headerInformation(List.of())
                     .bodyInformation(List.of())
                     .footerInformation(List.of())
@@ -429,6 +435,8 @@ public class SmallPackingService extends BaseService {
         tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId()));
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
+        tableDTO.setReferenceId(shiftIdLog.getId());
+        tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(shiftIdLog.getId()));
         return tableDTO;
     }
 
@@ -489,11 +497,13 @@ public class SmallPackingService extends BaseService {
         }
         String millJson = objectMapper.writeValueAsString(millIds);
         String shiftId = productionService.getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
+        Long referenceId = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).map(ShiftIdLog::getId).orElse(null);
         ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
 
         if (productBagMappings.isEmpty()) {
             return ProductionTableDTO.builder()
                     .shiftId(shiftId)
+                    .referenceId(referenceId)
                     .headerInformation(List.of())
                     .bodyInformation(List.of())
                     .footerInformation(List.of())
@@ -613,6 +623,7 @@ public class SmallPackingService extends BaseService {
         tableDTO.setFooterInformation(footerInformation);
         tableDTO.setBodyInformation(bodyInformation);
         tableDTO.setShiftId(shiftId);
+        tableDTO.setReferenceId(referenceId);
 
         List<FooterInformation> adjustmentInfo = new ArrayList<>();
         FooterInformation adjustmentFooter = FooterInformation.builder()
@@ -662,6 +673,7 @@ public class SmallPackingService extends BaseService {
         shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson).ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
 
         reprocessingRepo.findByShiftId(shiftId).ifPresent(reprocessing -> tableDTO.setReprocessing(productionService.mapFromReprocessingEntity(reprocessing)));
+        tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(referenceId));
         return tableDTO;
     }
 
