@@ -269,15 +269,23 @@ public class OpenSaudaService extends BrokerAppBaseService {
             }
 
             // Formulate the message depending on the delivery type (FOR or Ex-Mill)
-            String message = deliveryType.equals(DeliveryType.FOR) ?
-                    String.format("%s has created a new FOR sauda with %s",
-                            userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
-                            partyName)
-                    :
-                    String.format("%s has created a new Ex-Mill sauda with %s for %s",
-                            userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
-                            partyName,
-                            regionRepo.findById(purchaseOrderInformationDTO.getRegionId()).map(Region::getRegionName).orElse("Unknown"));
+            String message;
+            if (deliveryType.equals(DeliveryType.FOR)) {
+                message = String.format("%s has created a new FOR sauda with %s",
+                        userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
+                        partyName);
+            } else {
+                String regionName = "Unknown";
+                if (purchaseOrderInformationDTO.getRegionId() != null) {
+                    regionName = regionRepo.findById(purchaseOrderInformationDTO.getRegionId())
+                            .map(Region::getRegionName)
+                            .orElse("Unknown");
+                }
+                message = String.format("%s has created a new Ex-Mill sauda with %s for %s",
+                        userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(),
+                        partyName,
+                        regionName);
+            }
 
             // Send the notification
             firebaseService.sendNotification(
