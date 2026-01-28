@@ -22,7 +22,29 @@ public interface StockStatementRepo extends JpaRepository<StockStatement, Long> 
 
     List<StockStatement> findAllByProductBagMappingIdAndDeletedFalseOrderByCreatedAtDesc(Long productBagMappingId);
 
+    /**
+     * Find stock statement by product and date range - may return multiple results
+     * Use findAllByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse for safe handling
+     */
     Optional<StockStatement> findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+            Long productBagMappingId,
+            LocalDateTime createdAtAfter,
+            LocalDateTime createdAtBefore
+    );
+
+    /**
+     * Find all stock statements by product and date range - handles duplicates safely
+     */
+    List<StockStatement> findAllByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+            Long productBagMappingId,
+            LocalDateTime createdAtAfter,
+            LocalDateTime createdAtBefore
+    );
+
+    /**
+     * Find first (most recent) stock statement by product and date range - handles duplicates safely
+     */
+    Optional<StockStatement> findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
             Long productBagMappingId,
             LocalDateTime createdAtAfter,
             LocalDateTime createdAtBefore

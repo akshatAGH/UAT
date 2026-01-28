@@ -1418,31 +1418,6 @@ public class ProductionService {
     }
 
     /**
-     * getFromDate - Determines the start time of the shift for a given request time.
-     * Logic: Calculates the start time based on the shift type and request time.
-     *
-     * @param requestTime     The requested time.
-     * @param shiftProperties The shift properties entity.
-     * @return The start time of the shift.
-     */
-    private LocalDateTime getFromDate(LocalDateTime requestTime, ShiftProperties shiftProperties) {
-        if (shiftProperties == null)
-            return requestTime;
-        if (shiftProperties.isStatingShift())
-            if (shiftProperties.getFromHour().getHour() <= requestTime.getHour())
-                return requestTime.toLocalDate().atTime(shiftProperties.getFromHour());
-            else
-                return requestTime.minusDays(1).toLocalDate().atTime(shiftProperties.getFromHour());
-        else {
-            ShiftProperties otherShift = shiftPropertiesRepo.findByShiftNotAndDeletedFalse(shiftProperties.getShift()).orElse(new ShiftProperties());
-            if (otherShift.getFromHour().getHour() <= requestTime.getHour())
-                return requestTime.toLocalDate().atTime(otherShift.getFromHour());
-            else
-                return requestTime.minusDays(1).toLocalDate().atTime(otherShift.getFromHour());
-        }
-    }
-
-    /**
      * collectToDate - Determines the end time of the shift for a given request time.
      * Logic: Calculates the end time based on the shift type and request time.
      *
@@ -1680,6 +1655,7 @@ public class ProductionService {
     /**
      * stockUpdate - Updates the stock statement for a product.
      * Logic: Adds the production quantity to the stock statement for the shift.
+     * If duplicate stock statements exist for the same product and date, it updates the first one found.
      *
      * @param productBagMapping The product bag mapping entity.
      * @param amount            The production quantity.
@@ -1687,7 +1663,8 @@ public class ProductionService {
      */
     @Transactional
     protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
-        StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+        // Use findFirst to handle potential duplicate stock statements
+        StockStatement stockStatement = stockStatementRepo.findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
                 productBagMapping.getId(), shiftIdLog.getStartTime().toLocalDate().atStartOfDay(), shiftIdLog.getStartTime().withHour(23).withMinute(59).withSecond(59)
         ).orElseGet(() -> {
             StockStatement stockStatements = stockStatementRepo.findLatestByProductBagMappingIdAndDeletedFalse(productBagMapping.getId()).orElse(
@@ -1712,6 +1689,7 @@ public class ProductionService {
     /**
      * stockReduce - Reduces the stock statement for a product.
      * Logic: Subtracts the production quantity from the stock statement for the shift.
+     * If duplicate stock statements exist for the same product and date, it updates the first one found.
      *
      * @param productBagMapping The product bag mapping entity.
      * @param amount            The production quantity.
@@ -1719,61 +1697,13 @@ public class ProductionService {
      */
     @Transactional
     protected void stockReduce(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
-        Optional<StockStatement> stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+        // Use findFirst to handle potential duplicate stock statements
+        Optional<StockStatement> stockStatement = stockStatementRepo.findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
                 productBagMapping.getId(), shiftIdLog.getStartTime(), shiftIdLog.getEndTime()
         );
         if (stockStatement.isPresent()) {
             stockStatement.get().setProduction(stockStatement.get().getProduction().subtract(amount));
             stockStatementRepo.save(stockStatement.get());
-        }
-    }
-
-    /**
-     * smallPackingStockUpdate - Updates the stock statement for small packing.
-     * Logic: Adds the production quantity to the small packing stock statement for the shift.
-     *
-     * @param productBagMapping The product bag mapping entity.
-     * @param amount            The production quantity.
-     * @param shiftIdLog        The shift ID log entity.
-     */
-    @Transactional
-    protected void smallPackingStockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
-        SmallPacking totalSmallPacking = smallPackingRepo.findByProductAndShiftIdAndDeletedFalse(
-                productBagMapping, shiftIdLog.getShiftId()
-        ).orElseGet(() -> {
-            List<SmallPacking> stockStatements = smallPackingRepo.findByProductOrderByCreatedAtDesc(productBagMapping);
-            BigDecimal openingStock = stockStatements.isEmpty() ? BigDecimal.ZERO :
-                    Objects.requireNonNullElse(stockStatements.get(0).getOpening(), BigDecimal.ZERO)
-                            .add(Objects.requireNonNullElse(stockStatements.get(0).getProduction(), BigDecimal.ZERO))
-                            .subtract(Objects.requireNonNullElse(stockStatements.get(0).getDelivery(), BigDecimal.ZERO));
-            return SmallPacking.builder()
-                    .shiftId(shiftIdLog.getShiftId())
-                    .opening(openingStock)
-                    .product(productBagMapping)
-                    .production(BigDecimal.ZERO)
-                    .build();
-        });
-        totalSmallPacking.setProduction(totalSmallPacking.getProduction().add(amount));
-        smallPackingRepo.save(totalSmallPacking);
-    }
-
-    /**
-     * smallPackingStockReduce - Reduces the stock statement for small packing.
-     * Logic: Subtracts the production quantity from the small packing stock statement for the shift.
-     *
-     * @param productBagMapping The product bag mapping entity.
-     * @param amount            The production quantity.
-     * @param shiftIdLog        The shift ID log entity.
-     */
-    @Transactional
-    protected void smallPackingStockReduce(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
-        Optional<SmallPacking> totalSmallPacking = smallPackingRepo.findByProductAndShiftIdAndDeletedFalse(
-                productBagMapping, shiftIdLog.getShiftId()
-        );
-        if (totalSmallPacking.isPresent()) {
-            totalSmallPacking.get().setProduction(totalSmallPacking.get().getProduction().subtract(amount));
-            smallPackingRepo.save(totalSmallPacking.get());
-
         }
     }
 
