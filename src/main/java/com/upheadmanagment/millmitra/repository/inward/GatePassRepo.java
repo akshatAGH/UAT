@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -26,10 +26,14 @@ public interface GatePassRepo extends JpaRepository<GatePass, Long> {
      */
     List<GatePass> findAllByDeletedFalse();
 
+    List<GatePass> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime start, LocalDateTime end);
+
     /**
      * Find all gate passes with pagination that are not deleted
      */
     Page<GatePass> findAllByDeletedFalse(Pageable pageable);
+
+    Page<GatePass> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAt, LocalDateTime deletedAt, Pageable pageable);
 
     /**
      * Find a gate pass by ID that is not deleted

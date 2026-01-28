@@ -33,6 +33,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -167,8 +168,11 @@ public class GatePassService {
      *
      * @return List of GatePassDTO containing all gate pass details.
      */
-    public List<GatePassDTO> getAllGatePasses() {
-        return gatePassRepo.findAllByDeletedFalse().stream()
+    public List<GatePassDTO> getAllGatePasses(LocalDateTime requestDate) {
+        return gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
+                        requestDate.toLocalDate().atStartOfDay(),
+                        requestDate.toLocalDate().atTime(LocalTime.MAX)
+                ).stream()
                 .map(this::mapToDTO)
                 .toList();
     }
@@ -180,9 +184,13 @@ public class GatePassService {
      * @param size The number of records per page.
      * @return ContainWithPageInformation containing the list of gate passes and pagination details.
      */
-    public ContainWithPageInformation getAllGatePassesPaginated(int page, int size) {
+    public ContainWithPageInformation getAllGatePassesPaginated(int page, int size, LocalDateTime requestDate) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "arrivalDate"));
-        Page<GatePass> gatePassPage = gatePassRepo.findAllByDeletedFalse(pageable);
+        Page<GatePass> gatePassPage = gatePassRepo.findAllByCreatedAtBetweenAndDeletedFalse(
+                requestDate.toLocalDate().atStartOfDay(),
+                requestDate.toLocalDate().atTime(LocalTime.MAX),
+                pageable
+        );
 
         List<GatePassDTO> gatePassDTOs = gatePassPage.getContent().stream()
                 .map(this::mapToDTO)

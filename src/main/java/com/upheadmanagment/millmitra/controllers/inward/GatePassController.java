@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -105,6 +105,7 @@ public class GatePassController {
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getAllGatePasses(
+            @RequestParam(name = "request-date", defaultValue = "0", required = false) LocalDateTime requestDate,
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
             @RequestParam(name = "size", defaultValue = "0", required = false) int size) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -112,9 +113,9 @@ public class GatePassController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
 
         if (size == 0) {
-            response.setData(gatePassService.getAllGatePasses());
+            response.setData(gatePassService.getAllGatePasses(requestDate));
         } else {
-            response.setData(gatePassService.getAllGatePassesPaginated(page, size));
+            response.setData(gatePassService.getAllGatePassesPaginated(page, size, requestDate));
         }
         return ResponseEntity.ok(response);
     }

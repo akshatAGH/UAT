@@ -277,46 +277,66 @@ public class QualityCheckService extends BaseService {
         inboundDetailsRepo.save(inboundDetails);
 
         log.info("Quality Status check isMoistureClaim: {}, isHectorLiterClaim: {}, isRefractionClaim: {}, isGluten: {}, isSedimentationValue: {}", isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue);
-        if (qualityCheckReport.isClaim() && inboundDetails.getFinalQualityCheckReportId() != null) {
-            int count = (int) Stream.of(isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue).filter(Boolean::booleanValue).count();
-            log.info("Claim count: {}", count);
-            inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
-                    e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
-            );
-            sendQCclaimRequiredNotification(inboundDetails);
-            QCDataRecord otherQcReport = collectAllQCData(qualityCheckReport.getSaudaId(), qualityCheckReport.getShipmentId());
 
+        // Claim calculation only triggers when all 3 QC reports are complete (Initial, Intermediate, and Final QC)
+        if (inboundDetails.getInitialQualityCheckReportId() != null
+                && inboundDetails.getIntermediateQualityCheckReportId() != null
+                && inboundDetails.getFinalQualityCheckReportId() != null) {
+
+            // Include current QC report values for average calculation
+            QCDataRecord allQcData = collectAllQCData(qualityCheckReport.getSaudaId(), qualityCheckReport.getShipmentId());
+
+            // Calculate averages from all 3 QC reports
             BigDecimal averageMoisture = moisture.value() != null && moisture.value().compareTo(BigDecimal.ZERO) > 0 ?
-                    moisture.value().add(otherQcReport.moisture()).divide(BigDecimal.valueOf(otherQcReport.moistureCount() + 1), 2, RoundingMode.HALF_UP)
-                    : otherQcReport.moisture().divide(
-                    BigDecimal.valueOf(otherQcReport.moistureCount() > 0 ? otherQcReport.moistureCount() : 1), 2, RoundingMode.HALF_UP);
+                    moisture.value().add(allQcData.moisture()).divide(BigDecimal.valueOf(allQcData.moistureCount() + 1), 2, RoundingMode.HALF_UP)
+                    : allQcData.moisture().divide(
+                    BigDecimal.valueOf(allQcData.moistureCount() > 0 ? allQcData.moistureCount() : 1), 2, RoundingMode.HALF_UP);
 
             BigDecimal averageHectorLiter = hectorLiter.value() != null && hectorLiter.value().compareTo(BigDecimal.ZERO) > 0 ?
-                    hectorLiter.value().add(otherQcReport.hectorLiter()).divide(BigDecimal.valueOf(otherQcReport.hectorLiterCount() + 1), 2, RoundingMode.HALF_UP)
-                    : otherQcReport.hectorLiter().divide(
-                    BigDecimal.valueOf(otherQcReport.hectorLiterCount() > 0 ? otherQcReport.hectorLiterCount() : 1), 2, RoundingMode.HALF_UP);
+                    hectorLiter.value().add(allQcData.hectorLiter()).divide(BigDecimal.valueOf(allQcData.hectorLiterCount() + 1), 2, RoundingMode.HALF_UP)
+                    : allQcData.hectorLiter().divide(
+                    BigDecimal.valueOf(allQcData.hectorLiterCount() > 0 ? allQcData.hectorLiterCount() : 1), 2, RoundingMode.HALF_UP);
 
             BigDecimal averageRefraction = refraction.value() != null && refraction.value().compareTo(BigDecimal.ZERO) > 0 ?
-                    refraction.value().add(otherQcReport.refraction()).divide(BigDecimal.valueOf(otherQcReport.refractionCount() + 1), 2, RoundingMode.HALF_UP)
-                    : otherQcReport.refraction().divide(
-                    BigDecimal.valueOf(otherQcReport.refractionCount() > 0 ? otherQcReport.refractionCount() : 1), 2, RoundingMode.HALF_UP);
+                    refraction.value().add(allQcData.refraction()).divide(BigDecimal.valueOf(allQcData.refractionCount() + 1), 2, RoundingMode.HALF_UP)
+                    : allQcData.refraction().divide(
+                    BigDecimal.valueOf(allQcData.refractionCount() > 0 ? allQcData.refractionCount() : 1), 2, RoundingMode.HALF_UP);
 
             BigDecimal averageGluten = gluten.value() != null && gluten.value().compareTo(BigDecimal.ZERO) > 0 ?
-                    gluten.value().add(otherQcReport.gluten()).divide(BigDecimal.valueOf(otherQcReport.glutenCount() + 1), 2, RoundingMode.HALF_UP)
-                    : otherQcReport.gluten().divide(
-                    BigDecimal.valueOf(otherQcReport.glutenCount() > 0 ? otherQcReport.glutenCount() : 1), 2, RoundingMode.HALF_UP);
+                    gluten.value().add(allQcData.gluten()).divide(BigDecimal.valueOf(allQcData.glutenCount() + 1), 2, RoundingMode.HALF_UP)
+                    : allQcData.gluten().divide(
+                    BigDecimal.valueOf(allQcData.glutenCount() > 0 ? allQcData.glutenCount() : 1), 2, RoundingMode.HALF_UP);
 
             BigDecimal averageSedimentationValue = sedimentationValue.value() != null && sedimentationValue.value().compareTo(BigDecimal.ZERO) > 0 ?
-                    sedimentationValue.value().add(otherQcReport.sedimentationValue()).divide(BigDecimal.valueOf(otherQcReport.sedimentationValueCount() + 1), 2, RoundingMode.HALF_UP)
-                    : otherQcReport.sedimentationValue().divide(
-                    BigDecimal.valueOf(otherQcReport.sedimentationValueCount() > 0 ? otherQcReport.sedimentationValueCount() : 1), 2, RoundingMode.HALF_UP);
+                    sedimentationValue.value().add(allQcData.sedimentationValue()).divide(BigDecimal.valueOf(allQcData.sedimentationValueCount() + 1), 2, RoundingMode.HALF_UP)
+                    : allQcData.sedimentationValue().divide(
+                    BigDecimal.valueOf(allQcData.sedimentationValueCount() > 0 ? allQcData.sedimentationValueCount() : 1), 2, RoundingMode.HALF_UP);
 
-            // Save QC Claim details when all QC reports are completed mainly for final QC report
+            // Calculate claims based on average values from all 3 QC reports
             boolean isFinalMoistureClaim = isWithinLimit("moisture", averageMoisture);
             boolean isFinalHectorLiterClaim = isWithinLimit("hectorLiter", averageHectorLiter);
             boolean isFinalRefractionClaim = isWithinLimit("refraction", averageRefraction);
             boolean isFinalGluten = isWithinLimit("gluten", averageGluten);
             boolean isFinalSedimentationValue = isWithinLimit("sedimentationValue", averageSedimentationValue);
+
+            log.info("Average QC values - Moisture: {}, HectorLiter: {}, Refraction: {}, Gluten: {}, SedimentationValue: {}",
+                    averageMoisture, averageHectorLiter, averageRefraction, averageGluten, averageSedimentationValue);
+            log.info("Claim status based on averages - MoistureClaim: {}, HectorLiterClaim: {}, RefractionClaim: {}, GlutenClaim: {}, SedimentationValueClaim: {}",
+                    isFinalMoistureClaim, isFinalHectorLiterClaim, isFinalRefractionClaim, isFinalGluten, isFinalSedimentationValue);
+
+            // Check if any claim is required based on average values
+            boolean hasAnyClaim = isFinalMoistureClaim || isFinalHectorLiterClaim || isFinalRefractionClaim || isFinalGluten || isFinalSedimentationValue;
+
+            if (hasAnyClaim) {
+                int count = (int) Stream.of(isFinalMoistureClaim, isFinalHectorLiterClaim, isFinalRefractionClaim, isFinalGluten, isFinalSedimentationValue).filter(Boolean::booleanValue).count();
+                log.info("Claim count based on all 3 QC averages: {}", count);
+                inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
+                        e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
+                );
+                sendQCclaimRequiredNotification(inboundDetails);
+            }
+
+            // Save QC Claim details when all 3 QC reports are completed with average-based claim flags
             qcClaimRepo.save(QCClaim.builder()
                     .qualityCheckReportId(qualityCheckReport.getId())
                     .hectorLiterClaim(isFinalHectorLiterClaim)

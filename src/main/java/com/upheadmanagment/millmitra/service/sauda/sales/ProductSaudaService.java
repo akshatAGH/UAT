@@ -1442,6 +1442,17 @@ public class ProductSaudaService extends BaseService {
                         }
                     }
 
+                    if (dto.getPurchaseOrderInformation() != null && dto.getPurchaseOrderInformation().getId() != null) {
+                        openSalesSaudaRepo.findByPurchaseOrderInformationId(dto.getPurchaseOrderInformation().getId()).ifPresent(
+                                openSalesSauda -> {
+                                    dto.getPurchaseOrderInformation().setOpenSauda(true);
+                                    dto.setOpenSauda(true);
+                                    dto.getPurchaseOrderInformation().setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                    dto.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                }
+                        );
+                    }
+
                     // Apply subTrackDeliveredQuantity logic here if possible; avoid separate .map()
                     return subTrackDeliveredQuantity(dto); // Make sure this is in-memory only!
                 })
