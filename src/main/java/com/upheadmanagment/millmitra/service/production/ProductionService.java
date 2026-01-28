@@ -280,7 +280,7 @@ public class ProductionService {
             ProductBagMapping productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(collectProductionProduct.productId())
                     .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null)));
 
-            if (productBagMapping.getProduct().isInternalBrand()) {
+            if (productBagMapping.isInternalBrand()) {
                 saveSmallPackingShiftReport(productionDetailsDTO, shiftProperties, timeFormat,
                         productionLine, mill, productBagMapping, collectProductionProduct);
             } else {
@@ -1241,7 +1241,8 @@ public class ProductionService {
                         .chakki(chakki)
                         .build()
         );
-        totalShiftReport.setQuantity(totalShiftReport.getQuantity().add(quantity));
+        BigDecimal currentQuantity = Objects.requireNonNullElse(totalShiftReport.getQuantity(), BigDecimal.ZERO);
+        totalShiftReport.setQuantity(currentQuantity.add(quantity));
         totalShiftReportRepo.save(totalShiftReport);
         ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                 this.getShiftId(LocalDateTime.now(), null));
@@ -1266,8 +1267,9 @@ public class ProductionService {
         if (totalShiftReport.isPresent()) {
             ShiftIdLog shiftIdLog = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(
                     this.getShiftId(LocalDateTime.now(), null));
-            this.stockReduce(productBagMapping, totalShiftReport.get().getQuantity(), shiftIdLog);
-            totalShiftReport.get().setQuantity(totalShiftReport.get().getQuantity().subtract(quantity));
+            BigDecimal reportQuantity = Objects.requireNonNullElse(totalShiftReport.get().getQuantity(), BigDecimal.ZERO);
+            this.stockReduce(productBagMapping, reportQuantity, shiftIdLog);
+            totalShiftReport.get().setQuantity(reportQuantity.subtract(quantity));
             totalShiftReportRepo.save(totalShiftReport.get());
         }
     }
@@ -1682,7 +1684,8 @@ public class ProductionService {
                     .production(BigDecimal.ZERO)
                     .build();
         });
-        stockStatement.setProduction(stockStatement.getProduction().add(amount));
+        BigDecimal currentProduction = Objects.requireNonNullElse(stockStatement.getProduction(), BigDecimal.ZERO);
+        stockStatement.setProduction(currentProduction.add(amount));
         stockStatementRepo.save(stockStatement);
     }
 
@@ -1702,7 +1705,8 @@ public class ProductionService {
                 productBagMapping.getId(), shiftIdLog.getStartTime(), shiftIdLog.getEndTime()
         );
         if (stockStatement.isPresent()) {
-            stockStatement.get().setProduction(stockStatement.get().getProduction().subtract(amount));
+            BigDecimal currentProduction = Objects.requireNonNullElse(stockStatement.get().getProduction(), BigDecimal.ZERO);
+            stockStatement.get().setProduction(currentProduction.subtract(amount));
             stockStatementRepo.save(stockStatement.get());
         }
     }
