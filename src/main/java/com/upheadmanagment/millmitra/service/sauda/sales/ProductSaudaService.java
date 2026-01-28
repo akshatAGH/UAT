@@ -735,14 +735,16 @@ public class ProductSaudaService extends BaseService {
                     BigDecimal newProductPrice = directSaudaProduct.getUnitPricePerQuintal().add(directSaudaProduct.getFreightAmount().subtract(freightAmountPerBag));
                     directSaudaProduct.setUnitPricePerQuintal(newProductPrice);
                     directSaudaProduct.setFreightAmount(freightAmountPerBag);
-                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(freightAmountPerBag.multiply(directSaudaProduct.getProductQuantityPerBag()));
-                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(directSaudaProduct.getProductQuantityPerBag()));
+                    BigDecimal quantityPerBag = Objects.requireNonNullElse(directSaudaProduct.getProductQuantityPerBag(), BigDecimal.ZERO);
+                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(freightAmountPerBag.multiply(quantityPerBag));
+                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(quantityPerBag));
                 } else {
                     BigDecimal newProductPrice = directSaudaProduct.getUnitPricePerQuintal().add(directSaudaProduct.getFreightAmount().subtract(freightAmount));
                     directSaudaProduct.setUnitPricePerQuintal(newProductPrice);
                     directSaudaProduct.setFreightAmount(freightAmount);
-                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(freightAmount.multiply(directSaudaProduct.getProductQuantityPerQuintal()));
-                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(directSaudaProduct.getProductQuantityPerQuintal()));
+                    BigDecimal quantityPerQuintal = Objects.requireNonNullElse(directSaudaProduct.getProductQuantityPerQuintal(), BigDecimal.ZERO);
+                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(freightAmount.multiply(quantityPerQuintal));
+                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(quantityPerQuintal));
                 }
 
                 directSaudaProductLogRepo.save(directSaudaProductLog);
