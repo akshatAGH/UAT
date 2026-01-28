@@ -1680,6 +1680,7 @@ public class ProductionService {
     /**
      * stockUpdate - Updates the stock statement for a product.
      * Logic: Adds the production quantity to the stock statement for the shift.
+     * If duplicate stock statements exist for the same product and date, it updates the first one found.
      *
      * @param productBagMapping The product bag mapping entity.
      * @param amount            The production quantity.
@@ -1687,7 +1688,8 @@ public class ProductionService {
      */
     @Transactional
     protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
-        StockStatement stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+        // Use findFirst to handle potential duplicate stock statements
+        StockStatement stockStatement = stockStatementRepo.findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
                 productBagMapping.getId(), shiftIdLog.getStartTime().toLocalDate().atStartOfDay(), shiftIdLog.getStartTime().withHour(23).withMinute(59).withSecond(59)
         ).orElseGet(() -> {
             StockStatement stockStatements = stockStatementRepo.findLatestByProductBagMappingIdAndDeletedFalse(productBagMapping.getId()).orElse(
@@ -1712,6 +1714,7 @@ public class ProductionService {
     /**
      * stockReduce - Reduces the stock statement for a product.
      * Logic: Subtracts the production quantity from the stock statement for the shift.
+     * If duplicate stock statements exist for the same product and date, it updates the first one found.
      *
      * @param productBagMapping The product bag mapping entity.
      * @param amount            The production quantity.
@@ -1719,7 +1722,8 @@ public class ProductionService {
      */
     @Transactional
     protected void stockReduce(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
-        Optional<StockStatement> stockStatement = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(
+        // Use findFirst to handle potential duplicate stock statements
+        Optional<StockStatement> stockStatement = stockStatementRepo.findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
                 productBagMapping.getId(), shiftIdLog.getStartTime(), shiftIdLog.getEndTime()
         );
         if (stockStatement.isPresent()) {
