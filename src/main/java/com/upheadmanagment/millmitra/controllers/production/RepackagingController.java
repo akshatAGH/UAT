@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * RepackagingController
  * Controller for managing repackaging operations of outsourced products
- * 
+ *
  * @author SUNIT MAL
  * @since 13-01-26
  */
@@ -158,7 +158,7 @@ public class RepackagingController {
      * Retrieves repackaging records within a date range.
      *
      * @param startDate the start date of the range (ISO format: yyyy-MM-dd'T'HH:mm:ss)
-     * @param endDate the end date of the range (ISO format: yyyy-MM-dd'T'HH:mm:ss)
+     * @param endDate   the end date of the range (ISO format: yyyy-MM-dd'T'HH:mm:ss)
      * @return ResponseEntity containing a GlobalResponse with the list of repackaging records
      * @implNote This endpoint fetches all repackaging records created within the specified date range.
      * @apiNote {@code GET /api/v1/mill-mitra/repackaging/get-by-date-range?startDate={startDate}&endDate={endDate}}
@@ -167,8 +167,15 @@ public class RepackagingController {
      */
     @GetMapping("/get-by-date-range")
     public ResponseEntity<Object> getRepackagingByDateRange(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
+            @RequestParam(name = "request-date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime requestDate,
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
+
+        if (startDate == null && endDate == null) {
+            startDate = requestDate != null ? requestDate.toLocalDate().atStartOfDay() : LocalDateTime.now().minusDays(30);
+            endDate = requestDate != null ? requestDate.toLocalDate().atTime(23, 59, 59) : LocalDateTime.now();
+        }
+
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(repackagingService.getRepackagingByDateRange(startDate, endDate));
         response.setStatus(HttpStatus.OK.value());

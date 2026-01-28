@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -26,7 +26,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -183,6 +185,39 @@ public class AttendanceService extends BrokerAppBaseService {
                 new Pagination(attendancePage.getNumber(), attendancePage.getTotalElements(), attendancePage.getTotalPages()),
                 null
         );
+    }
+
+    /**
+     * Scheduled task to automatically check out users who haven't marked check-out at end of day.
+     * Runs every day at 11:59 PM (23:59)
+     * Sets check-out time to 23:59:59 for all users who checked in but didn't check out.
+     */
+    @Scheduled(cron = "0 59 23 * * ?")
+    @Transactional
+    public void autoCheckOutAtEndOfDay() {
+        try {
+            LocalDate today = LocalDate.now();
+            List<Attendance> attendancesWithoutCheckOut = attendanceRepo.findAllWithoutCheckOut(today);
+
+            if (attendancesWithoutCheckOut.isEmpty()) {
+                log.info("No attendance records found without check-out for date: {}", today);
+                return;
+            }
+
+            LocalTime endOfDayTime = LocalTime.of(23, 59, 59);
+            int autoCheckedOutCount = 0;
+
+            for (Attendance attendance : attendancesWithoutCheckOut) {
+                attendance.setCheckOutTime(endOfDayTime);
+                attendanceRepo.save(attendance);
+                autoCheckedOutCount++;
+                log.debug("Auto checked-out user {} at {}", attendance.getUserId(), endOfDayTime);
+            }
+
+            log.info("Successfully auto checked-out {} users at end of day for date: {}", autoCheckedOutCount, today);
+        } catch (Exception e) {
+            log.error("Error occurred during auto check-out process: ", e);
+        }
     }
 
 
