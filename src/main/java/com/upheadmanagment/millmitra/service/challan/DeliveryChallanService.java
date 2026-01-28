@@ -81,10 +81,11 @@ public class DeliveryChallanService extends BaseService {
                     item.setDeliveryChallan(savedChallan);
                     item.setSaudaItemId(saudaProduct.getId());
                     item.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
-                    productBagMappingRepo.findByIdAndDeletedFalse(
-                            saudaProduct.getProductId()
-                    ).ifPresent(productBagMapping ->
-                            item.setProductName(productBagMapping.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)));
+                    // Try to find product bag mapping (including deleted ones as fallback)
+                    productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                            .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                            .ifPresent(productBagMapping ->
+                                    item.setProductName(productBagMapping.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)));
                     item.setQuantityToDispatch(itemDto.getQuantityToDispatch());
                     item.setActualDeliveredQuantity(BigDecimal.ZERO); // TODO : Need to mapped with dynamic value
                     return item;
@@ -137,11 +138,20 @@ public class DeliveryChallanService extends BaseService {
             DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
             if (saudaProduct != null) {
                 itemDTO.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
-                productBagMappingRepo.findByIdAndDeletedFalse(
-                        saudaProduct.getProductId()
-                ).ifPresent(productBagMapping ->
-                        itemDTO.setProductName(productBagMapping.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null))
-                );
+                // Try to find product bag mapping (including deleted ones as fallback)
+                productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                        .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                        .ifPresentOrElse(
+                                productBagMapping ->
+                                        itemDTO.setProductName(productBagMapping.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)),
+                                () -> log.warn("ProductBagMapping not found for productId: {} (saudaItemId: {})", saudaProduct.getProductId(), item.getSaudaItemId())
+                        );
+            } else {
+                log.warn("DirectSaudaProduct not found for saudaItemId: {}", item.getSaudaItemId());
+            }
+            // Fallback to productName from ChallanItem entity if not set from product mapping
+            if (itemDTO.getProductName() == null && item.getProductName() != null) {
+                itemDTO.setProductName(item.getProductName());
             }
             response.getItems().add(itemDTO);
         });
