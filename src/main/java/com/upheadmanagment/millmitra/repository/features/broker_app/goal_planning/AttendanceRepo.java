@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -64,4 +65,12 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
             @Param("startOfDay") LocalDateTime startOfDay,
             @Param("endOfDay") LocalDateTime endOfDay
     );
+
+    @Query("""
+            SELECT a FROM Attendance a WHERE a.deleted = false
+            AND a.attendanceDate = :date
+            AND a.checkInTime IS NOT NULL
+            AND a.checkOutTime IS NULL
+            """)
+    List<Attendance> findAllWithoutCheckOut(@Param("date") LocalDate date);
 }
