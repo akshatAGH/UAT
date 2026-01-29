@@ -49,6 +49,8 @@ public class VisitService extends BrokerAppBaseService {
     public VisitResponse createVisit(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
 
+        if (request.getVisitToType().equals(VisitPartyType.BROKER))
+            request.setVisitToType(VisitPartyType.TRADER);
         // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
         Customer customer = null;
         if (request.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
@@ -88,6 +90,9 @@ public class VisitService extends BrokerAppBaseService {
 
     public VisitResponse createVisitViaSealsHead(VisitRequest request) throws AppException, InvalidArgumentException {
         User user = User.builder().build();
+        
+        if (request.getVisitToType().equals(VisitPartyType.BROKER))
+            request.setVisitToType(VisitPartyType.TRADER);
         // Only fetch customer if visitToType is DISTRIBUTOR or TRADER
         Customer customer = null;
         if (request.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
