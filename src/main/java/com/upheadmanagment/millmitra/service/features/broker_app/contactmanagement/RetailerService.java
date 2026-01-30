@@ -182,7 +182,7 @@ public class RetailerService extends BrokerAppBaseService {
 
         Map<Long, Customer> traderMap;
         if (!associatedTraderIds.isEmpty()) {
-            traderMap = customerRepo.findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
+            traderMap = customerRepo.findAllByIdInAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
                     .collect(Collectors.toMap(Customer::getId, trader -> trader));
         } else {
             traderMap = Collections.emptyMap();
@@ -271,7 +271,7 @@ public class RetailerService extends BrokerAppBaseService {
     public RetailerDto associatedTrader(Long id, Long traderId) {
         AtomicReference<Retailer> atomicReference = new AtomicReference<>();
         retailerRepo.findByIdAndDeletedFalse(id).ifPresent(
-                retailer -> customerRepo.findByIdAndTraderTrueAndDeletedFalse(traderId).ifPresent(
+                retailer -> customerRepo.findByIdAndDeletedFalse(traderId).ifPresent(
                         trader -> {
                             retailer.setAssociatedTrader(trader.getId());
                             retailerRepo.save(retailer);

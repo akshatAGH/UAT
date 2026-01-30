@@ -335,7 +335,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
         // Fetch distributor info
         Set<Long> distributorIds = distributorSales.keySet();
         if (!distributorIds.isEmpty()) {
-            List<Customer> customers = customerRepo.findAllByIdInAndDistributorTrueAndSalesSupplierTrueAndDeletedFalse(distributorIds);
+            List<Customer> customers = customerRepo.findAllByIdInAndSalesSupplierTrueAndDeletedFalse(distributorIds);
             for (Customer customer : customers) {
                 BigDecimal achieved = distributorSales.getOrDefault(customer.getId(), BigDecimal.ZERO);
                 BigDecimal target = partyTargets.getOrDefault(customer.getId(), BigDecimal.ZERO);
