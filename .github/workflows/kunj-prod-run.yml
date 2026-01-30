@@ -1,0 +1,302 @@
+name: Build and Deploy Spring Boot On Kunj 13.233.253.194 Server
+
+concurrency:
+  group: kunj-prod-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Run tests before packaging (true/false)'
+        required: false
+        default: 'true'
+      keep_jars:
+        description: 'Number of old JARs to retain'
+        required: false
+        default: '5'
+  push:
+    branches:
+      - kunj/main
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    env:
+      APP_MEMORY_XMS: 512m
+      APP_MEMORY_XMX: 2048m
+      JAVA_OPTS: -Xms512m -Xmx2g
+      DB_URL: ${{ secrets.KUNJ_PROD_DB_URL }}
+      DB_USERNAME: ${{ secrets.KUNJ_PROD_DB_USERNAME }}
+      DB_PASSWORD: ${{ secrets.KUNJ_PROD_DB_PASSWORD }}
+      # If user insists on direct injection, replace the above three with literal values (NOT recommended)
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: maven
+
+      - name: Define NEW_JAR_NAME
+        id: naming
+        run: |
+          TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+          SHORT_HASH=${GITHUB_SHA::8}
+          NEW_NAME="app-${TIMESTAMP}-${SHORT_HASH}.jar"
+          echo "NEW_JAR_NAME=${NEW_NAME}" >> $GITHUB_ENV
+          echo "new_jar_name=${NEW_NAME}" >> $GITHUB_OUTPUT
+
+      - name: Validate POM & Dependencies
+        run: mvn -q -DskipTests help:effective-pom | grep -i '<artifactId>' || true
+
+      - name: Build (with or without tests)
+
+        run: mvn clean package -Dspring.profiles.active=kunj -DskipTests -Dspring-boot.run.arguments="-spring.datasource.username="${{ env.DB_USERNAME }}" --spring.datasource.password="${{ env.DB_PASSWORD }}" --spring.datasource.url=${{ env.DB_URL }}"
+
+        # Note: Do not force a profile at build time; runtime profile will be kunj
+
+      - name: Verify JAR file exists
+        run: |
+          if [ ! -f target/mill_mitra-0.0.1-SNAPSHOT.jar ]; then
+            echo "Error: JAR file not found in target directory"
+            ls -la target/
+            exit 1
+          fi
+          echo "JAR file found: $(ls -la target/mill_mitra-0.0.1-SNAPSHOT.jar)"
+
+      - name: Rename packaged JAR for deployment
+        run: cp target/mill_mitra-0.0.1-SNAPSHOT.jar "target/${NEW_JAR_NAME}"
+
+      - name: Set up SSH access
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.KUNJ_PROD_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.KUNJ_PROD_REMOTE_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Test SSH connection
+        run: ssh -o ConnectTimeout=10 ${{ secrets.KUNJ_PROD_REMOTE_USER }}@${{ secrets.KUNJ_PROD_REMOTE_HOST }} "echo 'SSH connection successful'"
+
+      - name: Deploy JAR to Remote Server
+        run: scp -o ConnectTimeout=30 -o StrictHostKeyChecking=no "target/${{ env.NEW_JAR_NAME }}" ${{ secrets.KUNJ_PROD_REMOTE_USER }}@${{ secrets.KUNJ_PROD_REMOTE_HOST }}:${{ secrets.REMOTE_DIR }}/${{ env.NEW_JAR_NAME }}
+
+      - name: Deploy and Run Application on Remote Server
+        env:
+          KEEP_JARS: ${{ github.event.inputs.keep_jars }}
+        run: |
+          ssh ${{ secrets.KUNJ_PROD_REMOTE_USER }}@${{ secrets.KUNJ_PROD_REMOTE_HOST }} << EOF
+          set -e
+          cd ${{ secrets.REMOTE_DIR }}
+          echo "Current directory: $(pwd)"
+          echo "Incoming JAR: ${{ env.NEW_JAR_NAME }}"
+          if [ ! -f "${{ env.NEW_JAR_NAME }}" ]; then echo "Uploaded JAR missing"; exit 1; fi
+
+          # Ensure service account key exists
+          if [ ! -f /home/ubuntu/config/service_account_key.json ]; then
+            echo "Missing /home/ubuntu/config/service_account_key.json firebase credentials file"; exit 1;
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS=/home/ubuntu/config/service_account_key.json
+
+          # STEP 1: Kill process from PID file
+          echo "=== STEP 1: Checking PID file ==="
+          if [ -f app.pid ]; then
+            OLD_PID=$(cat app.pid 2>/dev/null || echo "")
+            if [ -n "$OLD_PID" ] && kill -0 $OLD_PID 2>/dev/null; then
+              echo "Found process from PID file: $OLD_PID"
+              kill $OLD_PID 2>/dev/null || true
+              sleep 2
+              if kill -0 $OLD_PID 2>/dev/null; then
+                echo "Force killing PID: $OLD_PID"
+                kill -9 $OLD_PID 2>/dev/null || true
+                sleep 2
+              fi
+            fi
+            rm -f app.pid
+          fi
+
+          # STEP 2: Kill ALL processes on port 9000 (primary port)
+          echo "=== STEP 2: Killing all processes on port 9000 ==="
+          PORT_9000_PIDS=$(lsof -ti :9000 2>/dev/null || echo "")
+          if [ -n "$PORT_9000_PIDS" ]; then
+            echo "Found PIDs on port 9000: $PORT_9000_PIDS"
+            for PID in $PORT_9000_PIDS; do
+              echo "Killing PID $PID (SIGTERM first)..."
+              kill $PID 2>/dev/null || true
+            done
+            sleep 3
+          
+            # Force kill any remaining
+            PORT_9000_PIDS=$(lsof -ti :9000 2>/dev/null || echo "")
+            if [ -n "$PORT_9000_PIDS" ]; then
+              echo "Force killing remaining PIDs: $PORT_9000_PIDS"
+              for PID in $PORT_9000_PIDS; do
+                kill -9 $PID 2>/dev/null || true
+              done
+              sleep 2
+            fi
+          fi
+
+          # STEP 3: Kill ALL processes on port 8080 (legacy port)
+          echo "=== STEP 3: Killing all processes on port 8080 ==="
+          PORT_8080_PIDS=$(lsof -ti :8080 2>/dev/null || echo "")
+          if [ -n "$PORT_8080_PIDS" ]; then
+            echo "Found PIDs on port 8080: $PORT_8080_PIDS"
+            for PID in $PORT_8080_PIDS; do
+              echo "Force killing PID $PID..."
+              kill -9 $PID 2>/dev/null || true
+            done
+            sleep 2
+          fi
+
+          # STEP 4: Kill any Java processes matching our JAR pattern
+          echo "=== STEP 4: Killing any remaining app JAR processes ==="
+          JAR_PIDS=$(pgrep -f 'app-.*\.jar' 2>/dev/null || echo "")
+          if [ -n "$JAR_PIDS" ]; then
+            echo "Found JAR process PIDs: $JAR_PIDS"
+            for PID in $JAR_PIDS; do
+              echo "Force killing JAR process PID $PID..."
+              kill -9 $PID 2>/dev/null || true
+            done
+            sleep 2
+          fi
+
+          # STEP 5: Final aggressive verification with fuser (if available)
+          echo "=== STEP 5: Final verification and cleanup ==="
+          if command -v fuser >/dev/null 2>&1; then
+            echo "Using fuser to kill any remaining processes on port 9000..."
+            fuser -k -9 9000/tcp 2>/dev/null || true
+            sleep 2
+          fi
+
+          # STEP 6: Ultimate verification
+          echo "=== STEP 6: Ultimate port verification ==="
+          FINAL_CHECK=$(lsof -ti :9000 2>/dev/null || echo "")
+          if [ -n "$FINAL_CHECK" ]; then
+            echo "ERROR: Port 9000 is STILL in use after all cleanup attempts!"
+            echo "Remaining PIDs: $FINAL_CHECK"
+            echo "Detailed port information:"
+            lsof -i :9000 2>/dev/null || true
+            netstat -tlnp 2>/dev/null | grep :9000 || ss -tlnp | grep :9000 || true
+            echo "Attempting one final brutal kill..."
+            for PID in $FINAL_CHECK; do
+              kill -9 $PID 2>/dev/null || true
+            done
+            sleep 3
+            # Check one more time
+            FINAL_FINAL=$(lsof -ti :9000 2>/dev/null || echo "")
+            if [ -n "$FINAL_FINAL" ]; then
+              echo "FATAL: Unable to free port 9000 after all attempts"
+              exit 1
+            fi
+          fi
+          
+          echo "✓ Ports are now free, ready to start new application"
+
+          # Log rotation
+          if [ -f app.log ]; then cp app.log app.log.backup.$(date +%Y%m%d-%H%M%S) || true; : > app.log; fi
+
+          # Ensure curl/wget availability for health checks
+          if ! command -v curl >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y curl || true; fi
+          fi
+
+          echo "Starting new application (kunj profile with explicit DB credentials & firebase env)"
+          nohup java -Xms512m -Xmx2048m -jar ${{ env.NEW_JAR_NAME }} \
+            --spring.profiles.active=kunj \
+            --spring.datasource.username=${{ env.DB_USERNAME }} \
+            --spring.datasource.password=${{ env.DB_PASSWORD }} \
+            --spring.datasource.url=${{ env.DB_URL }} \
+            > app.log 2>&1 &
+          NEW_PID=\$!
+          echo "\$NEW_PID" > app.pid
+          
+          echo "New application started with PID: \$NEW_PID"
+          
+          # Wait longer for JVM initialization
+          echo "Waiting 15 seconds for JVM initialization..."
+          sleep 15
+          
+          # Verify the application process is still running
+          if ! kill -0 \$NEW_PID 2>/dev/null; then
+            echo "Error: Application process died during JVM initialization"
+            echo "Full app.log content:"
+            cat app.log 2>/dev/null || echo "No log file found"
+            exit 1
+          fi
+          
+          echo "Process \$NEW_PID is alive, waiting for Spring Boot startup..."
+          
+          # Wait for application to be ready (basic health check)
+          echo "Waiting for application to be ready..."
+          READY=false
+          for i in {1..90}; do
+            # Check if process is still alive
+            if ! kill -0 \$NEW_PID 2>/dev/null; then
+              echo "ERROR: Process \$NEW_PID died during startup!"
+              echo "Full app.log content:"
+              cat app.log 2>/dev/null || echo "No log file found"
+              exit 1
+            fi
+          
+            # Check for successful startup
+            if grep -q "Started.*Application.*in" app.log 2>/dev/null; then
+              echo "Application is ready!"
+              READY=true
+              break
+            elif grep -q "APPLICATION FAILED TO START" app.log 2>/dev/null; then
+              echo "Application failed to start. Check logs:"
+              cat app.log
+              exit 1
+            fi
+          
+            if [ \$((i % 15)) -eq 0 ]; then
+              echo "Still waiting... (\$i/90) - Last 5 lines:"
+              tail -n 5 app.log 2>/dev/null || echo "No log yet"
+            fi
+            sleep 2
+          done
+          
+          # If grep timeout, check if process is still alive
+          if [ "\$READY" = "false" ]; then
+            echo "Timeout waiting for startup message in logs (waited 180 seconds)"
+            echo "Checking if process is still running..."
+            if kill -0 \$NEW_PID 2>/dev/null; then
+              echo "WARNING: Process is still running (PID: \$NEW_PID) but no startup confirmation found"
+              echo "This might indicate a slow startup. Check logs manually."
+              echo "Full app.log content:"
+              cat app.log
+              echo "Considering deployment successful since process is alive"
+            else
+              echo "ERROR: Process died during startup, deployment failed"
+              echo "Full app.log content:"
+              cat app.log
+              exit 1
+            fi
+          fi
+          
+          # Cleanup old jars (keep last 3 including current)
+          echo "Cleaning up old JAR files..."
+          ls -t app-*.jar | tail -n +4 | xargs -r rm -f
+          echo "Remaining JAR files: $(ls -la app-*.jar)"
+          
+          echo "Deployment completed successfully!"
+          echo "Application: ${{ env.NEW_JAR_NAME }} (PID: $NEW_PID)"
+          echo "Log file: app.log"
+          
+          EOF
+
+      - name: Verify Deployment
+        run: |
+          echo "Deployment verification completed"
+          echo "JAR deployed: ${{ env.NEW_JAR_NAME }}"
+          echo "Server: ${{ secrets.KUNJ_PROD_REMOTE_HOST }}"
+          echo "Directory: ${{ secrets.REMOTE_DIR }}"

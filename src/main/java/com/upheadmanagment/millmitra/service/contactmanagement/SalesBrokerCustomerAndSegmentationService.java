@@ -282,6 +282,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     public CustomerDto createCustomer(CustomerDto customerDto) {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Customer customer = customerRepo.findByWhatsappNumber(customerDto.getWhatsappNumber()).orElse(modelMapper.map(customerDto, Customer.class));
+//        customer.set
         customer.setSalesSupplier(true);
         customer.setTallyPartyLedger(customerDto.getTallyPartyLedger());
         if (!StringUtils.hasLength(customer.getProfileImage())) {
