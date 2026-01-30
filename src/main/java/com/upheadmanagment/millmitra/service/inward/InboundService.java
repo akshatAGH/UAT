@@ -546,8 +546,8 @@ public class InboundService extends BaseService {
         AtomicBoolean updated = new AtomicBoolean(false);
 
         // 1. Intermediate Quality Check Claims (QC)
-        if (claimInformation.getIntermediateQualityCheckClaim() != null) {
-            claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
+        if (claimInformation.getFinalQualityCheckClaim() != null) {
+            claimInformation.getFinalQualityCheckClaim().forEach(record -> {
                 QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
                 if (qcClaim != null) {
                     switch (record.fieldName()) {
