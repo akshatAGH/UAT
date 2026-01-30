@@ -232,6 +232,8 @@ public class RetailerService extends BrokerAppBaseService {
      */
     public List<RetailerDto> getAllRetailers(Long regionId) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
+        AuthUserDetails userDetails = userAuthProvider.getUserDetails();
+        
 
         if (user.getActiveRole() == Roles.SALE_MANAGER) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
