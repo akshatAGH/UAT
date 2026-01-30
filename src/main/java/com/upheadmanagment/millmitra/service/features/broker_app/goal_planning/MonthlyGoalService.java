@@ -554,6 +554,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      */
     public CustomResponseWithPage<List<MonthlyGoalResponse>, Object> getAllMonthlyGoalsByParty(Integer page, Integer size, Long partyId,
                                                                                                Integer monthOfYear, Integer year) {
+        CompletableFuture<List<ProductBagMapping>> productBagMappingsFuture = CompletableFuture.supplyAsync(productBagMappingRepo::findAllByDeletedFalse);
         // Default to current month and year if not provided
         LocalDate now = LocalDate.now();
         int targetMonth = Objects.nonNull(monthOfYear) ? monthOfYear : now.getMonthValue();
@@ -611,17 +612,31 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         List<MonthlyGoal> previousMonthGoals = monthlyGoalRepo
                 .findAllByPartyIdInAndMonthOfYearAndYearAndDeletedFalse(partyIds, previousMonth, previousYear);
 
+        Set<Long> monthlyGoalIds = new HashSet<>();
         // Create a map for quick lookup of current month goals by partyId
-        Map<Long, MonthlyGoal> currentGoalsMap = currentMonthGoals.stream()
-                .collect(Collectors.toMap(MonthlyGoal::getPartyId, Function.identity(), (a, b) -> a));
+        Map<Long, MonthlyGoal> currentGoalsMap = currentMonthGoals.stream().peek(
+                mg -> monthlyGoalIds.add(mg.getId())
+        ).collect(Collectors.toMap(MonthlyGoal::getPartyId, Function.identity(), (a, b) -> a));
 
         // Create a map for quick lookup of previous month goals by partyId
-        Map<Long, MonthlyGoal> previousGoalsMap = previousMonthGoals.stream()
-                .collect(Collectors.toMap(MonthlyGoal::getPartyId, Function.identity(), (a, b) -> a));
+        Map<Long, MonthlyGoal> previousGoalsMap = previousMonthGoals.stream().peek(
+                mg -> monthlyGoalIds.add(mg.getId())
+        ).collect(Collectors.toMap(MonthlyGoal::getPartyId, Function.identity(), (a, b) -> a));
+
+        Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap = getAllProductBaseDetails(
+                monthlyGoalIds
+        );
+        List<ProductBagMapping> productBagMappings = new ArrayList<>();
+        try {
+            productBagMappings = productBagMappingsFuture.join();
+        } catch (Exception e) {
+            log.error("Error fetching product bag mappings", e);
+        }
 
         // Build response for each party
+        List<ProductBagMapping> finalProductBagMappings = productBagMappings;
         List<MonthlyGoalResponse> responses = parties.stream()
-                .map(party -> buildMonthlyGoalResponseByParty(party, currentGoalsMap, previousGoalsMap, targetMonth, targetYear))
+                .map(party -> buildMonthlyGoalResponseByParty(party, currentGoalsMap, previousGoalsMap, targetMonth, targetYear, productBaseDetailsMap, finalProductBagMappings))
                 .toList();
 
         return new CustomResponseWithPage<>(
@@ -634,25 +649,48 @@ public class MonthlyGoalService extends BrokerAppBaseService {
     /**
      * buildMonthlyGoalResponseByParty - Builds a MonthlyGoalResponse for a party.
      *
-     * @param party            The party entity.
-     * @param currentGoalsMap  Map of current month goals by partyId.
-     * @param previousGoalsMap Map of previous month goals by partyId.
-     * @param monthOfYear      The target month.
-     * @param year             The target year.
+     * @param party                 The party entity.
+     * @param currentGoalsMap       Map of current month goals by partyId.
+     * @param previousGoalsMap      Map of previous month goals by partyId.
+     * @param monthOfYear           The target month.
+     * @param year                  The target year.
+     * @param productBaseDetailsMap Map of product base details by monthlyGoalId.
+     * @param productBagMappings    List of all product bag mappings.
      * @return MonthlyGoalResponse containing the goal details.
      */
     private MonthlyGoalResponse buildMonthlyGoalResponseByParty(
             Customer party,
             Map<Long, MonthlyGoal> currentGoalsMap,
             Map<Long, MonthlyGoal> previousGoalsMap,
-            int monthOfYear, int year) {
+            int monthOfYear, int year,
+            Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap,
+            List<ProductBagMapping> productBagMappings) {
 
         MonthlyGoal currentGoal = currentGoalsMap.get(party.getId());
         MonthlyGoal previousGoal = previousGoalsMap.get(party.getId());
+        List<MonthlyGoalProductBase> currentProductBaseDetails = currentGoal != null ? productBaseDetailsMap.getOrDefault(currentGoal.getId(), List.of()) : List.of();
+        List<MonthlyGoalProductBase> previousProductBaseDetails = previousGoal != null ? productBaseDetailsMap.getOrDefault(previousGoal.getId(), List.of()) : List.of();
+
+        List<MonthlyGoalProductBaseResponse> productWiseDetails = productBagMappings.stream()
+                .map(productBagMapping -> buildMonthlyGoalProductBaseResponse(
+                        productBagMapping,
+                        currentProductBaseDetails.stream().collect(Collectors.toMap(
+                                MonthlyGoalProductBase::getProductBagMappingId,
+                                Function.identity(),
+                                (a, b) -> a
+                        )),
+                        previousProductBaseDetails.stream().collect(Collectors.toMap(
+                                MonthlyGoalProductBase::getProductBagMappingId,
+                                Function.identity(),
+                                (a, b) -> a
+                        ))
+                ))
+                .toList();
 
         if (currentGoal != null) {
             MonthlyGoalResponse response = mapToDTO(currentGoal);
             response.setParty(mapFromCustomerEntityForSales(party));
+            response.setProductWiseDetails(productWiseDetails);
             return response;
         } else {
             return MonthlyGoalResponse.builder()
@@ -660,6 +698,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                     .party(mapFromCustomerEntityForSales(party))
                     .monthOfYear(monthOfYear)
                     .year(year)
+                    .productWiseDetails(productWiseDetails)
                     .build();
         }
     }
