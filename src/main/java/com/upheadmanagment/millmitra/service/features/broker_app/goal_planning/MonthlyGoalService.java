@@ -429,7 +429,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         for (MonthlyGoalRequest request : requests) {
             try {
                 MonthlyGoalResponse response;
-                if (request.getId() == null) {
+                if (request.getId() == null || request.getId() == -1) {
                     response = createMonthlyGoal(request);
                 } else
                     response = processMonthlyGoalRequest(request);

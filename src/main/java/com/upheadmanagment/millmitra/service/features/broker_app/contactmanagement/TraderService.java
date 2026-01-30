@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomResponseWithPage;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
@@ -49,11 +50,12 @@ public class TraderService extends BrokerAppBaseService {
     public CustomResponseWithPage<List<CustomerDto>, Object> getAllTraders(int page, int size) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
         User user = userAuthProvider.getUser();
+        AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
         Page<Customer> customerPage;
-        if (user.getActiveRole() == Roles.ADMIN || user.getActiveRole() == Roles.SALE_HEAD) {
+        if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
             customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
-        } else if (user.getActiveRole() == Roles.SALE_MANAGER) {
+        } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedCustomerIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
                     .map(CustomerSalesManager::getCustomerId)
