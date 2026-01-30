@@ -381,6 +381,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                 .monthlyGoalId(null)
                 .productBagMapping(mapFromProductBagMappingLite(productBagMapping))
                 .targetAmount(null)
+                .productBagMappingId(productBagMapping.getId())
                 .previousMonthTargetAmount(
                         previousGoal != null ? previousGoal.getTargetAmount() : null
                 )
