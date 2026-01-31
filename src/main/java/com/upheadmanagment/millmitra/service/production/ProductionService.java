@@ -1211,9 +1211,9 @@ public class ProductionService {
      */
     protected boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
         if (StringUtils.hasLength(shiftId)) {
-            if (totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId))
+            if (shiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId))
                 return true;
-            return smallPackingTotalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
+            return smallPackingShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
         } else
             return false;
     }
