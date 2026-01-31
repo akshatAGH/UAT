@@ -1211,9 +1211,11 @@ public class ProductionService {
      */
     protected boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
         if (StringUtils.hasLength(shiftId)) {
-            return totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
+            if (totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId))
+                return true;
+            return smallPackingTotalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
         } else
-            return true;
+            return false;
     }
 
     /**
