@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagem
 
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
@@ -151,12 +152,13 @@ public class RetailerService extends BrokerAppBaseService {
     public ContainWithPageInformation getAllRetailers(int page, int size) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
         User user = userAuthProvider.getUser();
+        AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
         Page<Retailer> retailerPage;
 
-        if (user.getActiveRole() == Roles.ADMIN || user.getActiveRole() == Roles.SALE_HEAD) {
+        if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
             retailerPage = retailerRepo.findAllByDeletedFalse(pageable);
-        } else if (user.getActiveRole() == Roles.SALE_MANAGER) {
+        } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
                     .map(CustomerSalesManager::getCustomerId)
@@ -180,7 +182,7 @@ public class RetailerService extends BrokerAppBaseService {
 
         Map<Long, Customer> traderMap;
         if (!associatedTraderIds.isEmpty()) {
-            traderMap = customerRepo.findAllByIdInAndTraderTrueAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
+            traderMap = customerRepo.findAllByIdInAndSalesSupplierTrueAndDeletedFalse(associatedTraderIds).stream()
                     .collect(Collectors.toMap(Customer::getId, trader -> trader));
         } else {
             traderMap = Collections.emptyMap();
@@ -230,8 +232,17 @@ public class RetailerService extends BrokerAppBaseService {
      */
     public List<RetailerDto> getAllRetailers(Long regionId) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
+        AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
-        if (user.getActiveRole() == Roles.SALE_MANAGER) {
+        List<Retailer> retailers;
+
+        if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
+            if (regionId != null) {
+                retailers = retailerRepo.findAllByAssociatedRegionAndDeletedFalse(regionId);
+            } else {
+                retailers = retailerRepo.findAllByDeletedFalse();
+            }
+        } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
                     .map(CustomerSalesManager::getCustomerId)
@@ -240,27 +251,27 @@ public class RetailerService extends BrokerAppBaseService {
                 return Collections.emptyList();
             }
 
-            List<Retailer> retailers = retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds);
+            retailers = retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds);
             if (regionId != null) {
-                return retailers.stream()
+                retailers = retailers.stream()
                         .filter(r -> regionId.equals(r.getAssociatedRegion()))
-                        .map(this::mapFromRetailerEntity)
                         .toList();
             }
-            return retailers.stream().map(this::mapFromRetailerEntity).toList();
+        } else {
+            if (regionId != null) {
+                retailers = retailerRepo.findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(regionId);
+            } else {
+                retailers = retailerRepo.findAllByBlockFalseAndDeletedFalse();
+            }
         }
 
-        if (regionId != null) {
-            return retailerRepo.findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(regionId).stream().map(this::mapFromRetailerEntity).toList();
-        } else {
-            return retailerRepo.findAllByBlockFalseAndDeletedFalse().stream().map(this::mapFromRetailerEntity).toList();
-        }
+        return retailers.stream().map(this::mapFromRetailerEntity).toList();
     }
 
     public RetailerDto associatedTrader(Long id, Long traderId) {
         AtomicReference<Retailer> atomicReference = new AtomicReference<>();
         retailerRepo.findByIdAndDeletedFalse(id).ifPresent(
-                retailer -> customerRepo.findByIdAndTraderTrueAndDeletedFalse(traderId).ifPresent(
+                retailer -> customerRepo.findByIdAndDeletedFalse(traderId).ifPresent(
                         trader -> {
                             retailer.setAssociatedTrader(trader.getId());
                             retailerRepo.save(retailer);

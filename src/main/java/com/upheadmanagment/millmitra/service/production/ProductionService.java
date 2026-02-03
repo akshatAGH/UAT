@@ -1210,10 +1210,15 @@ public class ProductionService {
      * @return True if production data exists, false otherwise.
      */
     protected boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
+        if (productBagMapping.getId() == 35L) {
+            log.info(productBagMapping.getTallyItemName());
+        }
         if (StringUtils.hasLength(shiftId)) {
-            return totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
+            if (totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId))
+                return true;
+            return smallPackingTotalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId);
         } else
-            return true;
+            return false;
     }
 
     /**

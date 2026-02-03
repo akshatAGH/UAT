@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.inward.claims;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.DynamicRecord;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,7 +21,9 @@ import java.util.List;
 @Data
 public class ClaimInformation {
     List<DynamicRecord> initialQualityCheckClaim;
+    @JsonProperty("finalQualityCheckClaim")
     List<DynamicRecord> intermediateQualityCheckClaim;
+    @JsonProperty("intermediateQualityCheckClaim")
     List<DynamicRecord> finalQualityCheckClaim;
     List<DynamicRecord> weightShortageClaim;
     List<DynamicRecord> unloadingReportClaim;
