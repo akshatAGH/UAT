@@ -132,9 +132,10 @@ public class SecurityConfig {
         config.setAllowCredentials(true);
         config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://localhost:4001");
-        config.addAllowedOrigin("http://3.111.189.180");
-        config.addAllowedOrigin("http://3.111.189.180:3001");
-        config.addAllowedOrigin("https://console.botpe.in");
+        config.addAllowedOrigin("http://13.233.253.194:3000/");
+        config.addAllowedOrigin("http://13.233.253.194:3000");
+        config.addAllowedOrigin("http://13.233.253.194");
+        config.addAllowedOrigin("http://13.233.253.194/");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(
                 HttpMethod.GET.name(),
