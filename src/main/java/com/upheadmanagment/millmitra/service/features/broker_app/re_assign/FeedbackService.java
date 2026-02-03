@@ -45,7 +45,6 @@ public class FeedbackService extends BrokerAppBaseService {
         Feedback existing = feedbackRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
 
-        PartialUpdateUtil.updateIfNotNull(request.getVisitRating(), existing::setVisitRating);
         PartialUpdateUtil.updateIfNotNull(request.getFeedbackNotes(), existing::setFeedbackNotes);
         PartialUpdateUtil.updateIfNotNull(request.getImageUrl(), existing::setImageUrl);
 
