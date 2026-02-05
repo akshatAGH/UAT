@@ -24,6 +24,8 @@ import java.util.Optional;
 public interface UserRepo extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     Optional<User> findByUsernameAndDeletedFalse(String username);
 
+    Optional<User> findByIdAndDeletedFalse(Long id);
+
     List<User> findAllByDeletedFalse();
 
     List<User> findAllByDeletedTrue();

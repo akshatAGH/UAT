@@ -33,7 +33,7 @@ public class Feedback extends BaseEntity {
     @JoinColumn(name = "visit_id")
     private Visit visit;
 
-    private Integer visitRating;  // e.g. 1–5
+//    private Integer visitRating;  // e.g. 1–5
     private String feedbackNotes;  // feedback notes
     private String imageUrl;  // attached photo
 }
