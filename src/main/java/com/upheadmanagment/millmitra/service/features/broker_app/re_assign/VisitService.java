@@ -32,6 +32,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -89,7 +90,7 @@ public class VisitService extends BrokerAppBaseService {
     }
 
     public VisitResponse createVisitViaSealsHead(VisitRequest request) throws AppException, InvalidArgumentException {
-        User user = User.builder().build();
+        User currentUser = userAuthProvider.getUser();
 
         if (request.getVisitToType().equals(VisitPartyType.BROKER))
             request.setVisitToType(VisitPartyType.RETAILER);
@@ -106,7 +107,22 @@ public class VisitService extends BrokerAppBaseService {
         // VISIT START
         if (request.getId() == null) {
             visit = modelMapper.map(request, Visit.class);
-            visit.setUserId(request.getUserId());
+            // If a userId is passed, only allow assignment when caller is SALE_HEAD and the target is SALE_MANAGER
+            if (request.getUserId() != null) {
+                boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+                if (!isSaleHead) {
+                    throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
+                }
+                User assignedUser = userRepo.findById(request.getUserId())
+                        .orElseThrow(() -> new AppException("Assigned user not found"));
+                if (assignedUser.getActiveRole() != Roles.SALE_MANAGER) {
+                    throw new InvalidArgumentException("Assigned user must have role SALE_MANAGER");
+                }
+                visit.setUserId(request.getUserId());
+            } else {
+                // default to current user if no userId provided
+                visit.setUserId(currentUser.getId());
+            }
             visit.setDeleted(false);
             visit.setVisitStatus(VisitStatus.PENDING);
         }
@@ -127,7 +143,8 @@ public class VisitService extends BrokerAppBaseService {
         }
 
         Visit saved = visitRepo.save(visit);
-        return mapToDTO(saved, user, customer);
+        User responseUser = userRepo.findById(saved.getUserId()).orElse(User.builder().build());
+        return mapToDTO(saved, responseUser, customer);
     }
 
     public VisitResponse updateVisit(VisitRequest request) throws AppException, InvalidArgumentException {
@@ -414,6 +431,76 @@ public class VisitService extends BrokerAppBaseService {
                             .build();
                 })
                 .toList();
+    }
+
+    /**
+     * Returns total visits and converted visits (visits that led to orders) for a user.
+     * If caller is ADMIN or SALE_HEAD and passes userId = null, it will consider all users (isAll semantics follow existing methods).
+     * @param userId optional user id to filter (admins/heads can pass null to retrieve across users)
+     * @param visitDate optional visit date to filter (only visits on this date or revisit date are considered)
+     * @param millId optional mill id to filter
+     * @return map with keys: "totalVisits" and "convertedVisits"
+     * @throws JsonProcessingException when millIds JSON serialization fails
+     */
+    public HashMap<String, Integer> getVisitConversionStats(Long userId, LocalDate visitDate, Long millId) throws JsonProcessingException, AppException, InvalidArgumentException {
+        // Determine effective user and mill filters similar to getAllVisits
+        Long effectiveUserId;
+        List<Long> millIds;
+        boolean isAll = false;
+        boolean isAllMills = false;
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            effectiveUserId = userId;
+            millIds = millId != null ? List.of(millId) : null;
+            isAll = true;
+            isAllMills = true;
+        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
+            effectiveUserId = userId;
+            millIds = userAuthProvider.getUserDetails().getMills();
+            isAll = true;
+        } else {
+            effectiveUserId = userAuthProvider.getUser().getId();
+            millIds = userAuthProvider.getUserDetails().getMills();
+        }
+
+        String millIdsJson = null;
+        if (isAllMills) {
+            if (millIds != null)
+                millIdsJson = objectMapper.writeValueAsString(millIds);
+        } else {
+            millIdsJson = objectMapper.writeValueAsString(Objects.requireNonNullElseGet(millIds, List::of));
+        }
+
+        // Fetch visits using the existing repository filters (unpaged)
+        Page<Visit> visitPage;
+        if (isAll)
+            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, null, millIdsJson, Pageable.unpaged());
+        else
+            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, millIdsJson, Pageable.unpaged());
+
+        List<Visit> visits = visitPage.getContent();
+        int totalVisits = visits.size();
+
+        // Determine which visits have associated orders. Use OrderRepo helper to collect visitIds in the same date range.
+        LocalDateTime fromDate = null;
+        LocalDateTime toDate = null;
+        if (visitDate != null) {
+            fromDate = visitDate.atStartOfDay();
+            toDate = visitDate.plusDays(1).atStartOfDay();
+        }
+
+        Set<Long> visitIdsWithOrders = orderRepo.findAllVisitIdsByDateRange(fromDate, toDate);
+
+        int convertedVisits = 0;
+        for (Visit v : visits) {
+            if (v.getId() != null && visitIdsWithOrders.contains(v.getId())) {
+                convertedVisits++;
+            }
+        }
+
+        HashMap<String, Integer> result = new HashMap<>();
+        result.put("totalVisits", totalVisits);
+        result.put("convertedVisits", convertedVisits);
+        return result;
     }
 
 }
