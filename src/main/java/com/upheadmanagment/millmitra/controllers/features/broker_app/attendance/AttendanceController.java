@@ -59,6 +59,43 @@ public class AttendanceController {
     }
 
     /**
+     * getAttendanceRecordsByDate - Retrieves all attendance records for a specific date.
+     */
+    @GetMapping("/get-all-by-date")
+    public ResponseEntity<Object> getAttendanceRecordsByDate(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate attendanceDate) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(attendanceService.getAttendanceRecordsByDate(attendanceDate));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * getAttendanceById - Retrieves a specific attendance record by its ID.
+     */
+    @GetMapping("/get-by-id")
+    public ResponseEntity<Object> getAttendanceById(
+            @RequestParam(required = false) Long id) throws AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(attendanceService.getAttendanceById(id));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/get-by-user-and-date")
+    public ResponseEntity<Object> getAttendanceByUserAndDate(
+            @RequestParam Long userId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate attendanceDate) throws AppException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(attendanceService.getAttendanceByUserAndDate(userId, attendanceDate));
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * yourAttendanceHistory - Retrieves the attendance history for the currently authenticated user.
      */
     @GetMapping("/your-attendance-history")

@@ -73,4 +73,6 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
             AND a.checkOutTime IS NULL
             """)
     List<Attendance> findAllWithoutCheckOut(@Param("date") LocalDate date);
+
+    Optional<Attendance> findByUserIdAndAttendanceDate(Long userId, LocalDate attendanceDate);
 }

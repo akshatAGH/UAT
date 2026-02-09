@@ -11,7 +11,7 @@ import lombok.*;
 public class FeedbackRequest extends BaseDTO {
     private Long id;
     private Long visitId;
-    private Integer visitRating;
+//    private Integer visitRating;
     private String feedbackNotes;
     private String imageUrl;
 }

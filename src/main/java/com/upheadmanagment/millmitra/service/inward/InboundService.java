@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponse
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
+import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckReportDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.ClaimReport;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.DynamicRecord;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundUpdateRequest;
@@ -59,6 +60,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -546,8 +548,8 @@ public class InboundService extends BaseService {
         AtomicBoolean updated = new AtomicBoolean(false);
 
         // 1. Intermediate Quality Check Claims (QC)
-        if (claimInformation.getIntermediateQualityCheckClaim() != null) {
-            claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
+        if (claimInformation.getFinalQualityCheckClaim() != null) {
+            claimInformation.getFinalQualityCheckClaim().forEach(record -> {
                 QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
                 if (qcClaim != null) {
                     switch (record.fieldName()) {
@@ -1236,5 +1238,67 @@ public class InboundService extends BaseService {
             case "plasticBags" -> "Plastic Bags";
             default -> key;
         };
+    }
+
+    public QualityCheckReportDTO getAverageQcByShipmentId(Long shipmentId) {
+        List<QualityCheckReport> checkReports = qualityCheckReportRepo.findByShipmentIdAndDeletedFalse(shipmentId);
+        if (checkReports.isEmpty()) {
+            return new QualityCheckReportDTO();
+        }
+
+        BigDecimal totalMoisture = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal totalHectorLiter = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal totalRefraction = BigDecimal.ZERO;
+        int refractionCount = 0;
+        BigDecimal totalGluten = BigDecimal.ZERO;
+        int glutenCount = 0;
+        BigDecimal totalSedimentationValue = BigDecimal.ZERO;
+        int sedimentationValueCount = 0;
+
+        for (QualityCheckReport report : checkReports) {
+            if (report.getMoisture() != null) {
+                totalMoisture = totalMoisture.add(report.getMoisture());
+                moistureCount++;
+            }
+            if (report.getHectorLiter() != null) {
+                totalHectorLiter = totalHectorLiter.add(report.getHectorLiter());
+                hectorLiterCount++;
+            }
+            if (report.getRefraction() != null) {
+                totalRefraction = totalRefraction.add(report.getRefraction());
+                refractionCount++;
+            }
+            if (report.getGluten() != null) {
+                totalGluten = totalGluten.add(report.getGluten());
+                glutenCount++;
+            }
+            if (report.getSedimentationValue() != null) {
+                totalSedimentationValue = totalSedimentationValue.add(report.getSedimentationValue());
+                sedimentationValueCount++;
+            }
+        }
+
+        QualityCheckReportDTO avgReport = new QualityCheckReportDTO();
+        if (moistureCount > 0) {
+            avgReport.setMoisture(totalMoisture.divide(BigDecimal.valueOf(moistureCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (hectorLiterCount > 0) {
+            avgReport.setHectorLiter(totalHectorLiter.divide(BigDecimal.valueOf(hectorLiterCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (refractionCount > 0) {
+            avgReport.setRefraction(totalRefraction.divide(BigDecimal.valueOf(refractionCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (glutenCount > 0) {
+            avgReport.setGluten(totalGluten.divide(BigDecimal.valueOf(glutenCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (sedimentationValueCount > 0) {
+            avgReport.setSedimentationValue(totalSedimentationValue.divide(BigDecimal.valueOf(sedimentationValueCount), 2, RoundingMode.HALF_UP).toString());
+        }
+
+        avgReport.setShipmentId(shipmentId);
+
+        return avgReport;
     }
 }

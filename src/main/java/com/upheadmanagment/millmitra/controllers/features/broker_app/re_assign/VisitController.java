@@ -73,7 +73,7 @@ public class VisitController {
     }
 
     @DeleteMapping("/delete")
-    public ResponseEntity<GlobalResponse<VisitResponse>> deleteVisit(@RequestParam Long id) throws AppException {
+    public ResponseEntity<GlobalResponse<VisitResponse>> deleteVisit(@RequestParam Long id) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
