@@ -90,7 +90,7 @@ public class VisitService extends BrokerAppBaseService {
     }
 
     public VisitResponse createVisitViaSealsHead(VisitRequest request) throws AppException, InvalidArgumentException {
-        User user = User.builder().build();
+        User currentUser = userAuthProvider.getUser();
 
         if (request.getVisitToType().equals(VisitPartyType.BROKER))
             request.setVisitToType(VisitPartyType.RETAILER);
@@ -107,7 +107,22 @@ public class VisitService extends BrokerAppBaseService {
         // VISIT START
         if (request.getId() == null) {
             visit = modelMapper.map(request, Visit.class);
-            visit.setUserId(request.getUserId());
+            // If a userId is passed, only allow assignment when caller is SALE_HEAD and the target is SALE_MANAGER
+            if (request.getUserId() != null) {
+                boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+                if (!isSaleHead) {
+                    throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
+                }
+                User assignedUser = userRepo.findById(request.getUserId())
+                        .orElseThrow(() -> new AppException("Assigned user not found"));
+                if (assignedUser.getActiveRole() != Roles.SALE_MANAGER) {
+                    throw new InvalidArgumentException("Assigned user must have role SALE_MANAGER");
+                }
+                visit.setUserId(request.getUserId());
+            } else {
+                // default to current user if no userId provided
+                visit.setUserId(currentUser.getId());
+            }
             visit.setDeleted(false);
             visit.setVisitStatus(VisitStatus.PENDING);
         }
@@ -128,7 +143,8 @@ public class VisitService extends BrokerAppBaseService {
         }
 
         Visit saved = visitRepo.save(visit);
-        return mapToDTO(saved, user, customer);
+        User responseUser = userRepo.findById(saved.getUserId()).orElse(User.builder().build());
+        return mapToDTO(saved, responseUser, customer);
     }
 
     public VisitResponse updateVisit(VisitRequest request) throws AppException, InvalidArgumentException {
