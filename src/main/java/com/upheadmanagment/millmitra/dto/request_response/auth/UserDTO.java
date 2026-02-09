@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import lombok.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -26,6 +27,7 @@ public class UserDTO extends BaseDTO {
     private String firstName;
     private String lastName;
     private List<String> role;
+    private List<String> broker_role = new ArrayList<>();
     private List<MillDTO> mill;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String accessToken;
