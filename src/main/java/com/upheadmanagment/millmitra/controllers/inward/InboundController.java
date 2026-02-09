@@ -330,4 +330,24 @@ public class InboundController {
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    /**
+     * getAverageQc
+     * <p>
+     * Retrieves the average quality check details for a given shipment ID.
+     * <p>
+     * Logic:
+     * - Calls the service to calculate average QC values.
+     *
+     * @param shipmentId the ID of the shipment
+     * @return ResponseEntity containing the average QC details
+     */
+    @GetMapping("/average-qc")
+    public ResponseEntity<Object> getAverageQc(@RequestParam Long shipmentId) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.getAverageQcByShipmentId(shipmentId));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

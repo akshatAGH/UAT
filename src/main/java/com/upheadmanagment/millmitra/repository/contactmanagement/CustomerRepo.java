@@ -52,8 +52,6 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
     @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Customer> findAllAndSalesSupplierTrue(Pageable pageable);
 
-    List<Customer> findAllBySalesSupplierTrue();
-
     List<Customer> findAllByDeletedFalse();
 
     Optional<Customer> findByIdAndDeletedFalse(Long id);

@@ -130,9 +130,15 @@ public class VisitService extends BrokerAppBaseService {
         return mapToDTO(saved, user, customer);
     }
 
-    public VisitResponse updateVisit(VisitRequest request) throws AppException {
+    public VisitResponse updateVisit(VisitRequest request) throws AppException, InvalidArgumentException {
         Visit existing = visitRepo.findByIdAndDeletedFalse(request.getId())
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+
+        // Only SALE_HEAD can update a visit
+        boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+        if (!isSaleHead) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
+        }
 
         // Partial updates
         PartialUpdateUtil.updateIfNotNull(request.getVisitTo(), existing::setVisitTo);
@@ -163,9 +169,16 @@ public class VisitService extends BrokerAppBaseService {
         return mapToDTO(visit, user, customer);
     }
 
-    public VisitResponse deleteVisit(Long id) throws AppException {
+    public VisitResponse deleteVisit(Long id) throws AppException, InvalidArgumentException {
         Visit visit = visitRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+
+        // Only SALE_HEAD can delete a visit
+        boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+        if (!isSaleHead) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
+        }
+
         visit.setDeleted(true);
         Visit deleted = visitRepo.save(visit);
         return mapToDTO(deleted, null, null);
