@@ -92,7 +92,10 @@ public class UserService extends BaseService {
             ).toList());
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
-
+            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
             return userDTO;
         }).toList();
     }
@@ -113,8 +116,11 @@ public class UserService extends BaseService {
                             userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                                     millService::mapFromMillEntity
                             ).toList());
-                            ArrayList<String> roles = new ArrayList<>();
                             userDTO.setRole(collectRoleBase(user));
+                            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+                            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
                             return userDTO;
                         }
                 )
@@ -141,6 +147,10 @@ public class UserService extends BaseService {
             userDTO.setAccessToken(userAuthProvider.createToken(user.getUsername()));
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
+            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
             userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(
                             userMillRepo.findAllByUserIdAndDeletedFalse(
                                             user.getId())
@@ -214,6 +224,10 @@ public class UserService extends BaseService {
                 millService::mapFromMillEntity
         ).toList());
         userDTO.setRole(collectRoleBase(savedUser));
+        if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+            userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+        if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+            userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
         return userDTO;
     }
 
@@ -271,6 +285,10 @@ public class UserService extends BaseService {
                     millService::mapFromMillEntity
             ).toList());
             userDTO.setRole(collectRoleBase(updatedUser));
+            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
             return userDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("UserService.forgetPassword.AppException.message", null));
@@ -369,7 +387,10 @@ public class UserService extends BaseService {
         );
 
         responseDTO.setRole(collectRoleBase(updatedUser));
-
+        if (responseDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+        if (responseDTO.getRole().contains(Roles.SALE_HEAD.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_HEAD.name());
         return responseDTO;
     }
 
@@ -391,6 +412,10 @@ public class UserService extends BaseService {
                 millService::mapFromMillEntity
         ).toList());
         responseDTO.setRole(collectRoleBase(updatedUser));
+        if (responseDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+        if (responseDTO.getRole().contains(Roles.SALE_HEAD.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_HEAD.name());
         return responseDTO;
     }
 
@@ -409,7 +434,10 @@ public class UserService extends BaseService {
             ).toList());
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
-
+            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
             return userDTO;
         }).toList();
     }
@@ -432,6 +460,10 @@ public class UserService extends BaseService {
                 millService::mapFromMillEntity
         ).toList());
         responseDTO.setRole(collectRoleBase(updatedUser));
+        if (responseDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+        if (responseDTO.getRole().contains(Roles.SALE_HEAD.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_HEAD.name());
         return responseDTO;
     }
 
