@@ -270,18 +270,48 @@ public class AttendanceService extends BrokerAppBaseService {
 
     /**
      * Retrieves an attendance record by user ID and attendance date.
+     * If attendanceDate is null, returns all attendance records for that user in pagination.
      *
      * @param userId         The ID of the user.
-     * @param attendanceDate The date of the attendance record.
-     * @return AttendanceResponse containing the attendance details.
+     * @param attendanceDate The date of the attendance record (optional).
+     * @param page           Optional page number for pagination (used when attendanceDate is null).
+     * @param size           Optional page size for pagination (used when attendanceDate is null).
+     * @return CustomResponseWithPage containing attendance record(s).
      * @throws AppException if the attendance record is not found.
      */
-    public AttendanceResponse getAttendanceByUserAndDate(Long userId, LocalDate attendanceDate) throws AppException {
-        Attendance attendance = attendanceRepo.findByUserIdAndAttendanceDate(userId, attendanceDate)
-                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
-        User user = userRepo.findByIdAndDeletedFalse(attendance.getUserId())
-                .orElse(null);
-        return mapToDTO(attendance, user);
+    @SneakyThrows
+    public CustomResponseWithPage<List<AttendanceResponse>, Object> getAttendanceByUserAndDate(Long userId, LocalDate attendanceDate, Integer page, Integer size) throws AppException {
+        // If attendanceDate is provided, return single record wrapped as a paginated response
+        if (attendanceDate != null) {
+            Attendance attendance = attendanceRepo.findByUserIdAndAttendanceDate(userId, attendanceDate)
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+            User user = userRepo.findByIdAndDeletedFalse(attendance.getUserId()).orElse(null);
+            AttendanceResponse dto = mapToDTO(attendance, user);
+            Pagination pagination = new Pagination(0, 1L, 1);
+            return new CustomResponseWithPage<>(List.of(dto), pagination, null);
+        }
+
+        // When attendanceDate is null, return paginated attendance records for the given userId
+        Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
+
+        // Determine mills accessible to the caller (to reuse repository filtering behavior).
+        List<Long> millIds = userAuthProvider.getUserDetails().getMills();
+        String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
+
+        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, null, null, null, null, millIdsJson, pageable);
+
+        // Fetch user details for mapping
+        User user = userRepo.findByIdAndDeletedFalse(userId).orElse(null);
+
+        List<AttendanceResponse> responses = attendancePage.getContent().stream()
+                .map(e -> this.mapToDTO(e, user))
+                .toList();
+
+        return new CustomResponseWithPage<>(
+                responses,
+                new Pagination(attendancePage.getNumber(), attendancePage.getTotalElements(), attendancePage.getTotalPages()),
+                null
+        );
     }
 
     /**
