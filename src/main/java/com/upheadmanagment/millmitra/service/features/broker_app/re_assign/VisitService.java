@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.helper.CustomRespon
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign.VisitRequest;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.UserVisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
+import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitSummaryResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
@@ -442,7 +443,7 @@ public class VisitService extends BrokerAppBaseService {
      * @return map with keys: "totalVisits" and "convertedVisits"
      * @throws JsonProcessingException when millIds JSON serialization fails
      */
-    public HashMap<String, Integer> getVisitConversionStats(Long userId, LocalDate visitDate, Long millId) throws JsonProcessingException, AppException, InvalidArgumentException {
+    public VisitSummaryResponse getVisitConversionStats(Long userId, LocalDate visitDate, Long millId) throws JsonProcessingException, AppException, InvalidArgumentException {
         // Determine effective user and mill filters similar to getAllVisits
         Long effectiveUserId;
         List<Long> millIds;
@@ -476,9 +477,7 @@ public class VisitService extends BrokerAppBaseService {
             visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, null, millIdsJson, Pageable.unpaged());
         else
             visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, millIdsJson, Pageable.unpaged());
-
         List<Visit> visits = visitPage.getContent();
-        int totalVisits = visits.size();
 
         // Determine which visits have associated orders. Use OrderRepo helper to collect visitIds in the same date range.
         LocalDateTime fromDate = null;
@@ -487,7 +486,6 @@ public class VisitService extends BrokerAppBaseService {
             fromDate = visitDate.atStartOfDay();
             toDate = visitDate.plusDays(1).atStartOfDay();
         }
-
         Set<Long> visitIdsWithOrders = orderRepo.findAllVisitIdsByDateRange(fromDate, toDate);
 
         int convertedVisits = 0;
@@ -497,10 +495,37 @@ public class VisitService extends BrokerAppBaseService {
             }
         }
 
-        HashMap<String, Integer> result = new HashMap<>();
-        result.put("totalVisits", totalVisits);
-        result.put("convertedVisits", convertedVisits);
-        return result;
+        // Prepare response
+        VisitSummaryResponse response = new VisitSummaryResponse();
+
+        // Prepare counts
+        HashMap<String, Integer> cr = new HashMap<>();
+        cr.put("totalVisitsCount", visits.size());
+        cr.put("convertedVisitsCount", convertedVisits);
+
+        // Prepare visit responses
+        HashMap<String, List<VisitResponse>> vr = new HashMap<>();
+        List<VisitResponse> totalVisitResponses = visits.stream()
+                .map(visit -> {
+                    Customer customer = null;
+                    if (visit.getVisitToType() == VisitPartyType.DISTRIBUTOR ||
+                            visit.getVisitToType() == VisitPartyType.TRADER) {
+                        customer = customerRepo.findByIdAndDeletedFalse(visit.getVisitTo()).orElse(null);
+                    }
+                    VisitResponse visitResponse = mapToDTO(visit, null, customer);
+                    visitResponse.setOrderPlaced(visitIdsWithOrders.contains(visit.getId()));
+                    return visitResponse;
+                })
+                .toList();
+        List<VisitResponse> convertedVisitResponses = totalVisitResponses.stream()
+                .filter(VisitResponse::isOrderPlaced)
+                .toList();
+        vr.put("totalVisits", totalVisitResponses);
+        vr.put("convertedVisits", convertedVisitResponses);
+
+        response.setCounts(cr);
+        response.setVisits(vr);
+        return response;
     }
 
 }
