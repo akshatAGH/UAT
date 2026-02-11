@@ -46,6 +46,8 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     List<Customer> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(String state);
 
+    Page<Customer> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse(Pageable pageable);
+
     @Query("SELECT b FROM Customer b WHERE b.id IN :ids AND b.salesSupplier = true")
     List<Customer> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 
