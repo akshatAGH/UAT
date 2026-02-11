@@ -87,11 +87,13 @@ public class AttendanceController {
     @GetMapping("/get-by-user-and-date")
     public ResponseEntity<Object> getAttendanceByUserAndDate(
             @RequestParam Long userId,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate attendanceDate) throws AppException {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate attendanceDate,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(attendanceService.getAttendanceByUserAndDate(userId, attendanceDate));
+        response.setData(attendanceService.getAttendanceByUserAndDate(userId, attendanceDate, page, size));
         return ResponseEntity.ok(response);
     }
 

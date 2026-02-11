@@ -324,6 +324,9 @@ public class BrokerAppBaseService extends BaseService {
                     .ifPresent(pbm -> response.setProductBagMapping(mapFromProductBagMapping(pbm)));
         }
 
+        // Map unit
+        response.setUnit(productBase.getUnit());
+
         // previousMonthTargetAmount is set by the caller when needed
         return response;
     }

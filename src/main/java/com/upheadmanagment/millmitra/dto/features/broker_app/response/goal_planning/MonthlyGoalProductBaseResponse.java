@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plan
 
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.enums.features.Unit;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -30,5 +31,5 @@ public class MonthlyGoalProductBaseResponse extends BaseDTO {
     private BigDecimal targetAmount;
     private BigDecimal previousMonthTargetAmount;
     private Long productBagMappingId;
+    private Unit unit;
 }
-
