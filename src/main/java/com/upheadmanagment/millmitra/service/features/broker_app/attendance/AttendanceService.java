@@ -61,6 +61,11 @@ public class AttendanceService extends BrokerAppBaseService {
             return mapToDTO(existing.get(), user);
         }
 
+        // Validate if time is after 11:00 AM then user not able to check in
+        if (LocalTime.now().isAfter(LocalTime.of(11, 0))) {
+            throw new AppException(massagesUtil.languageProcess("attendance.checkIn.after.time.message", new Object[]{"11:00 AM"}));
+        }
+
         Attendance attendance = modelMapper.map(request, Attendance.class);
         attendance.setDeleted(false);
         attendance.setUserId(user.getId());
@@ -139,9 +144,17 @@ public class AttendanceService extends BrokerAppBaseService {
                 .map(e -> this.mapToDTO(e, users.getOrDefault(e.getUserId(), null)))
                 .toList();
 
+        // Compute attended and absent counts based on attendance status
+        long attendedCountLong = attendancePage.getContent().stream()
+                .filter(a -> a.getAttendanceStatus() != null && a.getAttendanceStatus().equals(AttendanceStatus.PRESENT))
+                .count();
+        long absentCountLong = attendancePage.getContent().stream()
+                .filter(a -> a.getAttendanceStatus() != null && a.getAttendanceStatus().equals(AttendanceStatus.ABSENT))
+                .count();
+
         HashMap<String, Integer> responseMap = new HashMap<>();
-        responseMap.put("attendedCount", responses.size());
-        responseMap.put("absentCount", responses.size());
+        responseMap.put("attendedCount", (int) attendedCountLong);
+        responseMap.put("absentCount", (int) absentCountLong);
 
 
         return new CustomResponseWithPage<>(
@@ -175,6 +188,120 @@ public class AttendanceService extends BrokerAppBaseService {
         String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
 
         Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, attendanceDate, startDate, endDate, statusStr, millIdsJson, pageable);
+
+        List<AttendanceResponse> responses = attendancePage.getContent().stream()
+                .map(e -> this.mapToDTO(e, user))
+                .toList();
+
+        return new CustomResponseWithPage<>(
+                responses,
+                new Pagination(attendancePage.getNumber(), attendancePage.getTotalElements(), attendancePage.getTotalPages()),
+                null
+        );
+    }
+
+    @SneakyThrows
+    public CustomResponseWithPage<List<AttendanceResponse>, Object> getAttendanceRecordsByDate(LocalDate attendanceDate) {
+        // Always return unpaged (all records for the date)
+        Pageable pageable = Pageable.unpaged();
+        Page<Attendance> attendancePage;
+
+        User currentUser = userAuthProvider.getUser();
+        Long effectiveUserId;
+        List<Long> millIds;
+        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+            effectiveUserId = null;
+            millIds = null;
+        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
+            effectiveUserId = null;
+            millIds = userAuthProvider.getUserDetails().getMills();
+        } else {
+            effectiveUserId = currentUser.getId();
+            millIds = userAuthProvider.getUserDetails().getMills();
+        }
+
+        String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
+        attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveUserId, attendanceDate, null, null, null, millIdsJson, pageable);
+
+        // Fetch user details for mapping
+        Set<Long> userIds = attendancePage.getContent().stream()
+                .map(Attendance::getUserId)
+                .collect(Collectors.toSet());
+        Map<Long, User> users = userRepo.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, user -> user));
+
+        List<AttendanceResponse> responses = attendancePage.getContent().stream()
+                .map(e -> this.mapToDTO(e, users.getOrDefault(e.getUserId(), null)))
+                .toList();
+
+        // Compute attended and absent counts based on attendance status
+        long attendedCountLong = attendancePage.getContent().stream()
+                .filter(a -> a.getAttendanceStatus() != null && a.getAttendanceStatus().equals(AttendanceStatus.PRESENT))
+                .count();
+        long absentCountLong = attendancePage.getContent().stream()
+                .filter(a -> a.getAttendanceStatus() != null && a.getAttendanceStatus().equals(AttendanceStatus.ABSENT))
+                .count();
+
+        HashMap<String, Integer> responseMap = new HashMap<>();
+        responseMap.put("attendedCount", (int) attendedCountLong);
+        responseMap.put("absentCount", (int) absentCountLong);
+
+        return new CustomResponseWithPage<>(
+                responses,
+                new Pagination(attendancePage.getNumber(), attendancePage.getTotalElements(), attendancePage.getTotalPages()),
+                responseMap
+        );
+    }
+
+    /**
+     * Retrieves an attendance record by its ID.
+     *
+     * @param id The ID of the attendance record.
+     * @return AttendanceResponse containing the attendance details.
+     * @throws AppException if the attendance record is not found.
+     */
+    public AttendanceResponse getAttendanceById(Long id) throws AppException {
+        Attendance attendance = attendanceRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+        User user = userRepo.findByIdAndDeletedFalse(attendance.getUserId())
+                .orElse(null);
+        return mapToDTO(attendance, user);
+    }
+
+    /**
+     * Retrieves an attendance record by user ID and attendance date.
+     * If attendanceDate is null, returns all attendance records for that user in pagination.
+     *
+     * @param userId         The ID of the user.
+     * @param attendanceDate The date of the attendance record (optional).
+     * @param page           Optional page number for pagination (used when attendanceDate is null).
+     * @param size           Optional page size for pagination (used when attendanceDate is null).
+     * @return CustomResponseWithPage containing attendance record(s).
+     * @throws AppException if the attendance record is not found.
+     */
+    @SneakyThrows
+    public CustomResponseWithPage<List<AttendanceResponse>, Object> getAttendanceByUserAndDate(Long userId, LocalDate attendanceDate, Integer page, Integer size) throws AppException {
+        // If attendanceDate is provided, return single record wrapped as a paginated response
+        if (attendanceDate != null) {
+            Attendance attendance = attendanceRepo.findByUserIdAndAttendanceDate(userId, attendanceDate)
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+            User user = userRepo.findByIdAndDeletedFalse(attendance.getUserId()).orElse(null);
+            AttendanceResponse dto = mapToDTO(attendance, user);
+            Pagination pagination = new Pagination(0, 1L, 1);
+            return new CustomResponseWithPage<>(List.of(dto), pagination, null);
+        }
+
+        // When attendanceDate is null, return paginated attendance records for the given userId
+        Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
+
+        // Determine mills accessible to the caller (to reuse repository filtering behavior).
+        List<Long> millIds = userAuthProvider.getUserDetails().getMills();
+        String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
+
+        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, null, null, null, null, millIdsJson, pageable);
+
+        // Fetch user details for mapping
+        User user = userRepo.findByIdAndDeletedFalse(userId).orElse(null);
 
         List<AttendanceResponse> responses = attendancePage.getContent().stream()
                 .map(e -> this.mapToDTO(e, user))

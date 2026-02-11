@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
+import com.upheadmanagment.millmitra.enums.features.Unit;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -32,6 +33,7 @@ public class MonthlyGoalProductBase extends BaseEntity {
     private Long monthlyGoalId;
     private Long productBagMappingId;
     private BigDecimal targetAmount;
+
+    @Enumerated(EnumType.STRING)
+    private Unit unit;
 }
-
-

@@ -737,6 +737,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                             .monthlyGoalId(monthlyGoalId)
                             .productBagMappingId(monthlyGoalProductBaseRequest.getProductBagMappingId())
                             .targetAmount(monthlyGoalProductBaseRequest.getTargetAmount())
+                            .unit(monthlyGoalProductBaseRequest.getUnit())
                             .build()
             );
         }
@@ -773,6 +774,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             return;
         }
         PartialUpdateUtil.updateIfNotNull(request.getTargetAmount(), entity::setTargetAmount);
+        PartialUpdateUtil.updateIfNotNull(request.getUnit(), entity::setUnit);
         mapToDTO(monthlyGoalProductBaseRepo.save(entity));
     }
 

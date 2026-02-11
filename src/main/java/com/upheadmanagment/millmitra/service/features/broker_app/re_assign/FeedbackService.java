@@ -48,6 +48,7 @@ public class FeedbackService extends BrokerAppBaseService {
         PartialUpdateUtil.updateIfNotNull(request.getVisitRating(), existing::setVisitRating);
         PartialUpdateUtil.updateIfNotNull(request.getFeedbackNotes(), existing::setFeedbackNotes);
         PartialUpdateUtil.updateIfNotNull(request.getImageUrl(), existing::setImageUrl);
+        PartialUpdateUtil.updateIfNotNull(request.getRevisitReason(), existing::setRevisitReason);
 
         Feedback updated = feedbackRepo.save(existing);
         return mapToDTO(updated);

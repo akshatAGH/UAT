@@ -1,6 +1,7 @@
 package com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign;
 
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.enums.features.RevisitReason;
 import lombok.*;
 
 @EqualsAndHashCode(callSuper = true)
@@ -14,4 +15,5 @@ public class FeedbackResponse extends BaseDTO {
     private Integer visitRating;
     private String feedbackNotes;
     private String imageUrl;
+    private RevisitReason revisitReason;
 }
