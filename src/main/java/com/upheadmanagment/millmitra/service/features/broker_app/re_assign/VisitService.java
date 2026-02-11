@@ -156,10 +156,10 @@ public class VisitService extends BrokerAppBaseService {
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
 
         // Only SALE_HEAD can update a visit
-        boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
-        if (!isSaleHead) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
-        }
+//        boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+//        if (!isSaleHead) {
+//            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
+//        }
 
         // Partial updates
         PartialUpdateUtil.updateIfNotNull(request.getVisitTo(), existing::setVisitTo);
