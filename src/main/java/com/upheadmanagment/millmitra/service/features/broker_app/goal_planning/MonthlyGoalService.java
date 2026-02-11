@@ -13,17 +13,20 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plann
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
+import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalProductBaseRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
+import com.upheadmanagment.millmitra.repository.setting.MillRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
@@ -33,6 +36,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -59,6 +63,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
     private final MassagesUtil massagesUtil;
     private final MillService millService;
     private final ProductBagMappingRepo productBagMappingRepo;
+    private final MillRepo millRepo;
     // product targets are managed via MonthlyGoalProductBaseService/repo
 
     /**
@@ -125,6 +130,19 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         List<Long> salesExecutiveIds = salesExecutives.stream().map(User::getId).toList();
 
+        // Optimized Mill Fetching
+        List<UserMill> allUserMills = userMillRepo.findAllByUserIdInAndDeletedFalse(salesExecutiveIds);
+        Set<Long> allMillIds = allUserMills.stream().map(UserMill::getMillId).collect(Collectors.toSet());
+        List<Mill> allMills = millRepo.findAllById(allMillIds);
+        Map<Long, MillDTO> millMap = allMills.stream()
+                .collect(Collectors.toMap(Mill::getId, millService::mapFromMillEntity));
+
+        Map<Long, List<MillDTO>> userMillsMap = allUserMills.stream()
+                .collect(Collectors.groupingBy(
+                        UserMill::getUserId,
+                        Collectors.mapping(um -> millMap.get(um.getMillId()), Collectors.toList())
+                ));
+
         // Fetch current month goals for these sales executives
         List<MonthlyGoal> currentMonthGoals = monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, targetMonth, targetYear);
 
@@ -154,8 +172,11 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         // Build response for each sales executive
         List<ProductBagMapping> finalProductBagMappings = productBagMappings;
         List<MonthlyGoalResponse> responses = salesExecutives.stream()
-                .map(salesExecutive -> buildMonthlyGoalResponse(salesExecutive, currentGoalsMap, previousGoalsMap,
-                        targetMonth, targetYear, productBaseDetailsMap, finalProductBagMappings))
+                .map(salesExecutive -> {
+                    List<MillDTO> mills = userMillsMap.getOrDefault(salesExecutive.getId(), List.of());
+                    return buildMonthlyGoalResponse(salesExecutive, currentGoalsMap, previousGoalsMap,
+                            targetMonth, targetYear, productBaseDetailsMap, finalProductBagMappings, mills);
+                })
                 .toList();
 
         return new CustomResponseWithPage<>(
@@ -299,7 +320,8 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @return MonthlyGoalResponse containing the goal details.
      */
     private MonthlyGoalResponse buildMonthlyGoalResponse(User salesExecutive, Map<Long, MonthlyGoal> currentGoalsMap, Map<Long, MonthlyGoal> previousGoalsMap,
-                                                         int monthOfYear, int year, Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap, List<ProductBagMapping> productBagMappings) {
+                                                         int monthOfYear, int year, Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap, List<ProductBagMapping> productBagMappings,
+                                                         List<MillDTO> mills) {
         MonthlyGoal currentGoal = currentGoalsMap.get(salesExecutive.getId());
         MonthlyGoal previousGoal = previousGoalsMap.get(salesExecutive.getId());
         List<MonthlyGoalProductBase> currentProductBaseDetails = currentGoal != null ? productBaseDetailsMap.getOrDefault(currentGoal.getId(), List.of()) : List.of();
@@ -307,10 +329,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         // Map sales executive to UserDTO
         UserDTO salesExecutiveDTO = modelMapper.map(salesExecutive, UserDTO.class);
-        salesExecutiveDTO.setMill(millRepo.findAllById(
-                userMillRepo.findAllByUserIdAndDeletedFalse(salesExecutive.getId()).stream()
-                        .map(UserMill::getMillId).toList()
-        ).stream().map(millService::mapFromMillEntity).toList());
+        salesExecutiveDTO.setMill(mills);
         salesExecutiveDTO.setRole(collectRoleBase(salesExecutive));
 
         List<MonthlyGoalProductBaseResponse> productWiseDetails = productBagMappings.stream()
@@ -565,38 +584,25 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         int previousMonth = targetMonth == 1 ? 12 : targetMonth - 1;
         int previousYear = targetMonth == 1 ? targetYear - 1 : targetYear;
 
-        // Get all customers (sales suppliers)
-        List<Customer> parties =
-                customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
+        Pageable pageRequest = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
 
-        // Filter by partyId if provided
+        // Get customers (parties) - Optimized with pagination
+        Page<Customer> partyPage;
         if (Objects.nonNull(partyId)) {
-            parties = parties.stream()
-                    .filter(p -> p.getId().equals(partyId))
-                    .toList();
+            Customer party = customerRepo.findByIdAndDeletedFalse(partyId)
+                    .filter(c -> c.isSalesSupplier() && !c.isBlock())
+                    .orElse(null);
+            partyPage = party != null ? new PageImpl<>(List.of(party)) : Page.empty();
+        } else {
+            partyPage = customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse(pageRequest);
         }
 
-        // Apply pagination manually
-        int totalElements = parties.size();
-        int totalPages = 0;
-        int currentPage = 0;
-
-        if (Objects.nonNull(page) && Objects.nonNull(size) && size > 0) {
-            totalPages = (int) Math.ceil((double) totalElements / size);
-            currentPage = page;
-            int fromIndex = page * size;
-            int toIndex = Math.min(fromIndex + size, totalElements);
-            if (fromIndex < totalElements) {
-                parties = parties.subList(fromIndex, toIndex);
-            } else {
-                parties = new ArrayList<>();
-            }
-        }
+        List<Customer> parties = partyPage.getContent();
 
         if (parties.isEmpty()) {
             return new CustomResponseWithPage<>(
                     new ArrayList<>(),
-                    new Pagination(currentPage, totalElements, totalPages),
+                    new Pagination(Objects.nonNull(page) ? page : 0, partyPage.getTotalElements(), partyPage.getTotalPages()),
                     null
             );
         }
@@ -642,7 +648,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         return new CustomResponseWithPage<>(
                 responses,
-                new Pagination(currentPage, totalElements, totalPages),
+                new Pagination(partyPage.getNumber(), partyPage.getTotalElements(), partyPage.getTotalPages()),
                 null
         );
     }
