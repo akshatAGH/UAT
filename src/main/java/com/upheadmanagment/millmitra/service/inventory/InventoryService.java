@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -9,17 +9,17 @@ package com.upheadmanagment.millmitra.service.inventory;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.upheadmanagment.millmitra.dto.request_response.production.ConsumptionReport;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.Category;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryProduct;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.record.InventoryProductSpec;
+import com.upheadmanagment.millmitra.dto.request_response.production.ConsumptionReport;
 import com.upheadmanagment.millmitra.entity.inventory.Inventory;
 import com.upheadmanagment.millmitra.entity.inward.InventoryStockReport;
-import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryStockReportRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -380,11 +380,12 @@ public class InventoryService extends BaseService {
         inventory.setCategory(StringUtils.capitalize(inventory.getCategory()).trim());
         Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
         InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
-                .inventory(inventory)
+                .inventory(newInventory)
                 .millIds(userAuthProvider.getUserDetails().getMills())
                 .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
                 .build();
         inventoryStockReportRepo.save(inventoryStockReport);
+        inventoryStockReportRepo.flush();
         newInventory.setStockKeepingUnit(createSKUKey(newInventory));
         newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
 
@@ -405,11 +406,12 @@ public class InventoryService extends BaseService {
                 Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
                 Inventory newInventory = inventoryRepo.save(inventory);
                 InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
-                        .inventory(inventory)
+                        .inventory(newInventory)
                         .millIds(userAuthProvider.getUserDetails().getMills())
                         .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
                         .build();
                 inventoryStockReportRepo.save(inventoryStockReport);
+                inventoryStockReportRepo.flush();
                 newInventory.setStockKeepingUnit(createSKUKey(newInventory));
                 newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
                 inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
