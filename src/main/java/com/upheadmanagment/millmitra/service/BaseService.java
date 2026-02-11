@@ -1793,7 +1793,7 @@ public class BaseService {
      * @return A list of role names associated with the user.
      */
     public List<String> collectRoleBase(User user) {
-        return userRolesRepo.findAllByUserId(user.getId()).stream().map(userRoles -> roleRepo.findById(userRoles.getRoleId()).map(role -> role.getRoleName().name()).orElse(null)).toList();
+        return userRolesRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(userRoles -> roleRepo.findById(userRoles.getRoleId()).map(role -> role.getRoleName().name()).orElse(null)).toList();
     }
 
     /**
