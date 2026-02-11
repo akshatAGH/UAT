@@ -44,4 +44,23 @@ public interface OrderRepo extends JpaRepository<Order, Long>, JpaSpecificationE
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate
     );
+
+    @Query("""
+            SELECT new com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO(
+                o.createdBy,
+                d.productBagMappingId,
+                SUM(d.quantity)
+            )
+            FROM Order o
+            JOIN o.productWiseDetails d
+            WHERE o.deleted = false
+            AND (o.createdBy IN :createdByIds)
+            AND (o.createdAt BETWEEN :startDate AND :endDate)
+            GROUP BY o.createdBy, d.productBagMappingId
+            """)
+    List<com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO> findOrderAggregations(
+            @Param("createdByIds") List<Long> createdByIds,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
+    );
 }

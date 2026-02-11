@@ -99,32 +99,70 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         int previousMonth = targetMonth == 1 ? 12 : targetMonth - 1;
         int previousYear = targetMonth == 1 ? targetYear - 1 : targetYear;
 
-        // Get all sales executives based on user role
-        Page<User> salesExecutivePage;
-        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            salesExecutivePage = userRepo.findAllBaseOnRole(
-                    Roles.SALE_MANAGER,
-                    "",
-                    pageable
-            );
-        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
-            salesExecutivePage = userRepo.findAllBaseOnRole(
-                    Roles.SALE_MANAGER,
-                    "",
-                    userAuthProvider.getUserDetails().getMills(),
-                    pageable
-            );
-        } else {
-            salesExecutivePage = userRepo.findByIdInAndDeletedFalse(List.of(userAuthProvider.getUser().getId()), pageable);
-        }
+        List<User> salesExecutives = new ArrayList<>();
+        long totalElements;
+        int totalPages;
+        int pageNumber;
 
-        List<User> salesExecutives = salesExecutivePage.getContent();
-
-        // Filter by salesExecutiveId if provided
+        // If salesExecutiveId is provided, fetch specific user (ignoring pagination for search, but applying it to response structure)
         if (Objects.nonNull(salesExecutiveId)) {
-            salesExecutives = salesExecutives.stream()
-                    .filter(se -> se.getId().equals(salesExecutiveId))
-                    .toList();
+            User user = userRepo.findByIdAndDeletedFalse(salesExecutiveId).orElse(null);
+            if (user != null) {
+                // Check permissions
+                boolean hasAccess = false;
+                List<String> currentUserRoles = userAuthProvider.getUserDetails().getRoles();
+
+                if (currentUserRoles.contains(Roles.ADMIN.name())) {
+                    hasAccess = true;
+                } else if (currentUserRoles.contains(Roles.SALE_HEAD.name())) {
+                    // Check if Sale Head has matching mills with this user
+                    List<Long> headMillIds = userAuthProvider.getUserDetails().getMills();
+                    // We need to fetch mills for the target user to verify access
+                    // Optimization: We fetch UserMills later anyway, but need it here for access check.
+                    // Let's fetch strict here.
+                    List<UserMill> targetUserMills = userMillRepo.findAllByUserIdInAndDeletedFalse(List.of(user.getId()));
+                    if (targetUserMills.stream().anyMatch(um -> headMillIds.contains(um.getMillId()))) {
+                        hasAccess = true;
+                    }
+                } else {
+                    // Sale Manager can only see self
+                    if (userAuthProvider.getUser().getId().equals(salesExecutiveId)) {
+                        hasAccess = true;
+                    }
+                }
+
+                if (hasAccess) {
+                    salesExecutives.add(user);
+                }
+            }
+            // For single result
+            totalElements = salesExecutives.size();
+            totalPages = salesExecutives.isEmpty() ? 0 : 1;
+            pageNumber = 0;
+
+        } else {
+            // Get all sales executives based on user role with pagination
+            Page<User> salesExecutivePage;
+            if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+                salesExecutivePage = userRepo.findAllBaseOnRole(
+                        Roles.SALE_MANAGER,
+                        "",
+                        pageable
+                );
+            } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
+                salesExecutivePage = userRepo.findAllBaseOnRole(
+                        Roles.SALE_MANAGER,
+                        "",
+                        userAuthProvider.getUserDetails().getMills(),
+                        pageable
+                );
+            } else {
+                salesExecutivePage = userRepo.findByIdInAndDeletedFalse(List.of(userAuthProvider.getUser().getId()), pageable);
+            }
+            salesExecutives = salesExecutivePage.getContent();
+            totalElements = salesExecutivePage.getTotalElements();
+            totalPages = salesExecutivePage.getTotalPages();
+            pageNumber = salesExecutivePage.getNumber();
         }
 
         if (salesExecutives.isEmpty()) {
@@ -137,24 +175,61 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         List<Long> salesExecutiveIds = salesExecutives.stream().map(User::getId).toList();
 
-        // Optimized Mill Fetching
-        List<UserMill> allUserMills = userMillRepo.findAllByUserIdInAndDeletedFalse(salesExecutiveIds);
-        Set<Long> allMillIds = allUserMills.stream().map(UserMill::getMillId).collect(Collectors.toSet());
-        List<Mill> allMills = millRepo.findAllById(allMillIds);
-        Map<Long, MillDTO> millMap = allMills.stream()
-                .collect(Collectors.toMap(Mill::getId, millService::mapFromMillEntity));
+        // Start independent tasks concurrently
+        CompletableFuture<Map<Long, List<MillDTO>>> userMillsMapFuture = CompletableFuture.supplyAsync(() -> {
+            List<UserMill> allUserMills = userMillRepo.findAllByUserIdInAndDeletedFalse(salesExecutiveIds);
+            Set<Long> allMillIds = allUserMills.stream().map(UserMill::getMillId).collect(Collectors.toSet());
+            List<Mill> allMills = millRepo.findAllById(allMillIds);
+            Map<Long, MillDTO> millMap = allMills.stream()
+                    .collect(Collectors.toMap(Mill::getId, millService::mapFromMillEntity));
 
-        Map<Long, List<MillDTO>> userMillsMap = allUserMills.stream()
-                .collect(Collectors.groupingBy(
-                        UserMill::getUserId,
-                        Collectors.mapping(um -> millMap.get(um.getMillId()), Collectors.toList())
-                ));
+            return allUserMills.stream()
+                    .collect(Collectors.groupingBy(
+                            UserMill::getUserId,
+                            Collectors.mapping(um -> millMap.get(um.getMillId()), Collectors.toList())
+                    ));
+        });
 
-        // Fetch current month goals for these sales executives
-        List<MonthlyGoal> currentMonthGoals = monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, targetMonth, targetYear);
+        CompletableFuture<List<MonthlyGoal>> currentMonthGoalsFuture = CompletableFuture.supplyAsync(() ->
+                monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, targetMonth, targetYear)
+        );
 
-        // Fetch previous month goals for these sales executives
-        List<MonthlyGoal> previousMonthGoals = monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, previousMonth, previousYear);
+        CompletableFuture<List<MonthlyGoal>> previousMonthGoalsFuture = CompletableFuture.supplyAsync(() ->
+                monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, previousMonth, previousYear)
+        );
+
+        CompletableFuture<List<com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO>> orderAggregationsFuture = CompletableFuture.supplyAsync(() -> {
+            LocalDateTime startDateTime = LocalDate.of(targetYear, targetMonth, 1).atStartOfDay();
+            LocalDateTime endDateTime = startDateTime.plusMonths(1).minusNanos(1);
+            return orderRepo.findOrderAggregations(salesExecutiveIds, startDateTime, endDateTime);
+        });
+
+        // Wait for all futures to complete
+        CompletableFuture.allOf(
+                productBagMappingsFuture,
+                userMillsMapFuture,
+                currentMonthGoalsFuture,
+                previousMonthGoalsFuture,
+                orderAggregationsFuture
+        ).join();
+
+        // Retrieve results from futures
+        Map<Long, List<MillDTO>> userMillsMap;
+        List<MonthlyGoal> currentMonthGoals;
+        List<MonthlyGoal> previousMonthGoals;
+        List<ProductBagMapping> productBagMappings;
+        List<com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO> orderAggregations;
+
+        try {
+            userMillsMap = userMillsMapFuture.get();
+            currentMonthGoals = currentMonthGoalsFuture.get();
+            previousMonthGoals = previousMonthGoalsFuture.get();
+            productBagMappings = Objects.requireNonNullElse(productBagMappingsFuture.get(), new ArrayList<>());
+            orderAggregations = Objects.requireNonNullElse(orderAggregationsFuture.get(), new ArrayList<>());
+        } catch (Exception e) {
+            log.error("Error retrieving futures result", e);
+            throw new RuntimeException("Error processing request");
+        }
 
         Set<Long> monthlyGoalIds = new HashSet<>();
         // Create a map for quick lookup of current month goals by salesExecutiveId
@@ -170,55 +245,37 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap = getAllProductBaseDetails(
                 monthlyGoalIds
         );
-        List<ProductBagMapping> productBagMappings = new ArrayList<>();
-        try {
-            productBagMappings = productBagMappingsFuture.join();
-        } catch (Exception e) {
-            log.error("Error fetching product bag mappings", e);
-        }
-
-        // Fetch achieved goals
-        LocalDateTime startDateTime = LocalDate.of(targetYear, targetMonth, 1).atStartOfDay();
-        LocalDateTime endDateTime = startDateTime.plusMonths(1).minusNanos(1);
-
-        List<com.upheadmanagment.millmitra.entity.features.broker_app.order.Order> orders = orderRepo.findAllByCreatedByInAndCreatedAtBetweenAndDeletedFalse(
-                salesExecutiveIds, startDateTime, endDateTime
-        );
 
         // Map<ProductBagMappingId, BagWeight>
         Map<Long, BigDecimal> productBagWeightMap = new HashMap<>();
-        if (productBagMappings != null) {
-            for (ProductBagMapping pbm : productBagMappings) {
-                // Assuming bagWeight is double in Entity, convert to BigDecimal
-                productBagWeightMap.put(pbm.getId(), BigDecimal.valueOf(pbm.getBagWeight()));
-            }
+        for (ProductBagMapping pbm : productBagMappings) {
+            // Assuming bagWeight is double in Entity, convert to BigDecimal
+            productBagWeightMap.put(pbm.getId(), BigDecimal.valueOf(pbm.getBagWeight()));
         }
 
         // Map<SalesExecutiveId, Map<ProductBagMappingId, AchievedQuantityPair>>
         Map<Long, Map<Long, AchievedQuantityPair>> achievedMap = new HashMap<>();
 
-        for (com.upheadmanagment.millmitra.entity.features.broker_app.order.Order order : orders) {
-            if (order.getProductWiseDetails() == null) continue;
+        for (com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO aggregation : orderAggregations) {
+            Long executiveId = aggregation.getSalesExecutiveId();
+            Long productId = aggregation.getProductBagMappingId();
+            Long totalQuantity = aggregation.getTotalQuantity();
 
-            for (com.upheadmanagment.millmitra.entity.features.broker_app.order.ProductWiseDetails detail : order.getProductWiseDetails()) {
-                Long productId = detail.getProductBagMappingId();
-                if (productId == null) continue;
+            if (executiveId == null || productId == null || totalQuantity == null) continue;
 
-                BigDecimal quantity = detail.getQuantity() != null ? BigDecimal.valueOf(detail.getQuantity()) : BigDecimal.ZERO;
-                BigDecimal bagWeight = productBagWeightMap.getOrDefault(productId, BigDecimal.ZERO);
-                // Calculate weight in Quintals (since previous logic used Quintals before converting to Tons for VIEW)
-                // Actually previous logic: achievedQuantityPair.weight was QUINTAL.
-                // WeightInKg = quantity * bagWeight
-                // WeightInQuintal = WeightInKg / 100
-                BigDecimal weightInQuintal = quantity.multiply(bagWeight).divide(BigDecimal.valueOf(100), RoundingMode.HALF_UP);
+            BigDecimal quantity = BigDecimal.valueOf(totalQuantity);
+            BigDecimal bagWeight = productBagWeightMap.getOrDefault(productId, BigDecimal.ZERO);
+            // Calculate weight in Quintals using aggregated quantity
+            // WeightInKg = quantity * bagWeight
+            // WeightInQuintal = WeightInKg / 100
+            BigDecimal weightInQuintal = quantity.multiply(bagWeight).divide(BigDecimal.valueOf(100), RoundingMode.HALF_UP);
 
-                achievedMap.computeIfAbsent(order.getCreatedBy(), k -> new HashMap<>())
-                        .compute(productId, (k, v) -> {
-                            if (v == null) v = new AchievedQuantityPair();
-                            v.add(quantity, weightInQuintal);
-                            return v;
-                        });
-            }
+            achievedMap.computeIfAbsent(executiveId, k -> new HashMap<>())
+                    .compute(productId, (k, v) -> {
+                        if (v == null) v = new AchievedQuantityPair();
+                        v.add(quantity, weightInQuintal);
+                        return v;
+                    });
         }
 
         // Build response for each sales executive
@@ -242,7 +299,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         return new CustomResponseWithPage<>(
                 responses,
-                new Pagination(salesExecutivePage.getNumber(), salesExecutivePage.getTotalElements(), salesExecutivePage.getTotalPages()),
+                new Pagination(pageNumber, totalElements, totalPages),
                 null
         );
     }
