@@ -30,4 +30,5 @@ public class PurchaseController {
                                                        @RequestParam(name = "count", required = false, defaultValue = "7") int count) {
         return ResponseEntity.ok(purchaseService.getPurchaseDashboard(millId, requestDate.atTime(LocalTime.now()), count));
     }
+
 }
