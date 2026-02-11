@@ -363,27 +363,70 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             );
         }
 
-        // Get all product base details for these monthly goals
-        Map<Long, List<MonthlyGoalProductBase>> currentMonthData = monthlyGoalProductBaseRepo.findByMonthBases(
+        // Get all product base details for these monthly goals (Grouped by ProductBagMappingId for product-wise view)
+        List<MonthlyGoalProductBase> currentMonthBaseList = monthlyGoalProductBaseRepo.findByMonthBases(
                 targetMonth,
                 targetYear,
                 productBagMappingId,
                 Pageable.unpaged()
-        ).stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getMonthlyGoalId));
+        ).getContent(); // Ensure we get list
+
+        Map<Long, List<MonthlyGoalProductBase>> currentMonthData = currentMonthBaseList.stream()
+                .collect(Collectors.groupingBy(MonthlyGoalProductBase::getProductBagMappingId));
 
         Map<Long, List<MonthlyGoalProductBase>> previousMonthData = monthlyGoalProductBaseRepo.findByMonthBases(
                 previousMonth,
                 previousYear,
                 productBagMappingId,
                 Pageable.unpaged()
-        ).stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getMonthlyGoalId));
+        ).stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getProductBagMappingId));
+
+        // Calculate Achieved Goals
+        // 1. Identify relevant Sales Executives from the Goals
+        Set<Long> monthlyGoalIds = currentMonthBaseList.stream()
+                .map(MonthlyGoalProductBase::getMonthlyGoalId)
+                .collect(Collectors.toSet());
+
+        Set<Long> salesExecutiveIds = new HashSet<>();
+        if (!monthlyGoalIds.isEmpty()) {
+            List<MonthlyGoal> goals = monthlyGoalRepo.findAllById(monthlyGoalIds);
+            salesExecutiveIds = goals.stream().map(MonthlyGoal::getSalesExecutiveId).collect(Collectors.toSet());
+        }
+
+        // 2. Fetch Aggregated Orders for these Executives
+        Map<Long, AchievedQuantityPair> achievedProductMap = new HashMap<>(); // Map<ProductBagMappingId, Pair>
+
+        if (!salesExecutiveIds.isEmpty()) {
+            LocalDateTime startDateTime = LocalDate.of(targetYear, targetMonth, 1).atStartOfDay();
+            LocalDateTime endDateTime = startDateTime.plusMonths(1).minusNanos(1);
+
+            // Need bag weights
+            Map<Long, BigDecimal> productBagWeightMap = productBagMappings.stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> BigDecimal.valueOf(pbm.getBagWeight())));
+
+            List<com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO> aggregations =
+                    orderRepo.findOrderAggregations(new ArrayList<>(salesExecutiveIds), startDateTime, endDateTime);
+
+            for (com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO agg : aggregations) {
+                Long pid = agg.getProductBagMappingId();
+                if (pid == null) continue;
+
+                BigDecimal quantity = BigDecimal.valueOf(agg.getTotalQuantity());
+                BigDecimal bagWeight = productBagWeightMap.getOrDefault(pid, BigDecimal.ZERO);
+                BigDecimal weightInQuintal = quantity.multiply(bagWeight).divide(BigDecimal.valueOf(100), RoundingMode.HALF_UP);
+
+                achievedProductMap.computeIfAbsent(pid, k -> new AchievedQuantityPair())
+                        .add(quantity, weightInQuintal);
+            }
+        }
 
         // Build response for each product bag mapping
         List<MonthlyGoalProductBaseResponse> responses = productBagMappings.stream()
                 .map(productBagMapping -> buildProductWiseResponse(
                         productBagMapping,
                         currentMonthData.getOrDefault(productBagMapping.getId(), List.of()),
-                        previousMonthData.getOrDefault(productBagMapping.getId(), List.of())
+                        previousMonthData.getOrDefault(productBagMapping.getId(), List.of()),
+                        achievedProductMap.getOrDefault(productBagMapping.getId(), new AchievedQuantityPair())
                 ))
                 .toList();
 
@@ -394,18 +437,21 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         );
     }
 
+
     /**
      * buildProductWiseResponse - Builds a MonthlyGoalProductBaseResponse for a productBagMapping with aggregated data.
      *
      * @param productBagMapping       The product bag mapping entity.
      * @param currentProductBaseList  List of current month's product base details for this product.
      * @param previousProductBaseList List of previous month's product base details for this product.
+     * @param achievedQuantityPair    Achieved quantity details to calculate and include achieved goals.
      * @return MonthlyGoalProductBaseResponse containing the aggregated product goal details.
      */
     private MonthlyGoalProductBaseResponse buildProductWiseResponse(
             ProductBagMapping productBagMapping,
             List<MonthlyGoalProductBase> currentProductBaseList,
-            List<MonthlyGoalProductBase> previousProductBaseList
+            List<MonthlyGoalProductBase> previousProductBaseList,
+            AchievedQuantityPair achievedQuantityPair
     ) {
         // Calculate total target amount for current month (sum of all sales executives' targets for this product)
         java.math.BigDecimal currentTotalTarget = currentProductBaseList.stream()
@@ -419,11 +465,27 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                 .filter(Objects::nonNull)
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
 
+        BigDecimal achieved;
+        // Determine unit from first available goal or default.
+        // Assuming unit is consistent across goals for the same product.
+        Unit unit = currentProductBaseList.stream()
+                .map(MonthlyGoalProductBase::getUnit)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(Unit.BAG); // Default to BAG if no goal set
+
+        if (unit == Unit.TON) {
+            achieved = achievedQuantityPair.weight.divide(BigDecimal.TEN, RoundingMode.HALF_UP);
+        } else {
+            achieved = achievedQuantityPair.bags;
+        }
+
         return MonthlyGoalProductBaseResponse.builder()
                 .monthlyGoalId(null) // Aggregated data, no single monthly goal id
                 .productBagMapping(mapFromProductBagMappingLite(productBagMapping))
                 .targetAmount(currentTotalTarget.compareTo(java.math.BigDecimal.ZERO) == 0 ? null : currentTotalTarget)
                 .previousMonthTargetAmount(previousTotalTarget.compareTo(java.math.BigDecimal.ZERO) == 0 ? null : previousTotalTarget)
+                .achievedGoal(achieved.compareTo(BigDecimal.ZERO) == 0 ? null : achieved)
                 .build();
     }
 
