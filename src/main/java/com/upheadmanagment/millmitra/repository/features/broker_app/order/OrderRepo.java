@@ -32,4 +32,16 @@ public interface OrderRepo extends JpaRepository<Order, Long>, JpaSpecificationE
             "AND (:fromDate IS NULL OR o.createdAt >= :fromDate) " +
             "AND (:toDate IS NULL OR o.createdAt <= :toDate)")
     Set<Long> findAllVisitIdsByDateRange(@Param("fromDate") LocalDateTime fromDate, @Param("toDate") LocalDateTime toDate);
+
+    @Query(value = """
+            SELECT o FROM Order o
+            WHERE o.deleted = false
+            AND (o.createdBy IN :createdByIds)
+            AND (o.createdAt BETWEEN :startDate AND :endDate)
+            """)
+    List<Order> findAllByCreatedByInAndCreatedAtBetweenAndDeletedFalse(
+            @Param("createdByIds") List<Long> createdByIds,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
+    );
 }

@@ -32,4 +32,5 @@ public class MonthlyGoalProductBaseResponse extends BaseDTO {
     private BigDecimal previousMonthTargetAmount;
     private Long productBagMappingId;
     private Unit unit;
+    private BigDecimal achievedGoal;
 }
