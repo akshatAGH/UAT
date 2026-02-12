@@ -12,12 +12,14 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
+import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.features.AttendanceStatus;
 import com.upheadmanagment.millmitra.enums.features.DayOfWeek;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.AttendanceRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ import java.util.stream.Collectors;
 public class AttendanceService extends BrokerAppBaseService {
 
     private final AttendanceRepo attendanceRepo;
+    private final VisitRepo visitRepo;
 
     public AttendanceResponse attendanceCheckIn(CheckInRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
@@ -113,7 +116,7 @@ public class AttendanceService extends BrokerAppBaseService {
 
     @SneakyThrows
     public CustomResponseWithPage<List<AttendanceResponse>, HashMap<String, Integer>> getAllAttendanceRecords(Integer page, Integer size, Long userId,
-                                                                                                              LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Long millId) {
+                                                                                                              LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Boolean teamtracking, Long millId) {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<Attendance> attendancePage;
 
@@ -143,6 +146,40 @@ public class AttendanceService extends BrokerAppBaseService {
         List<AttendanceResponse> responses = attendancePage.getContent().stream()
                 .map(e -> this.mapToDTO(e, users.getOrDefault(e.getUserId(), null)))
                 .toList();
+
+        if (teamtracking != null && teamtracking.equals(Boolean.TRUE)) {
+            List<LocalDate> attendanceDates = attendancePage.getContent().stream()
+                    .map(Attendance::getCreatedAt)
+                    .map(LocalDateTime::toLocalDate)
+                    .distinct()
+                    .sorted()
+                    .toList();
+
+            LocalDateTime startDateTime = attendanceDates.get(0).atStartOfDay();
+            LocalDateTime endDateTime = attendanceDates.get(attendanceDates.size() - 1).plusDays(1).atStartOfDay();
+
+            Map<LocalDate, List<Map<Long, Visit>>> visitMap = visitRepo.findLatestVisitPerUserPerDay(attendancePage.getContent().stream()
+                            .map(Attendance::getUserId).collect(Collectors.toSet()), startDateTime, endDateTime)
+                    .stream().collect(
+                            Collectors.groupingBy(v -> v.getCreatedAt().toLocalDate(),
+                                    Collectors.mapping(v -> Map.of(v.getUserId(), v), Collectors.toList()))
+                    );
+
+            responses.forEach(response -> {
+                LocalDate attendanceRecordDate = response.getAttendanceDate();
+                List<Map<Long, Visit>> visitsForDate = visitMap.get(attendanceRecordDate);
+                if (visitsForDate != null) {
+                    for (Map<Long, Visit> visitEntry : visitsForDate) {
+                        if (visitEntry.containsKey(response.getUserId())) {
+                            Visit visit = visitEntry.get(response.getUserId());
+                            response.setLatitude(visit.getLatitude());
+                            response.setLongitude(visit.getLongitude());
+                            break;
+                        }
+                    }
+                }
+            });
+        }
 
         // Compute attended and absent counts based on attendance status
         long attendedCountLong = attendancePage.getContent().stream()

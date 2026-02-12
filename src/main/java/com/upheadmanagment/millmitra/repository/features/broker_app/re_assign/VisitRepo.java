@@ -14,6 +14,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -54,11 +56,32 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
             Pageable pageable
     );
 
-    Page<Visit> findAllByUserIdAndDeletedFalse(Long userId, Pageable pageable);
-
     @Query(value = """
                 SELECT * FROM visit v WHERE v.deleted = false
                 AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
             """, nativeQuery = true)
     List<Visit> findAllByFilterGrouped(@Param("millIds") String millIds);
+
+    Collection<Visit> findLatestVisitByUserIdInAndDeletedFalse(Collection<Long> userIds);
+
+    @Query("""
+            SELECT v
+            FROM Visit v
+            WHERE v.userId IN :userIds
+              AND v.deleted = false
+              AND v.createdAt BETWEEN :startDate AND :endDate
+              AND v.createdAt = (
+                   SELECT MAX(v2.createdAt)
+                   FROM Visit v2
+                   WHERE v2.userId = v.userId
+                     AND v2.deleted = false
+                     AND FUNCTION('DATE', v2.createdAt) = FUNCTION('DATE', v.createdAt)
+              )
+            ORDER BY v.userId, v.createdAt DESC
+            """)
+    List<Visit> findLatestVisitPerUserPerDay(
+            @Param("userIds") Collection<Long> userIds,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
+    );
 }
