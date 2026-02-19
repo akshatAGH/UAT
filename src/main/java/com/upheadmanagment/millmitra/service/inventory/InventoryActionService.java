@@ -772,36 +772,67 @@ public class InventoryActionService extends BaseService {
                 .quantityType(inventoryRequest.getQuantityType())
                 .build();
         inventoryLogRepo.save(inventoryLog);
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(inventoryRequest.getMillIds(), List.of()));
-        inventoryStockReportRepo.findByInventoryAndMillIdsContainsAndCreatedAtBetweenAndDeletedFalse(inventory.getId(), millsJson, LocalDate.now().atStartOfDay(), LocalDate.now().atTime(23, 59, 59)).ifPresentOrElse(
+
+        List<Long> requestMillIds = Objects.requireNonNullElse(inventoryRequest.getMillIds(), List.of());
+
+        // If request has multiple mills, distribute stock equally (as integer values)
+        if (requestMillIds.size() > 1) {
+            BigDecimal totalQuantity = Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO);
+            int millCount = requestMillIds.size();
+            BigDecimal quantityPerMill = totalQuantity.divide(BigDecimal.valueOf(millCount), 0, java.math.RoundingMode.DOWN);
+
+            for (Long millId : requestMillIds) {
+                updateStockForMill(inventory, inventoryRequest, quantityPerMill, millId);
+            }
+        } else if (requestMillIds.size() == 1) {
+            // Single mill, update normally
+            updateStockForMill(inventory, inventoryRequest, inventoryRequestDTO.getDeliveryQuantity(), requestMillIds.get(0));
+        }
+    }
+
+    private void updateStockForMill(Inventory inventory, InventoryRequest inventoryRequest, BigDecimal quantity, Long millId) {
+        inventoryStockReportRepo.findByInventoryAndMillIdAndCreatedAtBetweenAndDeletedFalse(
+                inventory.getId(),
+                millId,
+                LocalDate.now().atStartOfDay(),
+                LocalDate.now().atTime(23, 59, 59)
+        ).ifPresentOrElse(
                 inventoryStockReport -> {
-                    BigDecimal updatedQuantity = BigDecimal.ZERO;
                     if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED)) {
-                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        BigDecimal updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(quantity, BigDecimal.ZERO));
                         inventoryStockReport.setIssuedStock(updatedQuantity);
                     } else {
-                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        BigDecimal updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(quantity, BigDecimal.ZERO));
                         inventoryStockReport.setReceivedStock(updatedQuantity);
                     }
                     inventoryStockReportRepo.save(inventoryStockReport);
                     inventoryStockReportRepo.flush();
                 },
                 () -> {
-                    BigDecimal updatedQuantity = BigDecimal.ZERO;
-                    InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
-                    BigDecimal openingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                            .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                            .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+                    InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                            .orElse(InventoryStockReport.builder().build());
+                    BigDecimal openingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
+                            .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                            .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
+                            .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                            .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
+                            .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+
                     InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
                             .inventory(inventory)
-                            .millIds(inventoryRequest.getMillIds())
+                            .millId(millId)
                             .openingStock(openingStock)
                             .build();
+
                     if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED)) {
-                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        BigDecimal updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(quantity, BigDecimal.ZERO));
                         inventoryStockReport.setIssuedStock(updatedQuantity);
                     } else {
-                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        BigDecimal updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(quantity, BigDecimal.ZERO));
                         inventoryStockReport.setReceivedStock(updatedQuantity);
                     }
                     inventoryStockReportRepo.save(inventoryStockReport);

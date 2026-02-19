@@ -808,21 +808,28 @@ public class BaseService {
         if (inventory == null) {
             return null;
         }
-        String millsJson;
+        List<Long> millIds;
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of()));
+            millIds = Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of());
         } else {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+            millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         }
-        InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
-        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
-        BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
 
+        // Aggregate stock from all mills for this user
+        BigDecimal closingStock = BigDecimal.ZERO;
+        for (Long millId : millIds) {
+            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                    .orElse(InventoryStockReport.builder().build());
+            BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+            closingStock = closingStock.add(millClosingStock);
+        }
+
+        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
         response.setStockQuantity(closingStock);
         if (!StringUtils.hasLength(response.getProductSpecs()))
             response.setProductSpecs("N/A");
@@ -1767,7 +1774,9 @@ public class BaseService {
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
-        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        if (inventoryStockReport.getMillId() != null) {
+            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+        }
         return inventoryStockReportDTO;
     }
 
@@ -1781,7 +1790,9 @@ public class BaseService {
     protected ConsumptionReport mapFromInventoryStockReportEntityToConsumptionReport(InventoryStockReport inventoryStockReport) {
         ConsumptionReport inventoryStockReportDTO = modelMapper.map(inventoryStockReport, ConsumptionReport.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
-        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        if (inventoryStockReport.getMillId() != null) {
+            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+        }
         return inventoryStockReportDTO;
     }
 
