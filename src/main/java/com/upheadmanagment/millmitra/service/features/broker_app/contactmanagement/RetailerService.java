@@ -225,16 +225,28 @@ public class RetailerService extends BrokerAppBaseService {
     /**
      * getAllRetailers - Retrieves all retailers.
      * <p>
-     * Logic: Fetches retailers based on the region ID if provided, or all retailers otherwise.
+     * Logic: Fetches retailers based on the region ID or party ID if provided, or all retailers otherwise.
      *
      * @param regionId The region ID to filter retailers (optional).
+     * @param partyId  The party (trader) ID to filter retailers (optional).
      * @return A list of RetailerDTOs.
      */
-    public List<RetailerDto> getAllRetailers(Long regionId) throws AppException, InvalidArgumentException {
+    public List<RetailerDto> getAllRetailers(Long regionId, Long partyId) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
         List<Retailer> retailers;
+
+        // If partyId is provided, fetch retailers directly by associated trader (party) id
+        if (partyId != null) {
+            retailers = retailerRepo.findAllByAssociatedTraderAndDeletedFalse(partyId);
+            if (regionId != null) {
+                retailers = retailers.stream()
+                        .filter(r -> regionId.equals(r.getAssociatedRegion()))
+                        .toList();
+            }
+            return retailers.stream().map(this::mapFromRetailerEntity).toList();
+        }
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
             if (regionId != null) {
