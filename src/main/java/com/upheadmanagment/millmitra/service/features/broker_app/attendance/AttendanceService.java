@@ -65,8 +65,8 @@ public class AttendanceService extends BrokerAppBaseService {
         }
 
         // Validate if time is after 11:00 AM then user not able to check in
-        if (LocalTime.now().isAfter(LocalTime.of(11, 0))) {
-            throw new AppException(massagesUtil.languageProcess("attendance.checkIn.after.time.message", new Object[]{"11:00 AM"}));
+        if (LocalTime.now().isAfter(LocalTime.of(11, 30))) {
+            throw new AppException(massagesUtil.languageProcess("attendance.checkIn.after.time.message", new Object[]{"11:30 AM"}));
         }
 
         Attendance attendance = modelMapper.map(request, Attendance.class);
