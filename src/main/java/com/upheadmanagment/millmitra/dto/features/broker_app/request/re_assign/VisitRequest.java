@@ -5,6 +5,7 @@
  */
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
@@ -39,6 +40,7 @@ public class VisitRequest {
     private List<String> imageUrls;
 
     @JsonSetter("long")
+    @JsonAlias("longitude")
     public void setLongitude(Double longitude) {
         this.longitude = longitude;
     }
