@@ -70,6 +70,14 @@ public class InventoryService extends BaseService {
         Map<String, Map<String, List<Inventory>>> groupedData = inventories.stream().filter(inventory -> inventory.getCategory().trim().equalsIgnoreCase("Bag"))
                 .collect(Collectors.groupingBy(Inventory::getCategory, Collectors.groupingBy(Inventory::getName)));
 
+        return buildCategoriesWise(millJson, groupedData);
+    }
+
+
+    private List<Category> buildCategoriesWise(String millJson, Map<String, Map<String, List<Inventory>>> groupedData) throws JsonProcessingException {
+        @SuppressWarnings("unchecked")
+        List<Long> millIds = objectMapper.readValue(millJson, List.class);
+
         return groupedData.values().stream().map(stringListMap -> {
             Inventory sampleInventory = stringListMap.values().stream().flatMap(List::stream).findFirst().orElse(null);
             if (sampleInventory == null) return null;
@@ -82,10 +90,19 @@ public class InventoryService extends BaseService {
 
                 List<InventoryProductSpec> productSpecs = inventoryList.stream()
                         .map(inventory -> {
-                            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millJson).orElse(InventoryStockReport.builder().build());
-                            BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+                            // Aggregate stock from all mills
+                            BigDecimal closingStock = BigDecimal.ZERO;
+                            for (Long millId : millIds) {
+                                InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                                        .orElse(InventoryStockReport.builder().build());
+                                BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
+                                        .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                                        .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
+                                        .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                                        .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
+                                        .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+                                closingStock = closingStock.add(millClosingStock);
+                            }
 
                             return new InventoryProductSpec(
                                     LanguageDetect.getFieldValue(inventory, "productSpecs"),
@@ -117,38 +134,7 @@ public class InventoryService extends BaseService {
         Map<String, Map<String, List<Inventory>>> groupedData = inventories.stream()
                 .collect(Collectors.groupingBy(Inventory::getCategory, Collectors.groupingBy(Inventory::getName)));
 
-        return groupedData.values().stream().map(stringListMap -> {
-            Inventory sampleInventory = stringListMap.values().stream().flatMap(List::stream).findFirst().orElse(null);
-            if (sampleInventory == null) return null;
-
-            String categoryName = LanguageDetect.getFieldValue(sampleInventory, "category");
-
-            List<InventoryProduct> products = stringListMap.values().stream().map(inventoryList -> {
-                Inventory sampleProduct = inventoryList.get(0);
-                String productName = LanguageDetect.getFieldValue(sampleProduct, "name");
-
-                List<InventoryProductSpec> productSpecs = inventoryList.stream()
-                        .map(inventory -> {
-                            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millJson).orElse(InventoryStockReport.builder().build());
-                            BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
-
-                            return new InventoryProductSpec(
-                                    LanguageDetect.getFieldValue(inventory, "productSpecs"),
-                                    inventory.getStockKeepingUnit(),
-                                    inventory.getQuantityType(),
-                                    Objects.requireNonNullElse(LanguageDetect.getListFieldValue(inventory, "make"), List.of()),
-                                    closingStock
-                            );
-                        })
-                        .collect(Collectors.toList());
-
-                return new InventoryProduct(productName, productSpecs);
-            }).collect(Collectors.toList());
-
-            return new Category(categoryName, products);
-        }).collect(Collectors.toList());
+        return buildCategoriesWise(millJson, groupedData);
     }
 
     /**
@@ -156,33 +142,79 @@ public class InventoryService extends BaseService {
      *
      * @return List of inventory stock report DTOs.
      */
+    @SneakyThrows
     public List<Map<String, InventoryStockReportDTO>> getInventoryStockReport(
             LocalDateTime fromDate,
             LocalDateTime toDate,
-            String productSku
+            String productSku,
+            List<Long> millIds
     ) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
         toDate = Objects.requireNonNullElse(toDate.withHour(23).withMinute(59).withSecond(59), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
 
+        if (Objects.isNull(millIds) || millIds.isEmpty()) {
+            millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+        }
+
         List<InventoryStockReport> reports;
-        List<Map<String, InventoryStockReportDTO>> inventoryStockReportMap;
 
         if (StringUtils.hasLength(productSku)) {
             reports = inventoryStockReportRepo
-                    .findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(fromDate, toDate, productSku);
+                    .findAllByMillIdsAndDeletedFalseAndCreatedAtBetweenAndStockKeepingUnit(fromDate, toDate, productSku, millIds);
         } else {
             reports = inventoryStockReportRepo
-                    .findAllByDeletedFalseAndCreatedAtBetween(fromDate, toDate);
+                    .findAllByMillIdsAndDeletedFalseAndCreatedAtBetween(fromDate, toDate, millIds);
         }
 
-        inventoryStockReportMap = reports.stream()
-                .map(report -> {
-                    InventoryStockReportDTO inventoryStockReportDTO = super.mapFromInventoryStockReportEntity(report);
-                    return Map.of("inventory", inventoryStockReportDTO);
+        // Group by inventory and date, then aggregate stocks from multiple mills
+        Map<String, List<InventoryStockReport>> groupedReports = reports.stream()
+                .collect(Collectors.groupingBy(report ->
+                        report.getInventory().getId() + "_" +
+                                report.getCreatedAt().toLocalDate().toString()
+                ));
+
+        return groupedReports.values().stream()
+                .map(reportList -> {
+                    // Aggregate all reports for the same inventory and date
+                    InventoryStockReport first = reportList.get(0);
+                    InventoryStockReportDTO aggregated = new InventoryStockReportDTO();
+                    aggregated.setInventory(modelMapper.map(first.getInventory(), InventoryDTO.class));
+                    aggregated.setId(first.getId());
+                    aggregated.setCreatedAt(first.getCreatedAt());
+                    aggregated.setUpdatedAt(first.getUpdatedAt());
+
+                    BigDecimal totalOpeningStock = BigDecimal.ZERO;
+                    BigDecimal totalReceivedStock = BigDecimal.ZERO;
+                    BigDecimal totalIssuedStock = BigDecimal.ZERO;
+                    BigDecimal totalPaltiStock = BigDecimal.ZERO;
+                    BigDecimal totalProductionStock = BigDecimal.ZERO;
+                    BigDecimal totalUnusedStock = BigDecimal.ZERO;
+                    BigDecimal totalShortageStock = BigDecimal.ZERO;
+                    BigDecimal totalExcessStock = BigDecimal.ZERO;
+
+                    for (InventoryStockReport report : reportList) {
+                        totalOpeningStock = totalOpeningStock.add(Objects.requireNonNullElse(report.getOpeningStock(), BigDecimal.ZERO));
+                        totalReceivedStock = totalReceivedStock.add(Objects.requireNonNullElse(report.getReceivedStock(), BigDecimal.ZERO));
+                        totalIssuedStock = totalIssuedStock.add(Objects.requireNonNullElse(report.getIssuedStock(), BigDecimal.ZERO));
+                        totalPaltiStock = totalPaltiStock.add(Objects.requireNonNullElse(report.getPaltiStock(), BigDecimal.ZERO));
+                        totalProductionStock = totalProductionStock.add(Objects.requireNonNullElse(report.getProductionStock(), BigDecimal.ZERO));
+                        totalUnusedStock = totalUnusedStock.add(Objects.requireNonNullElse(report.getUnusedStock(), BigDecimal.ZERO));
+                        totalShortageStock = totalShortageStock.add(Objects.requireNonNullElse(report.getShortageStock(), BigDecimal.ZERO));
+                        totalExcessStock = totalExcessStock.add(Objects.requireNonNullElse(report.getExcessStock(), BigDecimal.ZERO));
+                    }
+
+                    aggregated.setOpeningStock(totalOpeningStock);
+                    aggregated.setReceivedStock(totalReceivedStock);
+                    aggregated.setIssuedStock(totalIssuedStock);
+                    aggregated.setPaltiStock(totalPaltiStock);
+                    aggregated.setProductionStock(totalProductionStock);
+                    aggregated.setUnusedStock(totalUnusedStock);
+                    aggregated.setShortageStock(totalShortageStock);
+                    aggregated.setExcessStock(totalExcessStock);
+
+                    return Map.of("inventory", aggregated);
                 })
                 .toList();
-
-        return inventoryStockReportMap;
 
     }
 
@@ -206,24 +238,19 @@ public class InventoryService extends BaseService {
         LocalDate start = fromDate.with(TemporalAdjusters.firstDayOfMonth());
         LocalDate end = toDate.with(TemporalAdjusters.lastDayOfMonth());
 
+        if (Objects.isNull(millIds) || millIds.isEmpty()) {
+            millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
+        }
+
         while (!start.isAfter(end)) {
             LocalDateTime startDateTime = start.atStartOfDay();
             LocalDateTime endDateTime = start.with(TemporalAdjusters.lastDayOfMonth()).atTime(LocalTime.MAX);
 
             Inventory inventory = inventoryRepo.findByStockKeepingUnit(productSku)
                     .orElse(null);
-            List<InventoryStockReport> reports;
-
-            if (Objects.nonNull(millIds)) {
-                String millJson = objectMapper.writeValueAsString(millIds);
-                reports = inventoryStockReportRepo.findAllByMillIdsAndDeletedFalseAndCreatedAtBetweenAndStockKeepingUnit(
-                        startDateTime, endDateTime, productSku, millJson
-                );
-            } else {
-                reports = inventoryStockReportRepo.findAllByDeletedFalseAndCreatedAtBetweenAndInventory_StockKeepingUnit(
-                        startDateTime, endDateTime, productSku
-                );
-            }
+            List<InventoryStockReport> reports = inventoryStockReportRepo.findAllByMillIdsAndDeletedFalseAndCreatedAtBetweenAndStockKeepingUnit(
+                    startDateTime, endDateTime, productSku, millIds
+            );
 
             ConsumptionReport monthlyTotal = reports.stream()
                     .map(super::mapFromInventoryStockReportEntityToConsumptionReport)
@@ -302,8 +329,8 @@ public class InventoryService extends BaseService {
      *
      * @return List of inventory products belonging to the specified category.
      */
-    public List<InventoryProduct> getProductInfo() throws JsonProcessingException {
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+    public List<InventoryProduct> getProductInfo() {
+        List<Long> millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         List<Inventory> inventories = inventoryRepo.findAllByDeletedFalse();
 
         Map<String, List<Inventory>> groupedData = inventories.stream()
@@ -315,10 +342,19 @@ public class InventoryService extends BaseService {
 
             List<InventoryProductSpec> productSpecs = inventoryList.stream()
                     .map(inventory -> {
-                        InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millJson).orElse(InventoryStockReport.builder().build());
-                        BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                                .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                                .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+                        // Aggregate stock from all mills
+                        BigDecimal closingStock = BigDecimal.ZERO;
+                        for (Long millId : millIds) {
+                            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                                    .orElse(InventoryStockReport.builder().build());
+                            BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
+                                    .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
+                                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
+                                    .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+                            closingStock = closingStock.add(millClosingStock);
+                        }
 
                         return new InventoryProductSpec(
                                 LanguageDetect.getFieldValue(inventory, "productSpecs"),
@@ -379,12 +415,19 @@ public class InventoryService extends BaseService {
         Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
         inventory.setCategory(StringUtils.capitalize(inventory.getCategory()).trim());
         Inventory newInventory = inventoryRepo.saveAndFlush(inventory);
-        InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
-                .inventory(newInventory)
-                .millIds(userAuthProvider.getUserDetails().getMills())
-                .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
-                .build();
-        inventoryStockReportRepo.save(inventoryStockReport);
+
+        // Create stock report for each mill
+        List<Long> userMills = userAuthProvider.getUserDetails().getMills();
+        if (userMills != null && !userMills.isEmpty()) {
+            for (Long millId : userMills) {
+                InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
+                        .inventory(newInventory)
+                        .millId(millId)
+                        .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
+                        .build();
+                inventoryStockReportRepo.save(inventoryStockReport);
+            }
+        }
         inventoryStockReportRepo.flush();
         newInventory.setStockKeepingUnit(createSKUKey(newInventory));
         newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
@@ -405,13 +448,20 @@ public class InventoryService extends BaseService {
             try {
                 Inventory inventory = modelMapper.map(inventoryDTO, Inventory.class);
                 Inventory newInventory = inventoryRepo.save(inventory);
-                InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
-                        .inventory(newInventory)
-                        .millIds(userAuthProvider.getUserDetails().getMills())
-                        .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
-                        .build();
-                inventoryStockReportRepo.save(inventoryStockReport);
-                inventoryStockReportRepo.flush();
+
+                // Create stock report for each mill
+                List<Long> userMills = userAuthProvider.getUserDetails().getMills();
+                if (userMills != null && !userMills.isEmpty()) {
+                    for (Long millId : userMills) {
+                        InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
+                                .inventory(newInventory)
+                                .millId(millId)
+                                .openingStock(Objects.requireNonNullElse(inventoryDTO.getStockQuantity(), BigDecimal.ZERO))
+                                .build();
+                        inventoryStockReportRepo.save(inventoryStockReport);
+                    }
+                    inventoryStockReportRepo.flush();
+                }
                 newInventory.setStockKeepingUnit(createSKUKey(newInventory));
                 newInventory.setQuantityType(Objects.requireNonNullElse(newInventory.getQuantityType(), InventoryEnums.QuantityType.NONE));
                 inventoryDtos.add(mapFromInventoryEntity(inventoryRepo.save(newInventory)));
