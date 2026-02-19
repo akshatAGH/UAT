@@ -319,7 +319,8 @@ public class InventoryActionService extends BaseService {
         LocalDateTime endDate = requestDate.plusDays(1);
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
-                InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+                InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
+                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
         ));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
@@ -355,11 +356,13 @@ public class InventoryActionService extends BaseService {
         if (Objects.nonNull(millIds)) {
             String millJson = objectMapper.writeValueAsString(millIds);
             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusInWithMillIds(requestDate, toDate, millJson, List.of(
-                    InventoryEnums.ApprovalStatus.APPROVED.name(), InventoryEnums.ApprovalStatus.PENDING.name(), InventoryEnums.ApprovalStatus.SH_APPROVED.name(), InventoryEnums.ApprovalStatus.DH_APPROVED.name()
+                    InventoryEnums.ApprovalStatus.APPROVED.name(), InventoryEnums.ApprovalStatus.PENDING.name(), InventoryEnums.ApprovalStatus.SH_APPROVED.name(), InventoryEnums.ApprovalStatus.DH_APPROVED.name(),
+                    InventoryEnums.ApprovalStatus.SH_REJECTED.name(), InventoryEnums.ApprovalStatus.DH_REJECTED.name()
             ));
         } else {
             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
-                    InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+                    InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
+                    InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
             ));
         }
 
@@ -450,7 +453,7 @@ public class InventoryActionService extends BaseService {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING));
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_REJECTED));
 
 //        log.info("inventoryRequests: {}", inventoryRequests);
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
@@ -480,7 +483,7 @@ public class InventoryActionService extends BaseService {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED));
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
@@ -507,12 +510,12 @@ public class InventoryActionService extends BaseService {
      * @return the response DTO containing the updated inventory request details
      */
     @Transactional
-    public InventoryRequestResponseDTO approveByStoreHead(String requisitionID) {
+    public InventoryRequestResponseDTO approveByStoreHead(String requisitionID, InventoryEnums.ApprovalStatus finalStatus) {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID).stream().peek(e -> {
-            e.setRequestStatus(InventoryEnums.ApprovalStatus.SH_APPROVED);
+            e.setRequestStatus(finalStatus);
         }).collect(Collectors.toList());
         log.info("inventoryRequests: {}", inventoryRequests);
-        inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.SH_APPROVED, requisitionID);
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(finalStatus, requisitionID);
         InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
         sendApprovalNotificationToDeptHead(responseDTO, responseDTO.isUrgent());
         return responseDTO;
@@ -570,15 +573,15 @@ public class InventoryActionService extends BaseService {
      * - Sends a notification to the storekeeper.
      *
      * @param requisitionID the requisition ID of the request to approve
+     * @param finalStatus   the final status to set for the request
      * @return the response DTO containing the updated inventory request details
      */
     @Transactional
-    public InventoryRequestResponseDTO approveByDeptHead(String requisitionID) {
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID);
-        inventoryRequests.forEach(inventoryRequest -> {
-            inventoryRequest.setRequestStatus(InventoryEnums.ApprovalStatus.DH_APPROVED);
-        });
-        inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.DH_APPROVED, requisitionID);
+    public InventoryRequestResponseDTO approveByDeptHead(String requisitionID, InventoryEnums.ApprovalStatus finalStatus) {
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID).stream().peek(e -> {
+            e.setRequestStatus(finalStatus);
+        }).collect(Collectors.toList());
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(finalStatus, requisitionID);
         InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
         sendNotificationToStoreKeeper(responseDTO);
         return responseDTO;
