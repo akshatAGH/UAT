@@ -39,4 +39,6 @@ public interface RetailerRepo extends JpaRepository<Retailer, Long> {
     List<Retailer> findAllByBlockFalseAndDeletedFalse();
 
     List<Retailer> findAllByIdInAndDeletedFalse(Collection<Long> id);
+
+    List<Retailer> findAllByAssociatedTraderAndDeletedFalse(Long associatedTrader);
 }

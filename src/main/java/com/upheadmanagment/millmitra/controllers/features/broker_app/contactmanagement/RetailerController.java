@@ -34,16 +34,18 @@ public class RetailerController {
      * Retrieves all retailers.
      *
      * @param regionId the ID of the region (optional)
+     * @param partyId  the ID of the party/trader (optional) – when provided, only retailers associated with this party are returned
      * @return ResponseEntity containing a GlobalResponse with the retailers data
-     * @implNote This endpoint fetches all retailers, optionally filtered by region ID.
+     * @implNote This endpoint fetches all retailers, optionally filtered by region ID and/or party ID.
      * @apiNote {@code GET /api/v1/mill-mitra/retailer/global/get-all}
      */
     @GetMapping("/global/get-all")
-    public ResponseEntity<Object> getAllRetailers(@RequestParam(name = "regionId", required = false) Long regionId) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> getAllRetailers(@RequestParam(name = "regionId", required = false) Long regionId,
+                                                  @RequestParam(name = "partyId", required = false) Long partyId) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(retailerService.getAllRetailers(regionId));
+        response.setData(retailerService.getAllRetailers(regionId, partyId));
         return ResponseEntity.ok(response);
     }
 
