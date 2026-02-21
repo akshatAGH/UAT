@@ -54,16 +54,16 @@ public class TraderService extends BrokerAppBaseService {
 
         Page<Customer> customerPage;
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
-            customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
+            customerPage = customerRepo.findAllByDeletedFalse(pageable);
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedCustomerIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
                     .map(CustomerSalesManager::getCustomerId)
                     .toList();
-            customerPage = customerRepo.findAllByIdInAndTraderTrueAndDeletedFalse(assignedCustomerIds, pageable);
+            customerPage = customerRepo.findAllByIdInAndDeletedFalse(assignedCustomerIds, pageable);
         } else {
             // Default for others
-            customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
+            customerPage = customerRepo.findAllByDeletedFalse(pageable);
         }
 
         List<CustomerDto> partyList = customerPage.getContent().stream()
