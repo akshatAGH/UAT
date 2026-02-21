@@ -52,16 +52,16 @@ public class DistributorService extends BrokerAppBaseService {
 
         Page<Customer> customerPage;
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
-            customerPage = customerRepo.findAllByDistributorTrueAndDeletedFalse(pageable);
+            customerPage = customerRepo.findAllByDeletedFalse(pageable);
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedCustomerIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
                     .map(CustomerSalesManager::getCustomerId)
                     .toList();
-            customerPage = customerRepo.findAllByIdInAndDistributorTrueAndDeletedFalse(assignedCustomerIds, pageable);
+            customerPage = customerRepo.findAllByIdInAndDeletedFalse(assignedCustomerIds, pageable);
         } else {
             // Default fallback or unrestricted for other roles if any
-            customerPage = customerRepo.findAllByDistributorTrueAndDeletedFalse(pageable);
+            customerPage = customerRepo.findAllByDeletedFalse(pageable);
         }
 
         List<CustomerDto> partyList = customerPage.getContent().stream()
