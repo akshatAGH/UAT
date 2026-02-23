@@ -129,6 +129,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -287,6 +288,14 @@ public class BaseService {
     private InventoryStockReportRepo inventoryStockReportRepo;
     @Autowired
     private GodownRepo godownRepo;
+
+    /**
+     * Controls which QC flow gates the unloading/payment display.
+     * true  = 3-QC mode: Final QC (QC_FINAL_COMPLETE) must be done before unloading is unlocked.
+     * false = 2-QC mode: Intermediate QC (QC_INTERMEDIATE_COMPLETE) is the last QC step; unloading is unlocked after that.
+     */
+    @Value("${mill_mitra.qc.use-final-qc:false}")
+    private boolean useFinalQc;
 
 
     /**
@@ -651,7 +660,10 @@ public class BaseService {
                 });
             } else {
                 dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
-                display.set(false);
+                // In 3-QC mode, missing Final QC blocks display. In 2-QC mode, Intermediate IS the final step — skip this gate.
+                if (useFinalQc) {
+                    display.set(false);
+                }
             }
         }
         if (inboundDetails.getInwardWeightId() != null) {
