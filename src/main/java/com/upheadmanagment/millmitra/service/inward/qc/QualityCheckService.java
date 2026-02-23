@@ -50,6 +50,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -106,6 +107,19 @@ public class QualityCheckService extends BaseService {
     private GodownRepo godownRepo;
     @Autowired
     private ObjectMapper objectMapper;
+
+    /**
+     * Feature flag: controls which QC claim logic is active.
+     * <p>
+     * true  → 3-QC mode: Initial → Intermediate → Final.
+     *          Claim is triggered ONLY at Final QC, based on the AVERAGE of all 3 QC values.
+     * false → 2-QC mode: Initial → Intermediate (Intermediate is treated as Final QC).
+     *          Claim is triggered at Intermediate QC based on the Intermediate QC values directly.
+     * <p>
+     * Configured via: mill_mitra.qc.use-final-qc (default: false)
+     */
+    @Value("${mill_mitra.qc.use-final-qc:false}")
+    private boolean useFinalQc;
 
     /**
      * calculateTimeInterval - Calculates the time interval between two dates.
@@ -209,6 +223,13 @@ public class QualityCheckService extends BaseService {
      * <p>
      * Logic:
      * This method saves the quality check report, processes user answers, and updates related entities.
+     * The claim-triggering strategy is controlled by the {@code mill_mitra.qc.use-final-qc} flag:
+     * <ul>
+     *   <li><b>true  (3-QC mode)</b>: Initial → Intermediate → Final QC.
+     *       Claim is triggered ONLY after the Final QC is submitted, using the AVERAGE of all 3 QC values.</li>
+     *   <li><b>false (2-QC mode)</b>: Initial → Intermediate (Intermediate acts as Final QC).
+     *       Claim is triggered at Intermediate QC using the Intermediate QC values directly.</li>
+     * </ul>
      *
      * @param qcFieldValuesDTO The DTO containing quality check field values and user answers.
      * @return The updated element template with answers.
@@ -220,6 +241,21 @@ public class QualityCheckService extends BaseService {
 //    If isUpperLimit is false, the parameter should not fall below the mergingValue.
     @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        if (useFinalQc) {
+            return saveQualityReportAnswerWithFinalQC(qcFieldValuesDTO);
+        } else {
+            return saveQualityReportAnswerIntermediateAsFinal(qcFieldValuesDTO);
+        }
+    }
+
+    /**
+     * saveQualityReportAnswerWithFinalQC - 3-QC mode claim logic.
+     * <p>
+     * Supports three QC stages: Initial → Intermediate → Final.
+     * Claim is ONLY triggered at Final QC, using the average of all 3 QC report values.
+     * No claim notification is sent for Initial or Intermediate QC stages.
+     */
+    private ElementTemplateDTO saveQualityReportAnswerWithFinalQC(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
         List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
 
@@ -230,11 +266,11 @@ public class QualityCheckService extends BaseService {
         String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
         DeclareFieldValue sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
 
-        boolean isMoistureClaim = isWithinLimit("moisture", moisture.value());
-        boolean isHectorLiterClaim = isWithinLimit("hectorLiter", hectorLiter.value());
-        boolean isRefractionClaim = isWithinLimit("refraction", refraction.value());
-        boolean isGluten = isWithinLimit("gluten", gluten.value());
-        boolean isSedimentationValue = isWithinLimit("sedimentationValue", sedimentationValue.value());
+        boolean isMoistureClaim = isExceedingLimit("moisture", moisture.value());
+        boolean isHectorLiterClaim = isExceedingLimit("hectorLiter", hectorLiter.value());
+        boolean isRefractionClaim = isExceedingLimit("refraction", refraction.value());
+        boolean isGluten = isExceedingLimit("gluten", gluten.value());
+        boolean isSedimentationValue = isExceedingLimit("sedimentationValue", sedimentationValue.value());
 
         qualityCheckReport.setMoisture(moisture.value());
         qualityCheckReport.setMoistureSuffix(moisture.suffix());
@@ -283,10 +319,10 @@ public class QualityCheckService extends BaseService {
                 && inboundDetails.getIntermediateQualityCheckReportId() != null
                 && inboundDetails.getFinalQualityCheckReportId() != null) {
 
-            // Include current QC report values for average calculation
+            // Collect already-saved Initial and Intermediate QC values (current Final report not yet persisted with values)
             QCDataRecord allQcData = collectAllQCData(qualityCheckReport.getSaudaId(), qualityCheckReport.getShipmentId());
 
-            // Calculate averages from all 3 QC reports
+            // Calculate averages across all 3 QC reports (previous 2 already in DB + current Final values)
             BigDecimal averageMoisture = moisture.value() != null && moisture.value().compareTo(BigDecimal.ZERO) > 0 ?
                     moisture.value().add(allQcData.moisture()).divide(BigDecimal.valueOf(allQcData.moistureCount() + 1), 2, RoundingMode.HALF_UP)
                     : allQcData.moisture().divide(
@@ -313,11 +349,11 @@ public class QualityCheckService extends BaseService {
                     BigDecimal.valueOf(allQcData.sedimentationValueCount() > 0 ? allQcData.sedimentationValueCount() : 1), 2, RoundingMode.HALF_UP);
 
             // Calculate claims based on average values from all 3 QC reports
-            boolean isFinalMoistureClaim = isWithinLimit("moisture", averageMoisture);
-            boolean isFinalHectorLiterClaim = isWithinLimit("hectorLiter", averageHectorLiter);
-            boolean isFinalRefractionClaim = isWithinLimit("refraction", averageRefraction);
-            boolean isFinalGluten = isWithinLimit("gluten", averageGluten);
-            boolean isFinalSedimentationValue = isWithinLimit("sedimentationValue", averageSedimentationValue);
+            boolean isFinalMoistureClaim = isExceedingLimit("moisture", averageMoisture);
+            boolean isFinalHectorLiterClaim = isExceedingLimit("hectorLiter", averageHectorLiter);
+            boolean isFinalRefractionClaim = isExceedingLimit("refraction", averageRefraction);
+            boolean isFinalGluten = isExceedingLimit("gluten", averageGluten);
+            boolean isFinalSedimentationValue = isExceedingLimit("sedimentationValue", averageSedimentationValue);
 
             log.info("Average QC values - Moisture: {}, HectorLiter: {}, Refraction: {}, Gluten: {}, SedimentationValue: {}",
                     averageMoisture, averageHectorLiter, averageRefraction, averageGluten, averageSedimentationValue);
@@ -349,6 +385,91 @@ public class QualityCheckService extends BaseService {
 
         qualityCheckReport.setStateAt(qcStartedAt);
         qualityCheckReport = qualityCheckReportRepo.save(qualityCheckReport);
+
+        return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
+    }
+
+    /**
+     * saveQualityReportAnswerIntermediateAsFinal - 2-QC mode claim logic.
+     * <p>
+     * Supports two QC stages: Initial → Intermediate (Intermediate acts as the Final QC).
+     * Claim is triggered at Intermediate QC using the Intermediate QC values directly.
+     * No Final QC stage exists in this mode; the shipment status jumps to QC_INTERMEDIATE_COMPLETE.
+     */
+    private ElementTemplateDTO saveQualityReportAnswerIntermediateAsFinal(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
+        QualityCheckReport qualityCheckReport = qualityCheckReportRepo.save(modelMapper.map(qcFieldValuesDTO.getQualityCheckReport(), QualityCheckReport.class));
+        List<UserAnswerDTO> userAnswer = formDataService.saveUserAnswerForQC(qcFieldValuesDTO.getUserAnswers(), qualityCheckReport.getId(), qualityCheckReport.getElementId());
+
+        DeclareFieldValue moisture = getClaimFieldValue("moisture", userAnswer);
+        DeclareFieldValue hectorLiter = getClaimFieldValue("hectorLiter", userAnswer);
+        DeclareFieldValue refraction = getClaimFieldValue("refraction", userAnswer);
+        DeclareFieldValue gluten = getClaimFieldValue("gluten", userAnswer);
+        String glutenType = (String) getClaimFieldValueInObject("glutenType", userAnswer, String.class);
+        DeclareFieldValue sedimentationValue = getClaimFieldValue("sedimentationValue", userAnswer);
+
+        boolean isMoistureClaim = isExceedingLimit("moisture", moisture.value());
+        boolean isHectorLiterClaim = isExceedingLimit("hectorLiter", hectorLiter.value());
+        boolean isRefractionClaim = isExceedingLimit("refraction", refraction.value());
+        boolean isGluten = isExceedingLimit("gluten", gluten.value());
+        boolean isSedimentationValue = isExceedingLimit("sedimentationValue", sedimentationValue.value());
+
+        qualityCheckReport.setMoisture(moisture.value());
+        qualityCheckReport.setMoistureSuffix(moisture.suffix());
+        qualityCheckReport.setHectorLiter(hectorLiter.value());
+        qualityCheckReport.setHectorLiterSuffix(hectorLiter.suffix());
+        qualityCheckReport.setRefraction(refraction.value());
+        qualityCheckReport.setRefractionSuffix(refraction.suffix());
+        qualityCheckReport.setGluten(gluten.value());
+        qualityCheckReport.setGlutenSuffix(gluten.suffix());
+        qualityCheckReport.setGlutenType(glutenType);
+        qualityCheckReport.setSedimentationValue(sedimentationValue.value());
+        qualityCheckReport.setSedimentationValueSuffix(sedimentationValue.suffix());
+        qualityCheckReport.setClaim(isMoistureClaim || isHectorLiterClaim || isRefractionClaim || isGluten || isSedimentationValue);
+
+        InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
+        if (inboundDetails.getInitialQualityCheckReportId() == null) {
+            // First submission → Initial QC
+            inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
+            qualityCheckReport.setQualityCheckType(QualityCheckType.INITIAL);
+            inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
+            sendInitialQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendInitialQCCompleteToUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendInitialQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        } else {
+            // Second submission → Intermediate QC (acts as Final in 2-QC mode)
+            inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
+            qualityCheckReport.setQualityCheckType(QualityCheckType.INTERMEDIATE);
+            inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
+            sendIntermediateQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendIntermediateQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            sendIntermediateQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        }
+        LocalDateTime qcStartedAt = inboundDetails.getQcStartedAt();
+        inboundDetails.setQcStartedAt(null);
+        inboundDetailsRepo.save(inboundDetails);
+
+        log.info("Quality Status check isMoistureClaim: {}, isHectorLiterClaim: {}, isRefractionClaim: {}, isGluten: {}, isSedimentationValue: {}", isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue);
+
+        // In 2-QC mode, claim is triggered directly at Intermediate QC (Intermediate = Final)
+        if (qualityCheckReport.isClaim() && inboundDetails.getIntermediateQualityCheckReportId() != null) {
+            int count = (int) Stream.of(isMoistureClaim, isHectorLiterClaim, isRefractionClaim, isGluten, isSedimentationValue).filter(Boolean::booleanValue).count();
+            log.info("Claim count (2-QC mode, intermediate-as-final): {}", count);
+            inboundDetailsRepo.findByShipmentIdAndSaudaId(qualityCheckReport.getShipmentId(), qualityCheckReport.getSaudaId()).ifPresent(
+                    e -> inboundDetailsRepo.updateClaimCount(e.getId(), count)
+            );
+            sendQCclaimRequiredNotification(inboundDetails);
+        }
+
+        qualityCheckReport.setStateAt(qcStartedAt);
+        qualityCheckReport = qualityCheckReportRepo.save(qualityCheckReport);
+        qcClaimRepo.save(QCClaim.builder()
+                .qualityCheckReportId(qualityCheckReport.getId())
+                .hectorLiterClaim(isHectorLiterClaim)
+                .moistureClaim(isMoistureClaim)
+                .refractionClaim(isRefractionClaim)
+                .glutenClaim(isGluten)
+                .sedimentationValueClaim(isSedimentationValue)
+                .build());
 
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
@@ -486,33 +607,54 @@ public class QualityCheckService extends BaseService {
     }
 
     /**
-     * isWithinLimit - Checks if a value is within the defined margin limits.
+     * isExceedingLimit - Checks if a value strictly exceeds the defined margin limits (i.e., a claim should be triggered).
      * <p>
-     * Logic:
-     * This method verifies if a value is within the upper and lower margin limits for a specific key.
+     * Claim trigger rules (boundary value = limit value → NO claim):
+     * <ul>
+     *   <li>Both upper and lower set: claim if value &lt; lower OR value &gt; upper (boundary inclusive = no claim)</li>
+     *   <li>Only upper set:           claim if value &gt; upper</li>
+     *   <li>Only lower set:           claim if value &lt; lower</li>
+     *   <li>Neither set:              no claim (no limit configured)</li>
+     * </ul>
+     * A value exactly equal to the boundary (value == upper OR value == lower) is treated as within limit → no claim.
      *
      * @param accessKey The key to access the margin values.
      * @param value     The value to be checked.
-     * @return True if the value is within the limits, otherwise false.
+     * @return {@code true} if the value strictly exceeds the limits (claim required), {@code false} otherwise.
      */
     @Lazy(value = false)
-    public boolean isWithinLimit(String accessKey, BigDecimal value) {
-        return !(qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
+    public boolean isExceedingLimit(String accessKey, BigDecimal value) {
+        return qualityCheckMarginValuesRepo.findByAccessKey(accessKey)
                 .map(entity -> {
                     BigDecimal upperMargin = entity.getUpperMarginValue();
                     BigDecimal lowerMargin = entity.getLowerMarginValue();
 
                     if (upperMargin != null && lowerMargin != null) {
-                        return upperMargin.compareTo(value) >= 0 && lowerMargin.compareTo(value) <= 0;
+                        // Claim if value strictly below lower OR strictly above upper.
+                        // value == lower or value == upper → within acceptable range → no claim.
+                        return value.compareTo(lowerMargin) < 0 || value.compareTo(upperMargin) > 0;
                     } else if (upperMargin != null) {
-                        return upperMargin.compareTo(value) >= 0;
+                        // Claim only if value strictly exceeds upper limit.
+                        return value.compareTo(upperMargin) > 0;
                     } else if (lowerMargin != null) {
-                        return lowerMargin.compareTo(value) <= 0;
+                        // Claim only if value strictly falls below lower limit.
+                        return value.compareTo(lowerMargin) < 0;
                     } else {
-                        return true;
+                        return false; // No limit configured → no claim
                     }
                 })
-                .orElse(true));
+                .orElse(false); // No margin entry found → no claim
+    }
+
+    /**
+     * isWithinLimit - Kept for backward compatibility. Delegates to {@link #isExceedingLimit}.
+     *
+     * @deprecated Use {@link #isExceedingLimit} instead.
+     */
+    @Deprecated
+    @Lazy(value = false)
+    public boolean isWithinLimit(String accessKey, BigDecimal value) {
+        return isExceedingLimit(accessKey, value);
     }
 
     /**
