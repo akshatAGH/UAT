@@ -51,6 +51,7 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -115,6 +116,14 @@ public class InwardWeightService extends BaseService {
     private ShortageMarginRepo shortageMarginRepo;
     @Autowired
     private GodownRepo godownRepo;
+
+    /**
+     * Controls which QC flow gates the unloading/payment display.
+     * true  = 3-QC mode: Final QC (QC_FINAL_COMPLETE) must be done before unloading is unlocked.
+     * false = 2-QC mode: Intermediate QC is the last step; unloading is unlocked after QC_INTERMEDIATE_COMPLETE.
+     */
+    @Value("${mill_mitra.qc.use-final-qc:false}")
+    private boolean useFinalQc;
 
     /**
      * createShipmentWeight
@@ -490,7 +499,10 @@ public class InwardWeightService extends BaseService {
                 });
             } else {
                 dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
-                display.set(false);
+                // In 3-QC mode, missing Final QC blocks display. In 2-QC mode, Intermediate IS the final step — skip this gate.
+                if (useFinalQc) {
+                    display.set(false);
+                }
             }
         }
         if (inboundDetails.getInwardWeightId() != null) {
