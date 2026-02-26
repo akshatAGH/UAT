@@ -143,9 +143,9 @@ public class AttendanceService extends BrokerAppBaseService {
         Map<Long, User> users = userRepo.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, user -> user));
 
-        List<AttendanceResponse> responses = attendancePage.getContent().stream()
+        List<AttendanceResponse> responses = new ArrayList<>(attendancePage.getContent().stream()
                 .map(e -> this.mapToDTO(e, users.getOrDefault(e.getUserId(), null)))
-                .toList();
+                .toList());
 
         if (teamtracking != null && teamtracking.equals(Boolean.TRUE)) {
             List<LocalDate> attendanceDates = attendancePage.getContent().stream()
@@ -155,43 +155,85 @@ public class AttendanceService extends BrokerAppBaseService {
                     .sorted()
                     .toList();
 
-            LocalDateTime startDateTime = attendanceDates.get(0).atStartOfDay();
-            LocalDateTime endDateTime = attendanceDates.get(attendanceDates.size() - 1).plusDays(1).atStartOfDay();
+            if (!attendanceDates.isEmpty()) {
+                LocalDateTime startDateTime = attendanceDates.get(0).atStartOfDay();
+                LocalDateTime endDateTime = attendanceDates.get(attendanceDates.size() - 1).plusDays(1).atStartOfDay();
 
-            Map<LocalDate, List<Map<Long, Visit>>> visitMap = visitRepo.findLatestVisitPerUserPerDay(attendancePage.getContent().stream()
-                            .map(Attendance::getUserId).collect(Collectors.toSet()), startDateTime, endDateTime)
-                    .stream().collect(
-                            Collectors.groupingBy(v -> v.getCreatedAt().toLocalDate(),
-                                    Collectors.mapping(v -> Map.of(v.getUserId(), v), Collectors.toList()))
-                    );
+                Map<LocalDate, List<Map<Long, Visit>>> visitMap = visitRepo.findLatestVisitPerUserPerDay(attendancePage.getContent().stream()
+                                .map(Attendance::getUserId).collect(Collectors.toSet()), startDateTime, endDateTime)
+                        .stream().collect(
+                                Collectors.groupingBy(v -> v.getCreatedAt().toLocalDate(),
+                                        Collectors.mapping(v -> Map.of(v.getUserId(), v), Collectors.toList()))
+                        );
 
-            responses.forEach(response -> {
-                LocalDate attendanceRecordDate = response.getAttendanceDate();
-                List<Map<Long, Visit>> visitsForDate = visitMap.get(attendanceRecordDate);
-                if (visitsForDate != null) {
-                    for (Map<Long, Visit> visitEntry : visitsForDate) {
-                        if (visitEntry.containsKey(response.getUserId())) {
-                            Visit visit = visitEntry.get(response.getUserId());
-                            response.setLatitude(visit.getLatitude());
-                            response.setLongitude(visit.getLongitude());
-                            break;
+                responses.forEach(response -> {
+                    LocalDate attendanceRecordDate = response.getAttendanceDate();
+                    List<Map<Long, Visit>> visitsForDate = visitMap.get(attendanceRecordDate);
+                    if (visitsForDate != null) {
+                        for (Map<Long, Visit> visitEntry : visitsForDate) {
+                            if (visitEntry.containsKey(response.getUserId())) {
+                                Visit visit = visitEntry.get(response.getUserId());
+                                response.setLatitude(visit.getLatitude());
+                                response.setLongitude(visit.getLongitude());
+                                break;
+                            }
                         }
                     }
-                }
-            });
+                });
+            }
         }
 
-        // Compute attended and absent counts based on attendance status
+        // Compute attended and absent counts based on attendance status in existing records
         long attendedCountLong = attendancePage.getContent().stream()
                 .filter(a -> a.getAttendanceStatus() != null && a.getAttendanceStatus().equals(AttendanceStatus.PRESENT))
                 .count();
-        long absentCountLong = attendancePage.getContent().stream()
+        long absentFromRecordsCount = attendancePage.getContent().stream()
                 .filter(a -> a.getAttendanceStatus() != null && a.getAttendanceStatus().equals(AttendanceStatus.ABSENT))
                 .count();
 
+        // ---- Compute truly absent users (SALE_MANAGER + SALE_HEAD who have no attendance record) ----
+        // Only compute absent users when filtering by a single specific user is NOT requested,
+        // so that we show all team members who didn't mark attendance.
+        if (effectiveUserId == null) {
+            // Determine the sales-team users scoped to relevant mills
+            List<User> salesTeamUsers;
+            if (millIds != null && !millIds.isEmpty()) {
+                salesTeamUsers = userRepo.findAllByRolesInAndMillIdsIn(
+                        List.of(Roles.SALE_MANAGER, Roles.SALE_HEAD), millIds);
+            } else {
+                salesTeamUsers = userRepo.findAllByRolesIn(List.of(Roles.SALE_MANAGER, Roles.SALE_HEAD));
+            }
+
+            // Find user IDs that already have an attendance record in the queried period
+            List<Long> userIdsWithAttendance = attendanceRepo.findUserIdsWithAttendance(attendanceDate, startDate, endDate);
+            Set<Long> attendedUserIds = new HashSet<>(userIdsWithAttendance);
+
+            // Build synthetic ABSENT entries for sales-team users without any attendance record
+            List<AttendanceResponse> absentResponses = salesTeamUsers.stream()
+                    .filter(u -> !attendedUserIds.contains(u.getId()))
+                    .map(u -> {
+                        AttendanceResponse absentResponse = new AttendanceResponse();
+                        absentResponse.setUserId(u.getId());
+                        absentResponse.setAttendanceStatus(AttendanceStatus.ABSENT);
+                        // Use queried date for attendanceDate; default to today if none specified
+                        LocalDate resolvedDate = attendanceDate != null ? attendanceDate
+                                : (endDate != null ? endDate : LocalDate.now());
+                        absentResponse.setAttendanceDate(resolvedDate);
+                        absentResponse.setDayOfWeek(DayOfWeek.valueOf(resolvedDate.getDayOfWeek().name()));
+                        absentResponse.setUser(super.mapFromUserEntity(u));
+                        return absentResponse;
+                    })
+                    .toList();
+
+            responses.addAll(absentResponses);
+
+            // absentCount = explicit ABSENT records + users with no record at all
+            absentFromRecordsCount += absentResponses.size();
+        }
+
         HashMap<String, Integer> responseMap = new HashMap<>();
         responseMap.put("attendedCount", (int) attendedCountLong);
-        responseMap.put("absentCount", (int) absentCountLong);
+        responseMap.put("absentCount", (int) absentFromRecordsCount);
 
 
         return new CustomResponseWithPage<>(

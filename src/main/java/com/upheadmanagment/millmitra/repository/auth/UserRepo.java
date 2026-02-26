@@ -75,4 +75,26 @@ public interface UserRepo extends JpaRepository<User, Long>, JpaSpecificationExe
             @Param("roles") Roles roles,
             @Param("search") String search,
             Pageable pageable);
+
+    @Query("""
+            SELECT DISTINCT u FROM User u
+            JOIN UserRoles ur ON u.id = ur.userId AND ur.deleted = false
+            JOIN Role r ON ur.roleId = r.id AND r.deleted = false
+            JOIN UserMill um ON u.id = um.userId AND um.deleted = false
+            WHERE u.deleted = false
+            AND r.roleName IN :roles
+            AND um.millId IN :millIds
+            """)
+    List<User> findAllByRolesInAndMillIdsIn(
+            @Param("roles") List<Roles> roles,
+            @Param("millIds") List<Long> millIds);
+
+    @Query("""
+            SELECT DISTINCT u FROM User u
+            JOIN UserRoles ur ON u.id = ur.userId AND ur.deleted = false
+            JOIN Role r ON ur.roleId = r.id AND r.deleted = false
+            WHERE u.deleted = false
+            AND r.roleName IN :roles
+            """)
+    List<User> findAllByRolesIn(@Param("roles") List<Roles> roles);
 }
