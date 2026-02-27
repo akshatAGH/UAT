@@ -186,10 +186,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param size The number of items per page.
      * @return A ContainWithPageInformation object containing the list of brokers and pagination details.
      */
-    public ContainWithPageInformation getAllBroker(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Broker> brokerPage = brokerRepo.findAllAndSalesSupplierTrue(pageable);
 
+    public ContainWithPageInformation getAllBroker(int page, int size, String search) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Broker> brokerPage = (search != null && !search.isBlank())
+                ? brokerRepo.searchAllBySalesSupplierTrue(search, pageable)
+                : brokerRepo.findAllAndSalesSupplierTrue(pageable);
         List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream().map(m -> {
             BrokerDTO dto = mapFromBrokerEntityForSales(m);
             if (m.getSegmentIds() != null)
@@ -248,22 +250,25 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param stateName
      * @return List of BrokerDTO
      */
-    public List<BrokerDTO> getAllBroker(String stateName) {
-        if (stateName != null) {
-            return brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateName).stream().map(m -> {
-                BrokerDTO dto = mapFromBrokerEntityForSales(m);
-                if (m.getSegmentIds() != null)
-                    dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
-                return dto;
-            }).toList();
+
+    public List<BrokerDTO> getAllBroker(String stateName, String search) {
+        List<Broker> brokers;
+        if (search != null && !search.isBlank()) {
+            brokers = brokerRepo.searchAllBySalesSupplierTrueList(search);
+            if (stateName != null && !stateName.isBlank()) {
+                brokers = brokers.stream().filter(b -> stateName.equalsIgnoreCase(b.getState())).toList();
+            }
+        } else if (stateName != null && !stateName.isBlank()) {
+            brokers = brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateName);
         } else {
-            return brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse().stream().map(m -> {
-                BrokerDTO dto = mapFromBrokerEntityForSales(m);
-                if (m.getSegmentIds() != null)
-                    dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
-                return dto;
-            }).toList();
+            brokers = brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse();
         }
+        return brokers.stream().map(m -> {
+            BrokerDTO dto = mapFromBrokerEntityForSales(m);
+            if (m.getSegmentIds() != null)
+                dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
+            return dto;
+        }).toList();
     }
 
     /**
@@ -397,18 +402,19 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param size The number of items per page.
      * @return A ContainWithPageInformation object containing the list of customers and pagination details.
      */
-    public ContainWithPageInformation getAllCustomer(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Customer> CustomerPage = customerRepo.findAllAndSalesSupplierTrue(pageable);
 
-        List<CustomerDto> CustomerList = CustomerPage.getContent().stream().map(m -> {
+    public ContainWithPageInformation getAllCustomer(int page, int size, String search) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Customer> customerPage = (search != null && !search.isBlank())
+                ? customerRepo.searchAllBySalesSupplierTrue(search, pageable)
+                : customerRepo.findAllAndSalesSupplierTrue(pageable);
+        List<CustomerDto> customerList = customerPage.getContent().stream().map(m -> {
             CustomerDto dto = mapFromCustomerEntityForSales(m);
             if (m.getSegmentIds() != null)
                 dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
             return dto;
         }).toList();
-
-        return new ContainWithPageInformation(CustomerList, new Pagination(CustomerPage.getNumber(), CustomerPage.getTotalElements(), CustomerPage.getTotalPages()));
+        return new ContainWithPageInformation(customerList, new Pagination(customerPage.getNumber(), customerPage.getTotalElements(), customerPage.getTotalPages()));
     }
 
     /**
@@ -460,22 +466,25 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param state as String
      * @return List of CustomerDto
      */
-    public List<CustomerDto> getAllCustomer(String state) {
-        if (state != null) {
-            return customerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(state).stream().map(m -> {
-                CustomerDto dto = mapFromCustomerEntityForSales(m);
-                if (m.getSegmentIds() != null)
-                    dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
-                return dto;
-            }).toList();
+
+    public List<CustomerDto> getAllCustomer(String state, String search) {
+        List<Customer> customers;
+        if (search != null && !search.isBlank()) {
+            customers = customerRepo.searchAllBySalesSupplierTrueList(search);
+            if (state != null && !state.isBlank()) {
+                customers = customers.stream().filter(c -> state.equalsIgnoreCase(c.getState())).toList();
+            }
+        } else if (state != null && !state.isBlank()) {
+            customers = customerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(state);
         } else {
-            return customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse().stream().map(m -> {
-                CustomerDto dto = mapFromCustomerEntityForSales(m);
-                if (m.getSegmentIds() != null)
-                    dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
-                return dto;
-            }).toList();
+            customers = customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
         }
+        return customers.stream().map(m -> {
+            CustomerDto dto = mapFromCustomerEntityForSales(m);
+            if (m.getSegmentIds() != null)
+                dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
+            return dto;
+        }).toList();
     }
 
     /**
@@ -646,12 +655,24 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param size The number of items per page.
      * @return A ContainWithPageInformation object containing the list of segmentations and pagination details.
      */
-    public ContainWithPageInformation getSegmentation(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Segmentation> segmentationPage = segmentationRepo.findAllAndSalesSupplierTrue(pageable);
-        List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream().map(this::mapFromSegmentEntityForSales).toList();
 
+    public ContainWithPageInformation getSegmentation(int page, int size, String search) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Segmentation> segmentationPage = (search != null && !search.isBlank())
+                ? segmentationRepo.searchAllBySalesSupplierTrue(search, pageable)
+                : segmentationRepo.findAllAndSalesSupplierTrue(pageable);
+        List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream().map(this::mapFromSegmentEntityForSales).toList();
         return new ContainWithPageInformation(segmentationList, new Pagination(segmentationPage.getNumber(), segmentationPage.getTotalElements(), segmentationPage.getTotalPages()));
+    }
+
+    public Map<String, List<SegmentationDTO>> getAllSegmentation(String search) {
+        if (search != null && !search.isBlank()) {
+            List<SegmentationDTO> all = segmentationRepo.searchAllBySalesSupplierTrueList(search).stream().map(this::mapFromSegmentEntityForSales).toList();
+            List<SegmentationDTO> customerList = all.stream().filter(SegmentationDTO::isCustomerId).toList();
+            List<SegmentationDTO> brokerList = all.stream().filter(SegmentationDTO::isBrokerId).toList();
+            return Map.of("customerSegmentationList", customerList, "brokerSegmentationList", brokerList);
+        }
+        return getAllSegmentation();
     }
 
     /**
@@ -717,7 +738,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     public Map<String, Object> getAlleBrokerCustomerAndSegmentation(String state) {
-        return Map.of("broker", getAllBroker(state), "customer", getAllCustomer(state), "segmentation", getAllSegmentation());
+        return Map.of("broker", getAllBroker(state, null), "customer", getAllCustomer(state, null), "segmentation", getAllSegmentation(null));
     }
 
     //    public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse() {

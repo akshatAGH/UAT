@@ -149,15 +149,18 @@ public class RetailerService extends BrokerAppBaseService {
      * @param size The number of items per page.
      * @return A container with retailers and pagination information.
      */
-    public ContainWithPageInformation getAllRetailers(int page, int size) throws AppException, InvalidArgumentException {
+    public ContainWithPageInformation getAllRetailers(int page, int size, String search) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
+        boolean hasSearch = search != null && !search.isBlank();
         Page<Retailer> retailerPage;
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
-            retailerPage = retailerRepo.findAllByDeletedFalse(pageable);
+            retailerPage = hasSearch
+                    ? retailerRepo.searchAllByDeletedFalse(search, pageable)
+                    : retailerRepo.findAllByDeletedFalse(pageable);
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
@@ -172,7 +175,9 @@ public class RetailerService extends BrokerAppBaseService {
             retailerPage = retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds, pageable);
         } else {
             // Fallback
-            retailerPage = retailerRepo.findAllByDeletedFalse(pageable);
+            retailerPage = hasSearch
+                    ? retailerRepo.searchAllByDeletedFalse(search, pageable)
+                    : retailerRepo.findAllByDeletedFalse(pageable);
         }
 
         Set<Long> associatedTraderIds = retailerPage.getContent().stream()
@@ -231,10 +236,11 @@ public class RetailerService extends BrokerAppBaseService {
      * @param partyId  The party (trader) ID to filter retailers (optional).
      * @return A list of RetailerDTOs.
      */
-    public List<RetailerDto> getAllRetailers(Long regionId, Long partyId) throws AppException, InvalidArgumentException {
+    public List<RetailerDto> getAllRetailers(Long regionId, Long partyId, String search) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
+        boolean hasSearch = search != null && !search.isBlank();
         List<Retailer> retailers;
 
         // If partyId is provided, fetch retailers directly by associated trader (party) id
@@ -245,11 +251,23 @@ public class RetailerService extends BrokerAppBaseService {
                         .filter(r -> regionId.equals(r.getAssociatedRegion()))
                         .toList();
             }
+            if (hasSearch) {
+                retailers = retailers.stream()
+                        .filter(r -> (r.getName() != null && r.getName().toLowerCase().contains(search.toLowerCase()))
+                                || (r.getWhatsappNumber() != null && r.getWhatsappNumber().contains(search))
+                                || (r.getContactNumber() != null && r.getContactNumber().contains(search)))
+                        .toList();
+            }
             return retailers.stream().map(this::mapFromRetailerEntity).toList();
         }
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
-            if (regionId != null) {
+            if (hasSearch) {
+                retailers = retailerRepo.searchAllByDeletedFalseList(search);
+                if (regionId != null) {
+                    retailers = retailers.stream().filter(r -> regionId.equals(r.getAssociatedRegion())).toList();
+                }
+            } else if (regionId != null) {
                 retailers = retailerRepo.findAllByAssociatedRegionAndDeletedFalse(regionId);
             } else {
                 retailers = retailerRepo.findAllByDeletedFalse();
@@ -262,15 +280,26 @@ public class RetailerService extends BrokerAppBaseService {
             if (assignedTraderIds.isEmpty()) {
                 return Collections.emptyList();
             }
-
             retailers = retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds);
             if (regionId != null) {
                 retailers = retailers.stream()
                         .filter(r -> regionId.equals(r.getAssociatedRegion()))
                         .toList();
             }
+            if (hasSearch) {
+                retailers = retailers.stream()
+                        .filter(r -> (r.getName() != null && r.getName().toLowerCase().contains(search.toLowerCase()))
+                                || (r.getWhatsappNumber() != null && r.getWhatsappNumber().contains(search))
+                                || (r.getContactNumber() != null && r.getContactNumber().contains(search)))
+                        .toList();
+            }
         } else {
-            if (regionId != null) {
+            if (hasSearch) {
+                retailers = retailerRepo.searchAllByDeletedFalseList(search);
+                if (regionId != null) {
+                    retailers = retailers.stream().filter(r -> regionId.equals(r.getAssociatedRegion())).toList();
+                }
+            } else if (regionId != null) {
                 retailers = retailerRepo.findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(regionId);
             } else {
                 retailers = retailerRepo.findAllByBlockFalseAndDeletedFalse();

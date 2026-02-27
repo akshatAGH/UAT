@@ -54,9 +54,18 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
     @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Customer> findAllAndSalesSupplierTrue(Pageable pageable);
 
+    @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Customer> searchAllBySalesSupplierTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Customer> searchAllBySalesSupplierTrueList(@Param("search") String search);
+
     List<Customer> findAllByDeletedFalse();
 
     Page<Customer> findAllByDeletedFalse(Pageable pageable);
+
+    @Query("SELECT c FROM Customer c WHERE c.deleted = false AND (LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) OR c.whatsappNumber LIKE CONCAT('%', :search, '%') OR c.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Customer> searchAllByDeletedFalse(@Param("search") String search, Pageable pageable);
 
     Optional<Customer> findByIdAndDeletedFalse(Long id);
 
