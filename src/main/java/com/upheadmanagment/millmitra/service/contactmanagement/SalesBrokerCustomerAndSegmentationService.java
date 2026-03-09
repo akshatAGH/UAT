@@ -189,8 +189,9 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 
     public ContainWithPageInformation getAllBroker(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Broker> brokerPage = (search != null && !search.isBlank())
-                ? brokerRepo.searchAllBySalesSupplierTrue(search, pageable)
+        String finalSearch = (search != null) ? search.trim() : null;
+        Page<Broker> brokerPage = (finalSearch != null && !finalSearch.isEmpty())
+                ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
                 : brokerRepo.findAllAndSalesSupplierTrue(pageable);
         List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream().map(m -> {
             BrokerDTO dto = mapFromBrokerEntityForSales(m);
@@ -405,8 +406,9 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 
     public ContainWithPageInformation getAllCustomer(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Customer> customerPage = (search != null && !search.isBlank())
-                ? customerRepo.searchAllBySalesSupplierTrue(search, pageable)
+        String finalSearch = (search != null) ? search.trim() : null;
+        Page<Customer> customerPage = (finalSearch != null && !finalSearch.isEmpty())
+                ? customerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
                 : customerRepo.findAllAndSalesSupplierTrue(pageable);
         List<CustomerDto> customerList = customerPage.getContent().stream().map(m -> {
             CustomerDto dto = mapFromCustomerEntityForSales(m);

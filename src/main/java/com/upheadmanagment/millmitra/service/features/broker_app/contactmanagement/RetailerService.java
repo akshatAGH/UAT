@@ -154,12 +154,13 @@ public class RetailerService extends BrokerAppBaseService {
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
-        boolean hasSearch = search != null && !search.isBlank();
+        String finalSearch = (search != null) ? search.trim() : null;
+        boolean hasSearch = finalSearch != null && !finalSearch.isEmpty();
         Page<Retailer> retailerPage;
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
             retailerPage = hasSearch
-                    ? retailerRepo.searchAllByDeletedFalse(search, pageable)
+                    ? retailerRepo.searchAllByDeletedFalse(finalSearch, pageable)
                     : retailerRepo.findAllByDeletedFalse(pageable);
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
@@ -172,11 +173,13 @@ public class RetailerService extends BrokerAppBaseService {
                         new Pagination(page, 0, 0)
                 );
             }
-            retailerPage = retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds, pageable);
+            retailerPage = hasSearch
+                    ? retailerRepo.searchAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds, finalSearch, pageable)
+                    : retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds, pageable);
         } else {
             // Fallback
             retailerPage = hasSearch
-                    ? retailerRepo.searchAllByDeletedFalse(search, pageable)
+                    ? retailerRepo.searchAllByDeletedFalse(finalSearch, pageable)
                     : retailerRepo.findAllByDeletedFalse(pageable);
         }
 
