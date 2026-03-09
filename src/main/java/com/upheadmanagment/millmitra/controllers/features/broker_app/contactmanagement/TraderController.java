@@ -60,15 +60,13 @@ public class TraderController implements BaseController {
     @GetMapping("/get")
     public ResponseEntity<Object> getAllTrader(
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
-            @RequestParam(name = "size", defaultValue = "10", required = false) int size
+            @RequestParam(name = "size", defaultValue = "10", required = false) int size,
+            @RequestParam(name = "search", required = false) String search
     ) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setMessage(
-                massagesUtil.languageProcess("global.success.message", null)
-        );
-        response.setData(traderService.getAllTraders(page, size));
-
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(traderService.getAllTraders(page, size, search));
         return ResponseEntity.ok(response);
     }
 

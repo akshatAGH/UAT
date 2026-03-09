@@ -45,14 +45,17 @@ public class DistributorService extends BrokerAppBaseService {
      *
      * @return List of distributors
      */
-    public CustomResponseWithPage<List<CustomerDto>, Object> getAllDistributors(int page, int size) throws AppException, InvalidArgumentException {
+    public CustomResponseWithPage<List<CustomerDto>, Object> getAllDistributors(int page, int size, String search) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
+        boolean hasSearch = search != null && !search.isBlank();
         Page<Customer> customerPage;
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
-            customerPage = customerRepo.findAllByDeletedFalse(pageable);
+            customerPage = hasSearch
+                    ? customerRepo.searchAllByDeletedFalse(search, pageable)
+                    : customerRepo.findAllByDeletedFalse(pageable);
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedCustomerIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
@@ -60,8 +63,9 @@ public class DistributorService extends BrokerAppBaseService {
                     .toList();
             customerPage = customerRepo.findAllByIdInAndDeletedFalse(assignedCustomerIds, pageable);
         } else {
-            // Default fallback or unrestricted for other roles if any
-            customerPage = customerRepo.findAllByDeletedFalse(pageable);
+            customerPage = hasSearch
+                    ? customerRepo.searchAllByDeletedFalse(search, pageable)
+                    : customerRepo.findAllByDeletedFalse(pageable);
         }
 
         List<CustomerDto> partyList = customerPage.getContent().stream()

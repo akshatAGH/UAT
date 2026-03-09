@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -44,6 +44,12 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     @Query("SELECT b FROM Broker b WHERE b.purchaseSupplier = true AND b.deleted = false")
     Page<Broker> findAllAndPurchaseSupplierTrueAndDeletedFalse(Pageable pageable);
 
+    @Query("SELECT b FROM Broker b WHERE b.purchaseSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Broker> searchAllByPurchaseSupplierTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.purchaseSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Broker> searchAllByPurchaseSupplierTrueList(@Param("search") String search);
+
     @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.purchaseSupplier = true AND b.deleted = false")
     List<Broker> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
@@ -75,6 +81,12 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Broker> findAllAndSalesSupplierTrue(Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Broker> searchAllBySalesSupplierTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Broker> searchAllBySalesSupplierTrueList(@Param("search") String search);
 
     @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.salesSupplier = true AND b.deleted = false")
     List<Broker> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
