@@ -40,6 +40,9 @@ public interface RetailerRepo extends JpaRepository<Retailer, Long> {
 
     List<Retailer> findAllByAssociatedTraderInAndDeletedFalse(Collection<Long> traderIds);
 
+    @Query("SELECT r FROM Retailer r WHERE r.associatedTrader = :traderId AND r.deleted = false")
+    List<Retailer> findAllByAssociatedTraderAndDeletedFalse(@Param("traderId") Long traderId);
+
     Page<Retailer> findAllByAssociatedTraderInAndDeletedFalse(Collection<Long> traderIds, Pageable pageable);
 
     List<Retailer> findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(Long associatedRegion);
@@ -48,5 +51,7 @@ public interface RetailerRepo extends JpaRepository<Retailer, Long> {
 
     List<Retailer> findAllByIdInAndDeletedFalse(Collection<Long> id);
 
-    List<Retailer> findAllByAssociatedTraderAndDeletedFalse(Long associatedTrader);
+    @Query("SELECT r FROM Retailer r WHERE r.deleted = false AND r.associatedTrader IN :traderIds AND (LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%')) OR r.whatsappNumber LIKE CONCAT('%', :search, '%') OR r.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Retailer> searchAllByAssociatedTraderInAndDeletedFalse(@Param("traderIds") Collection<Long> traderIds, @Param("search") String search, Pageable pageable);
+
 }

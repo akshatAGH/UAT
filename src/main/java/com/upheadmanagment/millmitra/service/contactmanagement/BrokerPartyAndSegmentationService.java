@@ -196,8 +196,9 @@ public class BrokerPartyAndSegmentationService extends BaseService {
 
     public ContainWithPageInformation getAllBroker(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Broker> brokerPage = (search != null && !search.isBlank())
-                ? brokerRepo.searchAllByPurchaseSupplierTrue(search, pageable)
+        String finalSearch = (search != null) ? search.trim() : null;
+        Page<Broker> brokerPage = (finalSearch != null && !finalSearch.isEmpty())
+                ? brokerRepo.searchAllByPurchaseSupplierTrue(finalSearch, pageable)
                 : brokerRepo.findAllAndPurchaseSupplierTrueAndDeletedFalse(pageable);
 
         List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream()
@@ -457,8 +458,9 @@ public class BrokerPartyAndSegmentationService extends BaseService {
 
     public ContainWithPageInformation getAllParty(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Party> partyPage = (search != null && !search.isBlank())
-                ? partyRepo.searchAllByPurchaseSupplierTrue(search, pageable)
+        String finalSearch = (search != null) ? search.trim() : null;
+        Page<Party> partyPage = (finalSearch != null && !finalSearch.isEmpty())
+                ? partyRepo.searchAllByPurchaseSupplierTrue(finalSearch, pageable)
                 : partyRepo.findAllAndPurchaseSupplierTrue(pageable);
 
         List<PartyDto> partyList = partyPage.getContent().stream()
