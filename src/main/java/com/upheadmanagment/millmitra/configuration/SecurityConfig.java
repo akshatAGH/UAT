@@ -83,6 +83,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/tally/feedBack").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tally/voucher-sync").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/sync/weight").permitAll()
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));
