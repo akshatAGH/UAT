@@ -17,6 +17,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSau
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
+import com.upheadmanagment.millmitra.serializer.NullToEmptyStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -32,8 +33,10 @@ import java.util.List;
 public class CustomerDto extends BaseDTO {
     @RequireField(message = "Name is required")
     private String name;
+    @JsonSerialize(nullsUsing = NullToEmptyStringSerializer.class)
     private String nameHindi;
     private String address;
+    @JsonSerialize(nullsUsing = NullToEmptyStringSerializer.class)
     private String addressHindi;
     private String contactNumber;
     private boolean isFavourite;

@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.dto.request_response.sauda.sales;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectProductRequest;
@@ -87,4 +88,6 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     private String saudaId;
     private boolean openSauda;
     private BigDecimal totalQuantity;
+
+    private UserDTO officer;
 }
