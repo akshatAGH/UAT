@@ -12,7 +12,6 @@ import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.DownTimeInformation;
-import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO;
@@ -42,7 +41,6 @@ import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.transaction.Transactional;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,10 +87,6 @@ public class ProductionService {
     @Autowired
     private AdjustmentRepo adjustmentRepo;
     @Autowired
-    private ShootingService shootingService;
-    @Autowired
-    private ShootingRepo shootingRepo;
-    @Autowired
     private ShiftIdLogRepo shiftIdLogRepo;
     @Autowired
     private StockStatementRepo stockStatementRepo;
@@ -104,10 +98,6 @@ public class ProductionService {
     private SmallPackingShiftReportRepo smallPackingShiftReportRepo;
     @Autowired
     private SmallPackingTotalShiftReportRepo smallPackingTotalShiftReportRepo;
-    @Autowired
-    private SmallPackingRepo smallPackingRepo;
-    @Autowired
-    private ReprocessingRepo reprocessingRepo;
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
@@ -639,14 +629,12 @@ public class ProductionService {
     }
 
 
-
     // ==================== GLOBAL METHODS FOR EXTRA FIELDS (Shift Independent) ====================
     // These methods have been moved to ProductionReportHelper for uniform access.
     // Use reportHelper.getGlobalAdjustmentInformation(), reportHelper.getGlobalAdjustmentRequest(),
     // reportHelper.getGlobalShootingReportWithMills(), reportHelper.getGlobalReprocessing(),
     // reportHelper.getGlobalQualityCheckInformation(), reportHelper.populateGlobalExtraFields(),
     // reportHelper.populateDownTimeInformation(), reportHelper.collectDownTimeInformation()
-
 
 
     /**
@@ -660,192 +648,97 @@ public class ProductionService {
      * @return The total shift report table DTO.
      */
     public ProductionTableDTO getTotalShiftReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId, Boolean chakkiRequest) throws JsonProcessingException {
-        // Base List for columns
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse(); // Stage 1 find all products
-        List<ProductionLine> productionLines;
-        List<Long> millIds;
-        if (isBackendRequest) {
-            if (Objects.nonNull(chakkiRequest)) {
-                productionLines = productionLineRepo.findAllByMillIdAndChakkiLineAndDeletedFalse(millId, chakkiRequest);
-            } else {
+        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandFalseAndDeletedFalse();
+        List<ProductionLine> productionLines = reportHelper.getProductionLines(isBackendRequest, millId, chakkiRequest);
+        List<Long> millIds = reportHelper.getMillIds(isBackendRequest, millId);
 
-                productionLines = productionLineRepo.findAllByMillIdAndDeletedFalse(millId);
-            }
-            millIds = List.of(millId);
-        } else {
-            if (Objects.nonNull(chakkiRequest)) {
-                productionLines = productionLineRepo.findAllByMillIdInAndChakkiLineAndDeletedFalse(userAuthProvider.getUserDetails().getMills(), chakkiRequest);
-            } else {
-                productionLines = productionLineRepo.findAllByMillIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills());
-            }
-            millIds = userAuthProvider.getUserDetails().getMills();
-        }
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
-        String shiftId = getShiftIdFromTime(localDateTime); // Stage 4 find shift I'd
+        String shiftId = getShiftIdFromTime(localDateTime);
         Long referenceId = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).map(ShiftIdLog::getId).orElse(null);
-        ProductionTableDTO tableDTO = new ProductionTableDTO(); // TableInformation
+        ProductionTableDTO tableDTO = new ProductionTableDTO();
 
         if (productBagMappings.isEmpty()) {
-            return ProductionTableDTO.builder()
-                    .shiftId(shiftId)
-                    .referenceId(referenceId)
-                    .headerInformation(List.of())
-                    .bodyInformation(List.of())
-                    .footerInformation(List.of())
-                    .adjustmentRequest(List.of())
-                    .smallPacking(List.of())
-                    .shootingReport(null)
-                    .build();
+            return reportHelper.buildEmptyProductionTable(shiftId, referenceId);
         }
 
-        // HeaderInformation
-        List<HeaderInformation> headerInformation = new ArrayList<>();
-        HeaderInformation header = HeaderInformation.builder()
-                .subHeaders(List.of())
-                .build();
-        header.setHeaderName(massagesUtil.languageProcess("global.hour.name", null));
-        headerInformation.add(header);
+        // Header
+        tableDTO.setHeaderInformation(reportHelper.buildHeaderInformation(productBagMappings, productionLines, true));
 
+        // Body: Day Shift + Night Shift + Adjustment
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
-
-        productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
-            List<String> subHeaders = productionLines.stream()
-                    .map(e -> LanguageDetect.getFieldValue(e, "productionLineName"))
-                    .toList();
-            headerInformation.add(HeaderInformation.builder()
-                    .headerName(productName)
-                    .subHeaders(subHeaders)
-                    .build());
-        });
-        tableDTO.setHeaderInformation(headerInformation);
-
-        // Body Information :
-        List.of(Shift.DAY_SHIFT, Shift.NIGHT_SHIFT).forEach(shifts -> {
+        List.of(Shift.DAY_SHIFT, Shift.NIGHT_SHIFT).forEach(shift -> {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
-                String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
                 List<String> reportInformation = new ArrayList<>();
-                productionLines.forEach(mill -> {
-                    TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(shiftId, shifts, productBagMapping, mill).orElse(TotalShiftReport.builder().build());
-                    if (report.getQuantity() != null) {
-                        if (type.equalsIgnoreCase("kgs")) {
-                            reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
-                        } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-//                            BigDecimal totalAmount = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, mill).stream()
-//                                    .map(TotalShiftReport::getQuantity)
-//                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-                            BigDecimal totalAmount = shiftReportRepo.findAllByShiftProperties_ShiftAndShiftIdAndProductionLineInAndDeletedFalse(shifts, shiftId, productionLines).stream()
+                productionLines.forEach(productionLine -> {
+                    TotalShiftReport report = totalShiftReportRepo.findByShiftIdAndShiftAndProductAndProductionLineAndDeletedFalse(
+                            shiftId, shift, productBagMapping, productionLine).orElse(TotalShiftReport.builder().build());
+                    reportInformation.add(reportHelper.formatReportValue(report.getQuantity(), type, productBagMapping,
+                            () -> shiftReportRepo.findAllByShiftProperties_ShiftAndShiftIdAndProductionLineInAndDeletedFalse(shift, shiftId, productionLines).stream()
                                     .filter(e -> Objects.nonNull(e.getQuantity()))
                                     .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
-                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                            if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-                                reportInformation.add("0");
-                            } else {
-                                reportInformation.add(String.valueOf(report.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))
-                                        .divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
-                            }
-                        } else {
-                            reportInformation.add(String.valueOf(report.getQuantity().toBigInteger()));
-                        }
-                    } else
-                        reportInformation.add("--");
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add)));
                 });
-                ProductDetailsDTO productDetailsDTO = ProductDetailsDTO.builder()
-                        .products(productName)
+                productDetails.add(ProductDetailsDTO.builder()
+                        .products(reportHelper.buildProductNameWithLocalizedWeight(productBagMapping))
                         .totalWeight(reportInformation)
-                        .build();
-                productDetails.add(productDetailsDTO);
+                        .build());
             });
-            shiftReport.setFirstColumnInfo(getShiftInformation(shifts));
+            shiftReport.setFirstColumnInfo(getShiftInformation(shift));
             shiftReport.setProductDetails(productDetails);
             bodyInformation.add(shiftReport);
         });
 
-        // Adjustment Information :
-        ShiftReportDTO adjustmentInformation = new ShiftReportDTO();
-        adjustmentInformation.setFirstColumnInfo(massagesUtil.languageProcess("global.adjustment.name", null));
-        List<ProductDetailsDTO> adjustmentProductDetails = new ArrayList<>();
+        bodyInformation.add(reportHelper.buildAdjustmentBodyRow(shiftId, type, productBagMappings, productionLines, true));
+        tableDTO.setBodyInformation(bodyInformation);
 
-        // Footer Information :
-        List<FooterInformation> footerInformation = new ArrayList<>();
+        // Footer
         BigDecimal totalAmount = totalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
                 .filter(e -> Objects.nonNull(e.getQuantity()))
                 .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        tableDTO.setFooterInformation(buildTotalFooterInformation(productBagMappings, productionLines, shiftId, type, totalAmount));
 
-        BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
-                .filter(e -> Objects.nonNull(e.getQuantity()))
-                .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        tableDTO.setShiftId(shiftId);
+        tableDTO.setReferenceId(referenceId);
 
-        FooterInformation footer = FooterInformation.builder()
-                .totalAmounts(List.of())
-                .build();
-        footer.setFooterName(massagesUtil.languageProcess("global.total.name", null));
-        footerInformation.add(footer);
-        productBagMappings.forEach(productBagMapping -> {
-            String productName = LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName") + " " + productBagMapping.getBagWeight() + massagesUtil.languageProcess("global.weight.name", null);
-            List<BigDecimal> total = new ArrayList<>();
-            List<String> adjustmentProductInfo = new ArrayList<>();
-
-            productionLines.forEach(productionLine -> {
-                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
-                        .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
-
-                BigDecimal totalQuantity = totalShiftReportRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
-                        .stream()
-                        .map(TotalShiftReport::getQuantity)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                if (type.equalsIgnoreCase("kgs")) {
-                    adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight()))));
-                    total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())));
-                } else if (type.equalsIgnoreCase("PERCENTAGE")) {
-                    if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-                        adjustmentProductInfo.add(String.valueOf(0));
-                        total.add(BigDecimal.ZERO);
-                    } else {
-                        adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity().multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())).divide(totalAdjustment, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100))));
-                        total.add(totalQuantity.multiply(BigDecimal.valueOf(productBagMapping.getBagWeight())).divide(totalAmount, 3, RoundingMode.DOWN).multiply(BigDecimal.valueOf(100)));
-                    }
-                } else {
-                    adjustmentProductInfo.add(String.valueOf(adjustment.getQuantity()));
-                    total.add(totalQuantity);
-                }
-            });
-
-            ProductDetailsDTO adjustmentProductDetail = ProductDetailsDTO.builder()
-                    .products(productName)
-                    .totalWeight(adjustmentProductInfo)
-                    .build();
-
-            FooterInformation productDetailsDTO = FooterInformation.builder()
-                    .footerName(productName)
-                    .totalAmounts(total)
-                    .build();
-            footerInformation.add(productDetailsDTO);
-            adjustmentProductDetails.add(adjustmentProductDetail);
-        });
-
-        adjustmentInformation.setProductDetails(adjustmentProductDetails);
-        bodyInformation.add(adjustmentInformation);
-        tableDTO.setFooterInformation(footerInformation);
-
-        tableDTO.setBodyInformation(bodyInformation);
-
-        // Populate global extra fields (same data for all shifts - NightShift, DayShift, AllDay)
+        // Global extra fields (shift-independent — same data for NightShift, DayShift, AllDay)
+        tableDTO.setAdjustmentInformation(reportHelper.getGlobalAdjustmentInformation(shiftId, type, productBagMappings, productionLines));
         tableDTO.setAdjustmentRequest(reportHelper.getGlobalAdjustmentRequest(shiftId, localDateTime, productBagMappings));
         tableDTO.setSmallPacking(List.of());
         tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftId, millIds));
-        tableDTO.setShiftId(shiftId);
-        tableDTO.setReferenceId(referenceId);
-        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId));
         tableDTO.setReprocessing(reportHelper.getGlobalReprocessing(shiftId));
+        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId));
 
         return tableDTO;
+    }
+
+    /**
+     * Builds footer information for the total shift report (all shifts combined)
+     */
+    private List<FooterInformation> buildTotalFooterInformation(List<ProductBagMapping> productBagMappings,
+                                                                List<ProductionLine> productionLines, String shiftId,
+                                                                String type, BigDecimal totalAmount) {
+        List<FooterInformation> footerInformation = new ArrayList<>();
+        footerInformation.add(reportHelper.createTotalFooterHeader());
+
+        productBagMappings.forEach(productBagMapping -> {
+            List<BigDecimal> total = new ArrayList<>();
+            productionLines.forEach(productionLine -> {
+                BigDecimal totalQuantity = totalShiftReportRepo
+                        .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
+                        .stream()
+                        .map(TotalShiftReport::getQuantity)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                total.add(reportHelper.calculateValueByType(type, totalQuantity, productBagMapping.getBagWeight(), totalAmount));
+            });
+            footerInformation.add(FooterInformation.builder()
+                    .footerName(reportHelper.buildProductNameWithLocalizedWeight(productBagMapping))
+                    .totalAmounts(total.isEmpty() ? List.of(BigDecimal.ZERO) : total)
+                    .build());
+        });
+
+        return footerInformation;
     }
 
     /**

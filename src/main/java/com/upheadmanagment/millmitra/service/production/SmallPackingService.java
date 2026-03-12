@@ -485,6 +485,10 @@ public class SmallPackingService extends BaseService {
 
         List<FooterInformation> footerInformation = buildFooterInformation(productBagMappings, productionLines, shiftId, type, totalAmount);
 
+        // Add adjustment row to body (Day Shift + Night Shift + Adjustment),
+        // matching the behavior of getTotalShiftReportTable for external products
+        bodyInformation.add(reportHelper.buildAdjustmentBodyRow(shiftId, type, productBagMappings, productionLines, false));
+
         tableDTO.setFooterInformation(footerInformation);
         tableDTO.setBodyInformation(bodyInformation);
         tableDTO.setShiftId(shiftId);
