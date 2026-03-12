@@ -568,15 +568,19 @@ public class ProductSaudaService extends BaseService {
     @org.springframework.transaction.annotation.Transactional(propagation = Propagation.REQUIRES_NEW)
     public void autoCreateFromOrder(Order order, List<ProductWiseInfoRequest> productDetails) {
         log.info("Auto-creating standardLoanSauda for order: {}", order.getOrderNumber());
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(order.getRetailerId()).orElse(
+                Broker.builder().id(order.getRetailerId()).build()
+        );
 
         // ── Resolve Retailer contact / address / region ──────────────────────
-        String contactName = "";
-        String mobileNumber = "";
-        String address = "";
-        Long regionId = null;
+        String contactName = Objects.requireNonNullElse(broker.getName(), "");
+        String mobileNumber = Objects.requireNonNullElse(broker.getWhatsappNumber(), "");
+        String address = StringUtils.hasText(broker.getAddress()) ? broker.getAddress() : "";
+        Long regionId = broker.getAssociatedRegion();
 
         // ── customerId maps to the distributor on the order ──────────────────
-        Long customerId = order.getDistributorId() != null ? order.getDistributorId() : 0L;
+        Long customerId = order.getDistributorId() != null ? order.getDistributorId() :
+                broker.getAssociatedTrader() != null ? broker.getAssociatedTrader() : 0L;
         Long brokerId = order.getRetailerId() != null ? order.getRetailerId() : 0L;
 
         LocalDateTime now = LocalDateTime.now();
@@ -597,10 +601,10 @@ public class ProductSaudaService extends BaseService {
         ProductSaudaTermDTO saudaTerm = ProductSaudaTermDTO.builder()
                 .paymentDays(0)
                 .advancePayment(false)
-                .loadingChargesState(LoadingChargesState.INCLUDED)
-                .productDiscountState(ProductDiscountState.QUINTAL)
+                .loadingChargesState(LoadingChargesState.EXTRA)
+                .productDiscountState(ProductDiscountState.PERCENTAGE)
                 .discount(BigDecimal.ZERO)
-                .discountUnit("")
+                .discountUnit("Percentage")
                 .remarks("Auto-created from order " + order.getOrderNumber())
                 .build();
 
