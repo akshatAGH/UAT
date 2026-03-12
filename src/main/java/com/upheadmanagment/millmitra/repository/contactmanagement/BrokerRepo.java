@@ -23,8 +23,6 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     //    For Purchase Part
     Optional<Broker> findByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
-    List<Broker> findAllByWhatsappNumberInAndPurchaseSupplierTrue(List<String> whatsappNumbers);
-
     boolean existsByWhatsappNumberAndPurchaseSupplierTrue(String whatsappNumber);
 
     List<Broker> findAllByIdInAndStateAndBlockFalseAndPurchaseSupplierTrue(Collection<Long> ids, String state);
@@ -65,11 +63,6 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     boolean existsByWhatsappNumberAndSalesSupplierTrue(String whatsappNumber);
 
-    List<Broker> findAllByIdInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, String state);
-
-    List<Broker> findAllByIdNotInAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids);
-
-    List<Broker> findAllByIdNotInAndStateAndBlockFalseAndSalesSupplierTrue(Collection<Long> ids, String state);
 
     List<Broker> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse();
 
@@ -89,17 +82,34 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
     List<Broker> searchAllBySalesSupplierTrueList(@Param("search") String search);
 
     @Query("SELECT b FROM Broker b WHERE b.id IN :ids AND b.salesSupplier = true AND b.deleted = false")
-    List<Broker> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
+    List<Broker> findAllByIdAndSalesSupplierTrue(@Param("ids") Collection<Long> ids);
 
-    List<Broker> findAllBySalesSupplierTrue();
 
     Optional<Broker> findByIdAndDeletedFalse(Long id);
 
     List<Broker> findAllByDeletedFalse();
 
-    boolean existsByTallyBrokerCodePurchaseAndIdAndDeletedFalse(String tallyBrokerCodePurchase, Long id);
 
     boolean existsByTallyBrokerCodePurchaseAndDeletedFalse(String tallyBrokerCodePurchase);
 
     Optional<Broker> findByWhatsappNumberAndDeletedFalse(String whatsappNumber);
+
+    // --- Sales Broker (Retailer) queries ---
+
+    List<Broker> findAllBySalesSupplierTrueAndDeletedFalse();
+
+    List<Broker> findAllByAssociatedRegionAndSalesSupplierTrueAndDeletedFalse(Long associatedRegion);
+
+    List<Broker> findAllByAssociatedRegionAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(Long associatedRegion);
+
+    List<Broker> findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(Collection<Long> traderIds);
+
+    Page<Broker> findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(Collection<Long> traderIds, Pageable pageable);
+
+    List<Broker> findAllByAssociatedTraderAndSalesSupplierTrueAndDeletedFalse(Long associatedTrader);
+
+    List<Broker> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND b.associatedTrader IN :traderIds AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Broker> searchAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(@Param("traderIds") Collection<Long> traderIds, @Param("search") String search, Pageable pageable);
 }

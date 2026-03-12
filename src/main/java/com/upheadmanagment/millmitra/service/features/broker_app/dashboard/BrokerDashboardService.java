@@ -8,9 +8,9 @@ package com.upheadmanagment.millmitra.service.features.broker_app.dashboard;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.dashboard.BrokerDashboardResponse;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
-import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
@@ -18,12 +18,12 @@ import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalProductBaseRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
-import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -43,7 +43,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
     private final OrderRepo orderRepo;
     private final MonthlyGoalRepo monthlyGoalRepo;
     private final MonthlyGoalProductBaseRepo monthlyGoalProductBaseRepo;
-    private final RetailerRepo retailerRepo;
+    private final BrokerRepo retailerRepo;
     private final CustomerRepo customerRepo;
     private final CustomerSalesManagerRepo customerSalesManagerRepo;
 
@@ -60,7 +60,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
             assignments.forEach(a -> allowedPartyIds.add(a.getCustomerId()));
 
             if (!allowedPartyIds.isEmpty()) {
-                retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(allowedPartyIds)
+                retailerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(allowedPartyIds)
                         .forEach(r -> allowedRetailerIds.add(r.getId()));
             }
         }
@@ -133,7 +133,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
 
         List<MonthlyGoal> currentMonthGoals = allMonthlyGoals.stream()
                 .filter(g -> g.getMonthOfYear() == startOfCurrentMonth.getMonthValue() && g.getYear() == startOfCurrentMonth.getYear())
-                .collect(Collectors.toList());
+                .toList();
         Set<Long> currentMonthGoalIds = currentMonthGoals.stream().map(MonthlyGoal::getId).collect(Collectors.toSet());
         List<MonthlyGoalProductBase> currentMonthGoalProducts = allMonthlyGoalProducts.stream()
                 .filter(p -> currentMonthGoalIds.contains(p.getMonthlyGoalId()))
@@ -348,8 +348,8 @@ public class BrokerDashboardService extends BrokerAppBaseService {
         // Fetch retailer info
         Set<Long> retailerIds = retailerSales.keySet();
         if (!retailerIds.isEmpty()) {
-            List<Retailer> retailers = retailerRepo.findAllByIdInAndDeletedFalse(retailerIds);
-            for (Retailer retailer : retailers) {
+            List<Broker> retailers = retailerRepo.findAllByIdAndSalesSupplierTrue(retailerIds);
+            for (Broker retailer : retailers) {
                 BigDecimal achieved = retailerSales.getOrDefault(retailer.getId(), BigDecimal.ZERO);
                 BigDecimal target = partyTargets.getOrDefault(retailer.getId(), BigDecimal.ZERO);
                 BigDecimal percentage = target.compareTo(BigDecimal.ZERO) > 0

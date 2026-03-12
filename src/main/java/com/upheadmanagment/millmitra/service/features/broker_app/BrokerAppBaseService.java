@@ -21,6 +21,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.Rout
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
 import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
@@ -36,7 +37,6 @@ import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Feedba
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.entity.features.broker_app.route.Routes;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.RoutesRepo;
-import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.extern.slf4j.Slf4j;
@@ -59,8 +59,6 @@ public class BrokerAppBaseService extends BaseService {
     protected ProductBagMappingRepo productBagMappingRepo;
     @Autowired
     private RoutesRepo routesRepo;
-    @Autowired
-    private RetailerRepo retailerRepo;
 
     protected DocumentResponse mapToDTO(Document document) {
         if (document == null) {
@@ -82,8 +80,8 @@ public class BrokerAppBaseService extends BaseService {
         }
         OrderResponse response = modelMapper.map(order, OrderResponse.class);
         if (order.getRetailerId() != null) {
-            retailerRepo.findByIdAndDeletedFalse(order.getRetailerId())
-                    .ifPresent(retailer -> response.setRetailer(mapFromRetailerEntity(retailer)));
+            brokerRepo.findByIdAndDeletedFalse(order.getRetailerId())
+                    .ifPresent(retailer -> response.setRetailer(mapFromBroker(retailer)));
         }
         if (order.getDistributorId() != null) {
             customerRepo.findById(order.getDistributorId()).ifPresent(
@@ -138,16 +136,10 @@ public class BrokerAppBaseService extends BaseService {
                     }
                     break;
                 case RETAILER:
-                    // For RETAILER, return RetailerDto
-                    visitToDetails = retailerRepo.findByIdAndDeletedFalse(visit.getVisitTo())
-                            .map(this::mapFromRetailerEntity)
-                            .orElse(null);
-                    break;
                 case BROKER:
-                    // For BROKER, return BrokerDTO
-                    visitToDetails = brokerRepo.findById(visit.getVisitTo())
-                            .filter(b -> !b.isDeleted())
-                            .map(super::mapFromBrokerEntityForPurchase)
+                    // For RETAILER, return RetailerDto
+                    visitToDetails = brokerRepo.findByIdAndDeletedFalse(visit.getVisitTo())
+                            .map(this::mapFromBroker)
                             .orElse(null);
                     break;
             }
@@ -175,6 +167,14 @@ public class BrokerAppBaseService extends BaseService {
         }
         return modelMapper.map(retailer, RetailerDto.class);
     }
+
+    private RetailerDto mapFromBroker(Broker broker) {
+        if (broker == null) {
+            return null;
+        }
+        return modelMapper.map(broker, RetailerDto.class);
+    }
+
 
     protected AttendanceResponse mapToDTO(Attendance attendance, User user) {
         if (attendance == null) {
