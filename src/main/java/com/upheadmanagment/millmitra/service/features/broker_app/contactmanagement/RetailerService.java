@@ -11,16 +11,16 @@ import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.RetailerDto;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
-import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
-import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -28,7 +28,6 @@ import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -45,23 +44,53 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class RetailerService extends BrokerAppBaseService {
 
-    private final ModelMapper modelMapper;
-    private final RetailerRepo retailerRepo;
+    private final BrokerRepo brokerRepo;
     private final MassagesUtil massagesUtil;
     private final RegionRepo regionRepo;
     private final CustomerRepo customerRepo;
     private final CustomerSalesManagerRepo customerSalesManagerRepo;
 
+    // ──────────────────────────────────────────────────────────────────────────
+    // Mapping helpers
+    // ──────────────────────────────────────────────────────────────────────────
+
     /**
-     * createRetailer - Creates a new retailer or updates an existing one.
+     * Maps a RetailerDto to a Broker entity.
      * <p>
-     * Logic: Checks if the region exists, maps the DTO to an entity, sets default profile image if not provided,
-     * and saves the retailer.
+     * Note: {@code tallyPartyLedger} in the DTO is stored as {@code tallyBrokerCodeSales} in the entity.
+     */
+    private Broker mapFromRetailerDtoToBroker(RetailerDto dto) {
+        Broker broker = modelMapper.map(dto, Broker.class);
+        broker.setLanguagePreference(dto.getLanguagePreference() != null ? dto.getLanguagePreference() : "en");
+        if (dto.getAssociatedTrader() != null) {
+            broker.setAssociatedTrader(dto.getAssociatedTrader().getId());
+        }
+        return broker;
+    }
+
+    /**
+     * Maps a Broker entity to a RetailerDto.
+     * <p>
+     * Note: {@code tallyBrokerCodeSales} in the entity is exposed as {@code tallyPartyLedger} in the DTO.
+     */
+    private RetailerDto mapFromBrokerToRetailerDto(Broker broker) {
+        return modelMapper.map(broker, RetailerDto.class);
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // CRUD operations  (all backed by the `broker` table, salesSupplier = true)
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * createRetailer – Creates or updates a sales-broker record.
+     * <p>
+     * If a broker with the same WhatsApp number already exists it is reused;
+     * otherwise a new Broker row is inserted with {@code salesSupplier = true}.
      *
-     * @param retailerDTO The retailer data to create or update.
-     * @return The created or updated RetailerDTO.
-     * @throws AppException            If an error occurs while saving the retailer.
-     * @throws EntityNotFoundException If the region does not exist.
+     * @param retailerDTO the incoming DTO.
+     * @return the saved broker as a RetailerDto.
+     * @throws AppException            if a DB error occurs.
+     * @throws EntityNotFoundException if the supplied region does not exist.
      */
     @Transactional
     public RetailerDto createRetailer(RetailerDto retailerDTO) throws AppException, EntityNotFoundException {
@@ -69,85 +98,89 @@ public class RetailerService extends BrokerAppBaseService {
         if (retailerDTO.getAssociatedRegion() != null && !regionRepo.existsById(retailerDTO.getAssociatedRegion())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
-        Retailer retailer = retailerRepo.findByWhatsappNumber(retailerDTO.getWhatsappNumber()).orElse(modelMapper.map(retailerDTO, Retailer.class));
+        Broker broker = brokerRepo.findByWhatsappNumber(retailerDTO.getWhatsappNumber())
+                .orElse(mapFromRetailerDtoToBroker(retailerDTO));
+        broker.setSalesSupplier(true);
         try {
-            if (!StringUtils.hasLength(retailer.getProfileImage())) {
-                retailer.setProfileImage(baseUrl + "/media/retailer.jpeg");
+            if (!StringUtils.hasLength(broker.getProfileImage())) {
+                broker.setProfileImage(baseUrl + "/media/retailer.jpeg");
             }
-            retailer = retailerRepo.save(retailer);
+            broker = brokerRepo.save(broker);
         } catch (Exception e) {
-            log.error("Error while saving retailer", e);
+            log.error("Error while saving broker (sales broker / retailer)", e);
             throw new AppException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
-        return mapFromRetailerEntity(retailer);
+        return mapFromBrokerToRetailerDto(broker);
     }
 
     /**
-     * deleteRetailer - Marks a retailer as deleted.
-     * <p>
-     * Logic: Fetches the retailer by ID, marks it as deleted, and saves the updated entity.
+     * deleteRetailer – Soft-deletes a sales-broker record.
      *
-     * @param id The ID of the retailer to delete.
-     * @return The updated RetailerDTO.
-     * @throws EntityNotFoundException If the retailer is not found.
+     * @param id the broker ID.
+     * @return the soft-deleted broker as a RetailerDto.
+     * @throws EntityNotFoundException if no broker is found for the given ID.
      */
     public RetailerDto deleteRetailer(Long id) throws EntityNotFoundException {
-        Retailer retailer = retailerRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
-        retailer.setDeleted(true);
-        retailerRepo.save(retailer);
-        return mapFromRetailerEntity(retailer);
+        Broker broker = brokerRepo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
+        broker.setDeleted(true);
+        brokerRepo.save(broker);
+        return mapFromBrokerToRetailerDto(broker);
     }
 
     /**
-     * updateRetailer - Updates an existing retailer.
+     * updateRetailer – Partially updates a sales-broker record.
      * <p>
-     * Logic: Fetches the retailer by ID, updates its fields if not null, sets default profile image if not provided,
-     * and saves the updated entity.
+     * Only non-null fields from the DTO are applied.
+     * {@code tallyPartyLedger} in the DTO maps to {@code tallyBrokerCodeSales} on the entity.
      *
-     * @param retailerDTO The retailer data to update.
-     * @return The updated RetailerDTO.
-     * @throws EntityNotFoundException If the retailer is not found.
+     * @param retailerDTO the DTO containing updated values.
+     * @return the updated broker as a RetailerDto.
+     * @throws EntityNotFoundException if no broker is found for the given ID.
      */
     @Transactional
     public RetailerDto updateRetailer(RetailerDto retailerDTO) throws EntityNotFoundException {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-        Retailer retailer = retailerRepo.findById(retailerDTO.getId())
+        Broker broker = brokerRepo.findById(retailerDTO.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getName(), retailer::setName);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getNameHindi(), retailer::setNameHindi);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAddress(), retailer::setAddress);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAddressHindi(), retailer::setAddressHindi);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getContactNumber(), retailer::setContactNumber);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getWhatsappNumber(), retailer::setWhatsappNumber);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getEmail(), retailer::setEmail);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getState(), retailer::setState);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getStateHindi(), retailer::setStateHindi);
-        PartialUpdateUtil.updateBooleanIfNotNull(retailerDTO.isFavourite(), retailer::setFavourite);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getProfileImage(), retailer::setProfileImage);
-        PartialUpdateUtil.updateBooleanIfNotNull(retailerDTO.isBlock(), retailer::setBlock);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLanguagePreference(), retailer::setLanguagePreference);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getTallyPartyLedger(), retailer::setTallyPartyLedger);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getPanNumber(), retailer::setPanNumber);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getGstNumber(), retailer::setGstNumber);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedRegion(), retailer::setAssociatedRegion);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedPriceMillForSales(), retailer::setAssociatedPriceMillForSales);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLatitude(), retailer::setLatitude);
-        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLongitude(), retailer::setLongitude);
-        if (!StringUtils.hasLength(retailer.getProfileImage())) {
-            retailer.setProfileImage(baseUrl + "/media/retailer.jpeg");
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getName(), broker::setName);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getNameHindi(), broker::setNameHindi);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAddress(), broker::setAddress);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAddressHindi(), broker::setAddressHindi);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getContactNumber(), broker::setContactNumber);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getWhatsappNumber(), broker::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getEmail(), broker::setEmail);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getState(), broker::setState);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getStateHindi(), broker::setStateHindi);
+        PartialUpdateUtil.updateBooleanIfNotNull(retailerDTO.isFavourite(), broker::setFavourite);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getProfileImage(), broker::setProfileImage);
+        PartialUpdateUtil.updateBooleanIfNotNull(retailerDTO.isBlock(), broker::setBlock);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLanguagePreference(), broker::setLanguagePreference);
+        // tallyPartyLedger (DTO) → tallyBrokerCodeSales (entity)
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getTallyPartyLedger(), broker::setTallyBrokerCodeSales);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getPanNumber(), broker::setPanNumber);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getGstNumber(), broker::setGstNumber);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedRegion(), broker::setAssociatedRegion);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getAssociatedPriceMillForSales(), broker::setAssociatedPriceMillForSales);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLatitude(), broker::setLatitude);
+        PartialUpdateUtil.updateIfNotNull(retailerDTO.getLongitude(), broker::setLongitude);
+        if (!StringUtils.hasLength(broker.getProfileImage())) {
+            broker.setProfileImage(baseUrl + "/media/retailer.jpeg");
         }
-        retailer = retailerRepo.save(retailer);
-        return mapFromRetailerEntity(retailer);
+        broker = brokerRepo.save(broker);
+        return mapFromBrokerToRetailerDto(broker);
     }
 
     /**
-     * getAllRetailers - Retrieves all retailers with pagination and role restriction.
+     * getAllRetailers (paged) – Returns a paginated list of sales brokers.
      * <p>
-     * Logic: Fetches retailers that are not deleted, maps them to DTOs, and returns them with pagination information.
+     * ADMIN / SALE_HEAD see all; SALE_MANAGER only sees brokers belonging to
+     * traders they are assigned to.
      *
-     * @param page The page number to retrieve.
-     * @param size The number of items per page.
-     * @return A container with retailers and pagination information.
+     * @param page   zero-based page index.
+     * @param size   page size.
+     * @param search optional free-text search (name / whatsapp / contact).
+     * @return paged result wrapped in {@link ContainWithPageInformation}.
      */
     public ContainWithPageInformation getAllRetailers(int page, int size, String search) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
@@ -156,12 +189,12 @@ public class RetailerService extends BrokerAppBaseService {
 
         String finalSearch = (search != null) ? search.trim() : null;
         boolean hasSearch = finalSearch != null && !finalSearch.isEmpty();
-        Page<Retailer> retailerPage;
+        Page<Broker> brokerPage;
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
-            retailerPage = hasSearch
-                    ? retailerRepo.searchAllByDeletedFalse(finalSearch, pageable)
-                    : retailerRepo.findAllByDeletedFalse(pageable);
+            brokerPage = hasSearch
+                    ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
+                    : brokerRepo.findAllAndSalesSupplierTrue(pageable);
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
@@ -173,18 +206,18 @@ public class RetailerService extends BrokerAppBaseService {
                         new Pagination(page, 0, 0)
                 );
             }
-            retailerPage = hasSearch
-                    ? retailerRepo.searchAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds, finalSearch, pageable)
-                    : retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds, pageable);
+            brokerPage = hasSearch
+                    ? brokerRepo.searchAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds, finalSearch, pageable)
+                    : brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds, pageable);
         } else {
             // Fallback
-            retailerPage = hasSearch
-                    ? retailerRepo.searchAllByDeletedFalse(finalSearch, pageable)
-                    : retailerRepo.findAllByDeletedFalse(pageable);
+            brokerPage = hasSearch
+                    ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
+                    : brokerRepo.findAllAndSalesSupplierTrue(pageable);
         }
 
-        Set<Long> associatedTraderIds = retailerPage.getContent().stream()
-                .map(Retailer::getAssociatedTrader)
+        Set<Long> associatedTraderIds = brokerPage.getContent().stream()
+                .map(Broker::getAssociatedTrader)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -196,11 +229,11 @@ public class RetailerService extends BrokerAppBaseService {
             traderMap = Collections.emptyMap();
         }
 
-        List<RetailerDto> retailerDTOS = retailerPage.getContent().stream()
-                .map(retailer -> {
-                    RetailerDto dto = mapFromRetailerEntity(retailer);
-                    if (retailer.getAssociatedTrader() != null) {
-                        Customer trader = traderMap.get(retailer.getAssociatedTrader());
+        List<RetailerDto> retailerDTOS = brokerPage.getContent().stream()
+                .map(broker -> {
+                    RetailerDto dto = mapFromBrokerToRetailerDto(broker);
+                    if (broker.getAssociatedTrader() != null) {
+                        Customer trader = traderMap.get(broker.getAssociatedTrader());
                         if (trader != null) {
                             dto.setAssociatedTrader(
                                     super.mapFromCustomerEntityForSales(trader)
@@ -212,68 +245,67 @@ public class RetailerService extends BrokerAppBaseService {
                 .toList();
         return new ContainWithPageInformation(
                 retailerDTOS,
-                new Pagination(retailerPage.getNumber(), retailerPage.getTotalElements(), retailerPage.getTotalPages())
+                new Pagination(brokerPage.getNumber(), brokerPage.getTotalElements(), brokerPage.getTotalPages())
         );
     }
 
     /**
-     * getRetailerById - Retrieves a retailer by ID.
-     * <p>
-     * Logic: Fetches the retailer by ID, maps it to a DTO, and includes its segments if available.
+     * getRetailerById – Retrieves a single sales-broker record by ID.
      *
-     * @param id The ID of the retailer to retrieve.
-     * @return The RetailerDTO of the requested retailer.
-     * @throws EntityNotFoundException If the retailer is not found.
+     * @param id the broker ID.
+     * @return the broker as a RetailerDto.
+     * @throws EntityNotFoundException if no broker is found for the given ID.
      */
     public RetailerDto getRetailerById(Long id) throws EntityNotFoundException {
-        Retailer retailer = retailerRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
-        return mapFromRetailerEntity(retailer);
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
+        return mapFromBrokerToRetailerDto(broker);
     }
 
     /**
-     * getAllRetailers - Retrieves all retailers.
-     * <p>
-     * Logic: Fetches retailers based on the region ID or party ID if provided, or all retailers otherwise.
+     * getAllRetailers (list) – Returns a flat list of sales brokers, optionally
+     * filtered by region and/or associated trader (party).
      *
-     * @param regionId The region ID to filter retailers (optional).
-     * @param partyId  The party (trader) ID to filter retailers (optional).
-     * @return A list of RetailerDTOs.
+     * @param regionId optional region filter.
+     * @param partyId  optional trader (party) filter.
+     * @param search   optional free-text search.
+     * @return list of matching brokers as RetailerDto objects.
      */
     public List<RetailerDto> getAllRetailers(Long regionId, Long partyId, String search) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
         boolean hasSearch = search != null && !search.isBlank();
-        List<Retailer> retailers;
+        List<Broker> brokers;
 
-        // If partyId is provided, fetch retailers directly by associated trader (party) id
+        // If partyId is provided, fetch brokers directly by associated trader id
         if (partyId != null) {
-            retailers = retailerRepo.findAllByAssociatedTraderAndDeletedFalse(partyId);
+            brokers = brokerRepo.findAllByAssociatedTraderAndSalesSupplierTrueAndDeletedFalse(partyId);
             if (regionId != null) {
-                retailers = retailers.stream()
-                        .filter(r -> regionId.equals(r.getAssociatedRegion()))
+                brokers = brokers.stream()
+                        .filter(b -> regionId.equals(b.getAssociatedRegion()))
                         .toList();
             }
             if (hasSearch) {
-                retailers = retailers.stream()
-                        .filter(r -> (r.getName() != null && r.getName().toLowerCase().contains(search.toLowerCase()))
-                                || (r.getWhatsappNumber() != null && r.getWhatsappNumber().contains(search))
-                                || (r.getContactNumber() != null && r.getContactNumber().contains(search)))
+                brokers = brokers.stream()
+                        .filter(b -> (b.getName() != null && b.getName().toLowerCase().contains(search.toLowerCase()))
+                                || (b.getWhatsappNumber() != null && b.getWhatsappNumber().contains(search))
+                                || (b.getContactNumber() != null && b.getContactNumber().contains(search)))
                         .toList();
             }
-            return retailers.stream().map(this::mapFromRetailerEntity).toList();
+            return brokers.stream().map(this::mapFromBrokerToRetailerDto).toList();
         }
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
             if (hasSearch) {
-                retailers = retailerRepo.searchAllByDeletedFalseList(search);
+                brokers = brokerRepo.searchAllBySalesSupplierTrueList(search);
                 if (regionId != null) {
-                    retailers = retailers.stream().filter(r -> regionId.equals(r.getAssociatedRegion())).toList();
+                    brokers = brokers.stream().filter(b -> regionId.equals(b.getAssociatedRegion())).toList();
                 }
             } else if (regionId != null) {
-                retailers = retailerRepo.findAllByAssociatedRegionAndDeletedFalse(regionId);
+                brokers = brokerRepo.findAllByAssociatedRegionAndSalesSupplierTrueAndDeletedFalse(regionId);
             } else {
-                retailers = retailerRepo.findAllByDeletedFalse();
+                brokers = brokerRepo.findAllBySalesSupplierTrueAndDeletedFalse();
             }
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
@@ -283,46 +315,53 @@ public class RetailerService extends BrokerAppBaseService {
             if (assignedTraderIds.isEmpty()) {
                 return Collections.emptyList();
             }
-            retailers = retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(assignedTraderIds);
+            brokers = brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds);
             if (regionId != null) {
-                retailers = retailers.stream()
-                        .filter(r -> regionId.equals(r.getAssociatedRegion()))
+                brokers = brokers.stream()
+                        .filter(b -> regionId.equals(b.getAssociatedRegion()))
                         .toList();
             }
             if (hasSearch) {
-                retailers = retailers.stream()
-                        .filter(r -> (r.getName() != null && r.getName().toLowerCase().contains(search.toLowerCase()))
-                                || (r.getWhatsappNumber() != null && r.getWhatsappNumber().contains(search))
-                                || (r.getContactNumber() != null && r.getContactNumber().contains(search)))
+                brokers = brokers.stream()
+                        .filter(b -> (b.getName() != null && b.getName().toLowerCase().contains(search.toLowerCase()))
+                                || (b.getWhatsappNumber() != null && b.getWhatsappNumber().contains(search))
+                                || (b.getContactNumber() != null && b.getContactNumber().contains(search)))
                         .toList();
             }
         } else {
             if (hasSearch) {
-                retailers = retailerRepo.searchAllByDeletedFalseList(search);
+                brokers = brokerRepo.searchAllBySalesSupplierTrueList(search);
                 if (regionId != null) {
-                    retailers = retailers.stream().filter(r -> regionId.equals(r.getAssociatedRegion())).toList();
+                    brokers = brokers.stream().filter(b -> regionId.equals(b.getAssociatedRegion())).toList();
                 }
             } else if (regionId != null) {
-                retailers = retailerRepo.findAllByAssociatedRegionAndBlockFalseAndDeletedFalse(regionId);
+                brokers = brokerRepo.findAllByAssociatedRegionAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(regionId);
             } else {
-                retailers = retailerRepo.findAllByBlockFalseAndDeletedFalse();
+                brokers = brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
             }
         }
 
-        return retailers.stream().map(this::mapFromRetailerEntity).toList();
+        return brokers.stream().map(this::mapFromBrokerToRetailerDto).toList();
     }
 
+    /**
+     * associatedTrader – Links a sales-broker to a trader (customer).
+     *
+     * @param id       the broker ID.
+     * @param traderId the trader (customer) ID.
+     * @return the updated broker as a RetailerDto.
+     */
     public RetailerDto associatedTrader(Long id, Long traderId) {
-        AtomicReference<Retailer> atomicReference = new AtomicReference<>();
-        retailerRepo.findByIdAndDeletedFalse(id).ifPresent(
-                retailer -> customerRepo.findByIdAndDeletedFalse(traderId).ifPresent(
+        AtomicReference<Broker> atomicReference = new AtomicReference<>();
+        brokerRepo.findByIdAndDeletedFalse(id).ifPresent(
+                broker -> customerRepo.findByIdAndDeletedFalse(traderId).ifPresent(
                         trader -> {
-                            retailer.setAssociatedTrader(trader.getId());
-                            retailerRepo.save(retailer);
-                            atomicReference.set(retailer);
+                            broker.setAssociatedTrader(trader.getId());
+                            brokerRepo.save(broker);
+                            atomicReference.set(broker);
                         }
                 )
         );
-        return mapFromRetailerEntity(atomicReference.get());
+        return mapFromBrokerToRetailerDto(atomicReference.get());
     }
 }
