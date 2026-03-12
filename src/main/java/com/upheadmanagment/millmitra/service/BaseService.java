@@ -318,7 +318,7 @@ public class BaseService {
      * @param adjustmentList The `Adjustment` entity List to map.
      * @return The mapped `AdjustmentDTO` List.
      */
-    protected List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
+    public List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
         if (adjustmentList.isEmpty()) {
             return new ArrayList<>();
         }

@@ -390,9 +390,9 @@ public class SmallPackingService extends BaseService {
         });
 
         tableDTO.setFooterInformation(footerInformation);
-        tableDTO.setAdjustmentInformation(List.of());
+        tableDTO.setAdjustmentInformation(reportHelper.getGlobalAdjustmentInformation(shiftIdLog.getShiftId(), type, productBagMappings, productionLines));
         tableDTO.setBodyInformation(bodyInformation);
-        tableDTO.setAdjustmentRequest(List.of());
+        tableDTO.setAdjustmentRequest(reportHelper.getGlobalAdjustmentRequest(shiftIdLog.getShiftId(), localDateTime, productBagMappings));
         tableDTO.setSmallPacking(List.of());
         tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftIdLog.getShiftId()));
 
@@ -439,7 +439,6 @@ public class SmallPackingService extends BaseService {
         List<ProductionLine> productionLines = reportHelper.getProductionLines(isBackendRequest, millId, chakkiRequest);
         List<Long> millIds = reportHelper.getMillIds(isBackendRequest, millId);
 
-        String millJson = objectMapper.writeValueAsString(millIds);
         String shiftId = productionService.getShiftIdFromTime(localDateTime);
         Long referenceId = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).map(ShiftIdLog::getId).orElse(null);
 
@@ -492,15 +491,13 @@ public class SmallPackingService extends BaseService {
         tableDTO.setReferenceId(referenceId);
 
         // Adjustment Information
-        tableDTO.setAdjustmentInformation(List.of());
-        tableDTO.setAdjustmentRequest(buildAdjustmentRequest(shiftId, localDateTime));
+        tableDTO.setAdjustmentInformation(reportHelper.getGlobalAdjustmentInformation(shiftId, type, productBagMappings, productionLines));
+        tableDTO.setAdjustmentRequest(reportHelper.getGlobalAdjustmentRequest(shiftId, localDateTime, productBagMappings));
         tableDTO.setSmallPacking(List.of());
 
-        shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson)
-                .ifPresent(shooting -> tableDTO.setShootingReport(shootingService.mapFromShootingReport(shooting)));
-        reprocessingRepo.findByShiftId(shiftId)
-                .ifPresent(reprocessing -> tableDTO.setReprocessing(productionService.mapFromReprocessingEntity(reprocessing)));
-        tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(referenceId));
+        tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftId, millIds));
+        tableDTO.setReprocessing(reportHelper.getGlobalReprocessing(shiftId));
+        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId));
 
         return tableDTO;
     }
@@ -580,14 +577,6 @@ public class SmallPackingService extends BaseService {
         return footerInformation;
     }
 
-    /**
-     * Builds adjustment request information
-     */
-    private List<AdjustmentReport> buildAdjustmentRequest(String shiftId, LocalDateTime localDateTime) {
-        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(
-                shiftId, localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
-        return productionService.mapFromAdjustmentReport(adjustmentList);
-    }
 
     /**
      * Calculates the total amount for a shift
