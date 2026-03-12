@@ -25,6 +25,7 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSau
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
@@ -753,6 +754,7 @@ public class ProductSaudaService extends BaseService {
     public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        Map<Long, User> userMap = new HashMap<>();
 
         // Fetch data and apply conversion in a single stream for optimization
         List<PurchaseOrderInformationDTO> reportData = purchaseOrderInformationRepo
@@ -760,17 +762,24 @@ public class ProductSaudaService extends BaseService {
                 .parallelStream()
                 .map(entity -> {
                     PurchaseOrderInformationDTO dto = this.mapFromDirectDispatchEntity(entity);
-                    if (dto != null && dto.getProduct() != null) {
+                    if (dto != null) {
+                        // Map officer from the createdBy audit field
+                        if (entity.getCreatedBy() != null) {
+                            User officer = userMap.computeIfAbsent(entity.getCreatedBy(), userId -> userRepo.findById(userId).orElse(null));
+                            dto.setOfficer(this.mapFromUserEntity(officer));
+                        }
                         // Apply BAG to QUINTAL conversion like getSalesPendingSauda()
-                        dto.getProduct().forEach(productDto -> {
-                            ProductDTO product = productDto.getProduct();
-                            if ("BAG".equalsIgnoreCase(product.getType())) {
-                                // Convert price from BAG to QUINTAL
-                                BigDecimal convertedPrice = salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
-                                product.setSaudaAmount(convertedPrice);
-                                product.setType("QUINTAL");
-                            }
-                        });
+                        if (dto.getProduct() != null) {
+                            dto.getProduct().forEach(productDto -> {
+                                ProductDTO product = productDto.getProduct();
+                                if ("BAG".equalsIgnoreCase(product.getType())) {
+                                    // Convert price from BAG to QUINTAL
+                                    BigDecimal convertedPrice = salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
+                                    product.setSaudaAmount(convertedPrice);
+                                    product.setType("QUINTAL");
+                                }
+                            });
+                        }
                     }
                     return dto;
                 })
