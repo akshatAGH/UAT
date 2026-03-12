@@ -6,25 +6,35 @@
 
 package com.upheadmanagment.millmitra.service.production;
 
-import com.upheadmanagment.millmitra.dto.request_response.production.FooterInformation;
-import com.upheadmanagment.millmitra.dto.request_response.production.HeaderInformation;
-import com.upheadmanagment.millmitra.dto.request_response.production.ProductionTableDTO;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.request_response.production.*;
+import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
+import com.upheadmanagment.millmitra.dto.request_response.production.record.DownTimeInformation;
+import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTemplateDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
+import com.upheadmanagment.millmitra.entity.production.Adjustment;
+import com.upheadmanagment.millmitra.repository.production.*;
+import com.upheadmanagment.millmitra.repository.production.ProductionLineRepo;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
 import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
-import com.upheadmanagment.millmitra.repository.production.ProductionLineRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
+import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import lombok.SneakyThrows;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * ProductionReportHelper - Utility class containing common methods shared between
@@ -56,6 +66,26 @@ public class ProductionReportHelper {
 
     @Autowired
     private MassagesUtil massagesUtil;
+
+    @Autowired
+    private AdjustmentRepo adjustmentRepo;
+    @Autowired
+    private ShootingRepo shootingRepo;
+    @Autowired
+    private ShootingService shootingService;
+    @Autowired
+    private ReprocessingRepo reprocessingRepo;
+    @Autowired
+    private ProductionQualityCheckService productionQualityCheckService;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private ShiftReportRepo shiftReportRepo;
+    @Autowired
+    private ModelMapper modelMapper;
+    @Autowired
+    @Lazy
+    private ProductionService productionService;
 
     /**
      * Builds a product name string from ProductBagMapping
@@ -331,5 +361,147 @@ public class ProductionReportHelper {
      */
     public DateTimeFormatter getDisplayFormatter() {
         return DateTimeFormatter.ofPattern(DISPLAY_FORMAT);
+    }
+
+    // ==================== GLOBAL METHODS FOR EXTRA FIELDS (Shift Independent) ====================
+
+    /**
+     * Builds adjustment footer rows for a shift.
+     * totalAdjustment must already be scoped to the relevant product list.
+     */
+    public List<FooterInformation> buildAdjustmentInformation(List<ProductBagMapping> productBagMappings,
+                                                              List<ProductionLine> productionLines, String shiftId,
+                                                              String type, BigDecimal totalAdjustment) {
+        List<FooterInformation> adjustmentInfo = new ArrayList<>();
+        adjustmentInfo.add(createAdjustmentFooterHeader());
+
+        productBagMappings.forEach(productBagMapping -> {
+            List<BigDecimal> total = new ArrayList<>();
+            List<Long> productionLineList = new ArrayList<>();
+
+            productionLines.forEach(productionLine -> {
+                productionLineList.add(productionLine.getId());
+                Adjustment adjustment = adjustmentRepo
+                        .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
+                        .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
+                total.add(calculateAdjustmentValue(type, adjustment.getQuantity(),
+                        productBagMapping.getBagWeight(), totalAdjustment));
+            });
+
+            adjustmentInfo.add(FooterInformation.builder()
+                    .productId(productBagMapping.getId())
+                    .productionLines(productionLineList)
+                    .footerName(buildProductNameWithLocalizedWeight(productBagMapping))
+                    .totalAmounts(total.isEmpty() ? List.of(BigDecimal.ZERO) : total)
+                    .build());
+        });
+
+        return adjustmentInfo;
+    }
+
+    /**
+     * Gets global adjustment information for a shift ID.
+     * totalAdjustment is scoped to the provided productBagMappings so that footer rows
+     * and percentage values match the table header products.
+     */
+    public List<FooterInformation> getGlobalAdjustmentInformation(String shiftId, String type,
+                                                                  List<ProductBagMapping> productBagMappings,
+                                                                  List<ProductionLine> productionLines) {
+        Set<Long> productIds = productBagMappings.stream()
+                .map(ProductBagMapping::getId)
+                .collect(Collectors.toSet());
+        BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
+                .filter(a -> productIds.contains(a.getProduct().getId()))
+                .map(Adjustment::getQuantity)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return buildAdjustmentInformation(productBagMappings, productionLines, shiftId, type, totalAdjustment);
+    }
+
+    /**
+     * Gets global adjustment request filtered to only products present in the table header.
+     */
+    public List<AdjustmentReport> getGlobalAdjustmentRequest(String shiftId, LocalDateTime localDateTime,
+                                                             List<ProductBagMapping> productBagMappings) {
+        Set<Long> productIds = productBagMappings.stream()
+                .map(ProductBagMapping::getId)
+                .collect(Collectors.toSet());
+        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(
+                        shiftId,
+                        localDateTime.toLocalDate().atStartOfDay(),
+                        localDateTime.toLocalDate().atTime(23, 59, 59))
+                .stream()
+                .filter(a -> productIds.contains(a.getProduct().getId()))
+                .toList();
+        return productionService.mapFromAdjustmentReport(adjustmentList);
+    }
+
+    /**
+     * Gets global shooting report for a shift ID with mill IDs.
+     */
+    @SneakyThrows
+    public ShootingDTO getGlobalShootingReportWithMills(String shiftId, List<Long> millIds) {
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
+        return shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson)
+                .map(shootingService::mapFromShootingReport)
+                .orElse(null);
+    }
+
+    /**
+     * Gets global reprocessing data for a shift ID.
+     */
+    public ReprocessingDTO getGlobalReprocessing(String shiftId) {
+        return reprocessingRepo.findByShiftId(shiftId)
+                .map(reprocessing -> modelMapper.map(reprocessing, ReprocessingDTO.class))
+                .orElse(null);
+    }
+
+    /**
+     * Gets global quality check information for a reference ID.
+     */
+    public List<ElementTemplateDTO> getGlobalQualityCheckInformation(Long referenceId) {
+        return productionQualityCheckService.getQCReportByReferenceId(referenceId);
+    }
+
+    /**
+     * Populates all global extra fields in the ProductionTableDTO.
+     * These fields return the same data regardless of shift type (NightShift, DayShift, AllDay).
+     */
+    public void populateGlobalExtraFields(ProductionTableDTO tableDTO, String shiftId, Long referenceId,
+                                          LocalDateTime localDateTime, String type,
+                                          List<ProductBagMapping> productBagMappings,
+                                          List<ProductionLine> productionLines, List<Long> millIds) {
+        tableDTO.setAdjustmentInformation(getGlobalAdjustmentInformation(shiftId, type, productBagMappings, productionLines));
+        tableDTO.setAdjustmentRequest(getGlobalAdjustmentRequest(shiftId, localDateTime, productBagMappings));
+        tableDTO.setShootingReport(getGlobalShootingReportWithMills(shiftId, millIds));
+        tableDTO.setReprocessing(getGlobalReprocessing(shiftId));
+        tableDTO.setQualityCheckInformation(getGlobalQualityCheckInformation(referenceId));
+    }
+
+    /**
+     * Populates downtime information in the ProductionTableDTO.
+     */
+    public void populateDownTimeInformation(ProductionTableDTO tableDTO, List<TimeFormat> timeFormats,
+                                            String shiftId, List<Long> millIds) {
+        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftId, millIds));
+    }
+
+    /**
+     * Collects downtime information for the given time formats and shift ID.
+     */
+    @SneakyThrows
+    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats,
+                                                                String shiftId, List<Long> millIds) {
+        List<Long> timeFormatIds = timeFormats.stream().map(TimeFormat::getId).toList();
+        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
+        DateTimeFormatter formatter = getDisplayFormatter();
+        return shiftReportRepo.findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(timeFormatIds, shiftId, millJson)
+                .stream()
+                .filter(e -> StringUtils.hasLength(e.getRemarks()))
+                .map(e -> new DownTimeInformation(
+                        formatTimeRange(e.getTimeFormat(), formatter),
+                        modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class),
+                        e.getRemarks()
+                ))
+                .toList();
     }
 }

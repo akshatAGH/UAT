@@ -507,13 +507,13 @@ public class ProductionService {
                 shiftIdLog, shiftProperties.getShift(), type, totalAmount));
 
         // Populate global extra fields (same data for all shifts - NightShift, DayShift, AllDay)
-        populateGlobalExtraFields(tableDTO, shiftIdLog.getShiftId(), shiftIdLog.getId(),
+        reportHelper.populateGlobalExtraFields(tableDTO, shiftIdLog.getShiftId(), shiftIdLog.getId(),
                 localDateTime, type, productBagMappings, productionLines, millIds);
 
         tableDTO.setSmallPacking(List.of());
 
         // Downtime information uses shift-specific time formats
-        populateDownTimeInformation(tableDTO, timeFormats, shiftIdLog.getShiftId(), millIds);
+        reportHelper.populateDownTimeInformation(tableDTO, timeFormats, shiftIdLog.getShiftId(), millIds);
 
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         tableDTO.setReferenceId(shiftIdLog.getId());
@@ -638,138 +638,16 @@ public class ProductionService {
         return footerInformation;
     }
 
-    /**
-     * Builds adjustment information
-     */
-    private List<FooterInformation> buildAdjustmentInformation(List<ProductBagMapping> productBagMappings,
-                                                               List<ProductionLine> productionLines, String shiftId, String type, BigDecimal totalAdjustment) {
-        List<FooterInformation> adjustmentInfo = new ArrayList<>();
-        adjustmentInfo.add(reportHelper.createAdjustmentFooterHeader());
-
-        productBagMappings.forEach(productBagMapping -> {
-            List<BigDecimal> total = new ArrayList<>();
-            List<Long> productionLineList = new ArrayList<>();
-
-            productionLines.forEach(productionLine -> {
-                productionLineList.add(productionLine.getId());
-                Adjustment adjustment = adjustmentRepo.findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
-                        .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
-                total.add(reportHelper.calculateAdjustmentValue(type, adjustment.getQuantity(), productBagMapping.getBagWeight(), totalAdjustment));
-            });
-
-            adjustmentInfo.add(FooterInformation.builder()
-                    .productId(productBagMapping.getId())
-                    .productionLines(productionLineList)
-                    .footerName(reportHelper.buildProductNameWithLocalizedWeight(productBagMapping))
-                    .totalAmounts(total.isEmpty() ? List.of(BigDecimal.ZERO) : total)
-                    .build());
-        });
-
-        return adjustmentInfo;
-    }
 
 
     // ==================== GLOBAL METHODS FOR EXTRA FIELDS (Shift Independent) ====================
+    // These methods have been moved to ProductionReportHelper for uniform access.
+    // Use reportHelper.getGlobalAdjustmentInformation(), reportHelper.getGlobalAdjustmentRequest(),
+    // reportHelper.getGlobalShootingReportWithMills(), reportHelper.getGlobalReprocessing(),
+    // reportHelper.getGlobalQualityCheckInformation(), reportHelper.populateGlobalExtraFields(),
+    // reportHelper.populateDownTimeInformation(), reportHelper.collectDownTimeInformation()
 
-    /**
-     * Gets global adjustment information for a shift ID (not shift-wise dependent)
-     * Returns the same data for NightShift, DayShift, and AllDay
-     */
-    public List<FooterInformation> getGlobalAdjustmentInformation(String shiftId, String type,
-                                                                  List<ProductBagMapping> productBagMappings, List<ProductionLine> productionLines) {
-        BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
-                .map(Adjustment::getQuantity)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return buildAdjustmentInformation(productBagMappings, productionLines, shiftId, type, totalAdjustment);
-    }
 
-    /**
-     * Gets global adjustment request for a shift ID (not shift-wise dependent)
-     * Returns the same data for NightShift, DayShift, and AllDay
-     */
-    public List<AdjustmentReport> getGlobalAdjustmentRequest(String shiftId, LocalDateTime localDateTime) {
-        List<Adjustment> adjustmentList = adjustmentRepo.findAllByShiftIdAndCreatedAtBetween(
-                shiftId, localDateTime.toLocalDate().atStartOfDay(), localDateTime.toLocalDate().atTime(23, 59, 59));
-        return this.mapFromAdjustmentReport(adjustmentList);
-    }
-
-    /**
-     * Gets global shooting report for a shift ID with mill IDs (not shift-wise dependent)
-     * Returns the same data for NightShift, DayShift, and AllDay
-     */
-    @SneakyThrows
-    public ShootingDTO getGlobalShootingReportWithMills(String shiftId, List<Long> millIds) {
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
-        return shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson)
-                .map(shootingService::mapFromShootingReport)
-                .orElse(null);
-    }
-
-    /**
-     * Gets global reprocessing data for a shift ID (not shift-wise dependent)
-     * Returns the same data for NightShift, DayShift, and AllDay
-     */
-    public ReprocessingDTO getGlobalReprocessing(String shiftId) {
-        return reprocessingRepo.findByShiftId(shiftId)
-                .map(this::mapFromReprocessingEntity)
-                .orElse(null);
-    }
-
-    /**
-     * Gets global quality check information for a reference ID (not shift-wise dependent)
-     * Returns the same data for NightShift, DayShift, and AllDay
-     */
-    public List<ElementTemplateDTO> getGlobalQualityCheckInformation(Long referenceId) {
-        return productionQualityCheckService.getQCReportByReferenceId(referenceId);
-    }
-
-    /**
-     * Populates all global extra fields in the ProductionTableDTO
-     * These fields return the same data regardless of shift type
-     */
-    public void populateGlobalExtraFields(ProductionTableDTO tableDTO, String shiftId, Long referenceId,
-                                          LocalDateTime localDateTime, String type, List<ProductBagMapping> productBagMappings,
-                                          List<ProductionLine> productionLines, List<Long> millIds) {
-
-        // Adjustment Information - Global (same for all shifts)
-        tableDTO.setAdjustmentInformation(getGlobalAdjustmentInformation(shiftId, type, productBagMappings, productionLines));
-
-        // Adjustment Request - Global (same for all shifts)
-        tableDTO.setAdjustmentRequest(getGlobalAdjustmentRequest(shiftId, localDateTime));
-
-        // Shooting Report - Global (same for all shifts)
-        tableDTO.setShootingReport(getGlobalShootingReportWithMills(shiftId, millIds));
-
-        // Reprocessing - Global (same for all shifts)
-        tableDTO.setReprocessing(getGlobalReprocessing(shiftId));
-
-        // Quality Check Information - Global (same for all shifts)
-        tableDTO.setQualityCheckInformation(getGlobalQualityCheckInformation(referenceId));
-    }
-
-    /**
-     * Populates downtime information in the ProductionTableDTO
-     * Uses shift-specific time formats for individual shifts, or all time formats for merged view
-     */
-    public void populateDownTimeInformation(ProductionTableDTO tableDTO, List<TimeFormat> timeFormats,
-                                            String shiftId, List<Long> millIds) {
-        tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftId, millIds));
-    }
-
-    @SneakyThrows
-    public List<DownTimeInformation> collectDownTimeInformation(List<TimeFormat> timeFormats, String shiftId, List<Long> millIds) {
-        List<Long> timeFormatIds = timeFormats.stream().map(TimeFormat::getId).toList();
-        String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millIds, List.of()));
-        DateTimeFormatter formatter = reportHelper.getDisplayFormatter();
-        return shiftReportRepo.findAllByTimeFormatInAndShiftIdAndMillIdAndDeletedFalse(timeFormatIds, shiftId, millJson).stream()
-                .filter(e -> StringUtils.hasLength(e.getRemarks()))
-                .map(e -> new DownTimeInformation(
-                        reportHelper.formatTimeRange(e.getTimeFormat(), formatter),
-                        modelMapper.map(e.getTimeFormat(), TimeFormatDTO.class),
-                        e.getRemarks()
-                ))
-                .toList();
-    }
 
     /**
      * getTotalShiftReportTable - Retrieves the total shift report table.
@@ -959,13 +837,13 @@ public class ProductionService {
         tableDTO.setBodyInformation(bodyInformation);
 
         // Populate global extra fields (same data for all shifts - NightShift, DayShift, AllDay)
-        tableDTO.setAdjustmentRequest(getGlobalAdjustmentRequest(shiftId, localDateTime));
+        tableDTO.setAdjustmentRequest(reportHelper.getGlobalAdjustmentRequest(shiftId, localDateTime, productBagMappings));
         tableDTO.setSmallPacking(List.of());
-        tableDTO.setShootingReport(getGlobalShootingReportWithMills(shiftId, millIds));
+        tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftId, millIds));
         tableDTO.setShiftId(shiftId);
         tableDTO.setReferenceId(referenceId);
-        tableDTO.setQualityCheckInformation(getGlobalQualityCheckInformation(referenceId));
-        tableDTO.setReprocessing(getGlobalReprocessing(shiftId));
+        tableDTO.setQualityCheckInformation(reportHelper.getGlobalQualityCheckInformation(referenceId));
+        tableDTO.setReprocessing(reportHelper.getGlobalReprocessing(shiftId));
 
         return tableDTO;
     }
