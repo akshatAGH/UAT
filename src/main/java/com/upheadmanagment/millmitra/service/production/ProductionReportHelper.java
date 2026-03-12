@@ -13,11 +13,10 @@ import com.upheadmanagment.millmitra.dto.request_response.production.record.Down
 import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTemplateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
-import com.upheadmanagment.millmitra.repository.production.*;
-import com.upheadmanagment.millmitra.repository.production.ProductionLineRepo;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
 import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
+import com.upheadmanagment.millmitra.repository.production.*;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -33,7 +32,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -483,6 +485,57 @@ public class ProductionReportHelper {
     public void populateDownTimeInformation(ProductionTableDTO tableDTO, List<TimeFormat> timeFormats,
                                             String shiftId, List<Long> millIds) {
         tableDTO.setDownTimeInformation(collectDownTimeInformation(timeFormats, shiftId, millIds));
+    }
+
+    /**
+     * Builds the adjustment body row (ShiftReportDTO) for inclusion in the production table body.
+     * Used in total report views to show per-product adjustments as a body row alongside
+     * Day Shift and Night Shift rows.
+     *
+     * @param shiftId            The shift ID
+     * @param type               The type of report (kgs, PERCENTAGE, quantity)
+     * @param productBagMappings List of product bag mappings (must match header products)
+     * @param productionLines    List of production lines
+     * @param useLocalizedWeight Whether to use localized weight suffix in product names
+     * @return ShiftReportDTO representing the adjustment body row
+     */
+    public ShiftReportDTO buildAdjustmentBodyRow(String shiftId, String type,
+                                                 List<ProductBagMapping> productBagMappings,
+                                                 List<ProductionLine> productionLines,
+                                                 boolean useLocalizedWeight) {
+        Set<Long> productIds = productBagMappings.stream()
+                .map(ProductBagMapping::getId)
+                .collect(Collectors.toSet());
+
+        BigDecimal totalAdjustment = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
+                .filter(a -> productIds.contains(a.getProduct().getId()))
+                .filter(a -> Objects.nonNull(a.getQuantity()))
+                .map(a -> a.getQuantity().multiply(BigDecimal.valueOf(a.getProduct().getBagWeight())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        ShiftReportDTO adjustmentBodyRow = new ShiftReportDTO();
+        adjustmentBodyRow.setFirstColumnInfo(massagesUtil.languageProcess("global.adjustment.name", null));
+
+        List<com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO> productDetails = new ArrayList<>();
+        productBagMappings.forEach(productBagMapping -> {
+            List<String> adjustmentInfo = new ArrayList<>();
+            productionLines.forEach(productionLine -> {
+                Adjustment adjustment = adjustmentRepo
+                        .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
+                        .orElse(Adjustment.builder().quantity(BigDecimal.ZERO).build());
+                adjustmentInfo.add(String.valueOf(calculateAdjustmentValue(
+                        type, adjustment.getQuantity(), productBagMapping.getBagWeight(), totalAdjustment)));
+            });
+            productDetails.add(com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO.builder()
+                    .products(useLocalizedWeight
+                            ? buildProductNameWithLocalizedWeight(productBagMapping)
+                            : buildProductName(productBagMapping))
+                    .totalWeight(adjustmentInfo.isEmpty() ? List.of(DEFAULT_VALUE) : adjustmentInfo)
+                    .build());
+        });
+
+        adjustmentBodyRow.setProductDetails(productDetails);
+        return adjustmentBodyRow;
     }
 
     /**
