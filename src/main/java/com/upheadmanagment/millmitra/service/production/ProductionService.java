@@ -981,9 +981,6 @@ public class ProductionService {
      * @return True if production data exists, false otherwise.
      */
     protected boolean productionPresent(ProductBagMapping productBagMapping, String shiftId) {
-        if (productBagMapping.getId() == 35L) {
-            log.info(productBagMapping.getTallyItemName());
-        }
         if (StringUtils.hasLength(shiftId)) {
             if (totalShiftReportRepo.existsByProductAndShiftIdAndDeletedFalse(productBagMapping, shiftId))
                 return true;
@@ -1398,6 +1395,33 @@ public class ProductionService {
     }
 
     /**
+     * Retrieves the ShiftIdLog for a given shift ID.
+     */
+    public ShiftIdLog getShiftIdLogByShiftId(String shiftId) {
+        return shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).orElse(null);
+    }
+
+    /**
+     * Maintains stock for an adjustment: reduces the old quantity and adds the new quantity.
+     * Called by AdjustmentService on create/update to keep stock consistent with adjustments.
+     *
+     * @param productBagMapping The product being adjusted
+     * @param oldQuantity       The quantity before the change (0 for new adjustments)
+     * @param newQuantity       The quantity after the change
+     * @param shiftIdLog        The shift context for the stock entry
+     */
+    public void adjustmentStockUpdate(ProductBagMapping productBagMapping,
+                                      BigDecimal oldQuantity, BigDecimal newQuantity,
+                                      ShiftIdLog shiftIdLog) {
+        if (oldQuantity.compareTo(BigDecimal.ZERO) != 0) {
+            stockReduce(productBagMapping, oldQuantity, shiftIdLog);
+        }
+        if (newQuantity.compareTo(BigDecimal.ZERO) != 0) {
+            stockUpdate(productBagMapping, newQuantity, shiftIdLog);
+        }
+    }
+
+    /**
      * getShiftIdFromTime - Retrieves the shift ID for a given time.
      * Logic: Finds the shift ID log based on the time.
      *
@@ -1442,8 +1466,10 @@ public class ProductionService {
     @Transactional
     protected void stockUpdate(ProductBagMapping productBagMapping, BigDecimal amount, ShiftIdLog shiftIdLog) {
         // Use findFirst to handle potential duplicate stock statements
+        // Use the exact shift window (startTime → endTime) to stay consistent with stockReduce
+        // and avoid creating duplicate entries for cross-midnight shifts
         StockStatement stockStatement = stockStatementRepo.findFirstByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalseOrderByCreatedAtDesc(
-                productBagMapping.getId(), shiftIdLog.getStartTime().toLocalDate().atStartOfDay(), shiftIdLog.getStartTime().withHour(23).withMinute(59).withSecond(59)
+                productBagMapping.getId(), shiftIdLog.getStartTime(), shiftIdLog.getEndTime()
         ).orElseGet(() -> {
             StockStatement stockStatements = stockStatementRepo.findLatestByProductBagMappingIdAndDeletedFalse(productBagMapping.getId()).orElse(
                     StockStatement.builder().opening(BigDecimal.ZERO).build()

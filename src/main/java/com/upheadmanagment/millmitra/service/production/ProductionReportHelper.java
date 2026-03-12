@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.request_response.production.*;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.DownTimeInformation;
 import com.upheadmanagment.millmitra.dto.request_response.setting.form.ElementTemplateDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.TimeFormatDTO;
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
@@ -32,8 +33,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -516,7 +518,7 @@ public class ProductionReportHelper {
         ShiftReportDTO adjustmentBodyRow = new ShiftReportDTO();
         adjustmentBodyRow.setFirstColumnInfo(massagesUtil.languageProcess("global.adjustment.name", null));
 
-        List<com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO> productDetails = new ArrayList<>();
+        List<ProductDetailsDTO> productDetails = new ArrayList<>();
         productBagMappings.forEach(productBagMapping -> {
             List<String> adjustmentInfo = new ArrayList<>();
             productionLines.forEach(productionLine -> {
@@ -526,7 +528,7 @@ public class ProductionReportHelper {
                 adjustmentInfo.add(String.valueOf(calculateAdjustmentValue(
                         type, adjustment.getQuantity(), productBagMapping.getBagWeight(), totalAdjustment)));
             });
-            productDetails.add(com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDetailsDTO.builder()
+            productDetails.add(ProductDetailsDTO.builder()
                     .products(useLocalizedWeight
                             ? buildProductNameWithLocalizedWeight(productBagMapping)
                             : buildProductName(productBagMapping))
@@ -536,6 +538,56 @@ public class ProductionReportHelper {
 
         adjustmentBodyRow.setProductDetails(productDetails);
         return adjustmentBodyRow;
+    }
+
+    /**
+     * Aligns a single shift body row's products to match the total-table header order.
+     * Products missing from the shift row receive placeholder values so every column aligns.
+     *
+     * @param shiftInfo         The shift body row to align
+     * @param totalTableHeaders Full header list from the total table (including "Hour" column)
+     * @return A new ShiftReportDTO with products ordered and padded to match the header
+     */
+    public ShiftReportDTO alignShiftToHeader(ShiftReportDTO shiftInfo,
+                                             List<HeaderInformation> totalTableHeaders) {
+        // Skip "Hour" column — build ordered name list and lookup map in one pass
+        List<String> headerProductOrder = totalTableHeaders.stream()
+                .map(HeaderInformation::getHeaderName)
+                .skip(1)
+                .toList();
+        Map<String, HeaderInformation> headerMap = totalTableHeaders.stream()
+                .skip(1)
+                .collect(Collectors.toMap(HeaderInformation::getHeaderName, h -> h, (a, b) -> a));
+
+        ShiftReportDTO aligned = new ShiftReportDTO();
+        aligned.setFirstColumnInfo(shiftInfo.getFirstColumnInfo());
+        aligned.setTimeFormat(shiftInfo.getTimeFormat());
+
+        Map<String, ProductDetailsDTO> productMap = shiftInfo.getProductDetails().stream()
+                .collect(Collectors.toMap(ProductDetailsDTO::getProducts, p -> p, (p1, p2) -> p1));
+
+        List<ProductDetailsDTO> alignedProducts = headerProductOrder.stream()
+                .map(productName -> {
+                    ProductDetailsDTO existing = productMap.get(productName);
+                    if (existing != null) return existing;
+                    HeaderInformation header = headerMap.get(productName);
+                    List<String> placeholders = (header != null
+                            && header.getSubHeaders() != null
+                            && !header.getSubHeaders().isEmpty())
+                            ? header.getSubHeaders().stream()
+                            .map(s -> DEFAULT_VALUE)
+                            .collect(Collectors.toList())
+                            : List.of(DEFAULT_VALUE);
+                    return ProductDetailsDTO.builder()
+                            .products(productName)
+                            .totalWeight(placeholders)
+                            .build();
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+        aligned.setProductDetails(alignedProducts);
+        return aligned;
     }
 
     /**

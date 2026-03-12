@@ -48,6 +48,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -435,12 +436,22 @@ public class SmallPackingService extends BaseService {
      * @return ProductionTableDTO containing the total report table details.
      */
     public ProductionTableDTO getTotalSmallPackingReportTable(LocalDateTime localDateTime, String type, boolean isBackendRequest, Long millId, Boolean chakkiRequest) throws JsonProcessingException {
-        List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse();
         List<ProductionLine> productionLines = reportHelper.getProductionLines(isBackendRequest, millId, chakkiRequest);
         List<Long> millIds = reportHelper.getMillIds(isBackendRequest, millId);
 
         String shiftId = productionService.getShiftIdFromTime(localDateTime);
         Long referenceId = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).map(ShiftIdLog::getId).orElse(null);
+
+        // Feature 1: Dynamic product list — only products with production data; fallback to all
+        List<Long> productIdsWithData = smallPackingTotalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
+                .map(r -> r.getProduct().getId())
+                .distinct()
+                .toList();
+        List<ProductBagMapping> productBagMappings = productIdsWithData.isEmpty()
+                ? productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse()
+                : productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse().stream()
+                        .filter(p -> productIdsWithData.contains(p.getId()))
+                        .toList();
 
         if (productBagMappings.isEmpty()) {
             return reportHelper.buildEmptyProductionTable(shiftId, referenceId);
@@ -477,11 +488,17 @@ public class SmallPackingService extends BaseService {
             bodyInformation.add(shiftReport);
         });
 
-        // Footer Information
-        BigDecimal totalAmount = smallPackingTotalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
-                .filter(e -> Objects.nonNull(e.getQuantity()))
+        // Feature 2: Footer total = production + adjustment
+        Set<Long> headerProductIds = productBagMappings.stream().map(ProductBagMapping::getId).collect(Collectors.toSet());
+        BigDecimal productionTotal = smallPackingTotalShiftReportRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
+                .filter(e -> Objects.nonNull(e.getQuantity()) && headerProductIds.contains(e.getProduct().getId()))
                 .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal adjustmentTotal = adjustmentRepo.findAllByShiftIdAndDeletedFalse(shiftId).stream()
+                .filter(a -> headerProductIds.contains(a.getProduct().getId()) && Objects.nonNull(a.getQuantity()))
+                .map(a -> a.getQuantity().multiply(BigDecimal.valueOf(a.getProduct().getBagWeight())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAmount = productionTotal.add(adjustmentTotal);
 
         List<FooterInformation> footerInformation = buildFooterInformation(productBagMappings, productionLines, shiftId, type, totalAmount);
 
@@ -523,10 +540,14 @@ public class SmallPackingService extends BaseService {
     public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId, Boolean chakkiReport) throws JsonProcessingException {
         ProductionTableDTO totalProductionTable = getTotalSmallPackingReportTable(requestTime, type, true, millId, chakkiReport);
 
-        // Merge body information from both shifts
+        // Merge body with header alignment — missing products get placeholder entries (Feature 1)
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
-        allShiftInformation.addAll(nightShift.getBodyInformation());
-        allShiftInformation.addAll(dayShift.getBodyInformation());
+        for (ShiftReportDTO shiftInfo : nightShift.getBodyInformation()) {
+            allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, totalProductionTable.getHeaderInformation()));
+        }
+        for (ShiftReportDTO shiftInfo : dayShift.getBodyInformation()) {
+            allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, totalProductionTable.getHeaderInformation()));
+        }
 
         // Merge downtime information from both shifts
         List<DownTimeInformation> totalDownTimeInformation = new ArrayList<>();
@@ -565,11 +586,15 @@ public class SmallPackingService extends BaseService {
         productBagMappings.forEach(productBagMapping -> {
             List<BigDecimal> total = new ArrayList<>();
             productionLines.forEach(productionLine -> {
-                BigDecimal totalQuantity = smallPackingTotalShiftReportRepo
+                BigDecimal productionQty = smallPackingTotalShiftReportRepo
                         .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine).stream()
                         .map(SmallPackingTotalShiftReport::getQuantity)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
-                total.add(reportHelper.calculateValueByType(type, totalQuantity, productBagMapping.getBagWeight(), totalAmount));
+                BigDecimal adjustmentQty = adjustmentRepo
+                        .findByShiftIdAndProductAndProductionLineAndDeletedFalse(shiftId, productBagMapping, productionLine)
+                        .map(a -> Objects.requireNonNullElse(a.getQuantity(), BigDecimal.ZERO))
+                        .orElse(BigDecimal.ZERO);
+                total.add(reportHelper.calculateValueByType(type, productionQty.add(adjustmentQty), productBagMapping.getBagWeight(), totalAmount));
             });
             footerInformation.add(FooterInformation.builder()
                     .footerName(reportHelper.buildProductName(productBagMapping))
