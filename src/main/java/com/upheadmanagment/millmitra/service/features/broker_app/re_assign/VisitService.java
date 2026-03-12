@@ -12,7 +12,9 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitResponse;
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.re_assign.VisitSummaryResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
+import com.upheadmanagment.millmitra.entity.auth.Role;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.auth.UserRoles;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
@@ -111,12 +113,13 @@ public class VisitService extends BrokerAppBaseService {
             // If a userId is passed, only allow assignment when caller is SALE_HEAD and the target is SALE_MANAGER
             if (request.getUserId() != null) {
                 boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+                boolean isAssigningToSaleManager = roleRepo.findAllById(userRolesRepo.findAllByUserIdAndDeletedFalse(request.getUserId()).stream().map(UserRoles::getRoleId).toList()).stream().map(
+                        Role::getRoleName
+                ).toList().contains(Roles.SALE_MANAGER);
                 if (!isSaleHead) {
                     throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
                 }
-                User assignedUser = userRepo.findById(request.getUserId())
-                        .orElseThrow(() -> new AppException("Assigned user not found"));
-                if (assignedUser.getActiveRole() != Roles.SALE_MANAGER) {
+                if (!isAssigningToSaleManager) {
                     throw new InvalidArgumentException("Assigned user must have role SALE_MANAGER");
                 }
                 visit.setUserId(request.getUserId());
@@ -153,10 +156,10 @@ public class VisitService extends BrokerAppBaseService {
                 .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
 
         // Only SALE_HEAD can update a visit
-        boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
-        if (!isSaleHead) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
-        }
+//        boolean isSaleHead = userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name());
+//        if (!isSaleHead) {
+//            throw new InvalidArgumentException(massagesUtil.languageProcess("global.access.denied.message", null));
+//        }
 
         // Partial updates
         PartialUpdateUtil.updateIfNotNull(request.getVisitTo(), existing::setVisitTo);
@@ -437,9 +440,10 @@ public class VisitService extends BrokerAppBaseService {
     /**
      * Returns total visits and converted visits (visits that led to orders) for a user.
      * If caller is ADMIN or SALE_HEAD and passes userId = null, it will consider all users (isAll semantics follow existing methods).
-     * @param userId optional user id to filter (admins/heads can pass null to retrieve across users)
+     *
+     * @param userId    optional user id to filter (admins/heads can pass null to retrieve across users)
      * @param visitDate optional visit date to filter (only visits on this date or revisit date are considered)
-     * @param millId optional mill id to filter
+     * @param millId    optional mill id to filter
      * @return map with keys: "totalVisits" and "convertedVisits"
      * @throws JsonProcessingException when millIds JSON serialization fails
      */

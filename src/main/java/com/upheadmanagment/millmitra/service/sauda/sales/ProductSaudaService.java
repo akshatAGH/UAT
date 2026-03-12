@@ -9,6 +9,7 @@ package com.upheadmanagment.millmitra.service.sauda.sales;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.ProductWiseInfoRequest;
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
 import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCallbackRequest;
@@ -16,17 +17,21 @@ import com.upheadmanagment.millmitra.dto.request_response.notification.SalesNego
 import com.upheadmanagment.millmitra.dto.request_response.notification.SalesProductInformation;
 import com.upheadmanagment.millmitra.dto.request_response.prices.record.AdditionalExpensivenessRecord;
 import com.upheadmanagment.millmitra.dto.request_response.prices.record.FreightRecord;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectProductRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectSalesParams;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaTermDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
+import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchDelivery;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchProductsRecord;
+import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.entity.prices.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.prices.Freight;
@@ -39,6 +44,8 @@ import com.upheadmanagment.millmitra.enums.TransportSaudaType;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.enums.sales.LoadingChargesState;
+import com.upheadmanagment.millmitra.enums.sales.ProductDiscountState;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -70,6 +77,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -549,14 +557,90 @@ public class ProductSaudaService extends BaseService {
         return new DirectSalesParams(freightRecords, expensivenessRecords);
     }
 
-    // Direct Dispatch Information
+    // ── Order → SalesStandardLoanSauda auto-creation ───────────────────────
 
     /**
-     * directDispatch - Processes a direct dispatch request.
-     * Logic: Saves the Purchase Order Information and related entities, and sends notifications.
+     * autoCreateFromOrder - Automatically creates a standardLoanSauda whenever a new Order is placed.
+     * Runs in its own REQUIRES_NEW transaction so a sauda failure never rolls back the Order.
      *
-     * @param purchaseOrderInformationDTO The DTO containing details of the direct dispatch.
-     * @return The created PurchaseOrderInformationDTO.
+     * @param order          The newly saved Order entity.
+     * @param productDetails The order line items (productBagMappingId + quantity + unitRate).
+     */
+    @org.springframework.transaction.annotation.Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void autoCreateFromOrder(Order order, List<ProductWiseInfoRequest> productDetails) {
+        log.info("Auto-creating standardLoanSauda for order: {}", order.getOrderNumber());
+        Broker broker = brokerRepo.findByIdAndDeletedFalse(order.getRetailerId()).orElse(
+                Broker.builder().id(order.getRetailerId()).build()
+        );
+
+        // ── Resolve Retailer contact / address / region ──────────────────────
+        String contactName = Objects.requireNonNullElse(broker.getName(), "");
+        String mobileNumber = Objects.requireNonNullElse(broker.getWhatsappNumber(), "");
+        String address = StringUtils.hasText(broker.getAddress()) ? broker.getAddress() : "";
+        Long regionId = broker.getAssociatedRegion();
+
+        // ── customerId maps to the distributor on the order ──────────────────
+        Long customerId = order.getDistributorId() != null ? order.getDistributorId() :
+                broker.getAssociatedTrader() != null ? broker.getAssociatedTrader() : 0L;
+        Long brokerId = order.getRetailerId() != null ? order.getRetailerId() : 0L;
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // ── Build DirectProductRequest list from order lines ─────────────────
+        List<DirectProductRequest> productRequests = productDetails.stream()
+                .map(pwd -> new DirectProductRequest(
+                        pwd.getProductBagMappingId(),
+                        null,                                                                      // quantityPerUnit
+                        pwd.getQuantity() != null ? BigDecimal.valueOf(pwd.getQuantity()) : null,  // quantityPerBag
+                        pwd.getUnitRate(),                                                         // productUnitPrice
+                        BigDecimal.ZERO,                                                           // freightAmount (EX_MILL)
+                        BigDecimal.ZERO                                                            // additionalAmount
+                ))
+                .collect(Collectors.toList());
+
+        // ── Default sauda term ────────────────────────────────────────────────
+        ProductSaudaTermDTO saudaTerm = ProductSaudaTermDTO.builder()
+                .paymentDays(0)
+                .advancePayment(false)
+                .loadingChargesState(LoadingChargesState.EXTRA)
+                .productDiscountState(ProductDiscountState.PERCENTAGE)
+                .discount(BigDecimal.ZERO)
+                .discountUnit("Percentage")
+                .remarks("Auto-created from order " + order.getOrderNumber())
+                .build();
+
+        // ── Assemble the PurchaseOrderInformationDTO ──────────────────────────
+        PurchaseOrderInformationDTO dto = PurchaseOrderInformationDTO.builder()
+                .brokerId(brokerId)
+                .customerId(customerId)
+                .contactName(contactName)
+                .mobileNumber(mobileNumber)
+                .address(address)
+                .regionId(regionId)
+                .purchaseOrderDate(now)
+                .deliveryType(DeliveryType.EX_MILL)
+                .billingAmount(order.getOrderValue())
+                .freightAmount(BigDecimal.ZERO)
+                .additionalAmount(BigDecimal.ZERO)
+                .discount(BigDecimal.ZERO)
+                .discountUnit("")
+                .GST(BigDecimal.ZERO)
+                .totalAmount(order.getOrderValue())
+                .expectedDeliveryDate(now.plusDays(7))
+                .saudaExpiry(now.plusDays(30))
+                .productRequests(productRequests)
+                .saudaTerm(saudaTerm)
+                .type("BAG")
+                .networkSauda(false)
+                .swapSauda(false)
+                .build();
+
+        this.standardLoanSauda(dto);
+        log.info("Auto-created standardLoanSauda successfully for order: {}", order.getOrderNumber());
+    }
+
+    /**
+     * standardLoanSauda - Creates a direct standard loan sauda (Purchase Order Information + related entities).
      */
     @Transactional
     public PurchaseOrderInformationDTO standardLoanSauda(PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
@@ -670,6 +754,7 @@ public class ProductSaudaService extends BaseService {
     public Map<String, Object> saudaStatusReport(LocalDateTime fromDate, LocalDateTime toDate) {
         fromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
+        Map<Long, User> userMap = new HashMap<>();
 
         // Fetch data and apply conversion in a single stream for optimization
         List<PurchaseOrderInformationDTO> reportData = purchaseOrderInformationRepo
@@ -677,17 +762,24 @@ public class ProductSaudaService extends BaseService {
                 .parallelStream()
                 .map(entity -> {
                     PurchaseOrderInformationDTO dto = this.mapFromDirectDispatchEntity(entity);
-                    if (dto != null && dto.getProduct() != null) {
+                    if (dto != null) {
+                        // Map officer from the createdBy audit field
+                        if (entity.getCreatedBy() != null) {
+                            User officer = userMap.computeIfAbsent(entity.getCreatedBy(), userId -> userRepo.findById(userId).orElse(null));
+                            dto.setOfficer(this.mapFromUserEntity(officer));
+                        }
                         // Apply BAG to QUINTAL conversion like getSalesPendingSauda()
-                        dto.getProduct().forEach(productDto -> {
-                            ProductDTO product = productDto.getProduct();
-                            if ("BAG".equalsIgnoreCase(product.getType())) {
-                                // Convert price from BAG to QUINTAL
-                                BigDecimal convertedPrice = salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
-                                product.setSaudaAmount(convertedPrice);
-                                product.setType("QUINTAL");
-                            }
-                        });
+                        if (dto.getProduct() != null) {
+                            dto.getProduct().forEach(productDto -> {
+                                ProductDTO product = productDto.getProduct();
+                                if ("BAG".equalsIgnoreCase(product.getType())) {
+                                    // Convert price from BAG to QUINTAL
+                                    BigDecimal convertedPrice = salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
+                                    product.setSaudaAmount(convertedPrice);
+                                    product.setType("QUINTAL");
+                                }
+                            });
+                        }
                     }
                     return dto;
                 })

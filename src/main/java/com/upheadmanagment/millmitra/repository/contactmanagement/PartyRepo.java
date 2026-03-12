@@ -45,6 +45,12 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true AND b.deleted = false")
     Page<Party> findAllAndPurchaseSupplierTrue(Pageable pageable);
 
+    @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Party> searchAllByPurchaseSupplierTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Party> searchAllByPurchaseSupplierTrueList(@Param("search") String search);
+
     @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.purchaseSupplier = true AND b.deleted = false")
     List<Party> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 

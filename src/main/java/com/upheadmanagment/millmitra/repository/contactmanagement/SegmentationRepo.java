@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -31,6 +31,12 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
     @Query("SELECT b FROM Segmentation b WHERE b.purchaseSupplier = true")
     Page<Segmentation> findAllAndPurchaseSupplierTrue(Pageable pageable);
 
+    @Query("SELECT b FROM Segmentation b WHERE b.purchaseSupplier = true AND b.deleted = false AND LOWER(b.groupName) LIKE LOWER(CONCAT('%', :search, '%'))")
+    Page<Segmentation> searchAllByPurchaseSupplierTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Segmentation b WHERE b.purchaseSupplier = true AND b.deleted = false AND LOWER(b.groupName) LIKE LOWER(CONCAT('%', :search, '%'))")
+    List<Segmentation> searchAllByPurchaseSupplierTrueList(@Param("search") String search);
+
     @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.purchaseSupplier = true AND b.deleted = false")
     List<Segmentation> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
@@ -45,6 +51,12 @@ public interface SegmentationRepo extends JpaRepository<Segmentation, Long> {
 
     @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Segmentation> findAllAndSalesSupplierTrue(Pageable pageable);
+
+    @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true AND b.deleted = false AND LOWER(b.groupName) LIKE LOWER(CONCAT('%', :search, '%'))")
+    Page<Segmentation> searchAllBySalesSupplierTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Segmentation b WHERE b.salesSupplier = true AND b.deleted = false AND LOWER(b.groupName) LIKE LOWER(CONCAT('%', :search, '%'))")
+    List<Segmentation> searchAllBySalesSupplierTrueList(@Param("search") String search);
 
     @Query("SELECT b FROM Segmentation b WHERE b.id IN :ids AND b.salesSupplier = true AND b.deleted = false")
     List<Segmentation> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);

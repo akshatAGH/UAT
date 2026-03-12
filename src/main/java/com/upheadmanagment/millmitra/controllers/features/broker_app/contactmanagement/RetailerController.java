@@ -34,16 +34,19 @@ public class RetailerController {
      * Retrieves all retailers.
      *
      * @param regionId the ID of the region (optional)
+     * @param partyId  the ID of the party/trader (optional) – when provided, only retailers associated with this party are returned
      * @return ResponseEntity containing a GlobalResponse with the retailers data
-     * @implNote This endpoint fetches all retailers, optionally filtered by region ID.
+     * @implNote This endpoint fetches all retailers, optionally filtered by region ID and/or party ID.
      * @apiNote {@code GET /api/v1/mill-mitra/retailer/global/get-all}
      */
     @GetMapping("/global/get-all")
-    public ResponseEntity<Object> getAllRetailers(@RequestParam(name = "regionId", required = false) Long regionId) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> getAllRetailers(@RequestParam(name = "regionId", required = false) Long regionId,
+                                                  @RequestParam(name = "partyId", required = false) Long partyId,
+                                                  @RequestParam(name = "search", required = false) String search) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(retailerService.getAllRetailers(regionId));
+        response.setData(retailerService.getAllRetailers(regionId, partyId, search));
         return ResponseEntity.ok(response);
     }
 
@@ -58,11 +61,12 @@ public class RetailerController {
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getRetailers(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
-                                               @RequestParam(name = "size", defaultValue = "10", required = false) int size) throws AppException, InvalidArgumentException {
+                                               @RequestParam(name = "size", defaultValue = "10", required = false) int size,
+                                               @RequestParam(name = "search", required = false) String search) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(retailerService.getAllRetailers(page, size));
+        response.setData(retailerService.getAllRetailers(page, size, search));
         return ResponseEntity.ok(response);
     }
 

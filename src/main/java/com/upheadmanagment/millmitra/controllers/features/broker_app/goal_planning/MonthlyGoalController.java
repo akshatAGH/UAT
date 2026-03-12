@@ -44,11 +44,12 @@ public class MonthlyGoalController implements BaseController {
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long salesExecutiveId,
             @RequestParam(required = false) Integer monthOfYear,
-            @RequestParam(required = false) Integer year) throws AppException, InvalidArgumentException {
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) Boolean read) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(monthlyGoalService.getAllMonthlyGoals(page, size, salesExecutiveId, monthOfYear, year));
+        response.setData(monthlyGoalService.getAllMonthlyGoals(page, size, salesExecutiveId, monthOfYear, year, read));
         return ResponseEntity.ok(response);
     }
 

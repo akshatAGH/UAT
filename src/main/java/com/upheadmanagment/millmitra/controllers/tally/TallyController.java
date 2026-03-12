@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -94,8 +94,8 @@ public class TallyController {
      * Collects feedback for a purchase in Tally.
      * This endpoint updates the status of a purchase feedback in Tally.
      *
-     * @param status     the status of the feedback (true for success, false for failure)
-     * @param inboundId  the ID of the inbound record to update
+     * @param status    the status of the feedback (true for success, false for failure)
+     * @param inboundId the ID of the inbound record to update
      * @return GlobalResponse indicating the success of the operation
      * @implNote This endpoint collects feedback for a purchase in Tally.
      * @apiNote {@code GET /api/v1/mill-mitra/tally/feedBack}
@@ -121,5 +121,6 @@ public class TallyController {
     public GlobalResponse<Object> salesVoucherUp(@RequestBody List<TallySalesRequest> vouchers) {
         return GlobalResponse.of(200, tallyService.tallySalesVoucherUp(vouchers), "Tally Voucher up successfully");
     }
+
 
 }

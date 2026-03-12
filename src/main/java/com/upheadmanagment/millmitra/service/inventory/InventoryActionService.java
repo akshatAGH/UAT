@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -319,7 +319,8 @@ public class InventoryActionService extends BaseService {
         LocalDateTime endDate = requestDate.plusDays(1);
 
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(
-                InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+                InventoryEnums.ApprovalStatus.DRAFT, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
+                InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
         ));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
@@ -355,11 +356,13 @@ public class InventoryActionService extends BaseService {
         if (Objects.nonNull(millIds)) {
             String millJson = objectMapper.writeValueAsString(millIds);
             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusInWithMillIds(requestDate, toDate, millJson, List.of(
-                    InventoryEnums.ApprovalStatus.APPROVED.name(), InventoryEnums.ApprovalStatus.PENDING.name(), InventoryEnums.ApprovalStatus.SH_APPROVED.name(), InventoryEnums.ApprovalStatus.DH_APPROVED.name()
+                    InventoryEnums.ApprovalStatus.APPROVED.name(), InventoryEnums.ApprovalStatus.PENDING.name(), InventoryEnums.ApprovalStatus.SH_APPROVED.name(), InventoryEnums.ApprovalStatus.DH_APPROVED.name(),
+                    InventoryEnums.ApprovalStatus.SH_REJECTED.name(), InventoryEnums.ApprovalStatus.DH_REJECTED.name()
             ));
         } else {
             inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, toDate, List.of(
-                    InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED
+                    InventoryEnums.ApprovalStatus.APPROVED, InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.DH_APPROVED,
+                    InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED
             ));
         }
 
@@ -450,7 +453,7 @@ public class InventoryActionService extends BaseService {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING));
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.PENDING, InventoryEnums.ApprovalStatus.SH_REJECTED));
 
 //        log.info("inventoryRequests: {}", inventoryRequests);
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
@@ -480,7 +483,7 @@ public class InventoryActionService extends BaseService {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).withHour(0).withMinute(0).withSecond(0);
         LocalDateTime endDate = requestDate.plusDays(1);
 
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED));
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByCreatedAtBetweenAndRequestStatusIn(requestDate, endDate, List.of(InventoryEnums.ApprovalStatus.SH_APPROVED, InventoryEnums.ApprovalStatus.SH_REJECTED, InventoryEnums.ApprovalStatus.DH_REJECTED));
 
         Map<String, List<InventoryRequest>> groupedRequests = inventoryRequests.stream()
                 .collect(Collectors.groupingBy(InventoryRequest::getRequisitionID));
@@ -507,12 +510,12 @@ public class InventoryActionService extends BaseService {
      * @return the response DTO containing the updated inventory request details
      */
     @Transactional
-    public InventoryRequestResponseDTO approveByStoreHead(String requisitionID) {
+    public InventoryRequestResponseDTO approveByStoreHead(String requisitionID, InventoryEnums.ApprovalStatus finalStatus) {
         List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID).stream().peek(e -> {
-            e.setRequestStatus(InventoryEnums.ApprovalStatus.SH_APPROVED);
+            e.setRequestStatus(finalStatus);
         }).collect(Collectors.toList());
         log.info("inventoryRequests: {}", inventoryRequests);
-        inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.SH_APPROVED, requisitionID);
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(finalStatus, requisitionID);
         InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
         sendApprovalNotificationToDeptHead(responseDTO, responseDTO.isUrgent());
         return responseDTO;
@@ -570,15 +573,15 @@ public class InventoryActionService extends BaseService {
      * - Sends a notification to the storekeeper.
      *
      * @param requisitionID the requisition ID of the request to approve
+     * @param finalStatus   the final status to set for the request
      * @return the response DTO containing the updated inventory request details
      */
     @Transactional
-    public InventoryRequestResponseDTO approveByDeptHead(String requisitionID) {
-        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID);
-        inventoryRequests.forEach(inventoryRequest -> {
-            inventoryRequest.setRequestStatus(InventoryEnums.ApprovalStatus.DH_APPROVED);
-        });
-        inventoryRequestRepo.updateRequestStatusByRequisitionID(InventoryEnums.ApprovalStatus.DH_APPROVED, requisitionID);
+    public InventoryRequestResponseDTO approveByDeptHead(String requisitionID, InventoryEnums.ApprovalStatus finalStatus) {
+        List<InventoryRequest> inventoryRequests = inventoryRequestRepo.findAllByRequisitionID(requisitionID).stream().peek(e -> {
+            e.setRequestStatus(finalStatus);
+        }).collect(Collectors.toList());
+        inventoryRequestRepo.updateRequestStatusByRequisitionID(finalStatus, requisitionID);
         InventoryRequestResponseDTO responseDTO = mapInInventoryGroupRequest(inventoryRequests, requisitionID, inventoryRequests.get(0).getType(), inventoryRequests.get(0).getRequestStatus());
         sendNotificationToStoreKeeper(responseDTO);
         return responseDTO;
@@ -769,38 +772,71 @@ public class InventoryActionService extends BaseService {
                 .quantityType(inventoryRequest.getQuantityType())
                 .build();
         inventoryLogRepo.save(inventoryLog);
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(inventoryRequest.getMillIds(), List.of()));
-        inventoryStockReportRepo.findByInventoryAndMillIdsContainsAndCreatedAtBetweenAndDeletedFalse(inventory.getId(), millsJson, LocalDate.now().atStartOfDay(), LocalDate.now().atTime(23, 59, 59)).ifPresentOrElse(
+
+        List<Long> requestMillIds = Objects.requireNonNullElse(inventoryRequest.getMillIds(), List.of());
+
+        // If request has multiple mills, distribute stock equally (as integer values)
+        if (requestMillIds.size() > 1) {
+            BigDecimal totalQuantity = Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO);
+            int millCount = requestMillIds.size();
+            BigDecimal quantityPerMill = totalQuantity.divide(BigDecimal.valueOf(millCount), 0, java.math.RoundingMode.DOWN);
+
+            for (Long millId : requestMillIds) {
+                updateStockForMill(inventory, inventoryRequest, quantityPerMill, millId);
+            }
+        } else if (requestMillIds.size() == 1) {
+            // Single mill, update normally
+            updateStockForMill(inventory, inventoryRequest, inventoryRequestDTO.getDeliveryQuantity(), requestMillIds.get(0));
+        }
+    }
+
+    private void updateStockForMill(Inventory inventory, InventoryRequest inventoryRequest, BigDecimal quantity, Long millId) {
+        inventoryStockReportRepo.findByInventoryAndMillIdAndCreatedAtBetweenAndDeletedFalse(
+                inventory.getId(),
+                millId,
+                LocalDate.now().atStartOfDay(),
+                LocalDate.now().atTime(23, 59, 59)
+        ).ifPresentOrElse(
                 inventoryStockReport -> {
-                    BigDecimal updatedQuantity = BigDecimal.ZERO;
                     if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED)) {
-                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        BigDecimal updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(quantity, BigDecimal.ZERO));
                         inventoryStockReport.setIssuedStock(updatedQuantity);
                     } else {
-                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        BigDecimal updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(quantity, BigDecimal.ZERO));
                         inventoryStockReport.setReceivedStock(updatedQuantity);
                     }
                     inventoryStockReportRepo.save(inventoryStockReport);
+                    inventoryStockReportRepo.flush();
                 },
                 () -> {
-                    BigDecimal updatedQuantity = BigDecimal.ZERO;
-                    InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
-                    BigDecimal openingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                            .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO)).subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                            .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+                    InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                            .orElse(InventoryStockReport.builder().build());
+                    BigDecimal openingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
+                            .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                            .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
+                            .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                            .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
+                            .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+
                     InventoryStockReport inventoryStockReport = InventoryStockReport.builder()
                             .inventory(inventory)
-                            .millIds(inventoryRequest.getMillIds())
+                            .millId(millId)
                             .openingStock(openingStock)
                             .build();
+
                     if (inventoryRequest.getType().equals(InventoryEnums.StockType.USED)) {
-                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        BigDecimal updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getIssuedStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(quantity, BigDecimal.ZERO));
                         inventoryStockReport.setIssuedStock(updatedQuantity);
                     } else {
-                        updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO).add(Objects.requireNonNullElse(inventoryRequestDTO.getDeliveryQuantity(), BigDecimal.ZERO));
+                        BigDecimal updatedQuantity = Objects.requireNonNullElse(inventoryStockReport.getReceivedStock(), BigDecimal.ZERO)
+                                .add(Objects.requireNonNullElse(quantity, BigDecimal.ZERO));
                         inventoryStockReport.setReceivedStock(updatedQuantity);
                     }
                     inventoryStockReportRepo.save(inventoryStockReport);
+                    inventoryStockReportRepo.flush();
                 }
         );
     }

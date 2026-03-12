@@ -45,16 +45,17 @@ public class AttendanceController {
     public ResponseEntity<Object> getAllAttendanceRecords(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
-            @RequestParam(required = false) Long userId,
+            @RequestParam(name = "salesExecutiveId", required = false) Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate attendanceDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(required = false) AttendanceStatus status,
+            @RequestParam(required = false) Boolean teamtracking,
             @RequestParam(required = false) Long millId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(attendanceService.getAllAttendanceRecords(page, size, userId, attendanceDate, startDate, endDate, status, millId));
+        response.setData(attendanceService.getAllAttendanceRecords(page, size, userId, attendanceDate, startDate, endDate, status, teamtracking, millId));
         return ResponseEntity.ok(response);
     }
 
