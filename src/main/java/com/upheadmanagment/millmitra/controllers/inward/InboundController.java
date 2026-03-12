@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundUpdateRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
+import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.inward.InboundService;
@@ -164,6 +165,18 @@ public class InboundController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/voucher-up/preview")
+    public GlobalResponse<Object> previewPurchaseVoucher(
+            @RequestParam LocalDateTime fromDate,
+            @RequestParam LocalDateTime toDate,
+            @RequestParam(required = false) List<Long> millIds) throws JsonProcessingException {
+
+        List<TallyPurchaseVoucher> vouchers =
+                inboundService.getPurchaseVoucherPreview(fromDate, toDate, millIds);
+
+        return GlobalResponse.of(200, vouchers, "Tally voucher preview fetched successfully");
     }
 
     /**
