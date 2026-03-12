@@ -411,26 +411,26 @@ public class InboundService extends BaseService {
                     TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
 
                     voucher.setInboundId(inbound.getId());
-                    voucher.setPartyName(inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
-                    voucher.setPartyState(inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
-                    voucher.setReference(inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
-                    voucher.setRate(sauda.getPrice().doubleValue());
+                    voucher.setPartyName(inbound.getParty() != null && inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
+                    voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
+                    voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
                     voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
                     voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
                     voucher.setDiscount(
                             inbound.getAdditionalDeduction() != null ?
                                     inbound.getAdditionalDeduction().doubleValue() : 0
                     );
-                    voucher.setSoudaRetention(sauda.getSaudaTerm().getSaudaRetention() != null ?
+                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
                             sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
                     );
                     voucher.setUnloadingCharges(
                             inbound.getUnloadingCharge() != null ?
                                     inbound.getUnloadingCharge().doubleValue() : 0
                     );
-                    voucher.setDate(inbound.getCreatedAt().toLocalDate());
+                    voucher.setDate(inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null);
                     voucher.setBrokerCode(
-                            inbound.getBroker().getTallyBrokerCode() != null ?
+                            inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
                                     inbound.getBroker().getTallyBrokerCode() : null
                     );
                     voucher.setTruckNumber(
@@ -439,7 +439,7 @@ public class InboundService extends BaseService {
                     );
                     voucher.setClaims(inbound.getClaims() != null ? inbound.getClaims() : List.of());
                     voucher.setGodownLocation(
-                            inbound.getGodown() != null ?
+                            inbound.getGodown() != null && inbound.getGodown().getName() != null ?
                                     inbound.getGodown().getName() : null
                     );
 
@@ -1043,7 +1043,7 @@ public class InboundService extends BaseService {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
             if (Objects.nonNull(inbounding))
-                firebaseService.sendNotification("QC Claims approved", String.format("QC Claims for %s from %s has been approved", inbounding.getShipment().getTruckNumber(), StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ? inbounding.getShipment().getSupplier() : Objects.nonNull(inbounding.getBroker()) ? Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") : Objects.nonNull(inbounding.getParty()) ? Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"), "inwardReport", Roles.UNLOAD_SUPERVISOR, Map.of("arguments", objectMapper.writeValueAsString(Map.of("inboundId", inboundId, "truckImage", inbounding.getShipment().getTruckImage(), "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""), "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--", "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)))));
+                firebaseService.sendNotification("QC Claims approved", String.format("QC Claims for %s from %s has been approved", inbounding.getShipment().getTruckNumber(), StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ? inbounding.getShipment().getSupplier() : Objects.nonNull(inbounding.getBroker()) ? Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") : Objects.nonNull(inbounding.getParty()) ? Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"), "inwardReport", Roles.UNLOAD_SUPERVISOR, Map.of("arguments", objectMapper.writeValueAsString(Map.of("inboundId", inboundId, "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""), "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--", "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO), "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)))));
         } catch (Exception e) {
             log.error("Error occurred while sending notification", e);
         }
