@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
@@ -17,6 +18,8 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.record.ClaimRep
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.DynamicRecord;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundUpdateRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
+import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
@@ -328,6 +331,121 @@ public class InboundService extends BaseService {
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
         return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
+    }
+
+    public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
+        List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
+        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
+
+        String millsJson;
+        if (Objects.isNull(millIds)) {
+            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+        } else {
+            millsJson = objectMapper.writeValueAsString(millIds);
+        }
+
+        LocalDateTime start = fromDate.toLocalDate().atStartOfDay();
+        LocalDateTime end = toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1);
+        List<InboundDetails> inboundEntities;
+        if (isAdmin) {
+            inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
+        } else {
+            inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, start, end, millsJson);
+        }
+
+        List<InboundingDTO> inboundDTOs = inboundEntities.stream()
+                .map(this::mapFromInboundDetailsEntity)
+                .toList();
+
+    /*
+        -------- REMOVE N+1 FOR SUPPLIERS --------
+     */
+
+        Set<Long> supplierIds = inboundDTOs.stream()
+                .map(i -> i.getShipment().getSupplierId())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, PartyDto> supplierMap =
+                partyRepo.findAllById(supplierIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                Party::getId,
+                                this::mapFromPartyEntity
+                        ));
+    /*
+        -------- REMOVE N+1 FOR SAUDA --------
+     */
+
+        Set<Long> saudaIds = inboundDTOs.stream()
+                .map(InboundingDTO::getSaudaId)
+                .collect(Collectors.toSet());
+
+        Map<Long, SaudaBookDTO> saudaMap =
+                saudaBookRepo.findAllById(saudaIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                SaudaBook::getId,
+                                saudaService::mapToSaudaBookEntity
+                        ));
+
+    /*
+        -------- BUILD TALLY VOUCHERS --------
+     */
+
+        return inboundDTOs.stream()
+                .map(inbound -> {
+
+                    inbound.setClaims(claimsInformationForTally(inbound));
+
+                    if (inbound.getShipment().getSupplierResponse() == null) {
+                        Long supplierId = inbound.getShipment().getSupplierId();
+                        if (supplierId != null) {
+                            inbound.getShipment()
+                                    .setSupplierResponse(supplierMap.get(supplierId));
+                        }
+                    }
+
+                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
+
+                    TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
+
+                    voucher.setInboundId(inbound.getId());
+                    voucher.setPartyName(inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
+                    voucher.setPartyState(inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
+                    voucher.setReference(inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    voucher.setRate(sauda.getPrice().doubleValue());
+                    voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
+                    voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
+                    voucher.setDiscount(
+                            inbound.getAdditionalDeduction() != null ?
+                                    inbound.getAdditionalDeduction().doubleValue() : 0
+                    );
+                    voucher.setSoudaRetention(sauda.getSaudaTerm().getSaudaRetention() != null ?
+                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
+                    );
+                    voucher.setUnloadingCharges(
+                            inbound.getUnloadingCharge() != null ?
+                                    inbound.getUnloadingCharge().doubleValue() : 0
+                    );
+                    voucher.setDate(inbound.getCreatedAt().toLocalDate());
+                    voucher.setBrokerCode(
+                            inbound.getBroker().getTallyBrokerCode() != null ?
+                                    inbound.getBroker().getTallyBrokerCode() : null
+                    );
+                    voucher.setTruckNumber(
+                            inbound.getShipment() != null ?
+                                    inbound.getShipment().getTruckNumber() : null
+                    );
+                    voucher.setClaims(inbound.getClaims() != null ? inbound.getClaims() : List.of());
+                    voucher.setGodownLocation(
+                            inbound.getGodown() != null ?
+                                    inbound.getGodown().getName() : null
+                    );
+
+                    return voucher;
+
+                }).toList();
     }
 
     /**
