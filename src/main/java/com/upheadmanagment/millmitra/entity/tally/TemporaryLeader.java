@@ -4,9 +4,10 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.entity;
+package com.upheadmanagment.millmitra.entity.tally;
 
 
+import com.upheadmanagment.millmitra.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -18,7 +19,7 @@ import org.hibernate.envers.Audited;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table
+@Table(name = "temporary_ledger", uniqueConstraints = @UniqueConstraint(columnNames = "name"))
 @DynamicUpdate
 @Audited
 public class TemporaryLeader extends BaseEntity {
@@ -26,7 +27,7 @@ public class TemporaryLeader extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name", nullable = false)
+    @Column(name = "name", nullable = false, unique = true)
     private String name;
 
     private String parent;

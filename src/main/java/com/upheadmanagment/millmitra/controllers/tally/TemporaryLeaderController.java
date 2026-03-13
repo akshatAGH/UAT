@@ -9,7 +9,6 @@ package com.upheadmanagment.millmitra.controllers.tally;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
-import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.tally.TemporaryLeaderService;
@@ -19,6 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping(BaseController.BASE_URL + "/temporary-leader")
@@ -41,33 +42,11 @@ public class TemporaryLeaderController {
      * @apiNote {@code POST /api/v1/mill-mitra/temporary-leader/create}
      * @author SUNIT MAL
      * @since 24-06-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException if an application-specific error occurs
      */
-    @PostMapping("/create")
-    public ResponseEntity<Object> createTemporaryLeader(@RequestBody TemporaryLeaderDTO temporaryLeaderDTO) throws InvalidArgumentException, AppException {
+    @PostMapping("/create-or-update")
+    public ResponseEntity<Object> createTemporaryLeader(@RequestBody List<TemporaryLeaderDTO> temporaryLeaderDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(temporaryLeaderService.createTemporaryLeader(temporaryLeaderDTO));
-        response.setStatus(HttpStatus.OK.value());
-        response.setMessage(massagesUtil.languageProcess(successMessage, null));
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-    /**
-     * Update TemporaryLeader.
-     *
-     * @param temporaryLeaderDTO the DTO containing details of the temporary leader to be updated
-     * @return ResponseEntity containing a GlobalResponse with the updated TemporaryLeaderDTO details
-     * @implNote This endpoint allows the update of an existing temporary leader.
-     * @apiNote {@code PUT /api/v1/mill-mitra/temporary-leader/update}
-     * @author SUNIT MAL
-     * @since 24-06-25
-     * @throws EntityNotFoundException if the temporary leader to be updated is not found
-     */
-    @PutMapping("/update")
-    public ResponseEntity<Object> updateTemporaryLeader(@RequestBody TemporaryLeaderDTO temporaryLeaderDTO) throws EntityNotFoundException {
-        GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(temporaryLeaderService.updateTemporaryLeader(temporaryLeaderDTO));
+        response.setData(temporaryLeaderService.createOrUpdateTemporaryLeaders(temporaryLeaderDTO));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
