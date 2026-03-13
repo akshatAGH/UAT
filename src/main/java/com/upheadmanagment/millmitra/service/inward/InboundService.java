@@ -384,7 +384,7 @@ public class InboundService extends BaseService {
         return inboundDTOs.stream()
                 .map(inbound -> {
 
-                    inbound.setClaims(claimsInformationForTally(inbound));
+                    inbound.setClaims(claimsInformationForTallyPreview(inbound));
 
                     if (inbound.getShipment() != null && inbound.getShipment().getSupplierResponse() == null) {
                         Long supplierId = inbound.getShipment().getSupplierId();
@@ -618,6 +618,49 @@ public class InboundService extends BaseService {
 //        } else {
         claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
 //        }
+        if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+            claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
+        } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+        if (inboundDetails.getFinalQualityCheckReportId() != null) {
+            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
+        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+        if (inboundDetails.getInwardWeightId() != null) {
+            claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
+        } else claimInformation.setWeightShortageClaim(new ArrayList<>());
+        if (inboundDetails.getUnloadingReportId() != null) {
+            claimInformation.setUnloadingReportClaim(getUnloadingClaim(inboundDetails.getUnloadingReportId()));
+        } else claimInformation.setUnloadingReportClaim(new ArrayList<>());
+        if (inboundDetails.getSaudaId() != null) {
+            claimInformation.setLateArrivalClaim(getLateArrivalClaim(inboundDetails.getSaudaId()));
+        } else claimInformation.setLateArrivalClaim(new ArrayList<>());
+        return claimInformation;
+    }
+
+    /**
+     * getClaimInformationForTally
+     * <p>
+     * Duplicate of {@link #getClaimInformation(Long)} used exclusively by the Tally voucher
+     * preview flow.  Unlike the original it skips the per-user mill-scope filter and fetches
+     * the entity directly by ID, so records that are valid but outside the calling user's
+     * assigned mills are never rejected with a 404.
+     *
+     * @param inboundId the ID of the inbound detail
+     * @return the ClaimInformation for the given inbound ID, or an empty one if not found
+     * @throws JsonProcessingException if there is an error in JSON processing
+     */
+    private ClaimInformation getClaimInformationForTally(Long inboundId) throws JsonProcessingException {
+        ClaimInformation claimInformation = new ClaimInformation();
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        if (inboundDetails == null) {
+            claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
+            claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+            claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+            claimInformation.setWeightShortageClaim(new ArrayList<>());
+            claimInformation.setUnloadingReportClaim(new ArrayList<>());
+            claimInformation.setLateArrivalClaim(new ArrayList<>());
+            return claimInformation;
+        }
+        claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
         } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
@@ -1316,6 +1359,45 @@ public class InboundService extends BaseService {
             claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
         return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
 //        return claims;
+    }
+
+    /**
+     * claimsInformationForTallyPreview
+     * <p>
+     * Duplicate of {@link #claimsInformationForTally} used exclusively by
+     * {@link #getPurchaseVoucherPreview}.  Differences from the original:
+     * <ul>
+     *   <li>Uses {@link #getClaimInformationForTally} which fetches by ID without a
+     *       per-user mill-scope filter, so valid records are never rejected with 404.</li>
+     *   <li>Guards against a {@code null} shipment before accessing freight amount.</li>
+     * </ul>
+     *
+     * @param inboundingDTO the InboundingDTO containing inbound details
+     * @return a list of Claims objects
+     */
+    @SneakyThrows
+    private List<Claims> claimsInformationForTallyPreview(InboundingDTO inboundingDTO) {
+        List<Claims> claims = new ArrayList<>();
+        ClaimInformation claimInformation = getClaimInformationForTally(inboundingDTO.getId());
+        claimInformation.getWeightShortageClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
+                    .build());
+        });
+        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription("on " + claim.otherValue() + "%")
+                    .build());
+        });
+        claimInformation.getUnloadingReportClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(claim.fieldData() + " no of bags")
+                    .build());
+        });
+        if (inboundingDTO.getShipment() != null && Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
+//            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
+        return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
     }
 
     /**

@@ -1,11 +1,12 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.dto.request_response.tally;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
 import jakarta.validation.constraints.NotBlank;
@@ -37,6 +38,7 @@ public class TallyPurchaseVoucher {
     private double discount;
     private double soudaRetention;
     private double unloadingCharges;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate date;
     @NotBlank(message = "Broker Code is required")
     private String brokerCode;
