@@ -19,7 +19,7 @@ import org.hibernate.envers.Audited;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "temporary_ledger", uniqueConstraints = @UniqueConstraint(columnNames = "name"))
+@Table(name = "temporary_leader", uniqueConstraints = @UniqueConstraint(columnNames = "name"))
 @DynamicUpdate
 @Audited
 public class TemporaryLeader extends BaseEntity {
