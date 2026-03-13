@@ -98,6 +98,18 @@ public class RetailerService extends BrokerAppBaseService {
         if (retailerDTO.getAssociatedRegion() != null && !regionRepo.existsById(retailerDTO.getAssociatedRegion())) {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null));
         }
+
+        // If whatsappNumber is absent, try to use contactNumber; if contactNumber is already
+        // taken as a whatsappNumber on another broker, fall back to a unique dummy value.
+        if (!StringUtils.hasLength(retailerDTO.getWhatsappNumber())) {
+            if (StringUtils.hasLength(retailerDTO.getContactNumber())
+                    && brokerRepo.findByWhatsappNumber(retailerDTO.getContactNumber()).isEmpty()) {
+                retailerDTO.setWhatsappNumber(retailerDTO.getContactNumber());
+            } else {
+                retailerDTO.setWhatsappNumber("DUMMY_" + UUID.randomUUID());
+            }
+        }
+
         Broker broker = brokerRepo.findByWhatsappNumber(retailerDTO.getWhatsappNumber())
                 .orElse(mapFromRetailerDtoToBroker(retailerDTO));
         broker.setSalesSupplier(true);

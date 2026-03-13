@@ -37,7 +37,6 @@ public class RetailerDto extends BaseDTO {
     private String contactNumber;
     private boolean isFavourite;
     private String profileImage;
-    @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
     private String email;
     private String state;
