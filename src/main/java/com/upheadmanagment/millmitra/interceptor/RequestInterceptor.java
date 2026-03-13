@@ -45,7 +45,8 @@ public class RequestInterceptor implements HandlerInterceptor {
             "/api/v1/mill-mitra/dispatch/process",
             "/api/v1/mill-mitra/dispatch/get-init/whatsapp",
             "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp",
-            "/api/v1/mill-mitra/tally/feedBack"
+            "/api/v1/mill-mitra/tally/feedBack",
+            "/api/v1/mill-mitra/inbounding/voucher-up/preview"
     );
 
     /**
