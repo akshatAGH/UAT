@@ -349,6 +349,7 @@ public class InboundService extends BaseService {
      */
 
         Set<Long> supplierIds = inboundDTOs.stream()
+                .filter(i -> i.getShipment() != null)
                 .map(i -> i.getShipment().getSupplierId())
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -385,7 +386,7 @@ public class InboundService extends BaseService {
 
                     inbound.setClaims(claimsInformationForTally(inbound));
 
-                    if (inbound.getShipment().getSupplierResponse() == null) {
+                    if (inbound.getShipment() != null && inbound.getShipment().getSupplierResponse() == null) {
                         Long supplierId = inbound.getShipment().getSupplierId();
                         if (supplierId != null) {
                             inbound.getShipment()
