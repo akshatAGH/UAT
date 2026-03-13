@@ -17,9 +17,9 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheck
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.ClaimReport;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.DynamicRecord;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundUpdateRequest;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
 import com.upheadmanagment.millmitra.entity.inventory.Godown;
@@ -335,23 +335,10 @@ public class InboundService extends BaseService {
 
     public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
         List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-
-        String millsJson;
-        if (Objects.isNull(millIds)) {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        } else {
-            millsJson = objectMapper.writeValueAsString(millIds);
-        }
 
         LocalDateTime start = fromDate.toLocalDate().atStartOfDay();
         LocalDateTime end = toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1);
-        List<InboundDetails> inboundEntities;
-        if (isAdmin) {
-            inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
-        } else {
-            inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetweenAndMillIdsWithin(saudaStatuses, start, end, millsJson);
-        }
+        List<InboundDetails> inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
 
         List<InboundingDTO> inboundDTOs = inboundEntities.stream()
                 .map(this::mapFromInboundDetailsEntity)
