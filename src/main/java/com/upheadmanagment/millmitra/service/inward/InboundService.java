@@ -430,6 +430,7 @@ public class InboundService extends BaseService {
                             inbound.getGodown() != null && inbound.getGodown().getName() != null ?
                                     inbound.getGodown().getName() : null
                     );
+                    voucher.setLess(inbound.getLess() != null ? inbound.getLess() : BigDecimal.ZERO);
 
                     return voucher;
 
