@@ -48,5 +48,7 @@ public interface WeightSyncRepo extends JpaRepository<WeightSync, Long> {
             @Param("from") LocalDateTime from,
             @Param("until") LocalDateTime until
     );
+
+    Optional<WeightSync> findByInwardIdAndDeletedFalse(Long id);
 }
 
