@@ -48,7 +48,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.Short
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
-import com.upheadmanagment.millmitra.entity.TemporaryLeader;
+import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.contactmanagement.*;

@@ -49,6 +49,12 @@ public class WeightSync {
     @Column(name = "timestamp", nullable = false)
     private LocalDateTime timestamp;
 
+    @Column(name = "shipment_id")
+    private Long shipmentId;
+
+    @Column(name = "inward_id")
+    private Long inwardId;
+
     @Column(name = "created_at", updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;

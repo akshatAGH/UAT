@@ -49,4 +49,8 @@ public class TallyPurchaseVoucher {
     @JsonProperty("godown-location")
     @NotBlank(message = "Godown Location is required")
     private String godownLocation;
+    private double less;
+    private double otherDedication;
+    private double tdsAmount;
+    private double rtgsAmount;
 }

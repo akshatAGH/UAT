@@ -4,10 +4,12 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.repository.helper;
+package com.upheadmanagment.millmitra.repository.tally;
 
-import com.upheadmanagment.millmitra.entity.TemporaryLeader;
+import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -26,5 +28,12 @@ public interface TemporaryLeaderRepo extends JpaRepository<TemporaryLeader, Long
     boolean existsByNameIgnoreCase(String name);
     
     Optional<TemporaryLeader> findByNameIgnoreCase(String name);
+
+    @Query("""
+       SELECT t 
+       FROM TemporaryLeader t
+       WHERE LOWER(t.name) IN :names
+       """)
+    List<TemporaryLeader> findByNameInIgnoreCase(@Param("names") List<String> names);
 
 }
