@@ -664,20 +664,6 @@ public class BaseService {
             } else {
                 weightOptional.ifPresent(inwardWeight -> {
                     shortage.set(Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO));
-                    if (inwardWeight.getGrossWeight() == null) {
-                        weightSyncRepo.findByInwardIdAndDeletedFalse(inwardWeight.getId()).ifPresent(
-                                syncData -> {
-                                    inwardWeight.setGrossWeight(syncData.getGrossWeight());
-                                    inwardWeight.setTareWeight(syncData.getTareWeight());
-                                    BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
-                                            Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
-                                    );
-                                    if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
-                                        inwardWeight.setNetWeight(netWeight);
-                                    }
-                                }
-                        );
-                    }
                     if (inwardWeight.getNetWeight() == null) {
                         display.set(false);
                     }
@@ -762,6 +748,20 @@ public class BaseService {
             } else if (supplierResp != null && StringUtils.hasLength(supplierResp.getBankAddress())) {
                 dto.setBankAddress(supplierResp.getBankAddress());
             }
+        }
+        if (dto.getInwardWeight().getGrossWeight() == null) {
+            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(
+                    syncData -> {
+                        dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
+                        dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
+                        BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
+                                Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
+                        );
+                        if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
+                            dto.getInwardWeight().setNetWeight(netWeight);
+                        }
+                    }
+            );
         }
         return dto;
     }
