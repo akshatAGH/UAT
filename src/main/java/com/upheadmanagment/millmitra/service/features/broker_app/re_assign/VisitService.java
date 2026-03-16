@@ -252,10 +252,11 @@ public class VisitService extends BrokerAppBaseService {
             millIdsJson = objectMapper.writeValueAsString(Objects.requireNonNullElseGet(millIds, List::of));
         }
 
-        if (isAll)
-            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, statusJson, millIdsJson, pageable);
-        else
-            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, millIdsJson, pageable);
+//        if (isAll)
+//            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, statusJson, millIdsJson, pageable);
+//        else
+        visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, statusJson, millIdsJson, pageable);
+//            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, millIdsJson, pageable);
 
         // Get all visits from the page
         List<Visit> visits = visitPage.getContent();
