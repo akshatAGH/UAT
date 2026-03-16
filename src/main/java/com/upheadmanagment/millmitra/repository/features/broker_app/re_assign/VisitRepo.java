@@ -32,9 +32,18 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
                 SELECT * FROM visit v WHERE v.deleted = false
                 AND (:userId IS NULL OR v.user_id = :userId)
                 AND ( (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate) OR DATE(v.re_visit_date) = :visitDate )
-                AND (:status IS NULL OR v.visit_status = :status)
+                AND (:status IS NULL OR JSON_CONTAINS(cast(:status as JSON), JSON_QUOTE(v.visit_status)))
                 AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
-            """, nativeQuery = true)
+                ORDER BY v.created_at DESC
+            """,
+            countQuery = """
+                SELECT COUNT(*) FROM visit v WHERE v.deleted = false
+                AND (:userId IS NULL OR v.user_id = :userId)
+                AND ( (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate) OR DATE(v.re_visit_date) = :visitDate )
+                AND (:status IS NULL OR JSON_CONTAINS(cast(:status as JSON), JSON_QUOTE(v.visit_status)))
+                AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
+            """,
+            nativeQuery = true)
     Page<Visit> findAllByFilter(
             @Param("userId") Long userId,
             @Param("visitDate") LocalDate visitDate,
@@ -48,7 +57,15 @@ public interface VisitRepo extends JpaRepository<Visit, Long> {
                 AND (v.user_id = :userId)
                 AND ( (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate) OR DATE(v.re_visit_date) = :visitDate )
                 AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
-            """, nativeQuery = true)
+                ORDER BY v.created_at DESC
+            """,
+            countQuery = """
+                SELECT COUNT(*) FROM visit v WHERE v.deleted = false
+                AND (v.user_id = :userId)
+                AND ( (:visitDate IS NULL OR DATE(v.visit_start) = :visitDate) OR DATE(v.re_visit_date) = :visitDate )
+                AND (:millIds IS NULL OR JSON_OVERLAPS( v.associated_mill_ids, cast(:millIds as JSON)) )
+            """,
+            nativeQuery = true)
     Page<Visit> findAllByFilter(
             @Param("userId") Long userId,
             @Param("visitDate") LocalDate visitDate,

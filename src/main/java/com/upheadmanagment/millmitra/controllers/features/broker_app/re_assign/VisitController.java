@@ -87,12 +87,12 @@ public class VisitController {
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate visitDate,
-            @RequestParam(required = false) String status,
+            @RequestParam(required = false) List<String> statuses,
             @RequestParam(required = false) Long millId) throws AppException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(visitService.getAllVisits(page, size, userId, visitDate, status, millId));
+        response.setData(visitService.getAllVisits(page, size, userId, visitDate, statuses, millId));
         return ResponseEntity.ok(response);
     }
 

@@ -210,10 +210,11 @@ public class VisitService extends BrokerAppBaseService {
             Integer size,
             Long userId,
             LocalDate visitDate,
-            String status,
+            List<String> statuses,
             Long millId) throws AppException, InvalidArgumentException, JsonProcessingException {
 
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
+        String statusJson = (statuses != null && !statuses.isEmpty()) ? objectMapper.writeValueAsString(statuses) : null;
         Page<Visit> visitPage;
 
         Set<Long> visitIdsWithOrders = orderRepo.findAll(
@@ -252,7 +253,7 @@ public class VisitService extends BrokerAppBaseService {
         }
 
         if (isAll)
-            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, status, millIdsJson, pageable);
+            visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, statusJson, millIdsJson, pageable);
         else
             visitPage = visitRepo.findAllByFilter(effectiveUserId, visitDate, millIdsJson, pageable);
 
