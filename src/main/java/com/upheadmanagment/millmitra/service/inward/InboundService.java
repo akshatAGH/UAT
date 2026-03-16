@@ -34,6 +34,7 @@ import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.enums.purchase.form.FormSuffix;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
@@ -188,6 +189,7 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.reflectionDeduction(), inboundDetails::setReflectionDeduction);
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalMoisture(), inboundDetails::setFinalMoisture);
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalRefraction(), inboundDetails::setFinalRefraction);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.rtgsAmount(), inboundDetails::setRtgsAmount);
 
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
@@ -344,10 +346,6 @@ public class InboundService extends BaseService {
                 .map(this::mapFromInboundDetailsEntity)
                 .toList();
 
-    /*
-        -------- REMOVE N+1 FOR SUPPLIERS --------
-     */
-
         Set<Long> supplierIds = inboundDTOs.stream()
                 .filter(i -> i.getShipment() != null)
                 .map(i -> i.getShipment().getSupplierId())
@@ -361,10 +359,6 @@ public class InboundService extends BaseService {
                                 Party::getId,
                                 this::mapFromPartyEntity
                         ));
-    /*
-        -------- REMOVE N+1 FOR SAUDA --------
-     */
-
         Set<Long> saudaIds = inboundDTOs.stream()
                 .map(InboundingDTO::getSaudaId)
                 .collect(Collectors.toSet());
@@ -376,10 +370,6 @@ public class InboundService extends BaseService {
                                 SaudaBook::getId,
                                 saudaService::mapToSaudaBookEntity
                         ));
-
-    /*
-        -------- BUILD TALLY VOUCHERS --------
-     */
 
         return inboundDTOs.stream()
                 .map(inbound -> {
@@ -405,10 +395,9 @@ public class InboundService extends BaseService {
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
                     voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
                     voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
-                    voucher.setDiscount(
-                            inbound.getAdditionalDeduction() != null ?
-                                    inbound.getAdditionalDeduction().doubleValue() : 0
-                    );
+                    double discountCollect = inbound.getSauda() != null ?
+                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
+                    voucher.setDiscount(discountCollect);
                     voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
                             sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
                     );
@@ -430,7 +419,27 @@ public class InboundService extends BaseService {
                             inbound.getGodown() != null && inbound.getGodown().getName() != null ?
                                     inbound.getGodown().getName() : null
                     );
-                    voucher.setLess(inbound.getLess() != null ? inbound.getLess() : BigDecimal.ZERO);
+                    voucher.setLess(
+                            inbound.getLess() != null ? inbound.getLess().doubleValue() :
+                                    voucher.getQuantity() * 0.01
+                    );
+
+                    // TDS amount: 1% of (quantity × rate) when tdsApplicable is true
+                    if (inbound.isTdsApplicable()) {
+                        double purchaseValue = voucher.getQuantity() * voucher.getRate();
+                        double tdsPercentage = (inbound.getShipment().getSupplierResponse() != null
+                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() != null
+                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() : 0 : 0) / 100;
+                        voucher.setTdsAmount(BigDecimal.valueOf(purchaseValue * tdsPercentage)
+                                .setScale(2, RoundingMode.HALF_UP).doubleValue());
+                    } else {
+                        voucher.setTdsAmount(0);
+                    }
+
+                    // RTGS amount stored on the inbound record
+                    voucher.setRtgsAmount(
+                            inbound.getRtgsAmount() != null ? inbound.getRtgsAmount().doubleValue() : 0
+                    );
 
                     return voucher;
 

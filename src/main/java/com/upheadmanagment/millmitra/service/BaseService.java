@@ -48,7 +48,6 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.Short
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
-import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.contactmanagement.*;
@@ -86,6 +85,7 @@ import com.upheadmanagment.millmitra.entity.settings.purchase.ShortageMargin;
 import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.entity.settings.purchase.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
+import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.Language;
@@ -120,6 +120,7 @@ import com.upheadmanagment.millmitra.repository.sauda.sales.*;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportRequestRepo;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSaudaRepo;
 import com.upheadmanagment.millmitra.repository.setting.*;
+import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -287,6 +288,8 @@ public class BaseService {
     private InventoryStockReportRepo inventoryStockReportRepo;
     @Autowired
     private GodownRepo godownRepo;
+    @Autowired
+    private WeightSyncRepo weightSyncRepo;
 
 
     /**
@@ -745,6 +748,20 @@ public class BaseService {
             } else if (supplierResp != null && StringUtils.hasLength(supplierResp.getBankAddress())) {
                 dto.setBankAddress(supplierResp.getBankAddress());
             }
+        }
+        if (dto.getInwardWeight().getGrossWeight() == null) {
+            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(
+                    syncData -> {
+                        dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
+                        dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
+                        BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
+                                Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
+                        );
+                        if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
+                            dto.getInwardWeight().setNetWeight(netWeight);
+                        }
+                    }
+            );
         }
         return dto;
     }

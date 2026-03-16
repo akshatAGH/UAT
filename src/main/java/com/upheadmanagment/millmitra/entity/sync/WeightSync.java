@@ -6,11 +6,9 @@
 
 package com.upheadmanagment.millmitra.entity.sync;
 
+import com.upheadmanagment.millmitra.entity.BaseEntity;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.DynamicUpdate;
 
@@ -24,6 +22,7 @@ import java.time.LocalDateTime;
  * @author SUNIT MAL
  * @since 11-03-26
  */
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
 @AllArgsConstructor
@@ -31,7 +30,7 @@ import java.time.LocalDateTime;
 @Builder
 @Table(name = "weight_sync")
 @DynamicUpdate
-public class WeightSync {
+public class WeightSync extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,6 +47,12 @@ public class WeightSync {
 
     @Column(name = "timestamp", nullable = false)
     private LocalDateTime timestamp;
+
+    @Column(name = "shipment_id")
+    private Long shipmentId;
+
+    @Column(name = "inward_id")
+    private Long inwardId;
 
     @Column(name = "created_at", updatable = false)
     @CreationTimestamp

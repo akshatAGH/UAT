@@ -7,12 +7,17 @@
 package com.upheadmanagment.millmitra.service.sync;
 
 import com.upheadmanagment.millmitra.dto.request_response.sync.WeightSyncRequest;
+import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
+import com.upheadmanagment.millmitra.entity.inward.Shipment;
 import com.upheadmanagment.millmitra.entity.sync.WeightSync;
+import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
+import com.upheadmanagment.millmitra.repository.inward.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -39,7 +44,12 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class WeightSyncService {
 
+    // Keep linkage window tightly bounded; never match stale rows beyond 2 days.
+    private static final long LINKAGE_WINDOW_DAYS = 2L;
+
     private final WeightSyncRepo weightSyncRepo;
+    private final ShipmentRepo shipmentRepo;
+    private final InboundDetailsRepo inboundDetailsRepo;
 
     /**
      * Persists a weight sync payload.
@@ -49,6 +59,9 @@ public class WeightSyncService {
      */
     @Transactional
     public WeightSync saveWeightSync(WeightSyncRequest request) {
+        LocalDateTime effectiveTimestamp = request.getTimestamp() != null ? request.getTimestamp() : LocalDateTime.now();
+        request.setTimestamp(effectiveTimestamp);
+
         log.info("WeightSync received | truck: {} | gross: {} | tare: {} | timestamp: {}",
                 request.getTruckNumber(), request.getGrossWeight(),
                 request.getTareWeight(), request.getTimestamp());
@@ -76,6 +89,7 @@ public class WeightSyncService {
      */
     private WeightSync handleTareWeight(WeightSyncRequest request) {
         LocalDateTime incomingTs = request.getTimestamp();
+        LinkageIds linkageIds = resolveLinkageIds(request.getTruckNumber(), incomingTs);
 
         // search window: start of previous day → end of current day
         LocalDateTime windowStart = incomingTs.toLocalDate().minusDays(1).atStartOfDay();
@@ -89,6 +103,12 @@ public class WeightSyncService {
             log.info("Tare merge: updating existing WeightSync id={} (truck={}) with tareWeight={}",
                     record.getId(), record.getTruckNumber(), request.getTareWeight());
             record.setTareWeight(request.getTareWeight());
+            if (record.getShipmentId() == null) {
+                record.setShipmentId(linkageIds.shipmentId());
+            }
+            if (record.getInwardId() == null) {
+                record.setInwardId(linkageIds.inwardId());
+            }
             WeightSync saved = weightSyncRepo.save(record);
             log.info("WeightSync id={} updated with tare weight", saved.getId());
             return saved;
@@ -100,16 +120,47 @@ public class WeightSyncService {
 
     /** Creates and persists a brand-new WeightSync row from the request. */
     private WeightSync insertNew(WeightSyncRequest request) {
+        LinkageIds linkageIds = resolveLinkageIds(request.getTruckNumber(), request.getTimestamp());
+
         WeightSync entity = WeightSync.builder()
                 .truckNumber(request.getTruckNumber())
                 .grossWeight(request.getGrossWeight())
                 .tareWeight(request.getTareWeight())
                 .timestamp(request.getTimestamp())
+                .shipmentId(linkageIds.shipmentId())
+                .inwardId(linkageIds.inwardId())
                 .build();
 
         WeightSync saved = weightSyncRepo.save(entity);
         log.info("WeightSync inserted with id: {}", saved.getId());
         return saved;
+    }
+
+    private LinkageIds resolveLinkageIds(String truckNumber, LocalDateTime referenceTs) {
+        if (!StringUtils.hasText(truckNumber) || referenceTs == null) {
+            return LinkageIds.empty();
+        }
+
+        LocalDateTime windowStart = referenceTs.minusDays(LINKAGE_WINDOW_DAYS);
+        Optional<Shipment> shipment = shipmentRepo
+                .findTopByTruckNumberIgnoreCaseAndDeletedFalseAndCreatedAtBetweenOrderByCreatedAtDesc(
+                        truckNumber.trim(), windowStart, referenceTs.plusSeconds(1));
+
+        if (shipment.isEmpty()) {
+            return LinkageIds.empty();
+        }
+
+        Long shipmentId = shipment.get().getId();
+        Optional<InboundDetails> inbound = inboundDetailsRepo.findTopByShipmentIdAndDeletedFalseOrderByCreatedAtDesc(shipmentId);
+
+        Long inwardId = inbound.map(InboundDetails::getId).orElse(null);
+        return new LinkageIds(shipmentId, inwardId);
+    }
+
+    private record LinkageIds(Long shipmentId, Long inwardId) {
+        private static LinkageIds empty() {
+            return new LinkageIds(null, null);
+        }
     }
 }
 
