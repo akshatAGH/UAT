@@ -85,7 +85,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/tally/voucher-sync").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/sync/weight").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/inbounding/voucher-up/preview").permitAll()
-                        .requestMatchers( "/api/v1/mill-mitra/temporary-leader").permitAll()
+                        // Permit all methods and sub-paths under temporary-leader
+                        .requestMatchers("/api/v1/mill-mitra/temporary-leader/**").permitAll()
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));
