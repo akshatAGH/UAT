@@ -763,6 +763,8 @@ public class BaseService {
                     }
             );
         }
+
+        dto.setAvgQualityCheckReport(calculateAverageQualityCheckReport(dto.getInitialQualityCheckReport(), dto.getIntermediateQualityCheckReport(), dto.getFinalQualityCheckReport()));
         return dto;
     }
 
@@ -2020,5 +2022,77 @@ public class BaseService {
         }
 
         return dto;
+    }
+
+    private QualityCheckReportDTO calculateAverageQualityCheckReport(QualityCheckReportDTO... reports) {
+        if (reports == null) return null;
+
+        List<QualityCheckReportDTO> validReports = Arrays.stream(reports)
+                .filter(Objects::nonNull)
+                .toList();
+
+        if (validReports.isEmpty()) {
+            return null;
+        }
+
+        BigDecimal totalMoisture = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal totalHectorLiter = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal totalRefraction = BigDecimal.ZERO;
+        int refractionCount = 0;
+        BigDecimal totalGluten = BigDecimal.ZERO;
+        int glutenCount = 0;
+
+        for (QualityCheckReportDTO report : validReports) {
+            if (StringUtils.hasLength(report.getMoisture())) {
+                try {
+                    totalMoisture = totalMoisture.add(new BigDecimal(report.getMoisture()));
+                    moistureCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getHectorLiter())) {
+                try {
+                    totalHectorLiter = totalHectorLiter.add(new BigDecimal(report.getHectorLiter()));
+                    hectorLiterCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getRefraction())) {
+                try {
+                    totalRefraction = totalRefraction.add(new BigDecimal(report.getRefraction()));
+                    refractionCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getGluten())) {
+                try {
+                    totalGluten = totalGluten.add(new BigDecimal(report.getGluten()));
+                    glutenCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+        }
+
+        QualityCheckReportDTO avgReport = new QualityCheckReportDTO();
+        if (moistureCount > 0) {
+            avgReport.setMoisture(totalMoisture.divide(BigDecimal.valueOf(moistureCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (hectorLiterCount > 0) {
+            avgReport.setHectorLiter(totalHectorLiter.divide(BigDecimal.valueOf(hectorLiterCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (refractionCount > 0) {
+            avgReport.setRefraction(totalRefraction.divide(BigDecimal.valueOf(refractionCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (glutenCount > 0) {
+            avgReport.setGluten(totalGluten.divide(BigDecimal.valueOf(glutenCount), 2, RoundingMode.HALF_UP).toString());
+        }
+
+        return avgReport;
     }
 }
