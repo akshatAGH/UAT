@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.inventory;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
@@ -75,8 +76,7 @@ public class InventoryService extends BaseService {
 
 
     private List<Category> buildCategoriesWise(String millJson, Map<String, Map<String, List<Inventory>>> groupedData) throws JsonProcessingException {
-        @SuppressWarnings("unchecked")
-        List<Long> millIds = objectMapper.readValue(millJson, List.class);
+        List<Long> millIds = objectMapper.readValue(millJson, new TypeReference<List<Long>>() {});
 
         return groupedData.values().stream().map(stringListMap -> {
             Inventory sampleInventory = stringListMap.values().stream().flatMap(List::stream).findFirst().orElse(null);
