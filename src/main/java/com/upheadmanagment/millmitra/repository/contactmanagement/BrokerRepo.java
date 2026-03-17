@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -112,4 +113,31 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND b.associatedTrader IN :traderIds AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
     Page<Broker> searchAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(@Param("traderIds") Collection<Long> traderIds, @Param("search") String search, Pageable pageable);
+
+    // --- Date-range-aware paginated queries (createdAt filter pushed to DB so pagination is unaffected) ---
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false " +
+            "AND (:from IS NULL OR b.createdAt >= :from) AND (:to IS NULL OR b.createdAt <= :to)")
+    Page<Broker> findAllAndSalesSupplierTrueWithDateRange(
+            @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false " +
+            "AND (:from IS NULL OR b.createdAt >= :from) AND (:to IS NULL OR b.createdAt <= :to) " +
+            "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Broker> searchAllBySalesSupplierTrueWithDateRange(
+            @Param("search") String search, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false " +
+            "AND b.associatedTrader IN :traderIds " +
+            "AND (:from IS NULL OR b.createdAt >= :from) AND (:to IS NULL OR b.createdAt <= :to)")
+    Page<Broker> findAllByAssociatedTraderInAndSalesSupplierTrueWithDateRange(
+            @Param("traderIds") Collection<Long> traderIds, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false " +
+            "AND b.associatedTrader IN :traderIds " +
+            "AND (:from IS NULL OR b.createdAt >= :from) AND (:to IS NULL OR b.createdAt <= :to) " +
+            "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Broker> searchAllByAssociatedTraderInAndSalesSupplierTrueWithDateRange(
+            @Param("traderIds") Collection<Long> traderIds, @Param("search") String search,
+            @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
 }

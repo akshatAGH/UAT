@@ -37,6 +37,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -188,25 +191,42 @@ public class RetailerService extends BrokerAppBaseService {
      * <p>
      * ADMIN / SALE_HEAD see all; SALE_MANAGER only sees brokers belonging to
      * traders they are assigned to.
+     * <p>
+     * The date range filter is pushed directly into the SQL query so that
+     * pagination totals remain accurate.
      *
-     * @param page   zero-based page index.
-     * @param size   page size.
-     * @param search optional free-text search (name / whatsapp / contact).
+     * @param page     zero-based page index.
+     * @param size     page size.
+     * @param search   optional free-text search (name / whatsapp / contact).
+     * @param fromDate optional start date (inclusive) filter on {@code createdAt}.
+     * @param toDate   optional end date (inclusive) filter on {@code createdAt}.
      * @return paged result wrapped in {@link ContainWithPageInformation}.
      */
-    public ContainWithPageInformation getAllRetailers(int page, int size, String search) throws AppException, InvalidArgumentException {
+    public ContainWithPageInformation getAllRetailers(int page, int size, String search, LocalDate fromDate, LocalDate toDate) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
         String finalSearch = (search != null) ? search.trim() : null;
         boolean hasSearch = finalSearch != null && !finalSearch.isEmpty();
+
+        // Convert LocalDate boundaries to LocalDateTime (start-of-day / end-of-day)
+        LocalDateTime from = (fromDate != null) ? fromDate.atStartOfDay() : null;
+        LocalDateTime to   = (toDate   != null) ? toDate.atTime(LocalTime.MAX) : null;
+        boolean hasDateRange = from != null || to != null;
+
         Page<Broker> brokerPage;
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
-            brokerPage = hasSearch
-                    ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
-                    : brokerRepo.findAllAndSalesSupplierTrue(pageable);
+            if (hasDateRange) {
+                brokerPage = hasSearch
+                        ? brokerRepo.searchAllBySalesSupplierTrueWithDateRange(finalSearch, from, to, pageable)
+                        : brokerRepo.findAllAndSalesSupplierTrueWithDateRange(from, to, pageable);
+            } else {
+                brokerPage = hasSearch
+                        ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
+                        : brokerRepo.findAllAndSalesSupplierTrue(pageable);
+            }
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
@@ -218,14 +238,26 @@ public class RetailerService extends BrokerAppBaseService {
                         new Pagination(page, 0, 0)
                 );
             }
-            brokerPage = hasSearch
-                    ? brokerRepo.searchAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds, finalSearch, pageable)
-                    : brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds, pageable);
+            if (hasDateRange) {
+                brokerPage = hasSearch
+                        ? brokerRepo.searchAllByAssociatedTraderInAndSalesSupplierTrueWithDateRange(assignedTraderIds, finalSearch, from, to, pageable)
+                        : brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueWithDateRange(assignedTraderIds, from, to, pageable);
+            } else {
+                brokerPage = hasSearch
+                        ? brokerRepo.searchAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds, finalSearch, pageable)
+                        : brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds, pageable);
+            }
         } else {
             // Fallback
-            brokerPage = hasSearch
-                    ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
-                    : brokerRepo.findAllAndSalesSupplierTrue(pageable);
+            if (hasDateRange) {
+                brokerPage = hasSearch
+                        ? brokerRepo.searchAllBySalesSupplierTrueWithDateRange(finalSearch, from, to, pageable)
+                        : brokerRepo.findAllAndSalesSupplierTrueWithDateRange(from, to, pageable);
+            } else {
+                brokerPage = hasSearch
+                        ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
+                        : brokerRepo.findAllAndSalesSupplierTrue(pageable);
+            }
         }
 
         Set<Long> associatedTraderIds = brokerPage.getContent().stream()
@@ -276,14 +308,17 @@ public class RetailerService extends BrokerAppBaseService {
 
     /**
      * getAllRetailers (list) – Returns a flat list of sales brokers, optionally
-     * filtered by region and/or associated trader (party).
+     * filtered by region, associated trader (party), free-text search, and/or
+     * a date range on {@code createdAt}.
      *
      * @param regionId optional region filter.
      * @param partyId  optional trader (party) filter.
      * @param search   optional free-text search.
+     * @param fromDate optional start date (inclusive) for the {@code createdAt} filter.
+     * @param toDate   optional end date (inclusive) for the {@code createdAt} filter.
      * @return list of matching brokers as RetailerDto objects.
      */
-    public List<RetailerDto> getAllRetailers(Long regionId, Long partyId, String search) throws AppException, InvalidArgumentException {
+    public List<RetailerDto> getAllRetailers(Long regionId, Long partyId, String search, LocalDate fromDate, LocalDate toDate) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
@@ -305,6 +340,7 @@ public class RetailerService extends BrokerAppBaseService {
                                 || (b.getContactNumber() != null && b.getContactNumber().contains(search)))
                         .toList();
             }
+            brokers = applyDateRangeFilter(brokers, fromDate, toDate);
             return brokers.stream().map(this::mapFromBrokerToRetailerDto).toList();
         }
 
@@ -353,7 +389,26 @@ public class RetailerService extends BrokerAppBaseService {
             }
         }
 
+        brokers = applyDateRangeFilter(brokers, fromDate, toDate);
         return brokers.stream().map(this::mapFromBrokerToRetailerDto).toList();
+    }
+
+    /**
+     * Filters a list of brokers by createdAt date range.
+     * Both {@code fromDate} and {@code toDate} are optional and inclusive.
+     */
+    private List<Broker> applyDateRangeFilter(List<Broker> brokers, LocalDate fromDate, LocalDate toDate) {
+        if (fromDate == null && toDate == null) {
+            return brokers;
+        }
+        return brokers.stream()
+                .filter(b -> {
+                    if (b.getCreatedAt() == null) return false;
+                    LocalDate createdDate = b.getCreatedAt().toLocalDate();
+                    return (fromDate == null || !createdDate.isBefore(fromDate))
+                            && (toDate == null || !createdDate.isAfter(toDate));
+                })
+                .toList();
     }
 
     /**
