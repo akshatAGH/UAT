@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inventory.record.Inven
 import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.inventory.InventoryActionService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -43,6 +44,7 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @PostMapping("/raise-request")
+    @TrackFeature("INVENTORY_REQUISATION_CREATE")
     public ResponseEntity<Object> createInventoryRequest(@RequestBody InventoryRequestBody requestBody) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -62,6 +64,7 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @PutMapping("/update-request")
+    @TrackFeature("INVENTORY_CONSUMPTION_UPDATE")
     public ResponseEntity<Object> inventoryConsumptionRequest(@RequestBody InventoryRequestBody requestBody) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -241,6 +244,7 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @GetMapping("/approve-store-head")
+    @TrackFeature("INVENTORY_SH_APPROVAL")
     public ResponseEntity<Object> approveStoreHead(@RequestParam(name = "requisitionID") String requisitionID, @RequestParam(name = "requestStatus", required = false) InventoryEnums.ApprovalStatus requestStatus) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -261,6 +265,7 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @GetMapping("/approve-dept-head")
+    @TrackFeature("INVENTORY_DH_APPROVAL")
     public ResponseEntity<Object> approveDeptHead(@RequestParam(name = "requisitionID") String requisitionID, @RequestParam(name = "requestStatus", required = false) InventoryEnums.ApprovalStatus requestStatus) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -281,6 +286,7 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @PutMapping("/edit-delivery")
+    @TrackFeature("INVENTORY_DELIVERY_UPDATE")
     public ResponseEntity<Object> editDelivery(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -320,6 +326,7 @@ public class InventoryActionController {
      * @since 21-07-25
      */
     @PutMapping("/edit-by-request")
+    @TrackFeature("INVENTORY_REQUEST_UPDATE")
     public ResponseEntity<Object> editByRequest(@RequestBody InventoryRequestResponseDTO inventoryRequestResponseDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

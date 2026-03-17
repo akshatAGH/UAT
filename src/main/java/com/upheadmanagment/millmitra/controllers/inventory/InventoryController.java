@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.service.inventory.InventoryService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -205,6 +206,7 @@ public class InventoryController {
      * @since 21-07-25
      */
     @GetMapping("/get/inventory/stock/report")
+    @TrackFeature("INVENTORY_STOCK_REPORT")
     public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date,
                                                           @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
                                                           @RequestParam(value = "to-date", required = false) LocalDateTime toDate,

@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.controllers.dashboard;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.service.dashboard.SalesDashboardService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,7 @@ public class SalesDashboardController {
     private final SalesDashboardService salesDashboardService;
 
     @GetMapping("/get-sales-dashboard")
+    @TrackFeature("DASHBOARD_SALES")
     public ResponseEntity<Object> getSalesDashboard(
             @RequestParam(name = "millId", required = false) Long millId,
             @RequestParam(name = "requestDate", required = false) LocalDate requestDate

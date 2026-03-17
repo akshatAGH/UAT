@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -18,9 +18,10 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheck
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.service.other.PdfGeneratorService;
 import com.upheadmanagment.millmitra.service.inward.qc.FormDataService;
 import com.upheadmanagment.millmitra.service.inward.qc.QualityCheckService;
+import com.upheadmanagment.millmitra.service.other.PdfGeneratorService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -50,11 +51,11 @@ public class QCServiceController {
      *
      * @param qualityCheckMarginValuesDTO the DTO containing details for the QC parameter to be created
      * @return ResponseEntity containing a GlobalResponse with the created QC parameter details
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows the creation of a new Quality Check Parameter in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/QcService/QcParameter/create}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PostMapping("/QcParameter/create")
     public ResponseEntity<Object> createQCParameter(@RequestBody QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) throws InvalidArgumentException {
@@ -70,12 +71,12 @@ public class QCServiceController {
      *
      * @param qualityCheckMarginValuesDTO the DTO containing updated details for the QC parameter
      * @return ResponseEntity containing a GlobalResponse with the updated QC parameter details
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws EntityNotFoundException  if the entity is not found
      * @implNote This endpoint allows the update of an existing Quality Check Parameter in the system.
      * @apiNote {@code PUT /api/v1/mill-mitra/QcService/QcParameter/update}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws EntityNotFoundException if the entity is not found
      */
     @PutMapping("/QcParameter/update")
     public ResponseEntity<Object> updateQCParameter(@RequestBody QualityCheckMarginValuesDTO qualityCheckMarginValuesDTO) throws InvalidArgumentException, EntityNotFoundException {
@@ -90,11 +91,11 @@ public class QCServiceController {
      * Retrieves all Quality Check Parameters.
      *
      * @return ResponseEntity containing a GlobalResponse with the list of all QC parameters
+     * @throws InvalidArgumentException if an error occurs while fetching the data
      * @implNote This endpoint fetches all Quality Check Parameters from the system.
      * @apiNote {@code GET /api/v1/mill-mitra/QcService/QcParameter/getAll}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if an error occurs while fetching the data
      */
     @GetMapping("/QcParameter/getAll")
     public ResponseEntity<Object> getAllQCParameter() throws InvalidArgumentException {
@@ -110,15 +111,16 @@ public class QCServiceController {
      *
      * @param qcFieldValuesDTO the DTO containing field values for the quality check
      * @return ResponseEntity containing a GlobalResponse with the saved quality report answer
+     * @throws EntityNotFoundException  if an entity is not found
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException             if an application-specific error occurs
+     * @throws JsonProcessingException  if there is an error processing JSON data
      * @implNote This endpoint allows saving the answers for a quality check report.
      * @apiNote {@code POST /api/v1/mill-mitra/QcService/Quality_Check/submit}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if an entity is not found
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException if an application-specific error occurs
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
+    @TrackFeature("PURCHASE_QC_REPORT_SUBMISSION")
     @PostMapping("/Quality_Check/submit")
     public ResponseEntity<Object> saveQualityReportAnswer(@RequestBody QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, InvalidArgumentException, AppException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -132,12 +134,12 @@ public class QCServiceController {
      * Retrieves the quality report form.
      *
      * @return ResponseEntity containing a GlobalResponse with the quality report form data
+     * @throws EntityNotFoundException  if an entity is not found
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint fetches the form data required for the quality check report.
      * @apiNote {@code GET /api/v1/mill-mitra/QcService/Quality_Check/get-form}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if an entity is not found
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @GetMapping("/Quality_Check/get-form")
     public ResponseEntity<Object> getQualityReportForm() throws EntityNotFoundException, InvalidArgumentException {
@@ -153,12 +155,12 @@ public class QCServiceController {
      *
      * @param requestId the ID of the request for which the PDF is to be generated
      * @return ResponseEntity containing the PDF as a byte array
+     * @throws EntityNotFoundException if an entity is not found
+     * @throws AppException            if an application-specific error occurs
      * @implNote This endpoint generates a PDF document based on the quality check report data.
      * @apiNote {@code GET /api/v1/mill-mitra/QcService/Quality_Check/generatePdf?requestId={requestId}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if an entity is not found
-     * @throws AppException if an application-specific error occurs
      */
     @GetMapping("/Quality_Check/generatePdf")
     public ResponseEntity<byte[]> generatePdf(@RequestParam Long requestId) throws EntityNotFoundException, AppException {
@@ -176,11 +178,11 @@ public class QCServiceController {
      *
      * @param requestDate the date for which the shipment list is requested
      * @return ResponseEntity containing a GlobalResponse with the shipment list
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint fetches a list of shipments based on the provided request date.
      * @apiNote {@code GET /api/v1/mill-mitra/QcService/Quality_Check/get-shipment-list?requestDate={requestDate}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @GetMapping("/Quality_Check/get-shipment-list")
     public ResponseEntity<Object> getShipmentList(@RequestParam LocalDateTime requestDate) throws InvalidArgumentException {
@@ -196,12 +198,12 @@ public class QCServiceController {
      *
      * @param id the ID of the quality check report to retrieve
      * @return ResponseEntity containing a GlobalResponse with the quality check report data
+     * @throws InvalidArgumentException if the provided ID is invalid
+     * @throws EntityNotFoundException  if no report is found with the given ID
      * @implNote This endpoint fetches the quality check report based on the provided ID.
      * @apiNote {@code GET /api/v1/mill-mitra/QcService/Quality_Check/report?id={id}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided ID is invalid
-     * @throws EntityNotFoundException if no report is found with the given ID
      */
     @GetMapping("/Quality_Check/report")
     public ResponseEntity<Object> getQualityReport(@RequestParam Long id) throws InvalidArgumentException, EntityNotFoundException {
@@ -218,12 +220,13 @@ public class QCServiceController {
      * @param shipmentId the ID of the shipment to start the quality check for
      * @param saudaId    the ID of the sauda to start the quality check for
      * @return ResponseEntity containing a GlobalResponse indicating success
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint initiates the quality check process for a specified shipment and sauda.
      * @apiNote {@code GET /api/v1/mill-mitra/QcService/Quality_Check/start?shipmentId={shipmentId}&saudaId={saudaId}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
+    @TrackFeature("PURCHASE_QC_PROCESS_INITIATION")
     @GetMapping("/Quality_Check/start")
     public ResponseEntity<Object> qcStartAt(@RequestParam Long shipmentId, @RequestParam Long saudaId) throws InvalidArgumentException {
         qualityCheckService.qcStartAt(shipmentId, saudaId);

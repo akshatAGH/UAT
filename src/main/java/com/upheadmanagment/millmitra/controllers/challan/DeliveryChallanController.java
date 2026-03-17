@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.challan.DeliveryChallanService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,7 @@ public class DeliveryChallanController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping
+    @TrackFeature("DELIVERY_CHALLAN_CREATE")
     public ResponseEntity<Object> createChallan(@RequestBody DeliveryChallanDTO dto) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
