@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.order.PaymentService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,7 @@ public class PaymentController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
+    @TrackFeature("PAYMENT_CREATE")
     public ResponseEntity<GlobalResponse<PaymentResponse>> createPayment(@RequestBody PaymentRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<PaymentResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -40,6 +42,7 @@ public class PaymentController {
     }
 
     @PutMapping("/update")
+    @TrackFeature("PAYMENT_UPDATE")
     public ResponseEntity<GlobalResponse<PaymentResponse>> updatePayment(@RequestBody PaymentRequest request) throws EntityNotFoundException {
         GlobalResponse<PaymentResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

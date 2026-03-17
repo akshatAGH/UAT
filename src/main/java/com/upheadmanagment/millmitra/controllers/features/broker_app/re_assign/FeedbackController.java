@@ -7,6 +7,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.re_assign.FeedbackService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ public class FeedbackController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
+    @TrackFeature("FEEDBACK_CREATE")
     public ResponseEntity<GlobalResponse<FeedbackResponse>> create(@RequestBody FeedbackRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<FeedbackResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -31,6 +33,7 @@ public class FeedbackController {
     }
 
     @PutMapping("/update")
+    @TrackFeature("FEEDBACK_UPDATE")
     public ResponseEntity<GlobalResponse<FeedbackResponse>> update(@RequestBody FeedbackRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<FeedbackResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

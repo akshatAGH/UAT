@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.attendance.AttendanceLocationService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ public class AttendanceLocationController {
      * Log location for the authenticated user (called every 1 minute from mobile app)
      */
     @PostMapping("/log")
+    @TrackFeature("ATTENDANCE_LOCATION_LOG")
     public ResponseEntity<GlobalResponse<LocationLogResponse>> logLocation(
             @Valid @RequestBody LocationLogRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<LocationLogResponse> response = new GlobalResponse<>();
@@ -72,6 +74,7 @@ public class AttendanceLocationController {
      * Get live locations for specific users (real-time tracking)
      */
     @PostMapping("/live")
+    @TrackFeature("ATTENDANCE_LOCATION_LIVE")
     public ResponseEntity<GlobalResponse<List<LiveLocationResponse>>> getLiveLocations(
             @RequestBody List<Long> userIds) throws AppException, InvalidArgumentException {
         GlobalResponse<List<LiveLocationResponse>> response = new GlobalResponse<>();
@@ -101,6 +104,7 @@ public class AttendanceLocationController {
      * This endpoint automatically fetches the user's attendance record and associates the location log with it
      */
     @PostMapping("/log-with-attendance")
+    @TrackFeature("ATTENDANCE_LOCATION_LOG_WITH_ATTENDANCE")
     public ResponseEntity<GlobalResponse<LocationLogResponse>> logLocationWithAttendance(
             @Valid @RequestBody LocationLogRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<LocationLogResponse> response = new GlobalResponse<>();

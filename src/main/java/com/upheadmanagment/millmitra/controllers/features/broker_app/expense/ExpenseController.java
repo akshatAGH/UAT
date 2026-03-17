@@ -9,6 +9,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.expense.ExpenseService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ public class ExpenseController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
+    @TrackFeature("EXPENSE_CREATE")
     public ResponseEntity<GlobalResponse<ExpenseResponse>> createExpense(@RequestBody ExpenseRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<ExpenseResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -36,6 +38,7 @@ public class ExpenseController {
     }
 
     @PutMapping("/update")
+    @TrackFeature("EXPENSE_UPDATE")
     public ResponseEntity<GlobalResponse<ExpenseResponse>> updateExpense(@RequestBody ExpenseRequest request) throws EntityNotFoundException {
         GlobalResponse<ExpenseResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -45,6 +48,7 @@ public class ExpenseController {
     }
 
     @PutMapping("/approve-or-reject")
+    @TrackFeature("EXPENSE_APPROVE_REJECT")
     public ResponseEntity<GlobalResponse<ExpenseResponse>> approveOrRejectExpense(
             @RequestParam(name = "expenseId") Long expenseId,
             @RequestParam(name = "status") ExpenseStatus status

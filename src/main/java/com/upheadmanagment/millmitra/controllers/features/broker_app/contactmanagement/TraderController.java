@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.Cust
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.TraderService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -41,6 +42,7 @@ public class TraderController implements BaseController {
      * @return ResponseEntity with success message
      */
     @PostMapping("/create")
+    @TrackFeature("TRADER_CREATE")
     public ResponseEntity<GlobalResponse<CustomerDto>> createTrader(@RequestParam("partyId") Long customerId) {
         GlobalResponse<CustomerDto> response = new GlobalResponse<>();
         response.setData(traderService.createTrader(customerId));
@@ -95,6 +97,7 @@ public class TraderController implements BaseController {
      * @return ResponseEntity with updated trader
      */
     @PostMapping("/{traderId}/sales-manager/{salesManagerId}")
+    @TrackFeature("TRADER_ASSIGN_SALES_MANAGER")
     public ResponseEntity<GlobalResponse<CustomerDto>> assignSalesManager(
             @PathVariable Long traderId,
             @PathVariable Long salesManagerId) {
@@ -113,6 +116,7 @@ public class TraderController implements BaseController {
      * @return ResponseEntity with updated trader
      */
     @PostMapping("/{traderId}/sales-managers")
+    @TrackFeature("TRADER_ASSIGN_SALES_MANAGERS")
     public ResponseEntity<GlobalResponse<CustomerDto>> assignMultipleSalesManagers(
             @PathVariable Long traderId,
             @RequestBody List<Long> salesManagerIds) {
@@ -149,6 +153,7 @@ public class TraderController implements BaseController {
      * @return ResponseEntity with updated trader
      */
     @PutMapping("/{traderId}/sales-managers")
+    @TrackFeature("TRADER_UPDATE_SALES_MANAGERS")
     public ResponseEntity<GlobalResponse<CustomerDto>> updateSalesManagers(
             @PathVariable Long traderId,
             @RequestBody List<Long> salesManagerIds) {

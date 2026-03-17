@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.order.Orde
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.features.broker_app.order.OrderService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,7 @@ public class OrderController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
+    @TrackFeature("ORDER_CREATE")
     public ResponseEntity<GlobalResponse<OrderResponse>> createOrder(@RequestBody OrderRequest request) {
         GlobalResponse<OrderResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -40,6 +42,7 @@ public class OrderController {
     }
 
     @PutMapping("/update")
+    @TrackFeature("ORDER_UPDATE")
     public ResponseEntity<GlobalResponse<OrderResponse>> updateOrder(@RequestBody OrderRequest request) throws EntityNotFoundException {
         GlobalResponse<OrderResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

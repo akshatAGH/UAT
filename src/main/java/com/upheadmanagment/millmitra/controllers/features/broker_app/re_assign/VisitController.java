@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.re_assign.VisitService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -37,6 +38,7 @@ public class VisitController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
+    @TrackFeature("VISIT_CREATE")
     public ResponseEntity<GlobalResponse<VisitResponse>> createVisit(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -46,6 +48,7 @@ public class VisitController {
     }
 
     @PostMapping("/sales-head/create")
+    @TrackFeature("VISIT_SALES_HEAD_CREATE")
     public ResponseEntity<GlobalResponse<VisitResponse>> createHeadVisit(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -55,6 +58,7 @@ public class VisitController {
     }
 
     @PutMapping("/update")
+    @TrackFeature("VISIT_UPDATE")
     public ResponseEntity<GlobalResponse<VisitResponse>> updateVisit(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -97,6 +101,7 @@ public class VisitController {
     }
 
     @PostMapping("/geotagging")
+    @TrackFeature("VISIT_GEOTAGGING")
     public ResponseEntity<GlobalResponse<VisitResponse>> addGeotag(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

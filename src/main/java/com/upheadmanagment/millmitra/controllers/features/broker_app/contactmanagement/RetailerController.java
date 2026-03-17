@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.RetailerService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -112,6 +113,7 @@ public class RetailerController {
      * @apiNote {@code POST /api/v1/mill-mitra/retailer/create}
      */
     @PostMapping("/create")
+    @TrackFeature("RETAILER_CREATE")
     public ResponseEntity<Object> createRetailer(@RequestBody @Valid RetailerDto retailerDTO) throws AppException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -148,6 +150,7 @@ public class RetailerController {
      * @apiNote {@code PUT /api/v1/mill-mitra/retailer/update}
      */
     @PutMapping("/update")
+    @TrackFeature("RETAILER_UPDATE")
     public ResponseEntity<Object> updateRetailer(@RequestBody @Valid RetailerDto retailerDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
