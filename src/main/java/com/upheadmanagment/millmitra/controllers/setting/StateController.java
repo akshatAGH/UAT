@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.State
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.setting.purchase.StateService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,11 +37,11 @@ public class StateController {
      * @param page the page number to retrieve (default is 0)
      * @param size the number of record per page (default is 10)
      * @return ResponseEntity containing a GlobalResponse with the list of states
+     * @throws InvalidArgumentException if the provided pagination parameters are invalid
      * @implNote This endpoint fetches all states with pagination support.
      * @apiNote {@code GET /api/v1/mill-mitra/state/getAll}
      * @author SUNIT MAL
      * @since 24-06-25
-     * @throws InvalidArgumentException if the provided pagination parameters are invalid
      */
     @GetMapping("/getAll")
     public ResponseEntity<Object> getAllStates(@RequestParam(defaultValue = "0", required = false) int page,
@@ -57,13 +58,14 @@ public class StateController {
      *
      * @param stateDTO the StateDTO containing details of the state to be created
      * @return ResponseEntity containing a GlobalResponse with the created state details
+     * @throws InvalidArgumentException if the provided state details are invalid
      * @implNote This endpoint allows the creation of a new state.
      * @apiNote {@code POST /api/v1/mill-mitra/state/createState}
      * @author SUNIT MAL
      * @since 24-06-25
-     * @throws InvalidArgumentException if the provided state details are invalid
      */
     @PostMapping("/createState")
+    @TrackFeature("STATE_CREATE")
     public ResponseEntity<GlobalResponse<Object>> createState(@RequestBody StateDTO stateDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stateService.createState(stateDTO));
@@ -78,12 +80,12 @@ public class StateController {
      *
      * @param id the ID of the state to be deleted
      * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @throws EntityNotFoundException  if no state is found for the given ID
+     * @throws InvalidArgumentException if the provided ID is invalid
      * @implNote This endpoint deletes a state based on the provided ID.
      * @apiNote {@code DELETE /api/v1/mill-mitra/state/deleteState?id={id}}
      * @author SUNIT MAL
      * @since 24-06-25
-     * @throws EntityNotFoundException if no state is found for the given ID
-     * @throws InvalidArgumentException if the provided ID is invalid
      */
     @DeleteMapping("/deleteState")
     public ResponseEntity<GlobalResponse<Object>> deleteState(@RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException, InvalidArgumentException {
@@ -99,14 +101,15 @@ public class StateController {
      *
      * @param stateDTO the StateDTO containing updated details of the state
      * @return ResponseEntity containing a GlobalResponse with the updated state details
+     * @throws EntityNotFoundException  if no state is found for the given ID
+     * @throws InvalidArgumentException if the provided state details are invalid
      * @implNote This endpoint allows editing an existing state.
      * @apiNote {@code PUT /api/v1/mill-mitra/state/editState}
      * @author SUNIT MAL
      * @since 24-06-25
-     * @throws EntityNotFoundException if no state is found for the given ID
-     * @throws InvalidArgumentException if the provided state details are invalid
      */
     @PutMapping("/editState")
+    @TrackFeature("STATE_EDIT")
     public ResponseEntity<GlobalResponse<Object>> editStateById(@RequestBody StateDTO stateDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(stateService.editState(stateDTO));

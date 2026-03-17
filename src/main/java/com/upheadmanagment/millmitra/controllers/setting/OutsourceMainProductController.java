@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.OutsourceMainProductDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.setting.sales.OutsourceMainProductService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +60,7 @@ public class OutsourceMainProductController {
      * @since 13-01-26
      */
     @PostMapping("/create")
+    @TrackFeature("OUTSOURCE_MAIN_PRODUCT_CREATE")
     public ResponseEntity<Object> createOutsourceMainProduct(@RequestBody OutsourceMainProductDTO outsourceMainProductDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(outsourceMainProductService.createOutsourceMainProduct(outsourceMainProductDTO));
@@ -79,6 +81,7 @@ public class OutsourceMainProductController {
      * @since 13-01-26
      */
     @PutMapping("/update")
+    @TrackFeature("OUTSOURCE_MAIN_PRODUCT_UPDATE")
     public ResponseEntity<Object> updateOutsourceMainProduct(@RequestBody OutsourceMainProductDTO outsourceMainProductDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(outsourceMainProductService.updateOutsourceMainProduct(outsourceMainProductDTO));
@@ -98,6 +101,7 @@ public class OutsourceMainProductController {
      * @since 13-01-26
      */
     @PutMapping("/update-all")
+    @TrackFeature("OUTSOURCE_MAIN_PRODUCT_BULK_UPDATE")
     public ResponseEntity<Object> updateBulkOutsourceMainProduct(@RequestBody List<OutsourceMainProductDTO> outsourceMainProductDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(outsourceMainProductService.bulkUpdateOutsourceMainProduct(outsourceMainProductDTO));

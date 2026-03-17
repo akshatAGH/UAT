@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.enums.sales.MillType;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.prices.OtherExpenseService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -110,6 +111,7 @@ public class OtherExpenseController {
      * Update an expense.
      */
     @PutMapping("/update")
+    @TrackFeature("OTHER_EXPENSE_UPDATE")
     public ResponseEntity<Object> update(@RequestBody OtherExpenseDTO dto)
             throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -135,6 +137,7 @@ public class OtherExpenseController {
      * Batch update expenses (only updates existing items, requires ID).
      */
     @PutMapping("/batch-update")
+    @TrackFeature("OTHER_EXPENSE_BATCH_UPDATE")
     public ResponseEntity<Object> batchUpdate(@RequestBody List<OtherExpenseDTO> expenses) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -147,6 +150,7 @@ public class OtherExpenseController {
      * Delete an expense.
      */
     @DeleteMapping("/delete")
+    @TrackFeature("OTHER_EXPENSE_DELETE")
     public ResponseEntity<Object> delete(@RequestParam Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
