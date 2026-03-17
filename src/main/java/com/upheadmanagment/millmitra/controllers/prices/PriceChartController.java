@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.prices.PriceChartUpdat
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.prices.PriceChartService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -120,6 +121,7 @@ public class PriceChartController {
      * - itemUpdates (optional): list of item updates with itemId and mrpPerUnit
      */
     @PutMapping("/update")
+    @TrackFeature("PRICE_CHART_UPDATE")
     public ResponseEntity<Object> update(@RequestBody PriceChartUpdateRequest request)
             throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -161,6 +163,7 @@ public class PriceChartController {
      * Delete a price chart (soft delete).
      */
     @DeleteMapping("/delete")
+    @TrackFeature("PRICE_CHART_DELETE")
     public ResponseEntity<Object> delete(@RequestParam Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

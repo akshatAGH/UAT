@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.inward.ShipmentService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,13 +38,14 @@ public class ShipmentController {
      *
      * @param requestDTO the DTO containing details of the shipment to be created
      * @return ResponseEntity containing a GlobalResponse with the created ShipmentDTO details
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows the creation of a new shipment.
      * @apiNote {@code POST /api/v1/mill-mitra/shipment/create}
      * @author SUNIT MAL
      * @since 24-06-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
+    @TrackFeature("PERFORM_TRUCK_ENTRY")
     @PostMapping("/create")
     public ResponseEntity<Object> createShipment(@RequestBody ShipmentDTO requestDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();

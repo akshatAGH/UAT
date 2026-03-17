@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.prices.PriceBookService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,13 +36,13 @@ public class PriceBookController {
      *
      * @param priceBookDTO the PriceBookDTO containing details for the price book to be created
      * @return ResponseEntity containing a GlobalResponse with the created price book details
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws EntityNotFoundException  if the entity is not found
      * @implNote This endpoint allows the creation of a new price book in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/price-book/create}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws EntityNotFoundException if the entity is not found
      */
     @PostMapping("/create")
     public ResponseEntity<Object> createPriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
@@ -57,15 +58,16 @@ public class PriceBookController {
      *
      * @param priceBookDTO the PriceBookDTO containing updated details for the price book
      * @return ResponseEntity containing a GlobalResponse with the updated price book details
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws EntityNotFoundException  if the entity is not found
      * @implNote This endpoint allows the update of an existing price book in the system.
      * @apiNote {@code PUT /api/v1/mill-mitra/price-book/update}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws EntityNotFoundException if the entity is not found
      */
     @PutMapping("/update")
+    @TrackFeature("PRICE_BOOK_UPDATE")
     public ResponseEntity<Object> updatePriceBook(@RequestBody @Valid PriceBookDTO priceBookDTO) throws AppException, InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -85,6 +87,7 @@ public class PriceBookController {
      * @since 21-07-25
      */
     @PutMapping("/batch-update")
+    @TrackFeature("PRICE_BOOK_BATCH_UPDATE")
     public ResponseEntity<Object> batchUpdatePriceBook(@RequestBody List<PriceBookDTO> priceBookDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -152,12 +155,12 @@ public class PriceBookController {
      *
      * @param id the ID of the price book to be deleted
      * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @throws InvalidArgumentException if the provided ID is invalid
+     * @throws AppException             if an application-specific error occurs
      * @implNote This endpoint allows the deletion of a price book from the system.
      * @apiNote {@code DELETE /api/v1/mill-mitra/price-book/delete?id={id}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided ID is invalid
-     * @throws AppException if an application-specific error occurs
      */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deletePriceBooks(@RequestParam(name = "id") Long id) throws InvalidArgumentException, AppException {
@@ -173,13 +176,14 @@ public class PriceBookController {
      *
      * @param id the ID of the price book to be reverted
      * @return ResponseEntity containing a GlobalResponse with the reverted price book details
+     * @throws AppException if an application-specific error occurs
      * @implNote This endpoint allows reverting a price book to its previous version.
      * @apiNote {@code PUT /api/v1/mill-mitra/price-book/revert?id={id}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
      */
     @PutMapping("/revert")
+    @TrackFeature("PRICE_BOOK_REVERT")
     public ResponseEntity<Object> revertPriceBook(@RequestParam Long id) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

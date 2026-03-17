@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.route.Rout
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.service.features.broker_app.route.RoutesService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -61,6 +62,7 @@ public class RoutesController implements BaseController {
      * @return ResponseEntity containing the created route.
      */
     @PostMapping("/create")
+    @TrackFeature("ROUTE_CREATE")
     public ResponseEntity<Object> createRoute(@RequestBody RoutesRequest routesRequest) {
         GlobalResponse<RoutesResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -77,6 +79,7 @@ public class RoutesController implements BaseController {
      * @throws AppException If the route is not found.
      */
     @PutMapping("/update")
+    @TrackFeature("ROUTE_UPDATE")
     public ResponseEntity<GlobalResponse<RoutesResponse>> updateRoute(@RequestBody RoutesRequest routesRequest) throws AppException {
         GlobalResponse<RoutesResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.enums.features.AttendanceStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.attendance.AttendanceService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -121,6 +122,7 @@ public class AttendanceController {
      * checkIn - Creates a new attendance record (check-in).
      */
     @PostMapping("/check-in")
+    @TrackFeature("ATTENDANCE_CHECK_IN")
     public ResponseEntity<GlobalResponse<AttendanceResponse>> attendanceCheckIn(@RequestBody CheckInRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<AttendanceResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -133,6 +135,7 @@ public class AttendanceController {
      * checkOut - Updates an existing attendance record with check-out details.
      */
     @PostMapping("/check-out")
+    @TrackFeature("ATTENDANCE_CHECK_OUT")
     public ResponseEntity<GlobalResponse<AttendanceResponse>> attendanceCheckOut() throws AppException, InvalidArgumentException {
         GlobalResponse<AttendanceResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -145,6 +148,7 @@ public class AttendanceController {
      * updateAttendanceRecord - Updates an existing attendance record.
      */
     @PutMapping("/update")
+    @TrackFeature("ATTENDANCE_UPDATE")
     public ResponseEntity<GlobalResponse<AttendanceResponse>> updateAttendanceRecord(@RequestBody AttendanceRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<AttendanceResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

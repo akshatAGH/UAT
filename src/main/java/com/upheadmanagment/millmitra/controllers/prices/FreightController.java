@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,11 +7,12 @@
 package com.upheadmanagment.millmitra.controllers.prices;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
-import com.upheadmanagment.millmitra.dto.request_response.prices.FreightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.prices.FreightDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.prices.FreightService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,11 +36,11 @@ public class FreightController {
      * Retrieves a list of freight record.
      *
      * @return ResponseEntity containing a GlobalResponse with the list of freight record
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint retrieves all freight record.
      * @apiNote {@code GET /api/v1/mill-mitra/freight/get}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getFreight() throws InvalidArgumentException {
@@ -73,12 +74,12 @@ public class FreightController {
      *
      * @param freightDTO the FreightDTO object containing the details of the freight to be created
      * @return ResponseEntity containing a GlobalResponse with the created freight record
+     * @throws EntityNotFoundException  if no entity is found for the given ID
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows the creation of a new freight record.
      * @apiNote {@code POST /api/v1/mill-mitra/freight/create}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws EntityNotFoundException if no entity is found for the given ID
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PostMapping("/create")
     public ResponseEntity<Object> createFreight(@RequestBody @Valid FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
@@ -94,14 +95,15 @@ public class FreightController {
      *
      * @param freightDTO the FreightDTO object containing the updated details
      * @return ResponseEntity containing a GlobalResponse with the updated freight record
+     * @throws EntityNotFoundException  if no freight record is found for the given ID
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows updating an existing freight record.
      * @apiNote {@code PUT /api/v1/mill-mitra/freight/update}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws EntityNotFoundException if no freight record is found for the given ID
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PutMapping("/update")
+    @TrackFeature("FREIGHT_UPDATE")
     public ResponseEntity<Object> updateFreight(@RequestBody FreightDTO freightDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -115,13 +117,14 @@ public class FreightController {
      *
      * @param freightDTO List of FreightDTO objects to be updated
      * @return ResponseEntity containing a GlobalResponse with the updated freight record
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows bulk updating of freight record.
      * @apiNote {@code PUT /api/v1/mill-mitra/freight/update-all}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PutMapping("/update-all")
+    @TrackFeature("FREIGHT_BULK_UPDATE")
     public ResponseEntity<Object> updateBulkFreight(@RequestBody List<FreightDTO> freightDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -135,14 +138,15 @@ public class FreightController {
      *
      * @param id the ID of the freight record to be deleted
      * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @throws EntityNotFoundException  if no freight record is found for the given ID
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows the deletion of a freight record based on the provided ID.
      * @apiNote {@code DELETE /api/v1/mill-mitra/freight/delete?id={id}}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws EntityNotFoundException if no freight record is found for the given ID
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @DeleteMapping("/delete")
+    @TrackFeature("FREIGHT_DELETE")
     public ResponseEntity<Object> deleteFreight(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.goal_planning.DailyGoalService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -70,6 +71,7 @@ public class DailyGoalController implements BaseController {
      * createDailyGoal - Creates a new daily goal with products.
      */
     @PostMapping("/create")
+    @TrackFeature("DAILY_GOAL_CREATE")
     public ResponseEntity<GlobalResponse<DailyGoalResponse>> createDailyGoal(@RequestBody DailyGoalRequest request) {
         GlobalResponse<DailyGoalResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -82,6 +84,7 @@ public class DailyGoalController implements BaseController {
      * updateDailyGoal - Updates an existing daily goal.
      */
     @PutMapping("/update")
+    @TrackFeature("DAILY_GOAL_UPDATE")
     public ResponseEntity<GlobalResponse<DailyGoalResponse>> updateDailyGoal(@RequestBody DailyGoalRequest request) throws AppException {
         GlobalResponse<DailyGoalResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

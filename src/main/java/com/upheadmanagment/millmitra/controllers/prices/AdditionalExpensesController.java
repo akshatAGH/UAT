@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,11 +7,12 @@
 package com.upheadmanagment.millmitra.controllers.prices;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
-import com.upheadmanagment.millmitra.dto.request_response.prices.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.prices.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.prices.AdditionalExpensesService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,11 +36,11 @@ public class AdditionalExpensesController {
      * Retrieves the additional expenses.
      *
      * @return ResponseEntity containing a GlobalResponse with the additional expenses data
+     * @throws InvalidArgumentException if there is an issue with the request parameters
      * @implNote This method is used to get the additional expenses for the mill mitra application.
      * @apiNote {@code GET /api/v1/mill-mitra/additional-expenses/get}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws InvalidArgumentException if there is an issue with the request parameters
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getAdditionalExpenses() throws InvalidArgumentException {
@@ -54,11 +55,11 @@ public class AdditionalExpensesController {
      * Retrieves all additional expenses.
      *
      * @return ResponseEntity containing a GlobalResponse with the list of all additional expenses
+     * @throws InvalidArgumentException if there is an issue with the request parameters
      * @implNote This method is used to get all additional expenses for the mill mitra application.
      * @apiNote {@code GET /api/v1/mill-mitra/additional-expenses/get-all}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws InvalidArgumentException if there is an issue with the request parameters
      */
     @GetMapping("/get-all")
     public ResponseEntity<Object> getAllAdditionalExpenses() throws InvalidArgumentException {
@@ -73,11 +74,11 @@ public class AdditionalExpensesController {
      * Retrieves all additional expenses with Hindi language support.
      *
      * @return ResponseEntity containing a GlobalResponse with the list of all additional expenses in Hindi
+     * @throws InvalidArgumentException if there is an issue with the request parameters
      * @implNote This method is used to get all additional expenses for the mill mitra application in Hindi.
      * @apiNote {@code GET /api/v1/mill-mitra/additional-expenses/get-all-hindi}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws InvalidArgumentException if there is an issue with the request parameters
      */
     @GetMapping("/get-all-hindi")
     public ResponseEntity<Object> getAllAdditionalExpensesWithHindi() throws InvalidArgumentException {
@@ -93,11 +94,11 @@ public class AdditionalExpensesController {
      *
      * @param regionId the ID of the region to filter additional expenses
      * @return ResponseEntity containing a GlobalResponse with the additional expenses data for the specified region
+     * @throws InvalidArgumentException if there is an issue with the request parameters
      * @implNote This method is used to get additional expenses based on the region ID for the mill mitra application.
      * @apiNote {@code GET /api/v1/mill-mitra/additional-expenses/get-by-regionId?regionId={regionId}}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws InvalidArgumentException if there is an issue with the request parameters
      */
     @GetMapping("/get-by-regionId")
     public ResponseEntity<Object> getAdditionalExpensesByStateId(@RequestParam(name = "regionId") Long regionId) throws InvalidArgumentException {
@@ -113,12 +114,12 @@ public class AdditionalExpensesController {
      *
      * @param id the ID of the additional expenses to retrieve
      * @return ResponseEntity containing a GlobalResponse with the additional expenses data
+     * @throws InvalidArgumentException if there is an issue with the request parameters
+     * @throws EntityNotFoundException  if the additional expenses with the specified ID are not found
      * @implNote This method is used to get additional expenses by their ID for the mill mitra application.
      * @apiNote {@code GET /api/v1/mill-mitra/additional-expenses/getById?id={id}}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws InvalidArgumentException if there is an issue with the request parameters
-     * @throws EntityNotFoundException if the additional expenses with the specified ID are not found
      */
     @GetMapping("/getById")
     public ResponseEntity<Object> getAdditionalExpensesById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
@@ -134,12 +135,12 @@ public class AdditionalExpensesController {
      *
      * @param additionalExpensesDTO the DTO containing details of the additional expenses to be created
      * @return ResponseEntity containing a GlobalResponse with the created additional expenses data
+     * @throws EntityNotFoundException  if the entity related to the additional expenses is not found
+     * @throws InvalidArgumentException if there is an issue with the request parameters
      * @implNote This method is used to create new additional expenses for the mill mitra application.
      * @apiNote {@code POST /api/v1/mill-mitra/additional-expenses/create}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws EntityNotFoundException if the entity related to the additional expenses is not found
-     * @throws InvalidArgumentException if there is an issue with the request parameters
      */
     @PostMapping("/create")
     public ResponseEntity<Object> createAdditionalExpenses(@RequestBody @Valid AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException, InvalidArgumentException {
@@ -155,14 +156,15 @@ public class AdditionalExpensesController {
      *
      * @param additionalExpensesDTO the DTO containing details of the additional expenses to be updated
      * @return ResponseEntity containing a GlobalResponse with the updated additional expenses data
+     * @throws EntityNotFoundException  if the entity related to the additional expenses is not found
+     * @throws InvalidArgumentException if there is an issue with the request parameters
      * @implNote This method is used to update existing additional expenses for the mill mitra application.
      * @apiNote {@code PUT /api/v1/mill-mitra/additional-expenses/update}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws EntityNotFoundException if the entity related to the additional expenses is not found
-     * @throws InvalidArgumentException if there is an issue with the request parameters
      */
     @PutMapping("/update")
+    @TrackFeature("ADDITIONAL_EXPENSE_UPDATE")
     public ResponseEntity<Object> updateAdditionalExpenses(@RequestBody AdditionalExpensesDTO additionalExpensesDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -176,13 +178,14 @@ public class AdditionalExpensesController {
      *
      * @param additionalExpensesDTO the list of DTOs containing details of the additional expenses to be updated
      * @return ResponseEntity containing a GlobalResponse with the updated additional expenses data
+     * @throws InvalidArgumentException if there is an issue with the request parameters
      * @implNote This method is used to update multiple additional expenses for the mill mitra application.
      * @apiNote {@code PUT /api/v1/mill-mitra/additional-expenses/update-all}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws InvalidArgumentException if there is an issue with the request parameters
      */
     @PutMapping("/update-all")
+    @TrackFeature("ADDITIONAL_EXPENSES_UPDATE")
     public ResponseEntity<Object> updateAllAdditionalExpenses(@RequestBody List<AdditionalExpensesDTO> additionalExpensesDTO) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -196,12 +199,12 @@ public class AdditionalExpensesController {
      *
      * @param id the ID of the additional expenses to be deleted
      * @return ResponseEntity containing a GlobalResponse with the deletion status
+     * @throws EntityNotFoundException  if the additional expenses with the specified ID are not found
+     * @throws InvalidArgumentException if there is an issue with the request parameters
      * @implNote This method is used to delete additional expenses for the mill mitra application.
      * @apiNote {@code DELETE /api/v1/mill-mitra/additional-expenses/delete?id={id}}
      * @author SUNIT MAL
      * @since 24-10-2024
-     * @throws EntityNotFoundException if the additional expenses with the specified ID are not found
-     * @throws InvalidArgumentException if there is an issue with the request parameters
      */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteAdditionalExpenses(@RequestParam(name = "id") Long id) throws EntityNotFoundException, InvalidArgumentException {

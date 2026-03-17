@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.goal_planning.MonthlyGoalService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -104,6 +105,7 @@ public class MonthlyGoalController implements BaseController {
      * createMonthlyGoal - Creates a new monthly goal.
      */
     @PostMapping("/create")
+    @TrackFeature("MONTHLY_GOAL_CREATE")
     public ResponseEntity<GlobalResponse<MonthlyGoalResponse>> createMonthlyGoal(@RequestBody MonthlyGoalRequest request) {
         GlobalResponse<MonthlyGoalResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -119,6 +121,7 @@ public class MonthlyGoalController implements BaseController {
      * Skips any item that causes an error without reverting others.
      */
     @PutMapping("/update")
+    @TrackFeature("MONTHLY_GOAL_BATCH_UPDATE")
     public ResponseEntity<GlobalResponse<List<MonthlyGoalResponse>>> updateMonthlyGoal(@RequestBody List<MonthlyGoalRequest> requests) {
         GlobalResponse<List<MonthlyGoalResponse>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

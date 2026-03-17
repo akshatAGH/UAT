@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -9,15 +9,16 @@ package com.upheadmanagment.millmitra.controllers.sauda;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
+import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCallbackRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductBhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
-import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCallbackRequest;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,12 +47,12 @@ public class ProductBhaavBookController {
      *
      * @param productBhaavBookDTO the DTO containing details for the product bhaav book to be created
      * @return ResponseEntity containing a GlobalResponse with the created product bhaav book details
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws JsonProcessingException  if there is an error processing JSON
      * @implNote This endpoint allows the creation of a new product bhaav book in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/dispatch/product-bhaav/create}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws JsonProcessingException   if there is an error processing JSON
      */
     @PostMapping("/product-bhaav/create")
     public ResponseEntity<Object> createProductBhaav(@RequestBody ProductBhaavBookDTO productBhaavBookDTO)
@@ -67,12 +68,12 @@ public class ProductBhaavBookController {
      * Retrieves all product bhaav book.
      *
      * @return ResponseEntity containing a GlobalResponse with the list of all product bhaav book
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException             if an application-specific error occurs
      * @implNote This endpoint fetches all product bhaav book from the system.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/product-bhaav/get-all}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException if an application-specific error occurs
      */
     @GetMapping("/product-bhaav/get-all")
     public ResponseEntity<Object> getAll() throws InvalidArgumentException, AppException {
@@ -111,6 +112,7 @@ public class ProductBhaavBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
+    @TrackFeature("SALES_DIRECT_SAUDA_CREATE")
     @PostMapping("/product-bhaav/direct-dispatch")
     public ResponseEntity<Object> createDirectDispatch(@RequestBody PurchaseOrderInformationDTO purchaseOrderInformationDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -125,11 +127,11 @@ public class ProductBhaavBookController {
      *
      * @param requestId the ID of the request for which to retrieve purchase order information
      * @return ResponseEntity containing a GlobalResponse with the purchase order information
+     * @throws EntityNotFoundException if no purchase order information is found for the given request ID
      * @implNote This endpoint fetches purchase order information based on the provided request ID.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/product-bhaav/get-po-form?request-id={requestId}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if no purchase order information is found for the given request ID
      */
     @GetMapping("/product-bhaav/get-po-form")
     public ResponseEntity<Object> createDirectDispatch(@RequestParam(name = "request-id") Long requestId) throws EntityNotFoundException {
@@ -167,13 +169,14 @@ public class ProductBhaavBookController {
      * @param id            the ID of the product sauda to be swapped
      * @param freightAmount the freight amount for the swap
      * @return ResponseEntity containing a GlobalResponse with the swapped operation details
+     * @throws InvalidArgumentException if the provided ID or freight amount is invalid
+     * @throws EntityNotFoundException  if the product sauda with the specified ID is not found
      * @implNote This endpoint allows swapping a product sauda for to exMill based on the provided ID and freight amount.
      * @apiNote {@code PUT /api/v1/mill-mitra/dispatch/product-bhaav/dispatch/for-to-exMill?id={id}&freightAmount={freightAmount}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided ID or freight amount is invalid
-     * @throws EntityNotFoundException   if the product sauda with the specified ID is not found
      */
+    @TrackFeature("SALES_FOR_TO_EXMILL_SWAP")
     @PutMapping("/product-bhaav/dispatch/for-to-exMill")
     public ResponseEntity<Object> forToExMill(@RequestParam(name = "id", required = false) Long id,
                                               @RequestParam(name = "freightAmount") BigDecimal freightAmount) throws InvalidArgumentException, EntityNotFoundException {
@@ -193,13 +196,14 @@ public class ProductBhaavBookController {
      *
      * @param id the ID of the product sauda to be undone
      * @return ResponseEntity containing a GlobalResponse with the undone operation details
+     * @throws InvalidArgumentException if the provided ID is invalid
+     * @throws EntityNotFoundException  if the product sauda with the specified ID is not found
      * @implNote This endpoint allows undoing the swap for to exMill operation based on the provided ID.
      * @apiNote {@code PUT /api/v1/mill-mitra/dispatch/undo-for-to-exMill?id={id}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided ID is invalid
-     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
      */
+    @TrackFeature("SALES_FOR_TO_EXMILL_SWAP_UNDO")
     @PutMapping("/product-bhaav/dispatch/undo-for-to-exMill")
     public ResponseEntity<Object> undoForToExMill(@RequestParam(name = "id", required = false) Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -214,12 +218,12 @@ public class ProductBhaavBookController {
      *
      * @param productBhaavBookDTO the DTO containing details for the sales sauda to be processed
      * @return ResponseEntity containing a GlobalResponse with the processed sales sauda details
+     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
+     * @throws AppException            if an application-specific error occurs
      * @implNote This endpoint allows processing of sales sauda requests from suppliers.
      * @apiNote {@code POST /api/v1/mill-mitra/dispatch/process}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
-     * @throws AppException if an application-specific error occurs
      */
     @PostMapping("/process")
     public ResponseEntity<Object> callBackUrl(@RequestBody SalesCallbackRequest productBhaavBookDTO) throws EntityNotFoundException, AppException {
@@ -235,11 +239,11 @@ public class ProductBhaavBookController {
      *
      * @param requestDate the date for which to retrieve the request (optional)
      * @return ResponseEntity containing a GlobalResponse with the list of all product sauda request
+     * @throws JsonProcessingException if there is an error processing JSON data
      * @implNote This endpoint fetches all product sauda request based on the provided request date.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/product-request/get-all}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
     @GetMapping("/product-request/get-all")
     public ResponseEntity<Object> collectAllRequest(@RequestParam(name = "requestDate") LocalDateTime requestDate) throws JsonProcessingException {
@@ -255,11 +259,11 @@ public class ProductBhaavBookController {
      *
      * @param productBhaavBookDTO the DTO containing details for the product sauda to be processed
      * @return ResponseEntity containing a GlobalResponse with the processed product sauda details
+     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
      * @implNote This endpoint allows the sales executive to process a product sauda request.
      * @apiNote {@code POST /api/v1/mill-mitra/dispatch/product-request/executive-process}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
      */
     @PostMapping("/product-request/executive-process")
     public ResponseEntity<Object> salesExecutiveProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws EntityNotFoundException {
@@ -313,11 +317,11 @@ public class ProductBhaavBookController {
      *
      * @param productBhaavBookDTO the DTO containing details for the product sauda to be processed
      * @return ResponseEntity containing a GlobalResponse with the processed product sauda details
+     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
      * @implNote This endpoint allows the sales head to process a product sauda request.
      * @apiNote {@code POST /api/v1/mill-mitra/dispatch/product-request/sales-head/process}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
      */
     @PostMapping("/product-request/sales-head/process")
     public ResponseEntity<Object> salesHeadProcess(@RequestBody ProductSaudaResponseDTO productBhaavBookDTO) throws EntityNotFoundException {
@@ -352,14 +356,14 @@ public class ProductBhaavBookController {
     /**
      * Retrieves all pending sauda for sales based on the provided mill IDs and request date.
      *
-     * @param millIds      the list of mill IDs (optional)
-     * @param requestDate  the date for which to retrieve pending sauda
+     * @param millIds     the list of mill IDs (optional)
+     * @param requestDate the date for which to retrieve pending sauda
      * @return ResponseEntity containing a GlobalResponse with the list of pending sauda
+     * @throws JsonProcessingException if there is an error processing JSON data
      * @implNote This endpoint fetches all pending sauda for sales based on the provided mill IDs and request date.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/get-pending-sauda}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
     @GetMapping("/get-pending-sauda")
     public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
@@ -376,12 +380,12 @@ public class ProductBhaavBookController {
      *
      * @param negotiationInfoItem the item containing requirement ID and mobile number
      * @return ResponseEntity containing the negotiation information for WhatsApp
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws EntityNotFoundException  if no negotiation information is found for the given requirement ID and mobile number
      * @implNote This endpoint fetches negotiation information for WhatsApp based on the provided requirement ID and mobile number.
      * @apiNote {@code POST /api/v1/mill-mitra/dispatch/get-negotiation/whatsapp}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws EntityNotFoundException if no negotiation information is found for the given requirement ID and mobile number
      */
     @PostMapping("/get-negotiation/whatsapp")
     public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {
@@ -393,12 +397,12 @@ public class ProductBhaavBookController {
      *
      * @param whatsappNumber the WhatsApp number from the request header
      * @return ResponseEntity containing the initial information for WhatsApp
+     * @throws InvalidArgumentException if the provided WhatsApp number is invalid
+     * @throws EntityNotFoundException  if no information is found for the given WhatsApp number
      * @implNote This endpoint fetches initial information for WhatsApp based on the provided WhatsApp number.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/get-init/whatsapp}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided WhatsApp number is invalid
-     * @throws EntityNotFoundException if no information is found for the given WhatsApp number
      */
     @GetMapping("/get-init/whatsapp")
     public ResponseEntity<Object> initialInformationForWhatsApp(@RequestHeader("wa") String whatsappNumber) throws InvalidArgumentException {
@@ -426,13 +430,14 @@ public class ProductBhaavBookController {
      *
      * @param product_sauda_id the ID of the product sauda to be cancelled
      * @return ResponseEntity containing the result of the cancellation operation
+     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
      * @implNote This endpoint allows the cancellation of a sales sauda based on the provided ID.
      * @apiNote {@code PUT /api/v1/mill-mitra/dispatch/sauda/close?product_sauda_id={product_sauda_id}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the product sauda with the specified ID is not found
      */
     @PutMapping("/sauda/close")
+    @TrackFeature("SALES_SAUDA_CANCEL")
     public ResponseEntity<Object> productSaudaCancel(@RequestParam(name = "product_sauda_id") Long product_sauda_id) throws EntityNotFoundException {
         return new ResponseEntity<>(productSaudaService.cancelSalesSauda(product_sauda_id), HttpStatus.OK);
     }
