@@ -39,7 +39,7 @@ public interface InventoryStockReportRepo extends JpaRepository<com.upheadmanagm
             String stockKeepingUnit
     );
 
-    @Query(value = "SELECT * FROM inventory_stock_report i " +
+    @Query(value = "SELECT i.* FROM inventory_stock_report i " +
             "JOIN inventory inv ON i.inventory_id = inv.id " +
             "WHERE i.mill_id IN (:millIds) " +
             "AND i.deleted = false " +
