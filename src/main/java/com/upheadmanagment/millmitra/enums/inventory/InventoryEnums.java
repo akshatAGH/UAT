@@ -24,6 +24,7 @@ public class InventoryEnums {
         DELIVERED,
         FULL_DELIVERED,
         PARTIAL_DELIVERED,
+        CANCEL_DELIVERED,
     }
 
     public enum QuantityType {

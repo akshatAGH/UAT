@@ -275,12 +275,19 @@ public class InventoryActionController {
     }
 
     /**
-     * Edits an inventory delivery.
+     * Edits an inventory delivery or cancels a delivered requisition.
      *
-     * @param inventoryRequestResponseDTO the request body containing inventory request details
+     * <p>When {@code requestStatus} is {@link InventoryEnums.ApprovalStatus#CANCEL_DELIVERED}:
+     * <ul>
+     *   <li>All delivery logs for the requisition are deleted.</li>
+     *   <li>Stock changes (receivedStock / issuedStock) are reversed in InventoryStockReport.</li>
+     *   <li>The requisition status is reverted back to {@code DH_APPROVED}.</li>
+     * </ul>
+     *
+     * @param inventoryRequestResponseDTO the request body containing requisition details and target status
      * @return ResponseEntity with the updated inventory delivery details
      * @throws InvalidArgumentException if the input arguments are invalid
-     * @implNote This endpoint allows editing an inventory delivery.
+     * @implNote Supports statuses: DELIVERED, FULL_DELIVERED, PARTIAL_DELIVERED, CANCEL_DELIVERED.
      * @apiNote {@code PUT /api/v1/mill-mitra/inventory-actions/edit-delivery}
      * @author SUNIT MAL
      * @since 21-07-25
