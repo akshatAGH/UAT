@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.dto.request_response.tally;
 
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import lombok.*;
 
@@ -21,6 +22,7 @@ public class CollectionDTO extends BaseDTO {
     private Long id;
     private String partyName;
     private Double amount;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate collectionDate;
     private String paymentMode; // CASH, BANK, UPI
     private String reference; // txn id, cheque no etc.
