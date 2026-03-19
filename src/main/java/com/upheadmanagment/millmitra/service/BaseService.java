@@ -47,6 +47,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.production.Bag
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.ShortageMarginDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.CollectionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
@@ -85,6 +86,7 @@ import com.upheadmanagment.millmitra.entity.settings.purchase.ShortageMargin;
 import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.entity.settings.purchase.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
+import com.upheadmanagment.millmitra.entity.tally.Collection;
 import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -291,6 +293,12 @@ public class BaseService {
     @Autowired
     private WeightSyncRepo weightSyncRepo;
 
+    public CollectionDTO mapFromCollectionEntity(Collection collection) {
+        if (collection == null) {
+            return null;
+        }
+        return modelMapper.map(collection, CollectionDTO.class);
+    }
 
     /**
      * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.
