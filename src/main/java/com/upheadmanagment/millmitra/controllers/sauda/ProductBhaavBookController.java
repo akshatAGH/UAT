@@ -194,20 +194,25 @@ public class ProductBhaavBookController {
     /**
      * Undoes the swap for to exMill operation.
      *
-     * @param id the ID of the product sauda to be undone
+     * @param id       the ID of the product sauda to be undone
+     * @param regionId (optional) the region entity ID used to resolve the new freight amount.
+     *                 When provided, freight on each product and on the purchase order is
+     *                 recalculated using the freight configured for that region.
+     *                 When omitted, freight values are restored directly from the saved log.
      * @return ResponseEntity containing a GlobalResponse with the undone operation details
      * @throws InvalidArgumentException if the provided ID is invalid
      * @throws EntityNotFoundException  if the product sauda with the specified ID is not found
      * @implNote This endpoint allows undoing the swap for to exMill operation based on the provided ID.
-     * @apiNote {@code PUT /api/v1/mill-mitra/dispatch/undo-for-to-exMill?id={id}}
+     * @apiNote {@code PUT /api/v1/mill-mitra/dispatch/product-bhaav/dispatch/undo-for-to-exMill?id={id}&regionId={regionId}}
      * @author SUNIT MAL
      * @since 21-07-25
      */
     @TrackFeature("SALES_FOR_TO_EXMILL_SWAP_UNDO")
     @PutMapping("/product-bhaav/dispatch/undo-for-to-exMill")
-    public ResponseEntity<Object> undoForToExMill(@RequestParam(name = "id", required = false) Long id) throws InvalidArgumentException, EntityNotFoundException {
+    public ResponseEntity<Object> undoForToExMill(@RequestParam(name = "id", required = false) Long id,
+                                                  @RequestParam(name = "regionId", required = false) Long regionId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.undoSwapForToExMill(id));
+        response.setData(productSaudaService.undoSwapForToExMill(id, regionId));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -358,6 +363,9 @@ public class ProductBhaavBookController {
      *
      * @param millIds     the list of mill IDs (optional)
      * @param requestDate the date for which to retrieve pending sauda
+     * @param location    optional context hint; when {@code DELIVERY_CHALLAN} and the sauda is an
+     *                    open sauda, the product list is expanded to contain all available products
+     *                    along with their unit rates ({@code saudaAmount}).
      * @return ResponseEntity containing a GlobalResponse with the list of pending sauda
      * @throws JsonProcessingException if there is an error processing JSON data
      * @implNote This endpoint fetches all pending sauda for sales based on the provided mill IDs and request date.
@@ -367,9 +375,10 @@ public class ProductBhaavBookController {
      */
     @GetMapping("/get-pending-sauda")
     public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
-                                                     @RequestParam(name = "requestDate") LocalDateTime requestDate) throws JsonProcessingException {
+                                                     @RequestParam(name = "requestDate") LocalDateTime requestDate,
+                                                     @RequestParam(name = "location", required = false) String location) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDate));
+        response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDate, location));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -398,7 +407,6 @@ public class ProductBhaavBookController {
      * @param whatsappNumber the WhatsApp number from the request header
      * @return ResponseEntity containing the initial information for WhatsApp
      * @throws InvalidArgumentException if the provided WhatsApp number is invalid
-     * @throws EntityNotFoundException  if no information is found for the given WhatsApp number
      * @implNote This endpoint fetches initial information for WhatsApp based on the provided WhatsApp number.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/get-init/whatsapp}
      * @author SUNIT MAL
