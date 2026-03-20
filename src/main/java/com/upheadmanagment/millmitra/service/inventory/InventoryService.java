@@ -548,10 +548,17 @@ public class InventoryService extends BaseService {
                                             InventoryEnums.ApprovalStatus.APPROVED,
                                             InventoryEnums.ApprovalStatus.DELIVERED,
                                             InventoryEnums.ApprovalStatus.PARTIAL_DELIVERED,
-                                            InventoryEnums.ApprovalStatus.FULL_DELIVERED
+                                            InventoryEnums.ApprovalStatus.FULL_DELIVERED,
+                                            InventoryEnums.ApprovalStatus.CANCEL_DELIVERED
                                     ).contains(request.getRequestStatus()) &&
                                     containsMillIds(request.getAssociatedMillIds(), millIds)
-                            ).map(super::mapFromInventoryRequest)
+                            ).map(request -> {
+                                InventoryRequestDTO dto = super.mapFromInventoryRequest(request);
+                                if (InventoryEnums.ApprovalStatus.CANCEL_DELIVERED.equals(request.getRequestStatus())) {
+                                    dto.setRejected(true);
+                                }
+                                return dto;
+                            })
                             .toList();
 
                     List<InventoryRequestDTO> consumeRequests = inventory.getInventoryRequests().stream()
