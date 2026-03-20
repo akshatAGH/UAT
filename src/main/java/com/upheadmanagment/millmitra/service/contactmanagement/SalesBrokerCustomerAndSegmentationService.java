@@ -822,61 +822,15 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         Map<Long, List<ProductSaudaResponse>> brokerSaudaMap = brokerSaudaResponses.stream()
                 .collect(Collectors.groupingBy(ProductSaudaResponse::getBrokerId));
 
-        // 5. Map DTOs, enrich with sauda responses, filter to only those with at least one sauda
+        // 5. Map DTOs, filter to only those with at least one sauda
         List<CustomerDto> allCustomerDTOs = customerList.parallelStream()
-                .map(customer -> {
-                    CustomerDto dto = modelMapper.map(customer, CustomerDto.class);
-                    List<ProductSaudaResponseDTO> respList = customerSaudaMap.getOrDefault(customer.getId(), List.of())
-                            .stream()
-                            .map(e -> {
-                                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
-                                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
-                                    response.getPurchaseOrderInformation().setBroker(null);
-                                    response.getPurchaseOrderInformation().setCustomer(null);
-                                    response.setResponseBy(null);
-                                    if (openSaudaAccessibilityEnabled) {
-                                        openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
-                                                .ifPresent(openSalesSauda -> {
-                                                    response.setOpenSauda(true);
-                                                    response.setTotalQuantity(openSalesSauda.getTotalQuantity());
-                                                });
-                                    }
-                                }
-                                return response;
-                            })
-                            .toList();
-                    dto.setProductSaudaResponses(respList);
-                    return dto;
-                })
-                .filter(dto -> !dto.getProductSaudaResponses().isEmpty())
+                .map(customer -> modelMapper.map(customer, CustomerDto.class))
+                .filter(dto -> customerSaudaMap.containsKey(dto.getId()))
                 .toList();
 
         List<BrokerDTO> allBrokerDTOs = brokerList.parallelStream()
-                .map(broker -> {
-                    BrokerDTO dto = modelMapper.map(broker, BrokerDTO.class);
-                    List<ProductSaudaResponseDTO> respList = brokerSaudaMap.getOrDefault(broker.getId(), List.of())
-                            .stream()
-                            .map(e -> {
-                                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
-                                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
-                                    response.getPurchaseOrderInformation().setBroker(null);
-                                    response.getPurchaseOrderInformation().setCustomer(null);
-                                    response.setResponseBy(null);
-                                    if (openSaudaAccessibilityEnabled) {
-                                        openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(response.getPurchaseOrderInformation().getId())
-                                                .ifPresent(openSalesSauda -> {
-                                                    response.setOpenSauda(true);
-                                                    response.setTotalQuantity(openSalesSauda.getTotalQuantity());
-                                                });
-                                    }
-                                }
-                                return response;
-                            })
-                            .toList();
-                    dto.setProductSaudaResponses(respList);
-                    return dto;
-                })
-                .filter(dto -> !dto.getProductSaudaResponses().isEmpty())
+                .map(broker -> modelMapper.map(broker, BrokerDTO.class))
+                .filter(dto -> brokerSaudaMap.containsKey(dto.getId()))
                 .toList();
 
         // 6. In-memory pagination applied after "has-sauda" filter so counts are accurate
