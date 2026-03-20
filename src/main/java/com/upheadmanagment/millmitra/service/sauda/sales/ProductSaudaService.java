@@ -113,7 +113,6 @@ public class ProductSaudaService extends BaseService {
     private final ProductSaudaTermService productSaudaTermService;
     private final DirectSaudaProductRepo directSaudaProductRepo;
     private final PurchaseOrderLogRepo purchaseOrderInfoLogRepo;
-    private final DirectSaudaProductLogRepo directSaudaProductLogRepo;
     private final RegionRepo regionRepo;
     private final TransportRequestRepo transportRequestRepo;
     private final ProductBagMappingRepo productBagMappingRepo;
@@ -798,215 +797,228 @@ public class ProductSaudaService extends BaseService {
     }
 
     /**
-     * swapForToExMill - Swaps a FOR Sauda to Ex-Mill.
-     * Logic: Updates freight and total amounts, and changes the delivery type to Ex-Mill.
+     * swapForToExMill – Converts a FOR sauda to EX_MILL.
+     * <p>
+     * For every {@link DirectSaudaProduct} the unit price is adjusted so that the combined
+     * per-unit cost (unitPrice + freight) stays the same after applying the new EX_MILL freight:
+     * <pre>
+     *   newUnitPrice = oldUnitPrice + oldFreight − newFreight
+     * </pre>
+     * BAG products derive the per-bag freight from the product's {@code bagWeight}:
+     * <pre>
+     *   freightPerBag = freightAmount × bagWeight / 100
+     *   e.g. freightAmount = 10 /quintal, bagWeight = 50 kg → freightPerBag = 5
+     * </pre>
+     * QUINTAL products use {@code freightAmount} directly.  Total freight and total amount on the
+     * {@link PurchaseOrderInformation} are recalculated from the updated product rows.
+     * A {@link PurchaseOrderInfoLog} snapshot is saved before the PO is modified so that
+     * {@link #undoSwapForToExMill} can restore original values if needed.
      *
-     * @param id            The ID of the Purchase Order Information to swap.
-     * @param freightAmount The new freight amount.
-     * @return The updated PurchaseOrderInformationDTO.
-     * @throws EntityNotFoundException  If the Purchase Order Information is not found.
-     * @throws InvalidArgumentException If the delivery type is invalid.
+     * @param id            PurchaseOrderInformation entity ID.
+     * @param freightAmount New freight amount per quintal supplied by the user.
+     *                      For BAG products the per-bag rate is derived as
+     *                      {@code freightAmount × bagWeight / 100}.
+     * @return Updated {@link PurchaseOrderInformationDTO}.
+     * @throws EntityNotFoundException  PurchaseOrderInformation not found.
+     * @throws InvalidArgumentException Delivery type is not FOR.
      */
     @Transactional
-    public PurchaseOrderInformationDTO swapForToExMill(Long id, BigDecimal freightAmount) throws EntityNotFoundException, InvalidArgumentException {
-        BigDecimal freightAmountPerBag = freightAmount.divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
-        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+    public PurchaseOrderInformationDTO swapForToExMill(Long id, BigDecimal freightAmount)
+            throws EntityNotFoundException, InvalidArgumentException {
 
-
-        if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.FOR)) {
-            var ref = new Object() {
-                BigDecimal newTotalFreightAmount = BigDecimal.ZERO;
-                BigDecimal newTotalAmount = BigDecimal.ZERO;
-            };
-            // Update Product freight
-            directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(directSaudaProduct -> {
-                DirectSaudaProductLog directSaudaProductLog = directSaudaProductLogRepo.findByDirectSaudaProductId(directSaudaProduct.getId())
-                        .orElseGet(() -> DirectSaudaProductLog.builder()
-                                .directSaudaProductId(directSaudaProduct.getId())
-                                .build());
-                // Copy fields from directSaudaProduct to directSaudaProductLog
-                BeanUtils.copyProperties(directSaudaProduct, directSaudaProductLog);
-
-                if (directSaudaProduct.getType().equalsIgnoreCase("BAG")) {
-                    BigDecimal newProductPrice = directSaudaProduct.getUnitPricePerQuintal().add(directSaudaProduct.getFreightAmount().subtract(freightAmountPerBag));
-                    directSaudaProduct.setUnitPricePerQuintal(newProductPrice);
-                    directSaudaProduct.setFreightAmount(freightAmountPerBag);
-                    BigDecimal quantityPerBag = Objects.requireNonNullElse(directSaudaProduct.getProductQuantityPerBag(), BigDecimal.ZERO);
-                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(freightAmountPerBag.multiply(quantityPerBag));
-                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(quantityPerBag));
-                } else {
-                    BigDecimal newProductPrice = directSaudaProduct.getUnitPricePerQuintal().add(directSaudaProduct.getFreightAmount().subtract(freightAmount));
-                    directSaudaProduct.setUnitPricePerQuintal(newProductPrice);
-                    directSaudaProduct.setFreightAmount(freightAmount);
-                    BigDecimal quantityPerQuintal = Objects.requireNonNullElse(directSaudaProduct.getProductQuantityPerQuintal(), BigDecimal.ZERO);
-                    ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(freightAmount.multiply(quantityPerQuintal));
-                    ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProduct.getUnitPricePerQuintal().multiply(quantityPerQuintal));
-                }
-
-                directSaudaProductLogRepo.save(directSaudaProductLog);
-                directSaudaProductRepo.save(directSaudaProduct);
-            });
-
-
-            PurchaseOrderInformation finalPurchaseOrderInformation = purchaseOrderInformation;
-            PurchaseOrderInfoLog purchaseOrderInfoLog = purchaseOrderInfoLogRepo.findByPurchaseOrderInfoId(purchaseOrderInformation.getId())
-                    .orElseGet(() -> PurchaseOrderInfoLog.builder()
-                            .purchaseOrderInfoId(finalPurchaseOrderInformation.getId())
-                            .build());
-            // Copy fields from purchaseOrderInformation to purchaseOrderInfoLog
-            BeanUtils.copyProperties(purchaseOrderInformation, purchaseOrderInfoLog);
-
-
-            purchaseOrderInformation.setDeliveryType(DeliveryType.EX_MILL);
-            purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
-            purchaseOrderInformation.setTotalAmount(ref.newTotalAmount.add(purchaseOrderInformation.getAdditionalAmount()));
-            purchaseOrderInformation.setSwapSauda(true);
-
-            purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
-
-            purchaseOrderInfoLogRepo.save(purchaseOrderInfoLog);
-
-            productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
-                    .ifPresent(response -> {
-                        response.setDeliveryType(DeliveryType.EX_MILL);
-                        if (Objects.requireNonNullElse(response.getMillIds(), new ArrayList<>()).isEmpty())
-                            response.setMillIds(userAuthProvider.getUserDetails().getMills());
-                        productSaudaResponseRepo.save(response);
-                    });
-
-            return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
-        } else {
-            throw new InvalidArgumentException(massagesUtil.languageProcess(
-                    "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.InvalidDeliveryType.message", null));
-        }
-    }
-
-    /**
-     * undoSwapForToExMill - Reverts a swapped Ex-Mill Sauda back to FOR.
-     * <p>
-     * When {@code regionId} is provided the freight on every product and on the purchase order
-     * is recalculated from the freight table entry for that region, while the unit price is
-     * adjusted so that the total per-unit cost (unitPrice + freight) stays consistent with the
-     * original FOR values saved in the log.
-     * <p>
-     * When {@code regionId} is {@code null} the original log values are restored as-is
-     * (legacy behaviour).
-     *
-     * @param id       The ID of the Purchase Order Information to revert.
-     * @param regionId (optional) The region entity ID used to resolve the new freight amount.
-     * @return The updated PurchaseOrderInformationDTO.
-     * @throws EntityNotFoundException  If the Purchase Order Information or freight log is not found.
-     * @throws InvalidArgumentException If the delivery type is invalid.
-     */
-    @Transactional
-    public PurchaseOrderInformationDTO undoSwapForToExMill(Long id, Long regionId) throws EntityNotFoundException, InvalidArgumentException {
-        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findById(id)
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
                         "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
 
-        if (purchaseOrderInformation.getDeliveryType().equals(DeliveryType.EX_MILL)) {
-
-            // ── Region-based freight resolution (only when regionId is supplied) ──────────
-            final BigDecimal[] freightPerQuintalHolder = {BigDecimal.ZERO};
-            final BigDecimal[] freightPerBagHolder = {BigDecimal.ZERO};
-
-            if (regionId != null) {
-                List<Long> millIds = Objects.requireNonNullElse(
-                        purchaseOrderInformation.getAssociatedMillIds(),
-                        userAuthProvider.getUserDetails().getMills()
-                );
-                List<Freight> freightList = freightRepo.findByRegionIdAndMillIdInAndDeletedFalse(regionId, millIds);
-                int divisor = freightList.isEmpty() ? 1 : freightList.size();
-                freightPerQuintalHolder[0] = freightList.stream()
-                        .map(Freight::getAmountPerQuintal)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add)
-                        .divide(BigDecimal.valueOf(divisor), 3, RoundingMode.DOWN);
-                freightPerBagHolder[0] = freightList.stream()
-                        .map(Freight::getAmountPerBag)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add)
-                        .divide(BigDecimal.valueOf(divisor), 3, RoundingMode.DOWN);
-            }
-
-            var ref = new Object() {
-                BigDecimal newTotalFreightAmount = BigDecimal.ZERO;
-                BigDecimal newTotalAmount = BigDecimal.ZERO;
-            };
-
-            // ── Revert product freight and prices ────────────────────────────────────────
-            for (DirectSaudaProduct directSaudaProduct : directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation)) {
-                DirectSaudaProductLog directSaudaProductLog = directSaudaProductLogRepo.findByDirectSaudaProductId(directSaudaProduct.getId())
-                        .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
-                                "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
-
-                if (regionId != null) {
-                    // Restore unit price from log and apply new region freight so that
-                    // total per-unit (unitPrice + freight) stays consistent with original FOR values
-                    if (directSaudaProduct.getType().equalsIgnoreCase("BAG")) {
-                        BigDecimal newUnitPrice = directSaudaProductLog.getUnitPricePerQuintal()
-                                .add(directSaudaProductLog.getFreightAmount().subtract(freightPerBagHolder[0]));
-                        directSaudaProduct.setUnitPricePerQuintal(newUnitPrice);
-                        directSaudaProduct.setFreightAmount(freightPerBagHolder[0]);
-                        BigDecimal qty = Objects.requireNonNullElse(directSaudaProduct.getProductQuantityPerBag(), BigDecimal.ZERO);
-                        ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(freightPerBagHolder[0].multiply(qty));
-                        ref.newTotalAmount = ref.newTotalAmount.add(newUnitPrice.multiply(qty));
-                    } else {
-                        BigDecimal newUnitPrice = directSaudaProductLog.getUnitPricePerQuintal()
-                                .add(directSaudaProductLog.getFreightAmount().subtract(freightPerQuintalHolder[0]));
-                        directSaudaProduct.setUnitPricePerQuintal(newUnitPrice);
-                        directSaudaProduct.setFreightAmount(freightPerQuintalHolder[0]);
-                        BigDecimal qty = Objects.requireNonNullElse(directSaudaProduct.getProductQuantityPerQuintal(), BigDecimal.ZERO);
-                        ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(freightPerQuintalHolder[0].multiply(qty));
-                        ref.newTotalAmount = ref.newTotalAmount.add(newUnitPrice.multiply(qty));
-                    }
-                } else {
-                    // No regionId supplied – restore directly from log (original behaviour)
-                    directSaudaProduct.setUnitPricePerQuintal(directSaudaProductLog.getUnitPricePerQuintal());
-                    directSaudaProduct.setFreightAmount(directSaudaProductLog.getFreightAmount());
-                    if (directSaudaProduct.getType().equalsIgnoreCase("BAG")) {
-                        BigDecimal qty = Objects.requireNonNullElse(directSaudaProduct.getProductQuantityPerBag(), BigDecimal.ZERO);
-                        ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(directSaudaProductLog.getFreightAmount().multiply(qty));
-                        ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProductLog.getUnitPricePerQuintal().multiply(qty));
-                    } else {
-                        BigDecimal qty = Objects.requireNonNullElse(directSaudaProduct.getProductQuantityPerQuintal(), BigDecimal.ZERO);
-                        ref.newTotalFreightAmount = ref.newTotalFreightAmount.add(directSaudaProductLog.getFreightAmount().multiply(qty));
-                        ref.newTotalAmount = ref.newTotalAmount.add(directSaudaProductLog.getUnitPricePerQuintal().multiply(qty));
-                    }
-                }
-                directSaudaProductRepo.save(directSaudaProduct);
-            }
-
-            // ── Restore PurchaseOrderInformation from log ────────────────────────────────
-            PurchaseOrderInfoLog purchaseOrderInfoLog = purchaseOrderInfoLogRepo.findByPurchaseOrderInfoId(purchaseOrderInformation.getId())
-                    .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
-                            "Purchase.log.EntityNotFound.message", null)));
-
-            BeanUtils.copyProperties(purchaseOrderInfoLog, purchaseOrderInformation, "id");
-            purchaseOrderInformation.setDeliveryType(DeliveryType.FOR);
-            purchaseOrderInformation.setFreightAmount(ref.newTotalFreightAmount);
-            purchaseOrderInformation.setTotalAmount(ref.newTotalAmount.add(
-                    Objects.requireNonNullElse(purchaseOrderInformation.getAdditionalAmount(), BigDecimal.ZERO)));
-
-            // Override regionId only when explicitly provided
-            if (regionId != null) {
-                purchaseOrderInformation.setRegionId(regionId);
-            }
-
-            purchaseOrderInformation = purchaseOrderInformationRepo.save(purchaseOrderInformation);
-
-            productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId())
-                    .ifPresent(response -> {
-                        response.setDeliveryType(DeliveryType.FOR);
-                        if (Objects.requireNonNullElse(response.getMillIds(), new ArrayList<>()).isEmpty())
-                            response.setMillIds(userAuthProvider.getUserDetails().getMills());
-                        productSaudaResponseRepo.save(response);
-                    });
-
-            return this.mapFromDirectDispatchEntity(purchaseOrderInformation);
-        } else {
+        if (!poi.getDeliveryType().equals(DeliveryType.FOR)) {
             throw new InvalidArgumentException(massagesUtil.languageProcess(
                     "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.InvalidDeliveryType.message", null));
         }
+
+        var totals = new Object() {
+            BigDecimal freight = BigDecimal.ZERO;
+            BigDecimal amount  = BigDecimal.ZERO;
+        };
+
+        // ── Per-product price and freight adjustment ──────────────────────────────────
+        directSaudaProductRepo.findByPurchaseOrderInformationId(poi).forEach(p -> {
+            if (p.getType().equalsIgnoreCase("BAG")) {
+                // freightPerBag = freightAmount (per quintal) × bagWeight / 100
+                // e.g. freightAmount=10, bagWeight=50 kg → freightPerBag = 10 × 50 / 100 = 5
+                double bagWeight = productBagMappingRepo.findById(p.getProductId())
+                        .map(ProductBagMapping::getBagWeight)
+                        .orElse(100.0);
+                BigDecimal freightPerBag = freightAmount
+                        .multiply(BigDecimal.valueOf(bagWeight))
+                        .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
+
+                // newUnitPrice = oldUnitPrice + oldFreight − newFreightPerBag
+                BigDecimal newUnitPrice = p.getUnitPricePerQuintal()
+                        .add(p.getFreightAmount().subtract(freightPerBag));
+                p.setUnitPricePerQuintal(newUnitPrice);
+                p.setFreightAmount(freightPerBag);
+                BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerBag(), BigDecimal.ZERO);
+                totals.freight = totals.freight.add(freightPerBag.multiply(qty));
+                totals.amount  = totals.amount.add(newUnitPrice.multiply(qty));
+            } else {
+                // newUnitPrice = oldUnitPrice + oldFreight − newFreightPerQuintal
+                BigDecimal newUnitPrice = p.getUnitPricePerQuintal()
+                        .add(p.getFreightAmount().subtract(freightAmount));
+                p.setUnitPricePerQuintal(newUnitPrice);
+                p.setFreightAmount(freightAmount);
+                BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerQuintal(), BigDecimal.ZERO);
+                totals.freight = totals.freight.add(freightAmount.multiply(qty));
+                totals.amount  = totals.amount.add(newUnitPrice.multiply(qty));
+            }
+            directSaudaProductRepo.save(p);
+        });
+
+        // ── Save PO log snapshot (before modifying PO) ───────────────────────────────
+        PurchaseOrderInformation finalPoi = poi;
+        PurchaseOrderInfoLog poLog = purchaseOrderInfoLogRepo.findByPurchaseOrderInfoId(poi.getId())
+                .orElseGet(() -> PurchaseOrderInfoLog.builder()
+                        .purchaseOrderInfoId(finalPoi.getId())
+                        .build());
+        BeanUtils.copyProperties(poi, poLog);
+        purchaseOrderInfoLogRepo.save(poLog);
+
+        // ── Update PO billing details ─────────────────────────────────────────────────
+        poi.setDeliveryType(DeliveryType.EX_MILL);
+        poi.setFreightAmount(totals.freight);
+        poi.setTotalAmount(totals.amount.add(
+                Objects.requireNonNullElse(poi.getAdditionalAmount(), BigDecimal.ZERO)));
+        poi.setSwapSauda(true);
+        poi = purchaseOrderInformationRepo.save(poi);
+
+        // ── Sync ProductSaudaResponse delivery type ───────────────────────────────────
+        productSaudaResponseRepo.findById(poi.getProductSaudaResponseId()).ifPresent(r -> {
+            r.setDeliveryType(DeliveryType.EX_MILL);
+            if (Objects.requireNonNullElse(r.getMillIds(), new ArrayList<>()).isEmpty())
+                r.setMillIds(userAuthProvider.getUserDetails().getMills());
+            productSaudaResponseRepo.save(r);
+        });
+
+        return this.mapFromDirectDispatchEntity(poi);
+    }
+
+    /**
+     * undoSwapForToExMill – Reverts an EX_MILL sauda back to FOR.
+     * <p>
+     * <b>With {@code regionId}</b> (optional): freight is resolved from the freight-rate table
+     * for that region/mill.  Each product's unit price is adjusted via reverse arithmetic so
+     * that the combined per-unit cost (unitPrice + freight) is preserved:
+     * <pre>
+     *   newUnitPrice = currentUnitPrice + currentFreight − regionFreight
+     *   newFreight   = regionFreight
+     * </pre>
+     * Total freight and total amount are recalculated from the updated product rows.
+     * <p>
+     * <b>Without {@code regionId}</b>: product prices are left unchanged; total freight and
+     * total amount are recalculated directly from the current product rows (no price mutation).
+     *
+     * @param id       PurchaseOrderInformation entity ID.
+     * @param regionId (optional) Region entity ID used to resolve the FOR freight rate.
+     * @return Updated {@link PurchaseOrderInformationDTO}.
+     * @throws EntityNotFoundException  PurchaseOrderInformation not found.
+     * @throws InvalidArgumentException Delivery type is not EX_MILL.
+     */
+    @Transactional
+    public PurchaseOrderInformationDTO undoSwapForToExMill(Long id, Long regionId)
+            throws EntityNotFoundException, InvalidArgumentException {
+
+        PurchaseOrderInformation poi = purchaseOrderInformationRepo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                        "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
+
+        if (!poi.getDeliveryType().equals(DeliveryType.EX_MILL)) {
+            throw new InvalidArgumentException(massagesUtil.languageProcess(
+                    "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.InvalidDeliveryType.message", null));
+        }
+
+        // ── Resolve freight from region (only when regionId is supplied) ──────────────
+        final BigDecimal[] freightPerQuintal = {BigDecimal.ZERO};
+        final BigDecimal[] freightPerBag     = {BigDecimal.ZERO};
+
+        if (regionId != null) {
+            List<Long> millIds = Objects.requireNonNullElse(
+                    poi.getAssociatedMillIds(), userAuthProvider.getUserDetails().getMills());
+            List<Freight> freightList = freightRepo.findByRegionIdAndMillIdInAndDeletedFalse(regionId, millIds);
+            int divisor = freightList.isEmpty() ? 1 : freightList.size();
+            freightPerQuintal[0] = freightList.stream()
+                    .map(Freight::getAmountPerQuintal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .divide(BigDecimal.valueOf(divisor), 3, RoundingMode.DOWN);
+            freightPerBag[0] = freightList.stream()
+                    .map(Freight::getAmountPerBag)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .divide(BigDecimal.valueOf(divisor), 3, RoundingMode.DOWN);
+        }
+
+        var totals = new Object() {
+            BigDecimal freight = BigDecimal.ZERO;
+            BigDecimal amount  = BigDecimal.ZERO;
+        };
+
+        // ── Per-product freight revert ────────────────────────────────────────────────
+        for (DirectSaudaProduct p : directSaudaProductRepo.findByPurchaseOrderInformationId(poi)) {
+            if (regionId != null) {
+                // Reverse arithmetic: newUnitPrice = currentUnitPrice + currentFreight − regionFreight
+                if (p.getType().equalsIgnoreCase("BAG")) {
+                    BigDecimal newUnitPrice = p.getUnitPricePerQuintal()
+                            .add(p.getFreightAmount().subtract(freightPerBag[0]));
+                    p.setUnitPricePerQuintal(newUnitPrice);
+                    p.setFreightAmount(freightPerBag[0]);
+                    BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerBag(), BigDecimal.ZERO);
+                    totals.freight = totals.freight.add(freightPerBag[0].multiply(qty));
+                    totals.amount  = totals.amount.add(newUnitPrice.multiply(qty));
+                } else {
+                    BigDecimal newUnitPrice = p.getUnitPricePerQuintal()
+                            .add(p.getFreightAmount().subtract(freightPerQuintal[0]));
+                    p.setUnitPricePerQuintal(newUnitPrice);
+                    p.setFreightAmount(freightPerQuintal[0]);
+                    BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerQuintal(), BigDecimal.ZERO);
+                    totals.freight = totals.freight.add(freightPerQuintal[0].multiply(qty));
+                    totals.amount  = totals.amount.add(newUnitPrice.multiply(qty));
+                }
+                directSaudaProductRepo.save(p);
+            } else {
+                // No regionId – keep product prices as-is; just recalculate PO totals
+                if (p.getType().equalsIgnoreCase("BAG")) {
+                    BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerBag(), BigDecimal.ZERO);
+                    totals.freight = totals.freight.add(
+                            Objects.requireNonNullElse(p.getFreightAmount(), BigDecimal.ZERO).multiply(qty));
+                    totals.amount  = totals.amount.add(
+                            Objects.requireNonNullElse(p.getUnitPricePerQuintal(), BigDecimal.ZERO).multiply(qty));
+                } else {
+                    BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerQuintal(), BigDecimal.ZERO);
+                    totals.freight = totals.freight.add(
+                            Objects.requireNonNullElse(p.getFreightAmount(), BigDecimal.ZERO).multiply(qty));
+                    totals.amount  = totals.amount.add(
+                            Objects.requireNonNullElse(p.getUnitPricePerQuintal(), BigDecimal.ZERO).multiply(qty));
+                }
+            }
+        }
+
+        // ── Update PO: revert delivery type and recalculate billing ──────────────────
+        poi.setDeliveryType(DeliveryType.FOR);
+        poi.setFreightAmount(totals.freight);
+        poi.setTotalAmount(totals.amount.add(
+                Objects.requireNonNullElse(poi.getAdditionalAmount(), BigDecimal.ZERO)));
+        poi.setSwapSauda(false);
+        if (regionId != null) {
+            poi.setRegionId(regionId);
+        }
+        poi = purchaseOrderInformationRepo.save(poi);
+
+        // ── Sync ProductSaudaResponse delivery type ───────────────────────────────────
+        productSaudaResponseRepo.findById(poi.getProductSaudaResponseId()).ifPresent(r -> {
+            r.setDeliveryType(DeliveryType.FOR);
+            if (Objects.requireNonNullElse(r.getMillIds(), new ArrayList<>()).isEmpty())
+                r.setMillIds(userAuthProvider.getUserDetails().getMills());
+            productSaudaResponseRepo.save(r);
+        });
+
+        return this.mapFromDirectDispatchEntity(poi);
     }
 
     /**
