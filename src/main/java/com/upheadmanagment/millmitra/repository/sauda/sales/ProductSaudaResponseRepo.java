@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.repository.sauda.sales;
 import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaResponse;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.repository.helper.ProductQuantity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -56,6 +58,73 @@ public interface ProductSaudaResponseRepo extends JpaRepository<ProductSaudaResp
             "AND JSON_OVERLAPS( b.mill_ids, cast(:millIds as JSON))", nativeQuery = true)
     List<ProductSaudaResponse> findAllByOfficerStatusWithMill(@Param("officerStatus") String officerStatus, @Param("requestDate") LocalDateTime requestDate,
                                                               @Param("millIds") String millIds);
+
+    @Query(value = """
+            SELECT psr.* FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND psr.created_at < :requestDate
+              AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            """,
+            countQuery = """
+            SELECT COUNT(psr.id) FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND psr.created_at < :requestDate
+              AND JSON_OVERLAPS(psr.mill_ids, cast(:millIds as JSON))
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            """,
+            nativeQuery = true)
+    Page<ProductSaudaResponse> findPendingSaudaWithMillAndSearch(
+            @Param("officerStatus") String officerStatus,
+            @Param("requestDate") LocalDateTime requestDate,
+            @Param("millIds") String millIds,
+            @Param("search") String search,
+            Pageable pageable
+    );
+
+    @Query(value = """
+            SELECT psr.* FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND psr.created_at < :requestDate
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            """,
+            countQuery = """
+            SELECT COUNT(psr.id) FROM product_sauda_response psr
+            LEFT JOIN broker b ON b.id = psr.broker_id
+            LEFT JOIN customer c ON c.id = psr.customer_id
+            WHERE psr.officer_status = :officerStatus
+              AND psr.deleted = 'false'
+              AND psr.created_at < :requestDate
+              AND (:search IS NULL
+                   OR psr.product_sauda_id LIKE CONCAT('%', :search, '%')
+                   OR b.name LIKE CONCAT('%', :search, '%')
+                   OR c.name LIKE CONCAT('%', :search, '%'))
+            """,
+            nativeQuery = true)
+    Page<ProductSaudaResponse> findPendingSaudaWithSearch(
+            @Param("officerStatus") String officerStatus,
+            @Param("requestDate") LocalDateTime requestDate,
+            @Param("search") String search,
+            Pageable pageable
+    );
 
     @Query("SELECT b.productSaudaId FROM ProductSaudaResponse b " +
             "WHERE b.productSaudaId IS NOT NULL")

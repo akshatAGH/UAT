@@ -359,16 +359,19 @@ public class ProductBhaavBookController {
     }
 
     /**
-     * Retrieves all pending sauda for sales based on the provided mill IDs and request date.
+     * Retrieves all pending sauda for sales based on the provided mill IDs and request date,
+     * with support for pagination and searching by party name, broker name, or sauda ID.
      *
      * @param millIds     the list of mill IDs (optional)
      * @param requestDate the date for which to retrieve pending sauda
      * @param location    optional context hint; when {@code DELIVERY_CHALLAN} and the sauda is an
      *                    open sauda, the product list is expanded to contain all available products
      *                    along with their unit rates ({@code saudaAmount}).
-     * @return ResponseEntity containing a GlobalResponse with the list of pending sauda
+     * @param page        zero-based page number (default 0)
+     * @param size        number of items per page (default 20)
+     * @param search      optional search keyword matched against party name, broker name, or sauda ID
+     * @return ResponseEntity containing a GlobalResponse with paginated pending sauda
      * @throws JsonProcessingException if there is an error processing JSON data
-     * @implNote This endpoint fetches all pending sauda for sales based on the provided mill IDs and request date.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/get-pending-sauda}
      * @author SUNIT MAL
      * @since 21-07-25
@@ -376,9 +379,12 @@ public class ProductBhaavBookController {
     @GetMapping("/get-pending-sauda")
     public ResponseEntity<Object> getAllPendingSauda(@RequestParam(name = "millId", required = false) Long millIds,
                                                      @RequestParam(name = "requestDate") LocalDateTime requestDate,
-                                                     @RequestParam(name = "location", required = false) String location) throws JsonProcessingException {
+                                                     @RequestParam(name = "location", required = false) String location,
+                                                     @RequestParam(name = "page", defaultValue = "0") int page,
+                                                     @RequestParam(name = "size", defaultValue = "20") int size,
+                                                     @RequestParam(name = "search", required = false) String search) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDate, location));
+        response.setData(productSaudaService.getSalesPendingSauda(Objects.isNull(millIds) ? List.of() : List.of(millIds), requestDate, location, page, size, search));
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
