@@ -9,6 +9,8 @@ package com.upheadmanagment.millmitra.service.sauda.sales;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
+import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.ProductWiseInfoRequest;
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
@@ -75,6 +77,9 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -929,15 +934,10 @@ public class ProductSaudaService extends BaseService {
             };
 
             // ── Revert product freight and prices ────────────────────────────────────────
-            directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(directSaudaProduct -> {
-                DirectSaudaProductLog directSaudaProductLog;
-                try {
-                    directSaudaProductLog = directSaudaProductLogRepo.findByDirectSaudaProductId(directSaudaProduct.getId())
-                            .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
-                                    "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
-                } catch (EntityNotFoundException e) {
-                    throw new RuntimeException(e);
-                }
+            for (DirectSaudaProduct directSaudaProduct : directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation)) {
+                DirectSaudaProductLog directSaudaProductLog = directSaudaProductLogRepo.findByDirectSaudaProductId(directSaudaProduct.getId())
+                        .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess(
+                                "ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
 
                 if (regionId != null) {
                     // Restore unit price from log and apply new region freight so that
@@ -974,7 +974,7 @@ public class ProductSaudaService extends BaseService {
                     }
                 }
                 directSaudaProductRepo.save(directSaudaProduct);
-            });
+            }
 
             // ── Restore PurchaseOrderInformation from log ────────────────────────────────
             PurchaseOrderInfoLog purchaseOrderInfoLog = purchaseOrderInfoLogRepo.findByPurchaseOrderInfoId(purchaseOrderInformation.getId())
@@ -1561,7 +1561,7 @@ public class ProductSaudaService extends BaseService {
     }
 
     /**
-     * getSalesPendingSauda - Retrieves pending sale Sauda information.
+     * getSalesPendingSauda - Retrieves pending sale Sauda information with pagination and search.
      *
      * @param millIds     List of mill IDs to filter the Sauda responses.
      * @param requestDate The date before which the Sauda responses were created.
@@ -1570,26 +1570,39 @@ public class ProductSaudaService extends BaseService {
      *                    {@code ProductBagMapping} products with their unit rates ({@code saudaAmount}).
      *                    Products already in the sauda retain their negotiated rate; additional
      *                    products are appended with {@code saudaAmount = 0}.
-     * @return A list of ProductSaudaResponseDTOs containing the pending sale Sauda information.
+     * @param page        Zero-based page number (default 0).
+     * @param size        Page size (default 20).
+     * @param search      Optional search keyword matched against party name, broker name, or sauda ID.
+     * @return A {@link ContainWithPageInformation} containing the paged list of pending Sauda DTOs.
      * @throws JsonProcessingException If there is an error processing JSON data.
-     * @implNote This method fetches all sale Sauda responses that are in the scheduled state and maps them to DTOs.
+     * @implNote Pagination is applied at DB level; enrichment (BAG→QUINTAL, open sauda, delivery tracking)
+     *           is applied in-memory on the fetched page.
      * @author SUNIT MAL
      * @since 23-07-25
      */
-    public List<ProductSaudaResponseDTO> getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate, String location) throws JsonProcessingException {
-        // 1. Fetch ProductSaudaResponse entities in a single batch query
-        List<ProductSaudaResponse> responses;
+    public ContainWithPageInformation getSalesPendingSauda(List<Long> millIds, LocalDateTime requestDate, String location,
+                                                           int page, int size, String search) throws JsonProcessingException {
+        // Normalise search: treat blank as null so SQL `:search IS NULL` branch fires
+        final String searchParam = (search != null && !search.isBlank()) ? search.trim() : null;
+
+        Pageable pageable = PageRequest.of(page, size);
+        Page<ProductSaudaResponse> responsePage;
+
         if (!millIds.isEmpty()) {
-            // Use JSON for millIds only if required by DB schema
             String millIdsJson = objectMapper.writeValueAsString(millIds);
-            responses = productSaudaResponseRepo.findAllByOfficerStatusWithMill(
+            responsePage = productSaudaResponseRepo.findPendingSaudaWithMillAndSearch(
                     ProductResponse.SCHEDULED.name(),
                     requestDate,
-                    millIdsJson
+                    millIdsJson,
+                    searchParam,
+                    pageable
             );
         } else {
-            responses = productSaudaResponseRepo.findAllByOfficerStatusAndCreatedAtBeforeAndDeletedFalse(
-                    ProductResponse.SCHEDULED, requestDate
+            responsePage = productSaudaResponseRepo.findPendingSaudaWithSearch(
+                    ProductResponse.SCHEDULED.name(),
+                    requestDate,
+                    searchParam,
+                    pageable
             );
         }
 
@@ -1602,10 +1615,8 @@ public class ProductSaudaService extends BaseService {
                 .toList()
                 : List.of();
 
-        // 2. Process responses efficiently
-        // - Avoid multiple passes (combine filtering, mapping, and product conversion).
-        // - Use parallelStream ONLY if steps are thread-safe and DB/IO is not involved per DTO.
-        return responses
+        // Process the current page entities
+        List<ProductSaudaResponseDTO> dtos = responsePage.getContent()
                 .parallelStream()
                 .map(entity -> {
                     ProductSaudaResponseDTO dto = mapFromProductSaudaResponseEntity(entity);
@@ -1633,8 +1644,7 @@ public class ProductSaudaService extends BaseService {
                     }
 
                     // When location=DELIVERY_CHALLAN and the sauda is an open sauda, include
-                    // ALL available products in the product list. Products already part of the
-                    // sauda retain their negotiated saudaAmount; extra products get saudaAmount=0.
+                    // ALL available products in the product list.
                     if (isDeliveryChallan && dto.isOpenSauda() && dto.getPurchaseOrderInformation() != null) {
                         List<ProductBagMappingDTO> existingProducts = dto.getPurchaseOrderInformation().getProduct();
                         Set<Long> existingProductIds = existingProducts.stream()
@@ -1646,8 +1656,6 @@ public class ProductSaudaService extends BaseService {
                         allAvailableProducts.stream()
                                 .filter(p -> p.getId() != null && !existingProductIds.contains(p.getId()))
                                 .forEach(p -> {
-                                    // Shallow-clone the DTO and deep-clone the nested ProductDTO
-                                    // to avoid mutating the shared allAvailableProducts list.
                                     ProductBagMappingDTO cloned = new ProductBagMappingDTO();
                                     BeanUtils.copyProperties(p, cloned);
                                     if (p.getProduct() != null) {
@@ -1661,11 +1669,15 @@ public class ProductSaudaService extends BaseService {
                         dto.getPurchaseOrderInformation().setProduct(mergedProducts);
                     }
 
-                    // Apply subTrackDeliveredQuantity logic here if possible; avoid separate .map()
-                    return subTrackDeliveredQuantity(dto); // Make sure this is in-memory only!
+                    return subTrackDeliveredQuantity(dto);
                 })
                 .filter(Objects::nonNull)
                 .toList();
+
+        return new ContainWithPageInformation(
+                dtos,
+                new Pagination(responsePage.getNumber(), responsePage.getTotalElements(), responsePage.getTotalPages())
+        );
     }
 
     /**
