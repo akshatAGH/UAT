@@ -62,6 +62,9 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     List<Customer> findAllByDeletedFalse();
 
+    @Query("SELECT c FROM Customer c WHERE c.deleted = false AND (LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) OR c.whatsappNumber LIKE CONCAT('%', :search, '%') OR c.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Customer> searchAllByDeletedFalseList(@Param("search") String search);
+
     Page<Customer> findAllByDeletedFalse(Pageable pageable);
 
     @Query("SELECT c FROM Customer c WHERE c.deleted = false AND (LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) OR c.whatsappNumber LIKE CONCAT('%', :search, '%') OR c.contactNumber LIKE CONCAT('%', :search, '%'))")

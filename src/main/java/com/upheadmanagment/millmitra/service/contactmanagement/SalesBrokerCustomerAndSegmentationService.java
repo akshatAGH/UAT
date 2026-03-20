@@ -786,33 +786,44 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 //
 //        return Map.of("broker", brokerDTOList, "customer", customerDTOList);
 //    }
-    public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse() {
-        // Fetch all necessary entities at once (batch)
-        List<Customer> customerList = customerRepo.findAllByDeletedFalse();
-        List<Broker> brokerList = brokerRepo.findAllByDeletedFalse();
+    /**
+     * getAlleBrokerCustomerWithProductSaudaResponse - Retrieves all brokers and customers that have at
+     * least one SCHEDULED sauda response, with optional name/contact-number search and pagination.
+     *
+     * @param search optional keyword – matched against name, contactNumber, and whatsappNumber (case-insensitive)
+     * @param page   zero-based page index
+     * @param size   page size
+     * @return Map with keys {@code "broker"} and {@code "customer"}, each holding a
+     *         {@link ContainWithPageInformation} with the paged list and pagination metadata.
+     */
+    public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse(String search, int page, int size) {
+        // 1. Fetch matching entities (search applied at DB level)
+        List<Customer> customerList = StringUtils.hasLength(search)
+                ? customerRepo.searchAllByDeletedFalseList(search)
+                : customerRepo.findAllByDeletedFalse();
 
-        // Extract IDs
+        List<Broker> brokerList = StringUtils.hasLength(search)
+                ? brokerRepo.searchAllByDeletedFalseList(search)
+                : brokerRepo.findAllByDeletedFalse();
+
+        // 2. Extract IDs for batch sauda-response queries
         List<Long> customerIds = customerList.stream().map(Customer::getId).toList();
         List<Long> brokerIds = brokerList.stream().map(Broker::getId).toList();
 
-        // Batch-fetch all ProductSaudaResponses for customers and brokers
-        List<ProductSaudaResponse> customerSaudaResponses =
-                productSaudaResponseRepo.findAllByCustomerIdInAndOfficerStatusAndDeletedFalse(
-                        customerIds, ProductResponse.SCHEDULED);
+        // 3. Batch-fetch all SCHEDULED sauda responses
+        List<ProductSaudaResponse> customerSaudaResponses = customerIds.isEmpty() ? List.of()
+                : productSaudaResponseRepo.findAllByCustomerIdInAndOfficerStatusAndDeletedFalse(customerIds, ProductResponse.SCHEDULED);
+        List<ProductSaudaResponse> brokerSaudaResponses = brokerIds.isEmpty() ? List.of()
+                : productSaudaResponseRepo.findAllByBrokerIdInAndOfficerStatusAndDeletedFalse(brokerIds, ProductResponse.SCHEDULED);
 
-        List<ProductSaudaResponse> brokerSaudaResponses =
-                productSaudaResponseRepo.findAllByBrokerIdInAndOfficerStatusAndDeletedFalse(
-                        brokerIds, ProductResponse.SCHEDULED);
-
-        // Group responses by owning entity
+        // 4. Group responses by owner ID
         Map<Long, List<ProductSaudaResponse>> customerSaudaMap = customerSaudaResponses.stream()
                 .collect(Collectors.groupingBy(ProductSaudaResponse::getCustomerId));
-
         Map<Long, List<ProductSaudaResponse>> brokerSaudaMap = brokerSaudaResponses.stream()
                 .collect(Collectors.groupingBy(ProductSaudaResponse::getBrokerId));
 
-        // Map and filter Customer DTOs
-        List<CustomerDto> customerDTOList = customerList.parallelStream()
+        // 5. Map DTOs, enrich with sauda responses, filter to only those with at least one sauda
+        List<CustomerDto> allCustomerDTOs = customerList.parallelStream()
                 .map(customer -> {
                     CustomerDto dto = modelMapper.map(customer, CustomerDto.class);
                     List<ProductSaudaResponseDTO> respList = customerSaudaMap.getOrDefault(customer.getId(), List.of())
@@ -840,8 +851,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
                 .filter(dto -> !dto.getProductSaudaResponses().isEmpty())
                 .toList();
 
-        // Map and filter Broker DTOs
-        List<BrokerDTO> brokerDTOList = brokerList.parallelStream()
+        List<BrokerDTO> allBrokerDTOs = brokerList.parallelStream()
                 .map(broker -> {
                     BrokerDTO dto = modelMapper.map(broker, BrokerDTO.class);
                     List<ProductSaudaResponseDTO> respList = brokerSaudaMap.getOrDefault(broker.getId(), List.of())
@@ -869,8 +879,25 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
                 .filter(dto -> !dto.getProductSaudaResponses().isEmpty())
                 .toList();
 
-        // Compose response map
-        return Map.of("broker", brokerDTOList, "customer", customerDTOList);
+        // 6. In-memory pagination applied after "has-sauda" filter so counts are accurate
+        int customerFrom = page * size;
+        int customerTo = Math.min(customerFrom + size, allCustomerDTOs.size());
+        List<CustomerDto> pagedCustomers = customerFrom < allCustomerDTOs.size()
+                ? allCustomerDTOs.subList(customerFrom, customerTo)
+                : List.of();
+        long totalCustomerPages = size > 0 ? (long) Math.ceil((double) allCustomerDTOs.size() / size) : 0;
+
+        int brokerFrom = page * size;
+        int brokerTo = Math.min(brokerFrom + size, allBrokerDTOs.size());
+        List<BrokerDTO> pagedBrokers = brokerFrom < allBrokerDTOs.size()
+                ? allBrokerDTOs.subList(brokerFrom, brokerTo)
+                : List.of();
+        long totalBrokerPages = size > 0 ? (long) Math.ceil((double) allBrokerDTOs.size() / size) : 0;
+
+        return Map.of(
+                "broker", new ContainWithPageInformation(pagedBrokers, new Pagination(page, allBrokerDTOs.size(), totalBrokerPages)),
+                "customer", new ContainWithPageInformation(pagedCustomers, new Pagination(page, allCustomerDTOs.size(), totalCustomerPages))
+        );
     }
 
     private List<Long> updateList(List<Long> Ids, Long newId) {
