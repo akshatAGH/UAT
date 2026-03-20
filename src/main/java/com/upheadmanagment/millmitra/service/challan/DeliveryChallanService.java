@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
 import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
 import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
@@ -33,6 +34,7 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -66,39 +68,98 @@ public class DeliveryChallanService extends BaseService {
 
         final DeliveryChallan savedChallan = deliveryChallanRepo.save(challan);
 
-        if (dto.getItems() != null) {
-            Map<Long, DirectSaudaProduct> saudaProducts = directSaudaProductRepo.findAllById(
+        if (dto.getItems() != null && !dto.getItems().isEmpty()) {
+
+            // ── Is this an open sauda? ────────────────────────────────────────────────
+            boolean isOpenSauda = openSalesSaudaRepo
+                    .findByPurchaseOrderInformationIdAndDeletedFalse(dto.getSaudaId())
+                    .isPresent();
+
+            // Load PO once (needed only for creating new products on an open sauda)
+            PurchaseOrderInformation poi = isOpenSauda
+                    ? purchaseOrderInformationRepo.findByIdAndDeletedFalse(dto.getSaudaId()).orElse(null)
+                    : null;
+
+            // ── Pre-fetch existing DirectSaudaProducts (null saudaItemIds excluded) ──
+            Map<Long, DirectSaudaProduct> existingProducts = directSaudaProductRepo.findAllById(
                     dto.getItems().stream()
                             .map(ChallanItemDTO::getSaudaItemId)
+                            .filter(Objects::nonNull)
                             .collect(Collectors.toList())
-            ).stream().collect(
-                    Collectors.toMap(DirectSaudaProduct::getId, product -> product)
-            );
-            List<ChallanItem> items = dto.getItems().stream().map(itemDto -> {
-                DirectSaudaProduct saudaProduct = saudaProducts.get(itemDto.getSaudaItemId());
-                if (saudaProduct != null) {
-                    ChallanItem item = new ChallanItem();
-                    item.setDeliveryChallan(savedChallan);
-                    item.setSaudaItemId(saudaProduct.getId());
-                    item.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
-                    // Try to find product bag mapping (including deleted ones as fallback)
-                    productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
-                            .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
-                            .ifPresent(productBagMapping ->
-                                    item.setProductName(productBagMapping.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)));
-                    item.setQuantityToDispatch(itemDto.getQuantityToDispatch());
-                    item.setActualDeliveredQuantity(BigDecimal.ZERO); // TODO : Need to mapped with dynamic value
-                    return item;
+            ).stream().collect(Collectors.toMap(DirectSaudaProduct::getId, p -> p));
+
+            // ── Build ChallanItem list ────────────────────────────────────────────────
+            List<ChallanItem> items = new ArrayList<>();
+            for (ChallanItemDTO itemDto : dto.getItems()) {
+                DirectSaudaProduct saudaProduct;
+
+                if (itemDto.getSaudaItemId() == null) {
+                    // ── Open-sauda branch: dynamically add the product to the sauda ──
+                    if (!isOpenSauda || poi == null) {
+                        log.warn("saudaItemId is null but sauda {} is not an open sauda – item skipped (productId={})",
+                                dto.getSaudaId(), itemDto.getProductId());
+                        continue;
+                    }
+                    saudaProduct = createNewDirectSaudaProduct(poi, itemDto);
                 } else {
-                    log.warn("DirectSaudaProduct not found for id: {}", itemDto.getSaudaItemId());
-                    return null;
+                    saudaProduct = existingProducts.get(itemDto.getSaudaItemId());
+                    if (saudaProduct == null) {
+                        log.warn("DirectSaudaProduct not found for saudaItemId: {}", itemDto.getSaudaItemId());
+                        continue;
+                    }
                 }
-            }).collect(Collectors.toList());
+
+                ChallanItem item = new ChallanItem();
+                item.setDeliveryChallan(savedChallan);
+                item.setSaudaItemId(saudaProduct.getId());
+                item.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
+                // Resolve product display name from bag-mapping
+                productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                        .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                        .ifPresent(mapping -> item.setProductName(
+                                mapping.getProduct().getProductName() + " "
+                                        + BigDecimalFormat.format(BigDecimal.valueOf(mapping.getBagWeight())) + " "
+                                        + massagesUtil.languageProcess("global.weight.name", null)));
+                item.setQuantityToDispatch(itemDto.getQuantityToDispatch());
+                item.setActualDeliveredQuantity(BigDecimal.ZERO);
+                items.add(item);
+            }
+
             challanItemRepo.saveAll(items);
         }
 
         return mapToDTO(savedChallan, null);
     }
+
+    /**
+     * Creates and persists a new {@link DirectSaudaProduct} on the given open sauda's
+     * {@link PurchaseOrderInformation}.  The product type (BAG / QUINTAL) is resolved
+     * from {@link ProductBagMapping#getBagWeight()}: a weight &gt; 0 means BAG.
+     */
+    private DirectSaudaProduct createNewDirectSaudaProduct(PurchaseOrderInformation poi,
+                                                            ChallanItemDTO itemDto) {
+        double bagWeight = productBagMappingRepo.findById(itemDto.getProductId())
+                .map(ProductBagMapping::getBagWeight)
+                .orElse(0.0);
+        boolean isBag = bagWeight > 0;
+
+        DirectSaudaProduct dsp = DirectSaudaProduct.builder()
+                .purchaseOrderInformationId(poi)
+                .productId(itemDto.getProductId())
+                .unitPricePerQuintal(itemDto.getUnitPrice())
+                .type(isBag ? "BAG" : "QUINTAL")
+                .productQuantityPerBag(isBag ? itemDto.getQuantityToDispatch() : null)
+                .productQuantityPerQuintal(!isBag ? itemDto.getQuantityToDispatch() : null)
+                .freightAmount(BigDecimal.ZERO)
+                .additionalAmount(BigDecimal.ZERO)
+                .build();
+
+        DirectSaudaProduct saved = directSaudaProductRepo.save(dsp);
+        log.info("Open sauda {}: created new DirectSaudaProduct id={} for productId={}",
+                poi.getId(), saved.getId(), itemDto.getProductId());
+        return saved;
+    }
+
 
     public DeliveryChallanDTO getChallan(Long id) throws EntityNotFoundException {
         DeliveryChallan challan = deliveryChallanRepo.findById(id)
