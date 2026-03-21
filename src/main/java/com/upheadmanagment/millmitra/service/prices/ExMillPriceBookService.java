@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -246,7 +246,7 @@ public class ExMillPriceBookService extends BaseService {
      *
      * @return A response containing the Ex-Mill Price Format and the last update timestamp.
      */
-    public ResponseWithLastUpdate<ExMillPriceFormat> getExMillPriceFormat() {
+    public ResponseWithLastUpdate<ExMillPriceFormat> getExMillPriceFormat(String name) {
         List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByDeletedFalse();
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
 
@@ -257,8 +257,17 @@ public class ExMillPriceBookService extends BaseService {
             mills = millRepo.findAllByIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills());
         }
 
+        if (StringUtils.hasText(name)) {
+            String search = name.toLowerCase();
+            productBagMappings = productBagMappings.stream()
+                    .filter(p -> (p.getProduct().getProductName() != null && p.getProduct().getProductName().toLowerCase().contains(search)) ||
+                            (p.getProduct().getProductNameHindi() != null && p.getProduct().getProductNameHindi().toLowerCase().contains(search)))
+                    .toList();
+        }
+
+        final List<ProductBagMapping> filteredMappings = productBagMappings;
         List<ExMillPriceFormat> priceFormats = mills.stream().map(mill -> {
-            List<ExMillPriceDetails> details = productBagMappings.stream().map(product -> {
+            List<ExMillPriceDetails> details = filteredMappings.stream().map(product -> {
                 ExMillPrice exMillPrice = exMillPrices.stream()
                         .filter(p -> p.getMillId().equals(mill.getId()) &&
                                 p.getProductBagMappingId().equals(product.getId()))

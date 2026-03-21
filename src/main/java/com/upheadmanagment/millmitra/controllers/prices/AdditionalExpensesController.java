@@ -81,11 +81,11 @@ public class AdditionalExpensesController {
      * @since 24-10-2024
      */
     @GetMapping("/get-all-hindi")
-    public ResponseEntity<Object> getAllAdditionalExpensesWithHindi() throws InvalidArgumentException {
+    public ResponseEntity<Object> getAllAdditionalExpensesWithHindi(@RequestParam(name = "search", required = false) String search) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(additionalExpensesService.getAllAdditionalExpensesHindi());
+        response.setData(additionalExpensesService.getAllAdditionalExpensesHindi(search));
         return ResponseEntity.ok(response);
     }
 
