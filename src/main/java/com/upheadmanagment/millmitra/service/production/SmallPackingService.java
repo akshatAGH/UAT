@@ -540,13 +540,18 @@ public class SmallPackingService extends BaseService {
     public ProductionTableDTO mergeBothShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift, LocalDateTime requestTime, String type, Long millId, Boolean chakkiReport) throws JsonProcessingException {
         ProductionTableDTO totalProductionTable = getTotalSmallPackingReportTable(requestTime, type, true, millId, chakkiReport);
 
-        // Merge body with header alignment — missing products get placeholder entries (Feature 1)
+        // Use the full header from dayShift (all internal-brand products) as the authoritative column list.
+        // totalProductionTable uses a filtered product list (only products with actual data), so aligning
+        // body rows to it produces fewer columns than the response header — causing the header/body mismatch.
+        List<HeaderInformation> fullHeader = dayShift.getHeaderInformation();
+
+        // Merge body with header alignment — missing products get placeholder entries
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
         for (ShiftReportDTO shiftInfo : nightShift.getBodyInformation()) {
-            allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, totalProductionTable.getHeaderInformation()));
+            allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, fullHeader));
         }
         for (ShiftReportDTO shiftInfo : dayShift.getBodyInformation()) {
-            allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, totalProductionTable.getHeaderInformation()));
+            allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, fullHeader));
         }
 
         // Merge downtime information from both shifts
