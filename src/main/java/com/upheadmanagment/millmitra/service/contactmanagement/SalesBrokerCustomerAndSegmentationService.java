@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service.contactmanagement;
 
+import com.upheadmanagment.millmitra.dto.helper.BrokerCustomerPagedResponse;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
@@ -796,7 +797,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @return Map with keys {@code "broker"} and {@code "customer"}, each holding a
      *         {@link ContainWithPageInformation} with the paged list and pagination metadata.
      */
-    public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse(String search, int page, int size) {
+    public BrokerCustomerPagedResponse getAlleBrokerCustomerWithProductSaudaResponse(String search, int page, int size) {
         // 1. Fetch matching entities (search applied at DB level)
         List<Customer> customerList = StringUtils.hasLength(search)
                 ? customerRepo.searchAllByDeletedFalseList(search)
@@ -848,9 +849,12 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
                 : List.of();
         long totalBrokerPages = size > 0 ? (long) Math.ceil((double) allBrokerDTOs.size() / size) : 0;
 
-        return Map.of(
-                "broker", new ContainWithPageInformation(pagedBrokers, new Pagination(page, allBrokerDTOs.size(), totalBrokerPages)),
-                "customer", new ContainWithPageInformation(pagedCustomers, new Pagination(page, allCustomerDTOs.size(), totalCustomerPages))
+        return new BrokerCustomerPagedResponse(
+                Map.of("customer", pagedCustomers, "broker", pagedBrokers),
+                Map.of(
+                        "customer", new Pagination(page, allCustomerDTOs.size(), totalCustomerPages),
+                        "broker", new Pagination(page, allBrokerDTOs.size(), totalBrokerPages)
+                )
         );
     }
 

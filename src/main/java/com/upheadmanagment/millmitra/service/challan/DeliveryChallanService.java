@@ -24,13 +24,21 @@ import com.upheadmanagment.millmitra.service.BaseService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.Year;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -186,8 +194,7 @@ public class DeliveryChallanService extends BaseService {
     }
 
     @Transactional
-    public DeliveryChallanDTO notifyDispatcher(Long id) throws EntityNotFoundException {
-        DeliveryChallan challan = deliveryChallanRepo.findById(id)
+    public DeliveryChallanDTO notifyDispatcher(Long id) throws EntityNotFoundException {        DeliveryChallan challan = deliveryChallanRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + id));
         challan.setNotifiedToDispatcher(true);
         challan.setDispatcherNotifiedAt(LocalDateTime.now());
@@ -236,9 +243,163 @@ public class DeliveryChallanService extends BaseService {
                         poForm.setTotalQuantity(openSalesSauda.getTotalQuantity());
                     });
             response.setPurchaseOrderInformation(poForm);
-
         }
 
         return response;
     }
+
+    // ── Excel Export ─────────────────────────────────────────────────────────────
+
+    /**
+     * Exports all Delivery Challans for the given date as an XLSX byte array.
+     * Structure mirrors the standard challan list view: one row per item, challan-level
+     * columns (A–J) merged vertically when a challan has more than one item.
+     *
+     * @param requestDate any date-time whose date portion is used as the filter date
+     * @return XLSX file contents as a byte array
+     */
+    public byte[] exportChallansToExcel(LocalDateTime requestDate) throws IOException {
+        List<DeliveryChallanDTO> challanDTOs = getAllChallans(requestDate, null);
+        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            XSSFSheet sheet = workbook.createSheet("Delivery Challans");
+
+            // ── Styles ────────────────────────────────────────────────────────────
+            XSSFCellStyle headerStyle = workbook.createCellStyle();
+            XSSFFont boldFont = workbook.createFont();
+            boldFont.setBold(true);
+            headerStyle.setFont(boldFont);
+            applyBorder(headerStyle);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            XSSFCellStyle dataStyle = workbook.createCellStyle();
+            applyBorder(dataStyle);
+            dataStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            dataStyle.setWrapText(true);
+
+            XSSFCellStyle centerStyle = workbook.createCellStyle();
+            applyBorder(centerStyle);
+            centerStyle.setAlignment(HorizontalAlignment.CENTER);
+            centerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            XSSFCellStyle numStyle = workbook.createCellStyle();
+            applyBorder(numStyle);
+            numStyle.setAlignment(HorizontalAlignment.RIGHT);
+            numStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            // ── Header row ────────────────────────────────────────────────────────
+            String[] columns = {
+                    "SL No.", "Challan Number", "Challan Date", "Sauda Number", "Status",
+                    "Contact Name", "Mobile Number", "Address", "Delivery Type", "PO Number",
+                    "Product Name", "Unit Price", "Qty to Dispatch"
+            };
+
+            XSSFRow headerRow = sheet.createRow(0);
+            headerRow.setHeight((short) 520);
+            for (int i = 0; i < columns.length; i++) {
+                XSSFCell cell = headerRow.createCell(i);
+                cell.setCellValue(columns[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // ── Data rows ─────────────────────────────────────────────────────────
+            int rowNum = 1;
+            int slNo = 1;
+
+            for (DeliveryChallanDTO challan : challanDTOs) {
+                List<ChallanItemDTO> items = challan.getItems();
+                PurchaseOrderInformationDTO poi = challan.getPurchaseOrderInformation();
+
+                // Extract challan-level values
+                String contactName    = poi != null ? Objects.requireNonNullElse(poi.getContactName(), "")    : "";
+                String mobileNumber   = poi != null ? Objects.requireNonNullElse(poi.getMobileNumber(), "")   : "";
+                String address        = poi != null ? Objects.requireNonNullElse(poi.getAddress(), "")        : "";
+                String deliveryType   = poi != null && poi.getDeliveryType() != null ? poi.getDeliveryType().name() : "";
+                String poNumber       = poi != null && poi.getPurchaseOrderNumber() != null ? String.valueOf(poi.getPurchaseOrderNumber()) : "";
+                String challanDate    = challan.getChallanDate() != null ? challan.getChallanDate().format(dateFmt) : "";
+                String saudaNumber    = Objects.requireNonNullElse(challan.getSaudaNumber(), "");
+                String status         = challan.getStatus() != null ? challan.getStatus().name() : "";
+                String challanNumber  = Objects.requireNonNullElse(challan.getChallanNumber(), "");
+
+                int itemCount = (items == null || items.isEmpty()) ? 0 : items.size();
+                int totalRows = Math.max(itemCount, 1);
+                int startRow  = rowNum;
+
+                for (int i = 0; i < totalRows; i++) {
+                    XSSFRow row = sheet.createRow(rowNum++);
+                    row.setHeight((short) 420);
+
+                    ChallanItemDTO item = itemCount > 0 ? items.get(i) : null;
+
+                    // Columns A–J (challan-level) — only populate on first item row
+                    if (i == 0) {
+                        createCell(row, 0, String.valueOf(slNo++), centerStyle);
+                        createCell(row, 1, challanNumber,          dataStyle);
+                        createCell(row, 2, challanDate,            centerStyle);
+                        createCell(row, 3, saudaNumber,            dataStyle);
+                        createCell(row, 4, status,                 centerStyle);
+                        createCell(row, 5, contactName,            dataStyle);
+                        createCell(row, 6, mobileNumber,           dataStyle);
+                        createCell(row, 7, address,                dataStyle);
+                        createCell(row, 8, deliveryType,           centerStyle);
+                        createCell(row, 9, poNumber,               centerStyle);
+                    } else {
+                        for (int col = 0; col < 10; col++) {
+                            createCell(row, col, "", dataStyle);
+                        }
+                    }
+
+                    // Columns K–M (item-level)
+                    if (item != null) {
+                        createCell(row, 10, Objects.requireNonNullElse(item.getProductName(), ""), dataStyle);
+                        createCell(row, 11,
+                                item.getUnitPrice() != null ? "₹ " + BigDecimalFormat.format(item.getUnitPrice()) : "",
+                                numStyle);
+                        createCell(row, 12,
+                                item.getQuantityToDispatch() != null ? BigDecimalFormat.format(item.getQuantityToDispatch()) : "",
+                                numStyle);
+                    } else {
+                        createCell(row, 10, "", dataStyle);
+                        createCell(row, 11, "", dataStyle);
+                        createCell(row, 12, "", dataStyle);
+                    }
+                }
+
+                // Merge columns A–J vertically when a challan has more than one item row
+                if (totalRows > 1) {
+                    for (int col = 0; col < 10; col++) {
+                        sheet.addMergedRegion(new CellRangeAddress(startRow, rowNum - 1, col, col));
+                    }
+                }
+            }
+
+            // Auto-size all columns
+            for (int i = 0; i < columns.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    // ── Excel helpers ─────────────────────────────────────────────────────────────
+
+    private void applyBorder(XSSFCellStyle style) {
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+    }
+
+    private void createCell(XSSFRow row, int col, String value, XSSFCellStyle style) {
+        XSSFCell cell = row.createCell(col);
+        cell.setCellValue(value != null ? value : "");
+        cell.setCellStyle(style);
+    }
 }
+
