@@ -23,6 +23,8 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
 
     Collection<DeliveryChallan> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 
+    List<DeliveryChallan> findAllBySaudaIdAndChallanDateBetweenAndDeletedFalse(Long saudaId, LocalDateTime from, LocalDateTime to);
+
     @Query("""
             SELECT c FROM DeliveryChallan c
             WHERE c.deleted = false

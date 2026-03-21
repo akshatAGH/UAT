@@ -29,7 +29,6 @@ import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
@@ -53,8 +52,6 @@ public class DeliveryChallanService extends BaseService {
     private final DeliveryChallanRepo deliveryChallanRepo;
     private final ChallanItemRepo challanItemRepo;
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
-    @Value("${mill_mitra.open_sauda.accessibility.enabled}")
-    private boolean openSaudaAccessibilityEnabled;
 
     @Transactional
     public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
@@ -147,7 +144,7 @@ public class DeliveryChallanService extends BaseService {
      * from {@link ProductBagMapping#getBagWeight()}: a weight &gt; 0 means BAG.
      */
     private DirectSaudaProduct createNewDirectSaudaProduct(PurchaseOrderInformation poi,
-                                                            ChallanItemDTO itemDto) {
+                                                           ChallanItemDTO itemDto) {
         double bagWeight = productBagMappingRepo.findById(itemDto.getProductId())
                 .map(ProductBagMapping::getBagWeight)
                 .orElse(0.0);
@@ -180,7 +177,7 @@ public class DeliveryChallanService extends BaseService {
 
     public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query) {
         LocalDateTime start = requestDate.toLocalDate().atStartOfDay();
-        LocalDateTime end   = requestDate.toLocalDate().atTime(LocalTime.MAX);
+        LocalDateTime end = requestDate.toLocalDate().atTime(LocalTime.MAX);
 
         List<DeliveryChallan> challans = (query != null && !query.isBlank())
                 ? deliveryChallanRepo.searchByQueryAndDateRange(query, start, end)
@@ -194,7 +191,8 @@ public class DeliveryChallanService extends BaseService {
     }
 
     @Transactional
-    public DeliveryChallanDTO notifyDispatcher(Long id) throws EntityNotFoundException {        DeliveryChallan challan = deliveryChallanRepo.findById(id)
+    public DeliveryChallanDTO notifyDispatcher(Long id) throws EntityNotFoundException {
+        DeliveryChallan challan = deliveryChallanRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + id));
         challan.setNotifiedToDispatcher(true);
         challan.setDispatcherNotifiedAt(LocalDateTime.now());
@@ -315,19 +313,19 @@ public class DeliveryChallanService extends BaseService {
                 PurchaseOrderInformationDTO poi = challan.getPurchaseOrderInformation();
 
                 // Extract challan-level values
-                String contactName    = poi != null ? Objects.requireNonNullElse(poi.getContactName(), "")    : "";
-                String mobileNumber   = poi != null ? Objects.requireNonNullElse(poi.getMobileNumber(), "")   : "";
-                String address        = poi != null ? Objects.requireNonNullElse(poi.getAddress(), "")        : "";
-                String deliveryType   = poi != null && poi.getDeliveryType() != null ? poi.getDeliveryType().name() : "";
-                String poNumber       = poi != null && poi.getPurchaseOrderNumber() != null ? String.valueOf(poi.getPurchaseOrderNumber()) : "";
-                String challanDate    = challan.getChallanDate() != null ? challan.getChallanDate().format(dateFmt) : "";
-                String saudaNumber    = Objects.requireNonNullElse(challan.getSaudaNumber(), "");
-                String status         = challan.getStatus() != null ? challan.getStatus().name() : "";
-                String challanNumber  = Objects.requireNonNullElse(challan.getChallanNumber(), "");
+                String contactName = poi != null ? Objects.requireNonNullElse(poi.getContactName(), "") : "";
+                String mobileNumber = poi != null ? Objects.requireNonNullElse(poi.getMobileNumber(), "") : "";
+                String address = poi != null ? Objects.requireNonNullElse(poi.getAddress(), "") : "";
+                String deliveryType = poi != null && poi.getDeliveryType() != null ? poi.getDeliveryType().name() : "";
+                String poNumber = poi != null && poi.getPurchaseOrderNumber() != null ? String.valueOf(poi.getPurchaseOrderNumber()) : "";
+                String challanDate = challan.getChallanDate() != null ? challan.getChallanDate().format(dateFmt) : "";
+                String saudaNumber = Objects.requireNonNullElse(challan.getSaudaNumber(), "");
+                String status = challan.getStatus() != null ? challan.getStatus().name() : "";
+                String challanNumber = Objects.requireNonNullElse(challan.getChallanNumber(), "");
 
                 int itemCount = (items == null || items.isEmpty()) ? 0 : items.size();
                 int totalRows = Math.max(itemCount, 1);
-                int startRow  = rowNum;
+                int startRow = rowNum;
 
                 for (int i = 0; i < totalRows; i++) {
                     XSSFRow row = sheet.createRow(rowNum++);
@@ -338,15 +336,15 @@ public class DeliveryChallanService extends BaseService {
                     // Columns A–J (challan-level) — only populate on first item row
                     if (i == 0) {
                         createCell(row, 0, String.valueOf(slNo++), centerStyle);
-                        createCell(row, 1, challanNumber,          dataStyle);
-                        createCell(row, 2, challanDate,            centerStyle);
-                        createCell(row, 3, saudaNumber,            dataStyle);
-                        createCell(row, 4, status,                 centerStyle);
-                        createCell(row, 5, contactName,            dataStyle);
-                        createCell(row, 6, mobileNumber,           dataStyle);
-                        createCell(row, 7, address,                dataStyle);
-                        createCell(row, 8, deliveryType,           centerStyle);
-                        createCell(row, 9, poNumber,               centerStyle);
+                        createCell(row, 1, challanNumber, dataStyle);
+                        createCell(row, 2, challanDate, centerStyle);
+                        createCell(row, 3, saudaNumber, dataStyle);
+                        createCell(row, 4, status, centerStyle);
+                        createCell(row, 5, contactName, dataStyle);
+                        createCell(row, 6, mobileNumber, dataStyle);
+                        createCell(row, 7, address, dataStyle);
+                        createCell(row, 8, deliveryType, centerStyle);
+                        createCell(row, 9, poNumber, centerStyle);
                     } else {
                         for (int col = 0; col < 10; col++) {
                             createCell(row, col, "", dataStyle);

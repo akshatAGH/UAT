@@ -9,9 +9,10 @@ package com.upheadmanagment.millmitra.service.sauda.sales;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
+import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.ProductWiseInfoRequest;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
-import com.upheadmanagment.millmitra.dto.features.broker_app.request.order.ProductWiseInfoRequest;
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.record.SuppliersId;
 import com.upheadmanagment.millmitra.dto.request_response.notification.SalesCallbackRequest;
@@ -76,7 +77,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -120,9 +120,7 @@ public class ProductSaudaService extends BaseService {
     private final DispatchDeliveryRepo dispatchDeliveryRepo;
     private final SalesSaudaHelper salesSaudaHelper;
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
-
-    @Value("${mill_mitra.open_sauda.accessibility.enabled}")
-    private boolean openSaudaAccessibilityEnabled;
+    private final FeatureSource featureSource;
 
 
     /**
@@ -394,7 +392,7 @@ public class ProductSaudaService extends BaseService {
      */
     public List<ProductSaudaResponseDTO> getAllRequest(LocalDateTime dateTime) throws JsonProcessingException {
         Map<Long, BigDecimal> openSaudaExistingIds = new HashMap<>();
-        if (openSaudaAccessibilityEnabled) {
+        if (featureSource.isEnabled("feature.open_sauda.accessibility")) {
             openSalesSaudaRepo.findAllByCreatedAtBetweenAndDeletedFalse(dateTime.toLocalDate().atStartOfDay(), dateTime.toLocalDate().atTime(LocalTime.MAX))
                     .forEach(e -> openSaudaExistingIds.put(e.getPurchaseOrderInformationId(), e.getTotalQuantity()));
         }
@@ -837,7 +835,7 @@ public class ProductSaudaService extends BaseService {
 
         var totals = new Object() {
             BigDecimal freight = BigDecimal.ZERO;
-            BigDecimal amount  = BigDecimal.ZERO;
+            BigDecimal amount = BigDecimal.ZERO;
         };
 
         // ── Per-product price and freight adjustment ──────────────────────────────────
@@ -859,7 +857,7 @@ public class ProductSaudaService extends BaseService {
                 p.setFreightAmount(freightPerBag);
                 BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerBag(), BigDecimal.ZERO);
                 totals.freight = totals.freight.add(freightPerBag.multiply(qty));
-                totals.amount  = totals.amount.add(newUnitPrice.multiply(qty));
+                totals.amount = totals.amount.add(newUnitPrice.multiply(qty));
             } else {
                 // newUnitPrice = oldUnitPrice + oldFreight − newFreightPerQuintal
                 BigDecimal newUnitPrice = p.getUnitPricePerQuintal()
@@ -868,7 +866,7 @@ public class ProductSaudaService extends BaseService {
                 p.setFreightAmount(freightAmount);
                 BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerQuintal(), BigDecimal.ZERO);
                 totals.freight = totals.freight.add(freightAmount.multiply(qty));
-                totals.amount  = totals.amount.add(newUnitPrice.multiply(qty));
+                totals.amount = totals.amount.add(newUnitPrice.multiply(qty));
             }
             directSaudaProductRepo.save(p);
         });
@@ -937,7 +935,7 @@ public class ProductSaudaService extends BaseService {
 
         // ── Resolve freight from region (only when regionId is supplied) ──────────────
         final BigDecimal[] freightPerQuintal = {BigDecimal.ZERO};
-        final BigDecimal[] freightPerBag     = {BigDecimal.ZERO};
+        final BigDecimal[] freightPerBag = {BigDecimal.ZERO};
 
         if (regionId != null) {
             List<Long> millIds = Objects.requireNonNullElse(
@@ -956,7 +954,7 @@ public class ProductSaudaService extends BaseService {
 
         var totals = new Object() {
             BigDecimal freight = BigDecimal.ZERO;
-            BigDecimal amount  = BigDecimal.ZERO;
+            BigDecimal amount = BigDecimal.ZERO;
         };
 
         // ── Per-product freight revert ────────────────────────────────────────────────
@@ -970,7 +968,7 @@ public class ProductSaudaService extends BaseService {
                     p.setFreightAmount(freightPerBag[0]);
                     BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerBag(), BigDecimal.ZERO);
                     totals.freight = totals.freight.add(freightPerBag[0].multiply(qty));
-                    totals.amount  = totals.amount.add(newUnitPrice.multiply(qty));
+                    totals.amount = totals.amount.add(newUnitPrice.multiply(qty));
                 } else {
                     BigDecimal newUnitPrice = p.getUnitPricePerQuintal()
                             .add(p.getFreightAmount().subtract(freightPerQuintal[0]));
@@ -978,7 +976,7 @@ public class ProductSaudaService extends BaseService {
                     p.setFreightAmount(freightPerQuintal[0]);
                     BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerQuintal(), BigDecimal.ZERO);
                     totals.freight = totals.freight.add(freightPerQuintal[0].multiply(qty));
-                    totals.amount  = totals.amount.add(newUnitPrice.multiply(qty));
+                    totals.amount = totals.amount.add(newUnitPrice.multiply(qty));
                 }
                 directSaudaProductRepo.save(p);
             } else {
@@ -987,13 +985,13 @@ public class ProductSaudaService extends BaseService {
                     BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerBag(), BigDecimal.ZERO);
                     totals.freight = totals.freight.add(
                             Objects.requireNonNullElse(p.getFreightAmount(), BigDecimal.ZERO).multiply(qty));
-                    totals.amount  = totals.amount.add(
+                    totals.amount = totals.amount.add(
                             Objects.requireNonNullElse(p.getUnitPricePerQuintal(), BigDecimal.ZERO).multiply(qty));
                 } else {
                     BigDecimal qty = Objects.requireNonNullElse(p.getProductQuantityPerQuintal(), BigDecimal.ZERO);
                     totals.freight = totals.freight.add(
                             Objects.requireNonNullElse(p.getFreightAmount(), BigDecimal.ZERO).multiply(qty));
-                    totals.amount  = totals.amount.add(
+                    totals.amount = totals.amount.add(
                             Objects.requireNonNullElse(p.getUnitPricePerQuintal(), BigDecimal.ZERO).multiply(qty));
                 }
             }
@@ -1588,7 +1586,7 @@ public class ProductSaudaService extends BaseService {
      * @return A {@link ContainWithPageInformation} containing the paged list of pending Sauda DTOs.
      * @throws JsonProcessingException If there is an error processing JSON data.
      * @implNote Pagination is applied at DB level; enrichment (BAG→QUINTAL, open sauda, delivery tracking)
-     *           is applied in-memory on the fetched page.
+     * is applied in-memory on the fetched page.
      * @author SUNIT MAL
      * @since 23-07-25
      */

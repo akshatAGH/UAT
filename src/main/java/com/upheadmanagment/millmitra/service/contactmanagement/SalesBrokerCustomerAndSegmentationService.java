@@ -12,7 +12,6 @@ import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.SegmentationDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Segmentation;
@@ -34,7 +33,6 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -64,8 +62,6 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
-    @Value("${mill_mitra.open_sauda.accessibility.enabled}")
-    private boolean openSaudaAccessibilityEnabled;
 
     /**
      * updatePartyLanguagePreferenceByWhatsappNumber - Updates the language preference of a party by WhatsApp number.
@@ -787,6 +783,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 //
 //        return Map.of("broker", brokerDTOList, "customer", customerDTOList);
 //    }
+
     /**
      * getAlleBrokerCustomerWithProductSaudaResponse - Retrieves all brokers and customers that have at
      * least one SCHEDULED sauda response, with optional name/contact-number search and pagination.
@@ -795,7 +792,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param page   zero-based page index
      * @param size   page size
      * @return Map with keys {@code "broker"} and {@code "customer"}, each holding a
-     *         {@link ContainWithPageInformation} with the paged list and pagination metadata.
+     * {@link ContainWithPageInformation} with the paged list and pagination metadata.
      */
     public BrokerCustomerPagedResponse getAlleBrokerCustomerWithProductSaudaResponse(String search, int page, int size) {
         // 1. Fetch matching entities (search applied at DB level)
