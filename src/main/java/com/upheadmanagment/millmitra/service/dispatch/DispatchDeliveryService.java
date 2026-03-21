@@ -24,6 +24,10 @@ import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.core.FeatureSource;
+import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
+import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
+import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchProductsRecordRepo;
@@ -69,6 +73,10 @@ public class DispatchDeliveryService extends BaseService {
     private FirebaseService firebaseService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private FeatureSource featureSource;
+    @Autowired
+    private DeliveryChallanRepo deliveryChallanRepo;
 
     /**
      * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
@@ -165,6 +173,7 @@ public class DispatchDeliveryService extends BaseService {
             DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
             sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
             sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+            linkChallanOnDispatch(productSaudaResponse.getId());
             return deliveryDTO;
         } else {
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
@@ -214,9 +223,49 @@ public class DispatchDeliveryService extends BaseService {
                 }
             }
             saveDispatchProductsRecords(dispatchProductsRecords);
+            if (dispatchDelivery.getProductSaudaResponseId() != null) {
+                linkChallanOnDispatch(dispatchDelivery.getProductSaudaResponseId());
+            }
             return mapFromDispatchDeliveryEntity(dispatchDelivery);
         }
 
+    }
+
+    /**
+     * When {@code feature.delivery_challan.accessibility} is enabled, finds any
+     * {@link DeliveryChallan} created for the same sauda on today's date and
+     * transitions its status to {@link DispatchStatus#DISPATCHED}.
+     *
+     * @param productSaudaResponseId the sauda-response id from the dispatch entry
+     */
+    private void linkChallanOnDispatch(Long productSaudaResponseId) {
+        if (!featureSource.isEnabled("feature.delivery_challan.accessibility")) {
+            return;
+        }
+        try {
+            PurchaseOrderInformation poi = purchaseOrderInformationRepo
+                    .findByProductSaudaResponseId(productSaudaResponseId)
+                    .orElse(null);
+            if (poi == null) {
+                log.debug("linkChallanOnDispatch: no PurchaseOrderInformation found for productSaudaResponseId={}", productSaudaResponseId);
+                return;
+            }
+            LocalDateTime dayStart = LocalDateTime.now().toLocalDate().atStartOfDay();
+            LocalDateTime dayEnd   = LocalDateTime.now().toLocalDate().atTime(23, 59, 59);
+            List<DeliveryChallan> challans = deliveryChallanRepo
+                    .findAllBySaudaIdAndChallanDateBetweenAndDeletedFalse(poi.getId(), dayStart, dayEnd);
+            if (challans.isEmpty()) {
+                log.debug("linkChallanOnDispatch: no challan found for saudaId={} on {}", poi.getId(), dayStart.toLocalDate());
+                return;
+            }
+            challans.forEach(challan -> {
+                log.info("linkChallanOnDispatch: updating challan id={} status to DISPATCHED", challan.getId());
+                challan.setStatus(DispatchStatus.DISPATCHED);
+            });
+            deliveryChallanRepo.saveAll(challans);
+        } catch (Exception e) {
+            log.error("linkChallanOnDispatch: failed for productSaudaResponseId={} – {}", productSaudaResponseId, e.getMessage());
+        }
     }
 
     /**
