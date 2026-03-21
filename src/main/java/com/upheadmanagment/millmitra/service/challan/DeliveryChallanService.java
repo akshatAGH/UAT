@@ -59,6 +59,8 @@ public class DeliveryChallanService extends BaseService {
         challan.setGlobalQuantity(dto.getGlobalQuantity());
         challan.setStatus(DispatchStatus.PENDING);
         challan.setNotifiedToDispatcher(false);
+        challan.setRemarks(dto.getRemarks());
+
 
         // Generate Challan Number
         long count = deliveryChallanRepo.count();
@@ -168,13 +170,19 @@ public class DeliveryChallanService extends BaseService {
         return mapToDTO(challan, purchaseOrderInformation);
     }
 
-    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate) {
-        return deliveryChallanRepo.findAllByCreatedAtBetweenAndDeletedFalse(requestDate.toLocalDate().atStartOfDay(), requestDate.toLocalDate().atTime(LocalTime.MAX))
-                .stream().map(challan -> {
-                    PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
-                    return mapToDTO(challan, purchaseOrderInformation);
-                })
-                .collect(Collectors.toList());
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query) {
+        LocalDateTime start = requestDate.toLocalDate().atStartOfDay();
+        LocalDateTime end   = requestDate.toLocalDate().atTime(LocalTime.MAX);
+
+        List<DeliveryChallan> challans = (query != null && !query.isBlank())
+                ? deliveryChallanRepo.searchByQueryAndDateRange(query, start, end)
+                : new ArrayList<>(deliveryChallanRepo.findAllByCreatedAtBetweenAndDeletedFalse(start, end));
+
+        return challans.stream().map(challan -> {
+            PurchaseOrderInformation poi = purchaseOrderInformationRepo
+                    .findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
+            return mapToDTO(challan, poi);
+        }).collect(Collectors.toList());
     }
 
     @Transactional

@@ -52,11 +52,13 @@ public class DeliveryChallanController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<Object> getAllChallan(@RequestParam("requestDate") LocalDateTime localDateTime) {
+    public ResponseEntity<Object> getAllChallan(
+            @RequestParam("requestDate") LocalDateTime localDateTime,
+            @RequestParam(value = "search", required = false) String query) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime),
+                        deliveryChallanService.getAllChallans(localDateTime, query),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
