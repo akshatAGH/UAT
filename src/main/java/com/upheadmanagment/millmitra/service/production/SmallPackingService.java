@@ -463,9 +463,9 @@ public class SmallPackingService extends BaseService {
         List<HeaderInformation> headerInformation = reportHelper.buildHeaderInformation(productBagMappings, productionLines, false);
         tableDTO.setHeaderInformation(headerInformation);
 
-        // Body Information
+        // Body Information: starting shift first (order driven by statingShift config)
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
-        List.of(Shift.DAY_SHIFT, Shift.NIGHT_SHIFT).forEach(shift -> {
+        getOrderedShifts().forEach(shift -> {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
@@ -545,13 +545,18 @@ public class SmallPackingService extends BaseService {
         // body rows to it produces fewer columns than the response header — causing the header/body mismatch.
         List<HeaderInformation> fullHeader = dayShift.getHeaderInformation();
 
-        // Merge body with header alignment — missing products get placeholder entries
+        // Merge body with header alignment — starting shift comes first
+        Shift startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
+                .map(ShiftProperties::getShift)
+                .orElse(Shift.DAY_SHIFT);
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
-        for (ShiftReportDTO shiftInfo : nightShift.getBodyInformation()) {
-            allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, fullHeader));
-        }
-        for (ShiftReportDTO shiftInfo : dayShift.getBodyInformation()) {
-            allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, fullHeader));
+        List<ProductionTableDTO> orderedShiftTables = (startingShift == Shift.NIGHT_SHIFT)
+                ? List.of(nightShift, dayShift)
+                : List.of(dayShift, nightShift);
+        for (ProductionTableDTO shiftTable : orderedShiftTables) {
+            for (ShiftReportDTO shiftInfo : shiftTable.getBodyInformation()) {
+                allShiftInformation.add(reportHelper.alignShiftToHeader(shiftInfo, fullHeader));
+            }
         }
 
         // Merge downtime information from both shifts
@@ -630,5 +635,20 @@ public class SmallPackingService extends BaseService {
                 .filter(e -> Objects.nonNull(e.getQuantity()))
                 .map(e -> e.getQuantity().multiply(BigDecimal.valueOf(e.getProduct().getBagWeight())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * getOrderedShifts - Returns the two shifts in report order: starting shift first, other shift second.
+     * The order is driven by the {@code statingShift} flag on {@link ShiftProperties}.
+     * Defaults to DAY_SHIFT first when no configuration is found.
+     *
+     * @return ordered list [startingShift, otherShift]
+     */
+    private List<Shift> getOrderedShifts() {
+        Shift startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
+                .map(ShiftProperties::getShift)
+                .orElse(Shift.DAY_SHIFT);
+        Shift otherShift = (startingShift == Shift.DAY_SHIFT) ? Shift.NIGHT_SHIFT : Shift.DAY_SHIFT;
+        return List.of(startingShift, otherShift);
     }
 }

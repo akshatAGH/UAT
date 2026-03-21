@@ -663,9 +663,9 @@ public class ProductionService {
         // Header
         tableDTO.setHeaderInformation(reportHelper.buildHeaderInformation(productBagMappings, productionLines, true));
 
-        // Body: Day Shift + Night Shift + Adjustment
+        // Body: Starting Shift first, then other shift + Adjustment (order driven by statingShift config)
         List<ShiftReportDTO> bodyInformation = new ArrayList<>();
-        List.of(Shift.DAY_SHIFT, Shift.NIGHT_SHIFT).forEach(shift -> {
+        getOrderedShifts().forEach(shift -> {
             ShiftReportDTO shiftReport = new ShiftReportDTO();
             List<ProductDetailsDTO> productDetails = new ArrayList<>();
             productBagMappings.forEach(productBagMapping -> {
@@ -758,10 +758,18 @@ public class ProductionService {
         ProductionTableDTO totalShiftReport = getTotalShiftReportTable(requestTime, type, true, millId, chakkiRequest);
         ProductionTableDTO response = new ProductionTableDTO();
 
-        // Merge body information from both shifts
+        // Merge body information: starting shift comes first
+        Shift startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
+                .map(ShiftProperties::getShift)
+                .orElse(Shift.DAY_SHIFT);
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
-        allShiftInformation.addAll(nightShift.getBodyInformation());
-        allShiftInformation.addAll(dayShift.getBodyInformation());
+        if (startingShift == Shift.NIGHT_SHIFT) {
+            allShiftInformation.addAll(nightShift.getBodyInformation());
+            allShiftInformation.addAll(dayShift.getBodyInformation());
+        } else {
+            allShiftInformation.addAll(dayShift.getBodyInformation());
+            allShiftInformation.addAll(nightShift.getBodyInformation());
+        }
 
         response.setShiftId(dayShift.getShiftId());
         response.setHeaderInformation(dayShift.getHeaderInformation());
@@ -959,9 +967,17 @@ public class ProductionService {
      */
     public ProductionTableDTO mergeBothChakkiShift(ProductionTableDTO nightShift, ProductionTableDTO dayShift) {
         ProductionTableDTO response = new ProductionTableDTO();
+        Shift startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
+                .map(ShiftProperties::getShift)
+                .orElse(Shift.DAY_SHIFT);
         List<ShiftReportDTO> allShiftInformation = new ArrayList<>();
-        allShiftInformation.addAll(nightShift.getBodyInformation());
-        allShiftInformation.addAll(dayShift.getBodyInformation());
+        if (startingShift == Shift.NIGHT_SHIFT) {
+            allShiftInformation.addAll(nightShift.getBodyInformation());
+            allShiftInformation.addAll(dayShift.getBodyInformation());
+        } else {
+            allShiftInformation.addAll(dayShift.getBodyInformation());
+            allShiftInformation.addAll(nightShift.getBodyInformation());
+        }
         response.setShiftId(dayShift.getShiftId());
         response.setHeaderInformation(dayShift.getHeaderInformation());
         response.setFooterInformation(dayShift.getFooterInformation());
@@ -1511,6 +1527,21 @@ public class ProductionService {
             stockStatement.get().setProduction(currentProduction.subtract(amount));
             stockStatementRepo.save(stockStatement.get());
         }
+    }
+
+    /**
+     * getOrderedShifts - Returns the two shifts in report order: starting shift first, other shift second.
+     * The order is driven by the {@code statingShift} flag on {@link ShiftProperties}.
+     * Defaults to DAY_SHIFT first when no configuration is found.
+     *
+     * @return ordered list [startingShift, otherShift]
+     */
+    private List<Shift> getOrderedShifts() {
+        Shift startingShift = shiftPropertiesRepo.findByStatingShiftTrueAndDeletedFalse()
+                .map(ShiftProperties::getShift)
+                .orElse(Shift.DAY_SHIFT);
+        Shift otherShift = (startingShift == Shift.DAY_SHIFT) ? Shift.NIGHT_SHIFT : Shift.DAY_SHIFT;
+        return List.of(startingShift, otherShift);
     }
 
     /**
