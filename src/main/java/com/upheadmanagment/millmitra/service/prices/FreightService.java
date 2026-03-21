@@ -1,16 +1,16 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.service.prices;
 
+import com.upheadmanagment.millmitra.dto.request_response.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.prices.FreightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.record.FreightResponse;
 import com.upheadmanagment.millmitra.dto.request_response.prices.record.FreightResponseFormat;
-import com.upheadmanagment.millmitra.dto.request_response.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.prices.Freight;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
@@ -197,7 +197,7 @@ public class FreightService {
      *
      * @return a ResponseWithLastUpdate containing formatted Freight data
      */
-    public ResponseWithLastUpdate<FreightResponseFormat> getFreightWithFormat() {
+    public ResponseWithLastUpdate<FreightResponseFormat> getFreightWithFormat(String name) {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<FreightResponseFormat> freightResponseFormats = new ArrayList<>();
         List<Region> regions = regionRepo.findAllByDeletedFalse();
@@ -207,11 +207,20 @@ public class FreightService {
         } else {
             mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
         }
+
+        if (StringUtils.hasText(name)) {
+            String search = name.toLowerCase();
+            regions = regions.stream()
+                    .filter(r -> (r.getRegionName() != null && r.getRegionName().toLowerCase().contains(search)) ||
+                            (r.getRegionNameHindi() != null && r.getRegionNameHindi().toLowerCase().contains(search)))
+                    .toList();
+        }
         AtomicInteger index = new AtomicInteger(1);
+        List<Region> finalRegions = regions;
         mills.forEach(
                 mill -> {
                     List<FreightResponse> freightResponses = new ArrayList<>();
-                    regions.forEach(region -> {
+                    finalRegions.forEach(region -> {
                         Freight freight = freightRepo.findByRegionIdAndMillIdAndDeletedFalse(region.getId(), mill.getId()).orElse(Freight.builder().build());
                         freightResponses.add(new FreightResponse(
                                 index.getAndIncrement(),

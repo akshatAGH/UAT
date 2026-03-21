@@ -61,11 +61,11 @@ public class FreightController {
      * @since 24-10-23
      */
     @GetMapping("/get-formatted")
-    public ResponseEntity<Object> getFreightFormat() {
+    public ResponseEntity<Object> getFreightFormat(@RequestParam(name = "search", required = false) String search) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(freightService.getFreightWithFormat());
+        response.setData(freightService.getFreightWithFormat(search));
         return ResponseEntity.ok(response);
     }
 
