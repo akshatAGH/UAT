@@ -55,4 +55,7 @@ public class DeliveryChallan extends BaseEntity {
 
     @Column(name = "dispatcher_notified_at")
     private LocalDateTime dispatcherNotifiedAt;
+
+    @Column(name = "remarks", columnDefinition = "TEXT")
+    private String remarks;
 }
