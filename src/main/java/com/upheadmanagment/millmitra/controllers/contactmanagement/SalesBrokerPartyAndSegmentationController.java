@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.controllers.contactmanagement;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
+import com.upheadmanagment.millmitra.dto.helper.BrokerCustomerPagedResponse;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.contactmanagement.SalesBrokerCustomerAndSegmentationService;
@@ -74,8 +75,8 @@ public class SalesBrokerPartyAndSegmentationController {
      * @param search optional keyword matched against name, contactNumber, and whatsappNumber (case-insensitive)
      * @param page   zero-based page index (default: 0)
      * @param size   number of items per page (default: 10)
-     * @return ResponseEntity containing a GlobalResponse with broker and customer lists, each wrapped
-     *         in a {@code ContainWithPageInformation} object that includes pagination metadata
+     * @return ResponseEntity containing a GlobalResponse with broker and customer lists under {@code data},
+     *         and separate pagination info for each under {@code pagination}
      * @implNote This endpoint fetches all broker party and segmentation information with product sauda response.
      * @apiNote {@code GET /api/v1/mill-mitra/sales-broker-party/get-all-product-sauda-response}
      * @author SUNIT MAL
@@ -87,10 +88,13 @@ public class SalesBrokerPartyAndSegmentationController {
             @RequestParam(name = "search", required = false) String search,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size) throws InvalidArgumentException {
+        BrokerCustomerPagedResponse result =
+                salesBrokerCustomerAndSegmentationService.getAlleBrokerCustomerWithProductSaudaResponse(search, page, size);
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(salesBrokerCustomerAndSegmentationService.getAlleBrokerCustomerWithProductSaudaResponse(search, page, size));
+        response.setData(result.data());
+        response.setPagination(result.pagination());
         return ResponseEntity.ok(response);
     }
 }
