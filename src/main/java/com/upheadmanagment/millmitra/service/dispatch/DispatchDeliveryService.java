@@ -235,10 +235,13 @@ public class DispatchDeliveryService extends BaseService {
      * When {@code feature.delivery_challan.accessibility} is enabled, finds any
      * {@link DeliveryChallan} created for the same sauda on today's date and
      * transitions its status to {@link DispatchStatus#DISPATCHED}.
+     * <p>
+     * Exposed as {@code public} so that other dispatch paths (e.g. OpenSaudaService)
+     * can trigger the same challan-link logic without duplicating it.
      *
      * @param productSaudaResponseId the sauda-response id from the dispatch entry
      */
-    private void linkChallanOnDispatch(Long productSaudaResponseId) {
+    public void linkChallanOnDispatch(Long productSaudaResponseId) {
         if (!featureSource.isEnabled("feature.delivery_challan.accessibility")) {
             return;
         }

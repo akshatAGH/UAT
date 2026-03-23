@@ -142,6 +142,12 @@ public class DeliveryChallanService extends BaseService {
      * Creates and persists a new {@link DirectSaudaProduct} on the given open sauda's
      * {@link PurchaseOrderInformation}.  The product type (BAG / QUINTAL) is resolved
      * from {@link ProductBagMapping#getBagWeight()}: a weight &gt; 0 means BAG.
+     *
+     * <p><b>Important:</b> {@code itemDto.getQuantityToDispatch()} is always in <em>Quintal</em>.
+     * {@code productQuantityPerBag} must store the equivalent number of <em>bags</em>, so we
+     * convert: bags = (quintals × 100) / bagWeight.  Both fields are always populated so that
+     * {@code subTrackDeliveredQuantity} (which reads {@code quantityPerBag}) produces the
+     * correct Sauda Outstanding values.
      */
     private DirectSaudaProduct createNewDirectSaudaProduct(PurchaseOrderInformation poi,
                                                            ChallanItemDTO itemDto) {
@@ -150,13 +156,22 @@ public class DeliveryChallanService extends BaseService {
                 .orElse(0.0);
         boolean isBag = bagWeight > 0;
 
+        // quantityToDispatch is always in Quintal.
+        // productQuantityPerBag must be in Bags: bags = (quintal × 100) / bagWeight
+        BigDecimal qtyInQuintal = itemDto.getQuantityToDispatch();
+        // isBag already guarantees bagWeight > 0
+        BigDecimal qtyInBags = (isBag && qtyInQuintal != null)
+                ? qtyInQuintal.multiply(BigDecimal.valueOf(100))
+                        .divide(BigDecimal.valueOf(bagWeight), 3, java.math.RoundingMode.DOWN)
+                : null;
+
         DirectSaudaProduct dsp = DirectSaudaProduct.builder()
                 .purchaseOrderInformationId(poi)
                 .productId(itemDto.getProductId())
                 .unitPricePerQuintal(itemDto.getUnitPrice())
                 .type(isBag ? "BAG" : "QUINTAL")
-                .productQuantityPerBag(isBag ? itemDto.getQuantityToDispatch() : null)
-                .productQuantityPerQuintal(!isBag ? itemDto.getQuantityToDispatch() : null)
+                .productQuantityPerBag(isBag ? qtyInBags : null)
+                .productQuantityPerQuintal(qtyInQuintal)   // always store quintal value
                 .freightAmount(BigDecimal.ZERO)
                 .additionalAmount(BigDecimal.ZERO)
                 .build();
