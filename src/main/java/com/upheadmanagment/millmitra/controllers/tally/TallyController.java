@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -120,6 +121,21 @@ public class TallyController {
     @PostMapping("/sales/voucher-up")
     public GlobalResponse<Object> salesVoucherUp(@RequestBody List<TallySalesRequest> vouchers) {
         return GlobalResponse.of(200, tallyService.tallySalesVoucherUp(vouchers), "Tally Voucher up successfully");
+    }
+
+    /**
+     * Returns a preview list of {@link TallySalesRequest} objects for the given date.
+     * No authentication is required for this endpoint.
+     *
+     * @param date any timestamp on the target day – time component is ignored
+     * @return list of TallySalesRequest grouped as Invoice / Bill-of-Supply entries
+     * @apiNote {@code GET /api/v1/mill-mitra/tally/sales/voucher-up/preview?date=2026-03-23T00:00:00}
+     */
+    @GetMapping("/sales/voucher-up/preview")
+    public GlobalResponse<Object> previewSalesVoucher(
+            @RequestParam("date") LocalDateTime date) {
+        return GlobalResponse.of(200, tallyService.getSalesVoucherPreview(date),
+                "Sales voucher preview fetched successfully");
     }
 
 
