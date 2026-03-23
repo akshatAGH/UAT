@@ -1121,7 +1121,10 @@ public class ProductSaudaService extends BaseService {
 
     /**
      * getAllCommitedSauda - Retrieves all committed Saudas for a supplier.
-     * Logic: Fetches Product Sauda Responses with a scheduled status for the given supplier.
+     * Logic: Fetches Product Sauda Responses with a scheduled status for the given supplier,
+     * then enriches each DTO with the {@code openSauda} flag and {@code totalQuantity} by
+     * checking {@link OpenSalesSaudaRepo} – the same enrichment applied in
+     * {@link #getSalesPendingSauda}.
      *
      * @param suppliersId The ID of the supplier (broker or customer).
      * @return A list of ProductSaudaResponseDTOs.
@@ -1135,7 +1138,23 @@ public class ProductSaudaService extends BaseService {
         } else {
             productSaudaResponses = new ArrayList<>();
         }
-        return productSaudaResponses.stream().map(this::mapFromProductSaudaResponseEntity).toList();
+
+        return productSaudaResponses.stream()
+                .map(this::mapFromProductSaudaResponseEntity)
+                .peek(dto -> {
+                    if (dto.getPurchaseOrderInformation() != null
+                            && dto.getPurchaseOrderInformation().getId() != null) {
+                        openSalesSaudaRepo
+                                .findByPurchaseOrderInformationId(dto.getPurchaseOrderInformation().getId())
+                                .ifPresent(openSalesSauda -> {
+                                    dto.setOpenSauda(true);
+                                    dto.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                    dto.getPurchaseOrderInformation().setOpenSauda(true);
+                                    dto.getPurchaseOrderInformation().setTotalQuantity(openSalesSauda.getTotalQuantity());
+                                });
+                    }
+                })
+                .toList();
     }
 
     /**

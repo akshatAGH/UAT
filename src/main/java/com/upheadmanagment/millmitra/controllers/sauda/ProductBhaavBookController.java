@@ -342,15 +342,18 @@ public class ProductBhaavBookController {
      *
      * @param brokerId   the ID of the broker (optional)
      * @param customerId the ID of the customer (optional)
+     * @param location   caller context hint, e.g. {@code DISPATCH_SUPERVISOR} (optional, reserved)
      * @return ResponseEntity containing a GlobalResponse with the list of committed sauda
      * @implNote This endpoint fetches all committed sauda for sales based on the provided broker and customer IDs.
+     *           Each result includes the {@code openSauda} flag and {@code totalQuantity} when the sauda is an open sauda.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatch/commit-sauda/get-commit-sauda}
      * @author SUNIT MAL
      * @since 21-07-25
      */
     @GetMapping("/commit-sauda/get-commit-sauda")
     public ResponseEntity<Object> getAllCommitSauda(@RequestParam(name = "brokerId", required = false) Long brokerId,
-                                                    @RequestParam(name = "customerId", required = false) Long customerId) {
+                                                    @RequestParam(name = "customerId", required = false) Long customerId,
+                                                    @RequestParam(name = "location", required = false) String location) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(productSaudaService.getAllCommitedSauda(new SuppliersId(brokerId, customerId)));
         response.setStatus(HttpStatus.OK.value());
