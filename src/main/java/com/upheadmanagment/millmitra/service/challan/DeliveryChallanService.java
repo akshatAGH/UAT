@@ -12,9 +12,11 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOr
 import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
 import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
+import com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda;
 import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
+import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
@@ -38,10 +40,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.Year;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -78,9 +77,9 @@ public class DeliveryChallanService extends BaseService {
         if (dto.getItems() != null && !dto.getItems().isEmpty()) {
 
             // ── Is this an open sauda? ────────────────────────────────────────────────
-            boolean isOpenSauda = openSalesSaudaRepo
-                    .findByPurchaseOrderInformationIdAndDeletedFalse(dto.getSaudaId())
-                    .isPresent();
+            Optional<OpenSalesSauda> openSalesSaudaOpt = openSalesSaudaRepo
+                    .findByPurchaseOrderInformationIdAndDeletedFalse(dto.getSaudaId());
+            boolean isOpenSauda = openSalesSaudaOpt.isPresent();
 
             // Load PO once (needed only for creating new products on an open sauda)
             PurchaseOrderInformation poi = isOpenSauda
@@ -133,6 +132,27 @@ public class DeliveryChallanService extends BaseService {
             }
 
             challanItemRepo.saveAll(items);
+
+            // ── Auto-mark DISPATCHED when total challan qty >= open sauda order qty ─
+            if (isOpenSauda && poi != null) {
+                openSalesSaudaOpt.ifPresent(openSalesSauda -> {
+                    if (openSalesSauda.getTotalQuantity() != null) {
+                        BigDecimal totalDispatched = deliveryChallanRepo.sumTotalQuantityBySaudaId(dto.getSaudaId());
+                        if (totalDispatched.compareTo(openSalesSauda.getTotalQuantity()) >= 0) {
+                            log.info("Open sauda {} fully dispatched (dispatched={}, ordered={}) – marking DISPATCHED",
+                                    dto.getSaudaId(), totalDispatched, openSalesSauda.getTotalQuantity());
+                            purchaseOrderInformationRepo.save(poi);
+                            if (poi.getProductSaudaResponseId() != null) {
+                                productSaudaResponseRepo.findById(poi.getProductSaudaResponseId())
+                                        .ifPresent(psr -> {
+                                            psr.setOfficerStatus(ProductResponse.DISPATCHED);
+                                            productSaudaResponseRepo.save(psr);
+                                        });
+                            }
+                        }
+                    }
+                });
+            }
         }
 
         return mapToDTO(savedChallan, null);
@@ -162,7 +182,7 @@ public class DeliveryChallanService extends BaseService {
         // isBag already guarantees bagWeight > 0
         BigDecimal qtyInBags = (isBag && qtyInQuintal != null)
                 ? qtyInQuintal.multiply(BigDecimal.valueOf(100))
-                        .divide(BigDecimal.valueOf(bagWeight), 3, java.math.RoundingMode.DOWN)
+                .divide(BigDecimal.valueOf(bagWeight), 3, java.math.RoundingMode.DOWN)
                 : null;
 
         DirectSaudaProduct dsp = DirectSaudaProduct.builder()

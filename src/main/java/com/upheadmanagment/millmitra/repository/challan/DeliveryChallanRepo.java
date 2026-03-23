@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -24,6 +25,9 @@ public interface DeliveryChallanRepo extends JpaRepository<DeliveryChallan, Long
     Collection<DeliveryChallan> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime createdAtAfter, LocalDateTime createdAtBefore);
 
     List<DeliveryChallan> findAllBySaudaIdAndChallanDateBetweenAndDeletedFalse(Long saudaId, LocalDateTime from, LocalDateTime to);
+
+    @Query("SELECT COALESCE(SUM(c.totalQuantity), 0) FROM DeliveryChallan c WHERE c.saudaId = :saudaId AND c.deleted = false")
+    BigDecimal sumTotalQuantityBySaudaId(@Param("saudaId") Long saudaId);
 
     @Query("""
             SELECT c FROM DeliveryChallan c
