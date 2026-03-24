@@ -930,9 +930,13 @@ public class InboundService extends BaseService {
             claimInformation.getUnloadingReportClaim().forEach(record -> {
                 UnloadingReport unloadingReport = unloadingReportRepo.findById(record.parentId()).orElse(null);
                 if (unloadingReport != null) {
+                    ResponseStatus finalStatus = requestStatus;
+                    if (requestStatus == ResponseStatus.REQUEST) {
+                        finalStatus = ResponseStatus.ACCEPT;
+                    }
                     switch (record.fieldName()) {
                         case "dankiDamage":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
@@ -941,12 +945,12 @@ public class InboundService extends BaseService {
                             if (!Objects.requireNonNullElse(unloadingReport.getDankiDamageAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setDankiDamageStatus(requestStatus);
-                            if (!dankiWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setDankiDamageStatus(finalStatus);
+                            if (!dankiWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "reza":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
@@ -955,12 +959,12 @@ public class InboundService extends BaseService {
                             if (!Objects.requireNonNullElse(unloadingReport.getRezaAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setRezaStatus(requestStatus);
-                            if (!rezaWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setRezaStatus(finalStatus);
+                            if (!rezaWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "mixedBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
@@ -969,12 +973,12 @@ public class InboundService extends BaseService {
                             if (!Objects.requireNonNullElse(unloadingReport.getMixedBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setMixedBagsStatus(requestStatus);
-                            if (!mixedBagsWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setMixedBagsStatus(finalStatus);
+                            if (!mixedBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "plasticBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
@@ -983,12 +987,12 @@ public class InboundService extends BaseService {
                             if (!Objects.requireNonNullElse(unloadingReport.getPlasticBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setPlasticBagsStatus(requestStatus);
-                            if (!plasticBagsWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setPlasticBagsStatus(finalStatus);
+                            if (!plasticBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "wetBags":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            if (finalStatus == ResponseStatus.COMMIT) {
                                 unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
@@ -997,8 +1001,8 @@ public class InboundService extends BaseService {
                             if (!Objects.requireNonNullElse(unloadingReport.getWetBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setWetBagsStatus(requestStatus);
-                            if (!wetBagsWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setWetBagsStatus(finalStatus);
+                            if (!wetBagsWasAccepted && finalStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                     }
