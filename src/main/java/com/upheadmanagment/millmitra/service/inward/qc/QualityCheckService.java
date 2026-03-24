@@ -276,26 +276,11 @@ public class QualityCheckService extends BaseService {
 
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
-            inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
-            qualityCheckReport.setQualityCheckType(QualityCheckType.INITIAL);
-            inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
-            sendInitialQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendInitialQCCompleteToUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendInitialQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            initialQualityInformationUpdate(qualityCheckReport, inboundDetails);
         } else if (inboundDetails.getIntermediateQualityCheckReportId() == null) {
-            inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
-            qualityCheckReport.setQualityCheckType(QualityCheckType.INTERMEDIATE);
-            inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
-            sendIntermediateQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendIntermediateQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendIntermediateQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            intermediateQualityInformationUpdate(qualityCheckReport, inboundDetails);
         } else {
-            inboundDetails.setFinalQualityCheckReportId(qualityCheckReport.getId());
-            qualityCheckReport.setQualityCheckType(QualityCheckType.FINAL);
-            inboundDetails.setSaudaStatus(SaudaStatus.QC_FINAL_COMPLETE);
-            sendFinalQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendFinalQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendFinalQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            finalQualityInformationUpdate(qualityCheckReport, inboundDetails);
         }
         LocalDateTime qcStartedAt = inboundDetails.getQcStartedAt();
         inboundDetails.setQcStartedAt(null);
@@ -378,6 +363,33 @@ public class QualityCheckService extends BaseService {
         return formDataService.collectFormWithAnswer(qualityCheckReport.getElementId(), qualityCheckReport.getId());
     }
 
+    private void initialQualityInformationUpdate(QualityCheckReport qualityCheckReport, InboundDetails inboundDetails) throws AppException, InvalidArgumentException {
+        inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
+        qualityCheckReport.setQualityCheckType(QualityCheckType.INITIAL);
+        inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
+        sendInitialQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        sendInitialQCCompleteToUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        sendInitialQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+    }
+
+    private void intermediateQualityInformationUpdate(QualityCheckReport qualityCheckReport, InboundDetails inboundDetails) throws AppException, InvalidArgumentException {
+        inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
+        qualityCheckReport.setQualityCheckType(QualityCheckType.INTERMEDIATE);
+        inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
+        sendIntermediateQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        sendIntermediateQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        sendIntermediateQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+    }
+
+    private void finalQualityInformationUpdate(QualityCheckReport qualityCheckReport, InboundDetails inboundDetails) throws AppException, InvalidArgumentException {
+        inboundDetails.setFinalQualityCheckReportId(qualityCheckReport.getId());
+        qualityCheckReport.setQualityCheckType(QualityCheckType.FINAL);
+        inboundDetails.setSaudaStatus(SaudaStatus.QC_FINAL_COMPLETE);
+        sendFinalQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        sendFinalQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+        sendFinalQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+    }
+
     /**
      * saveQualityReportAnswerIntermediateAsFinal - 2-QC mode claim logic.
      * <p>
@@ -418,20 +430,10 @@ public class QualityCheckService extends BaseService {
         InboundDetails inboundDetails = inboundDetailsRepo.findByShipmentIdAndSaudaId(qcFieldValuesDTO.getQualityCheckReport().getShipmentId(), qcFieldValuesDTO.getQualityCheckReport().getSaudaId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("QualityCheckService.inboundDetails.notFound", null)));
         if (inboundDetails.getInitialQualityCheckReportId() == null) {
             // First submission → Initial QC
-            inboundDetails.setInitialQualityCheckReportId(qualityCheckReport.getId());
-            qualityCheckReport.setQualityCheckType(QualityCheckType.INITIAL);
-            inboundDetails.setSaudaStatus(SaudaStatus.QC_INITIAL_COMPLETE);
-            sendInitialQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendInitialQCCompleteToUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendInitialQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUserDetails().getMills(), userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            initialQualityInformationUpdate(qualityCheckReport, inboundDetails);
         } else {
             // Second submission → Intermediate QC (acts as Final in 2-QC mode)
-            inboundDetails.setIntermediateQualityCheckReportId(qualityCheckReport.getId());
-            qualityCheckReport.setQualityCheckType(QualityCheckType.INTERMEDIATE);
-            inboundDetails.setSaudaStatus(SaudaStatus.QC_INTERMEDIATE_COMPLETE);
-            sendIntermediateQCComplete(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendIntermediateQCCompleteUnloadSupervisor(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
-            sendIntermediateQCCompleteToPurchaseHead(inboundDetails, userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName());
+            intermediateQualityInformationUpdate(qualityCheckReport, inboundDetails);
         }
         LocalDateTime qcStartedAt = inboundDetails.getQcStartedAt();
         inboundDetails.setQcStartedAt(null);
