@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.*;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
@@ -292,6 +293,8 @@ public class BaseService {
     private GodownRepo godownRepo;
     @Autowired
     private WeightSyncRepo weightSyncRepo;
+    @Autowired
+    private FeatureSource featureSource;
 
     public CollectionDTO mapFromCollectionEntity(Collection collection) {
         if (collection == null) {
@@ -652,17 +655,19 @@ public class BaseService {
                 display.set(false);
             }
         }
-        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
-            dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
-            display.set(false);
-        } else {
-            if (inboundDetails.getFinalQualityCheckReportId() != null) {
-                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
-                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
-                });
-            } else {
-                dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+        if(featureSource.isEnabled("feature.qc.use_final_qc")) {
+            if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+                dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
                 display.set(false);
+            } else {
+                if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                    qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
+                        dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                    });
+                } else {
+                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                    display.set(false);
+                }
             }
         }
         if (inboundDetails.getInwardWeightId() != null) {
