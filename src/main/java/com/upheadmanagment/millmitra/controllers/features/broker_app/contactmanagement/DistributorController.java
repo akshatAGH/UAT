@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.Cust
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement.DistributorService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -41,6 +42,7 @@ public class DistributorController implements BaseController {
      * @return ResponseEntity with success message
      */
     @PostMapping("/create")
+    @TrackFeature("DISTRIBUTOR_CREATE")
     public ResponseEntity<GlobalResponse<CustomerDto>> createDistributor(@RequestParam("partyId") Long customerId) {
         GlobalResponse<CustomerDto> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -57,13 +59,13 @@ public class DistributorController implements BaseController {
     @GetMapping("/get")
     public ResponseEntity<Object> getAllDistributors(
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
-            @RequestParam(name = "size", defaultValue = "10", required = false) int size
+            @RequestParam(name = "size", defaultValue = "10", required = false) int size,
+            @RequestParam(name = "search", required = false) String search
     ) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(distributorService.getAllDistributors(page, size));
-
+        response.setData(distributorService.getAllDistributors(page, size, search));
         return ResponseEntity.ok(response);
     }
 
@@ -90,6 +92,7 @@ public class DistributorController implements BaseController {
      * @return ResponseEntity with updated distributor
      */
     @PostMapping("/{distributorId}/sales-manager/{salesManagerId}")
+    @TrackFeature("DISTRIBUTOR_ASSIGN_SALES_MANAGER")
     public ResponseEntity<GlobalResponse<CustomerDto>> assignSalesManager(
             @PathVariable Long distributorId,
             @PathVariable Long salesManagerId) {
@@ -108,6 +111,7 @@ public class DistributorController implements BaseController {
      * @return ResponseEntity with updated distributor
      */
     @PostMapping("/{distributorId}/sales-managers")
+    @TrackFeature("DISTRIBUTOR_ASSIGN_SALES_MANAGERS")
     public ResponseEntity<GlobalResponse<CustomerDto>> assignMultipleSalesManagers(
             @PathVariable Long distributorId,
             @RequestBody List<Long> salesManagerIds) {
@@ -144,6 +148,7 @@ public class DistributorController implements BaseController {
      * @return ResponseEntity with updated distributor
      */
     @PutMapping("/{distributorId}/sales-managers")
+    @TrackFeature("DISTRIBUTOR_UPDATE_SALES_MANAGERS")
     public ResponseEntity<GlobalResponse<CustomerDto>> updateSalesManagers(
             @PathVariable Long distributorId,
             @RequestBody List<Long> salesManagerIds) {

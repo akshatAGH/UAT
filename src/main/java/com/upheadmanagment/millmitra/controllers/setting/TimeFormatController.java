@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.production.Tim
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.production.TimeFormatService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -106,6 +107,7 @@ public class TimeFormatController {
      * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PutMapping("/editTimeFormat")
+    @TrackFeature("TIME_FORMAT_EDIT")
     public ResponseEntity<GlobalResponse<Object>> editTimeFormatById(@RequestBody TimeFormatDTO timeFormatDTO) throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(timeFormatService.editTimeFormat(timeFormatDTO));

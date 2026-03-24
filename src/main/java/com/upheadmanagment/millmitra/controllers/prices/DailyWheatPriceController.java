@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.prices.DailyWheatPrice
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.prices.DailyWheatPriceService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -104,6 +105,7 @@ public class DailyWheatPriceController {
      * Update wheat price.
      */
     @PutMapping("/update")
+    @TrackFeature("DAILY_WHEAT_PRICE_UPDATE")
     public ResponseEntity<Object> update(@RequestBody DailyWheatPriceDTO dto)
             throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -117,6 +119,7 @@ public class DailyWheatPriceController {
      * Delete wheat price.
      */
     @DeleteMapping("/delete")
+    @TrackFeature("DAILY_WHEAT_PRICE_DELETE")
     public ResponseEntity<Object> delete(@RequestParam Long id) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

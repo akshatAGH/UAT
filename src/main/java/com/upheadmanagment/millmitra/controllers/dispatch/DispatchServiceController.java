@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,13 +7,14 @@
 package com.upheadmanagment.millmitra.controllers.dispatch;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
+import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
-import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.dispatch.DispatchDeliveryService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,14 +43,15 @@ public class DispatchServiceController {
      *
      * @param dispatchDeliveryDTO the DTO containing details for the new DispatchDelivery
      * @return ResponseEntity with status success and created DispatchDeliveryDTO
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException             if an application-specific error occurs
      * @implNote This endpoint allows the creation of a new DispatchDelivery record.
      * @apiNote {@code POST /api/v1/mill-mitra/dispatchDeliveryService/create}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException              if an application-specific error occurs
      */
     @PostMapping("/create")
+    @TrackFeature("DISPATCH_DELIVERY_CREATE")
     public ResponseEntity<Object> createDispatchDelivery(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.createDispatchDelivery(dispatchDeliveryDTO));
@@ -68,6 +70,7 @@ public class DispatchServiceController {
      * @since 24-10-23
      */
     @GetMapping("/get-dispatch-report")
+    @TrackFeature("DISPATCH_DELIVERY_REPORT")
     public ResponseEntity<Object> getAllDispatchDelivery(
             @RequestParam(value = "date", required = false) LocalDateTime date
     ) {
@@ -100,9 +103,9 @@ public class DispatchServiceController {
     /**
      * Fetch all DispatchDeliveries by date or date range.
      *
-     * @param date      the specific date to filter by (optional)
-     * @param fromDate  the start date of the range (optional)
-     * @param toDate    the end date of the range (optional)
+     * @param date     the specific date to filter by (optional)
+     * @param fromDate the start date of the range (optional)
+     * @param toDate   the end date of the range (optional)
      * @return ResponseEntity with status success and list of DispatchDeliveryDTOs filtered by date or date range
      * @implNote This endpoint retrieves all DispatchDelivery record filtered by date or date range.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatchDeliveryService/getByDate}
@@ -150,13 +153,14 @@ public class DispatchServiceController {
      *
      * @param dispatchDeliveryDTO the DTO containing updated details for the DispatchDelivery
      * @return ResponseEntity with status success and updated DispatchDeliveryDTO
+     * @throws EntityNotFoundException if the DispatchDelivery to be updated does not exist
      * @implNote This endpoint allows updating an existing DispatchDelivery record.
      * @apiNote {@code PUT /api/v1/mill-mitra/dispatchDeliveryService/update}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws EntityNotFoundException if the DispatchDelivery to be updated does not exist
      */
     @PutMapping("/update")
+    @TrackFeature("DISPATCH_DELIVERY_UPDATE")
     public ResponseEntity<Object> updateDispatchDelivery(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.updateDispatchReport(dispatchDeliveryDTO));
@@ -170,13 +174,14 @@ public class DispatchServiceController {
      *
      * @param dispatchDeliveryDTOs the list of DispatchDeliveryDTOs to be updated
      * @return ResponseEntity with status success and the updated list of DispatchDeliveryDTOs
+     * @throws EntityNotFoundException if any of the provided DispatchDeliveryDTOs do not exist
      * @implNote This endpoint allows batch updating of DispatchDelivery record.
      * @apiNote {@code PUT /api/v1/mill-mitra/dispatchDeliveryService/batch-update}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws EntityNotFoundException if any of the provided DispatchDeliveryDTOs do not exist
      */
     @PutMapping("/batch-update")
+    @TrackFeature("DISPATCH_DELIVERY_BATCH_UPDATE")
     public ResponseEntity<Object> batchUpdateDispatchDelivery(@RequestBody List<DispatchDeliveryDTO> dispatchDeliveryDTOs) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.batchUpdateDispatchReport(dispatchDeliveryDTOs));
@@ -186,6 +191,7 @@ public class DispatchServiceController {
     }
 
     @PutMapping("/information-update")
+    @TrackFeature("DISPATCH_DELIVERY_INFORMATION_UPDATE")
     public ResponseEntity<Object> batchUpdateDispatchDeliveryByMill(@RequestBody DeliveryLogDTO deliveryLogDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(dispatchDeliveryService.dispatchUpdate(deliveryLogDTO));

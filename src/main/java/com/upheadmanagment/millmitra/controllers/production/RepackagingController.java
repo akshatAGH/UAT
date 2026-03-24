@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.production.RepackagingDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.production.RepackagingService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,6 +108,7 @@ public class RepackagingController {
      * @since 13-01-26
      */
     @PutMapping("/update-all")
+    @TrackFeature("REPACKAGING_BULK_UPDATE")
     public ResponseEntity<Object> updateBulkRepackaging(@RequestBody List<RepackagingDTO> repackagingList) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(repackagingService.bulkUpdateRepackaging(repackagingList));

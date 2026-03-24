@@ -8,9 +8,9 @@ package com.upheadmanagment.millmitra.service.features.broker_app.dashboard;
 
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.dashboard.BrokerDashboardResponse;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.contactmanagement.CustomerSalesManager;
-import com.upheadmanagment.millmitra.entity.features.broker_app.contactmanagement.Retailer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
@@ -18,12 +18,12 @@ import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.features.OrderStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerSalesManagerRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalProductBaseRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
-import com.upheadmanagment.millmitra.repository.features.contactmanagement.RetailerRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -43,7 +43,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
     private final OrderRepo orderRepo;
     private final MonthlyGoalRepo monthlyGoalRepo;
     private final MonthlyGoalProductBaseRepo monthlyGoalProductBaseRepo;
-    private final RetailerRepo retailerRepo;
+    private final BrokerRepo retailerRepo;
     private final CustomerRepo customerRepo;
     private final CustomerSalesManagerRepo customerSalesManagerRepo;
 
@@ -60,7 +60,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
             assignments.forEach(a -> allowedPartyIds.add(a.getCustomerId()));
 
             if (!allowedPartyIds.isEmpty()) {
-                retailerRepo.findAllByAssociatedTraderInAndDeletedFalse(allowedPartyIds)
+                retailerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(allowedPartyIds)
                         .forEach(r -> allowedRetailerIds.add(r.getId()));
             }
         }
@@ -69,12 +69,25 @@ public class BrokerDashboardService extends BrokerAppBaseService {
         final Set<Long> pIds = allowedPartyIds;
         final Set<Long> rIds = allowedRetailerIds;
 
-        // Get all orders in the date range
+        // Current date calculations for fixed requirements
+        LocalDate today = LocalDate.now();
+        LocalDate startOfCurrentMonth = today.withDayOfMonth(1);
+        LocalDate endOfCurrentMonth = today.withDayOfMonth(today.lengthOfMonth());
+
+        // Rolling year calculations (Current month + previous 11 months)
+        LocalDate startOfRollingYear = endOfCurrentMonth.minusMonths(11).withDayOfMonth(1);
+
+        // Helper to determine fetch range (union of requested range and rolling year)
+        LocalDate fetchFromDate = fromDate.isBefore(startOfRollingYear) ? fromDate : startOfRollingYear;
+        LocalDate fetchToDate = toDate.isAfter(endOfCurrentMonth) ? toDate : endOfCurrentMonth;
+
+        // Get all orders in the date range (Extended to cover Current Year)
         CompletableFuture<List<Order>> ordersFuture = CompletableFuture.supplyAsync(() -> {
-            List<Order> orders = orderRepo.findAllByOrderDateBetweenAndDeletedFalse(fromDate, toDate);
+            List<Order> orders = orderRepo.findAllByOrderDateBetweenAndDeletedFalse(fetchFromDate, fetchToDate);
             if (restricted) {
                 return orders.stream()
                         .filter(o -> {
+                            // Metrics: Distributor and Retailer combined logic
                             if (o.getDistributorId() != null && pIds.contains(o.getDistributorId())) return true;
                             return o.getRetailerId() != null && rIds.contains(o.getRetailerId());
                         })
@@ -83,11 +96,11 @@ public class BrokerDashboardService extends BrokerAppBaseService {
             return orders;
         });
 
-        // Get all monthly goals for the period
-        int fromMonth = fromDate.getMonthValue();
-        int toMonth = toDate.getMonthValue();
-        int fromYear = fromDate.getYear();
-        int toYear = toDate.getYear();
+        // Get all monthly goals for the period (Extended to cover Current Year)
+        int fromMonth = fetchFromDate.getMonthValue();
+        int toMonth = fetchToDate.getMonthValue();
+        int fromYear = fetchFromDate.getYear();
+        int toYear = fetchToDate.getYear();
 
         CompletableFuture<List<MonthlyGoal>> monthlyGoalsFuture = CompletableFuture.supplyAsync(() -> {
             List<MonthlyGoal> goals = getMonthlyGoalsForPeriod(fromMonth, toMonth, fromYear, toYear);
@@ -104,27 +117,46 @@ public class BrokerDashboardService extends BrokerAppBaseService {
 
         CompletableFuture.allOf(ordersFuture, monthlyGoalsFuture).join();
 
-        List<Order> orders = ordersFuture.join();
-        List<MonthlyGoal> monthlyGoals = monthlyGoalsFuture.join();
+        List<Order> allOrders = ordersFuture.join();
+        List<MonthlyGoal> allMonthlyGoals = monthlyGoalsFuture.join();
 
         // Get monthly goal products
-        Set<Long> monthlyGoalIds = monthlyGoals.stream().map(MonthlyGoal::getId).collect(Collectors.toSet());
-        List<MonthlyGoalProductBase> monthlyGoalProducts = monthlyGoalProductBaseRepo
+        Set<Long> monthlyGoalIds = allMonthlyGoals.stream().map(MonthlyGoal::getId).collect(Collectors.toSet());
+        List<MonthlyGoalProductBase> allMonthlyGoalProducts = monthlyGoalProductBaseRepo
                 .findAllByMonthlyGoalIdInAndDeletedFalse(monthlyGoalIds);
 
-        // Calculate key metrics
-        BrokerDashboardResponse.KeyMetrics keyMetrics = calculateKeyMetrics(orders, monthlyGoalProducts);
+        // Filter for Request Range
+        List<Order> rangeOrders = allOrders.stream()
+                .filter(o -> !o.getOrderDate().isBefore(fromDate) && !o.getOrderDate().isAfter(toDate))
+                .collect(Collectors.toList());
 
-        // Calculate performance trends
+        List<MonthlyGoal> rangeGoals = allMonthlyGoals.stream()
+                .filter(g -> {
+                    int goalVal = g.getYear() * 12 + g.getMonthOfYear();
+                    int fromVal = fromDate.getYear() * 12 + fromDate.getMonthValue();
+                    int toVal = toDate.getYear() * 12 + toDate.getMonthValue();
+                    return goalVal >= fromVal && goalVal <= toVal;
+                })
+                .toList();
+
+        Set<Long> rangeGoalIds = rangeGoals.stream().map(MonthlyGoal::getId).collect(Collectors.toSet());
+        List<MonthlyGoalProductBase> rangeGoalProducts = allMonthlyGoalProducts.stream()
+                .filter(p -> rangeGoalIds.contains(p.getMonthlyGoalId()))
+                .collect(Collectors.toList());
+
+        // Calculate key metrics (Uses requested range)
+        BrokerDashboardResponse.KeyMetrics keyMetrics = calculateKeyMetrics(rangeOrders, rangeGoalProducts);
+
+        // Calculate performance trends (Uses requested range)
         List<BrokerDashboardResponse.PerformanceTrend> performanceTrends =
-                calculatePerformanceTrends(orders, monthlyGoals, monthlyGoalProducts, fromDate, toDate);
+                calculatePerformanceTrends(rangeOrders, allMonthlyGoals, allMonthlyGoalProducts, fromDate, toDate);
 
-        // Calculate top customers
-        List<BrokerDashboardResponse.TopCustomer> topCustomers = calculateTopCustomers(orders, monthlyGoals, monthlyGoalProducts);
+        // Calculate top customers (Uses requested range)
+        List<BrokerDashboardResponse.TopCustomer> topCustomers = calculateTopCustomers(rangeOrders, rangeGoals, rangeGoalProducts);
 
-        // Calculate recent monthly targets
+        // Calculate recent monthly targets (Uses Rolling Year: Current + Previous 11 months)
         List<BrokerDashboardResponse.MonthlyTarget> recentMonthlyTargets =
-                calculateRecentMonthlyTargets(orders, monthlyGoals, monthlyGoalProducts, fromDate, toDate);
+                calculateRecentMonthlyTargets(allOrders, allMonthlyGoals, allMonthlyGoalProducts, startOfRollingYear, endOfCurrentMonth);
 
         return BrokerDashboardResponse.builder()
                 .keyMetrics(keyMetrics)
@@ -159,7 +191,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
     private BrokerDashboardResponse.KeyMetrics calculateKeyMetrics(List<Order> orders,
                                                                    List<MonthlyGoalProductBase> monthlyGoalProducts) {
         BigDecimal mySales = orders.stream()
-                .filter(o -> o.getOrderStatus() == OrderStatus.DELIVERED)
+                .filter(o -> o.getOrderStatus() != OrderStatus.CANCELLED)
                 .map(o -> o.getOrderValue() != null ? o.getOrderValue() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -211,7 +243,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
 
         // Group orders by month-year
         Map<String, BigDecimal> ordersByMonth = orders.stream()
-                .filter(o -> o.getOrderStatus() == OrderStatus.DELIVERED)
+                .filter(o -> o.getOrderStatus() != OrderStatus.CANCELLED)
                 .collect(Collectors.groupingBy(
                         o -> o.getOrderDate().getMonthValue() + "-" + o.getOrderDate().getYear(),
                         Collectors.mapping(
@@ -270,6 +302,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
         // Group orders by retailer
         Map<Long, BigDecimal> retailerSales = orders.stream()
                 .filter(o -> o.getRetailerId() != null)
+                .filter(o -> o.getOrderStatus() != OrderStatus.CANCELLED)
                 .collect(Collectors.groupingBy(
                         Order::getRetailerId,
                         Collectors.mapping(
@@ -281,7 +314,7 @@ public class BrokerDashboardService extends BrokerAppBaseService {
         // Group orders by distributor
         Map<Long, BigDecimal> distributorSales = orders.stream()
                 .filter(o -> o.getDistributorId() != null)
-//                .filter(o -> o.getDistributorId() != null && o.getOrderStatus() == OrderStatus.DELIVERED)
+                .filter(o -> o.getOrderStatus() != OrderStatus.CANCELLED)
                 .collect(Collectors.groupingBy(
                         Order::getDistributorId,
                         Collectors.mapping(
@@ -313,8 +346,8 @@ public class BrokerDashboardService extends BrokerAppBaseService {
         // Fetch retailer info
         Set<Long> retailerIds = retailerSales.keySet();
         if (!retailerIds.isEmpty()) {
-            List<Retailer> retailers = retailerRepo.findAllByIdInAndDeletedFalse(retailerIds);
-            for (Retailer retailer : retailers) {
+            List<Broker> retailers = retailerRepo.findAllByIdAndSalesSupplierTrue(retailerIds);
+            for (Broker retailer : retailers) {
                 BigDecimal achieved = retailerSales.getOrDefault(retailer.getId(), BigDecimal.ZERO);
                 BigDecimal target = partyTargets.getOrDefault(retailer.getId(), BigDecimal.ZERO);
                 BigDecimal percentage = target.compareTo(BigDecimal.ZERO) > 0

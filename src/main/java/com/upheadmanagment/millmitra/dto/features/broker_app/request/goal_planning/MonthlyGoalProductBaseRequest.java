@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.goal_planning;
 
+import com.upheadmanagment.millmitra.enums.features.Unit;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -29,5 +30,5 @@ public class MonthlyGoalProductBaseRequest {
     private Long monthlyGoalId;
     private Long productBagMappingId;
     private BigDecimal targetAmount;
+    private Unit unit;
 }
-

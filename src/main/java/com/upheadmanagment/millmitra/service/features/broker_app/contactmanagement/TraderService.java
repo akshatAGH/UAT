@@ -47,23 +47,28 @@ public class TraderService extends BrokerAppBaseService {
      * @param size it uses for pagination it represents size of page
      * @return returns CustomResponseWithPage containing list of TraderDto and pagination info
      */
-    public CustomResponseWithPage<List<CustomerDto>, Object> getAllTraders(int page, int size) throws AppException, InvalidArgumentException {
+    public CustomResponseWithPage<List<CustomerDto>, Object> getAllTraders(int page, int size, String search) throws AppException, InvalidArgumentException {
         Pageable pageable = PageRequest.of(page, size);
         User user = userAuthProvider.getUser();
         AuthUserDetails userDetails = userAuthProvider.getUserDetails();
 
+        boolean hasSearch = search != null && !search.isBlank();
         Page<Customer> customerPage;
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
-            customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
+            customerPage = hasSearch
+                    ? customerRepo.searchAllByDeletedFalse(search, pageable)
+                    : customerRepo.findAllByDeletedFalse(pageable);
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedCustomerIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
                     .stream()
                     .map(CustomerSalesManager::getCustomerId)
                     .toList();
-            customerPage = customerRepo.findAllByIdInAndTraderTrueAndDeletedFalse(assignedCustomerIds, pageable);
+            customerPage = customerRepo.findAllByIdInAndDeletedFalse(assignedCustomerIds, pageable);
         } else {
             // Default for others
-            customerPage = customerRepo.findAllByTraderTrueAndDeletedFalse(pageable);
+            customerPage = hasSearch
+                    ? customerRepo.searchAllByDeletedFalse(search, pageable)
+                    : customerRepo.findAllByDeletedFalse(pageable);
         }
 
         List<CustomerDto> partyList = customerPage.getContent().stream()

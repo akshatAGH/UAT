@@ -15,6 +15,7 @@ import com.upheadmanagment.millmitra.enums.features.AttendanceStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.attendance.AttendanceService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -45,16 +46,17 @@ public class AttendanceController {
     public ResponseEntity<Object> getAllAttendanceRecords(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
-            @RequestParam(required = false) Long userId,
+            @RequestParam(name = "salesExecutiveId", required = false) Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate attendanceDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(required = false) AttendanceStatus status,
+            @RequestParam(required = false) Boolean teamtracking,
             @RequestParam(required = false) Long millId) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(attendanceService.getAllAttendanceRecords(page, size, userId, attendanceDate, startDate, endDate, status, millId));
+        response.setData(attendanceService.getAllAttendanceRecords(page, size, userId, attendanceDate, startDate, endDate, status, teamtracking, millId));
         return ResponseEntity.ok(response);
     }
 
@@ -87,11 +89,13 @@ public class AttendanceController {
     @GetMapping("/get-by-user-and-date")
     public ResponseEntity<Object> getAttendanceByUserAndDate(
             @RequestParam Long userId,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate attendanceDate) throws AppException {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate attendanceDate,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(attendanceService.getAttendanceByUserAndDate(userId, attendanceDate));
+        response.setData(attendanceService.getAttendanceByUserAndDate(userId, attendanceDate, page, size));
         return ResponseEntity.ok(response);
     }
 
@@ -118,6 +122,7 @@ public class AttendanceController {
      * checkIn - Creates a new attendance record (check-in).
      */
     @PostMapping("/check-in")
+    @TrackFeature("ATTENDANCE_CHECK_IN")
     public ResponseEntity<GlobalResponse<AttendanceResponse>> attendanceCheckIn(@RequestBody CheckInRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<AttendanceResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -130,6 +135,7 @@ public class AttendanceController {
      * checkOut - Updates an existing attendance record with check-out details.
      */
     @PostMapping("/check-out")
+    @TrackFeature("ATTENDANCE_CHECK_OUT")
     public ResponseEntity<GlobalResponse<AttendanceResponse>> attendanceCheckOut() throws AppException, InvalidArgumentException {
         GlobalResponse<AttendanceResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -142,6 +148,7 @@ public class AttendanceController {
      * updateAttendanceRecord - Updates an existing attendance record.
      */
     @PutMapping("/update")
+    @TrackFeature("ATTENDANCE_UPDATE")
     public ResponseEntity<GlobalResponse<AttendanceResponse>> updateAttendanceRecord(@RequestBody AttendanceRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<AttendanceResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

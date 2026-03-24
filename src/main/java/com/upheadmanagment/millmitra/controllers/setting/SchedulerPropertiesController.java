@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.SchedulerPrope
 import com.upheadmanagment.millmitra.enums.SchedulerPropertyEnum;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.service.setting.schedule.SchedulerPropertiesService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -103,6 +104,7 @@ public class SchedulerPropertiesController {
      * @throws AppException if an error occurs while creating the data
      */
     @PostMapping("/create")
+    @TrackFeature("SCHEDULER_PROPERTIES_CREATE")
     public ResponseEntity<Object> createSchedulerProperties(
             @RequestBody SchedulerPropertiesDTO schedulerProperties
     ) {

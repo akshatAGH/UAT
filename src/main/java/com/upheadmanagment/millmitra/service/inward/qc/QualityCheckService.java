@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.inward.qc;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
@@ -50,7 +51,6 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -107,19 +107,8 @@ public class QualityCheckService extends BaseService {
     private GodownRepo godownRepo;
     @Autowired
     private ObjectMapper objectMapper;
-
-    /**
-     * Feature flag: controls which QC claim logic is active.
-     * <p>
-     * true  → 3-QC mode: Initial → Intermediate → Final.
-     *          Claim is triggered ONLY at Final QC, based on the AVERAGE of all 3 QC values.
-     * false → 2-QC mode: Initial → Intermediate (Intermediate is treated as Final QC).
-     *          Claim is triggered at Intermediate QC based on the Intermediate QC values directly.
-     * <p>
-     * Configured via: mill_mitra.qc.use-final-qc (default: false)
-     */
-    @Value("${mill_mitra.qc.use-final-qc:false}")
-    private boolean useFinalQc;
+    @Autowired
+    private FeatureSource featureSource;
 
     /**
      * calculateTimeInterval - Calculates the time interval between two dates.
@@ -241,7 +230,7 @@ public class QualityCheckService extends BaseService {
 //    If isUpperLimit is false, the parameter should not fall below the mergingValue.
     @Transactional
     public ElementTemplateDTO saveQualityReportAnswer(QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, AppException, InvalidArgumentException {
-        if (useFinalQc) {
+        if (featureSource.isEnabled("feature.qc.use_final_qc")) {
             return saveQualityReportAnswerWithFinalQC(qcFieldValuesDTO);
         } else {
             return saveQualityReportAnswerIntermediateAsFinal(qcFieldValuesDTO);

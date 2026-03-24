@@ -1,24 +1,24 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.service.prices;
 
+import com.upheadmanagment.millmitra.dto.request_response.ResponseWithLastUpdate;
+import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.prices.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.AdditionalExpensesResponse;
-import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
 import com.upheadmanagment.millmitra.dto.request_response.prices.record.AdditionalExpensesFormatResponse;
 import com.upheadmanagment.millmitra.dto.request_response.prices.record.ProductListForAdditionalExpenses;
-import com.upheadmanagment.millmitra.dto.request_response.ResponseWithLastUpdate;
 import com.upheadmanagment.millmitra.entity.prices.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
-import com.upheadmanagment.millmitra.enums.global.Language;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.global.Language;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.prices.AdditionalExpensesRepo;
@@ -354,7 +354,7 @@ public class AdditionalExpensesService extends BaseService {
      *
      * @return a ResponseWithLastUpdate object containing grouped additional expenses in Hindi
      */
-    public ResponseWithLastUpdate<AdditionalExpensesFormatResponse> getAllAdditionalExpensesHindi() {
+    public ResponseWithLastUpdate<AdditionalExpensesFormatResponse> getAllAdditionalExpensesHindi(String name) {
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
         List<Mill> mills;
@@ -363,6 +363,15 @@ public class AdditionalExpensesService extends BaseService {
         } else {
             mills = millRepo.findAllByIdInAndDeletedFalse(authUserDetails.getMills());
         }
+
+        if (StringUtils.hasText(name)) {
+            String search = name.toLowerCase();
+            productBagMappings = productBagMappings.stream()
+                    .filter(p -> (p.getProduct().getProductName() != null && p.getProduct().getProductName().toLowerCase().contains(search)) ||
+                            (p.getProduct().getProductNameHindi() != null && p.getProduct().getProductNameHindi().toLowerCase().contains(search)))
+                    .toList();
+        }
+        final List<ProductBagMapping> filteredMappings = productBagMappings;
         List<Region> regions = regionRepo.findAllByDeletedFalse();
         AtomicInteger index = new AtomicInteger(1);
         return new ResponseWithLastUpdate<>(
@@ -373,7 +382,7 @@ public class AdditionalExpensesService extends BaseService {
                                 AdditionalExpensesResponse.builder()
                                         .regionId(region.getId())
                                         .regionName(LanguageDetect.getFieldValue(region, "regionName"))
-                                        .products(productBagMappings.stream().map(product -> {
+                                        .products(filteredMappings.stream().map(product -> {
                                             AdditionalExpenses expenses = additionalExpensesRepo.findByProductIdAndRegionIdAndMillIdAndDeletedFalse(product.getId(), region.getId(), mill.getId()).orElse(AdditionalExpenses.builder().build());
                                             ExMillPrice exMillPrices = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(product.getId(), mill.getId()).orElse(ExMillPrice.builder().build());
                                             return new ProductListForAdditionalExpenses(

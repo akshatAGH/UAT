@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -11,6 +11,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
@@ -18,6 +20,7 @@ import lombok.NoArgsConstructor;
 public class GlobalResponse<T> {
     int status;
     T data;
+    Object pagination;
     String message;
 
     public static <T> GlobalResponse<T> of(
@@ -25,6 +28,16 @@ public class GlobalResponse<T> {
             T response,
             String message
     ) {
-        return new GlobalResponse<>(status, response, message);
+        return new GlobalResponse<>(status, response, Map.of(), message);
     }
+
+    public static <T> GlobalResponse<T> of(
+            int status,
+            T response,
+            Object pagination,
+            String message
+    ) {
+        return new GlobalResponse<>(status, response, pagination, message);
+    }
+
 }

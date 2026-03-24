@@ -312,7 +312,7 @@ public class UserService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getLastName(), user::setLastName);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getProfilePic(), user::setProfilePic);
 
-        List<UserRoles> existingUserRoles = userRolesRepo.findAllByUserId(user.getId());
+        List<UserRoles> existingUserRoles = userRolesRepo.findAllByUserIdAndDeletedFalse(user.getId());
         Set<Long> existingRoleIds = existingUserRoles.stream()
                 .map(UserRoles::getRoleId)
                 .collect(Collectors.toSet());

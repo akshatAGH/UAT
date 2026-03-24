@@ -56,7 +56,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -86,43 +85,18 @@ public class OpenSaudaService extends BrokerAppBaseService {
 
     /**
      * dispatch - Processes a dispatch request for Open Sauda.
-     * Logic: Updates DirectSaudaProduct quantity and delegates to DispatchDeliveryService.
+     * Logic: Delegates to DispatchDeliveryService which creates DispatchProductsRecord entries.
+     * Outstanding quantities are computed dynamically by subTrackDeliveredQuantity (in
+     * ProductSaudaService) from those records, so we must NOT also decrement
+     * DirectSaudaProduct.productQuantityPerBag here – doing both caused double-subtraction
+     * in the Sauda Outstanding Report.
      *
      * @param dispatchDeliveryDTO The DTO containing details of the dispatch.
      * @return The created DispatchDeliveryDTO.
      */
     @Transactional
     public DispatchDeliveryDTO dispatch(DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
-        DispatchDeliveryDTO createdDispatch = createDispatchDelivery(dispatchDeliveryDTO);
-
-        if (dispatchDeliveryDTO.getProductSaudaResponseId() != null) {
-            ProductSaudaResponse productSaudaResponse = productSaudaResponseRepo.findById(dispatchDeliveryDTO.getProductSaudaResponseId())
-                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("ProductService.Sauda.ResponseId.Invalid.message", null)));
-
-            purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId())
-                    .ifPresent(poi -> {
-                        Map<Long, DirectSaudaProduct> directSaudaProductMap = new HashMap<>();
-                        directSaudaProductRepo.findByPurchaseOrderInformationId(poi).forEach(dsp -> directSaudaProductMap.put(dsp.getProductId(), dsp));
-
-                        for (DeliveryLogDTO deliveryLogDTO : createdDispatch.getDeliveryLog()) {
-                            for (DispatchProductsRecordDTO recordDTO : deliveryLogDTO.getDispatchProducts()) {
-                                if (directSaudaProductMap.containsKey(recordDTO.getProductId())) {
-                                    DirectSaudaProduct dsp = directSaudaProductMap.get(recordDTO.getProductId());
-                                    BigDecimal dispatchedQty = recordDTO.getQuantity();
-
-                                    BigDecimal currentBagQty = Objects.requireNonNullElse(dsp.getProductQuantityPerBag(), BigDecimal.ZERO);
-                                    BigDecimal newBagQty = currentBagQty.subtract(dispatchedQty);
-                                    if (newBagQty.compareTo(BigDecimal.ZERO) < 0) {
-                                        newBagQty = BigDecimal.ZERO;
-                                    }
-                                    dsp.setProductQuantityPerBag(newBagQty);
-                                    directSaudaProductRepo.save(dsp);
-                                }
-                            }
-                        }
-                    });
-        }
-        return createdDispatch;
+        return createDispatchDelivery(dispatchDeliveryDTO);
     }
 
     /**
@@ -142,10 +116,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
         }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);
         purchaseOrderInformation.setExpectedDeliveryDate(purchaseOrderInformationDTO.getExpectedDeliveryDate().toLocalDate().atTime(23, 59, 59));
-        if (purchaseOrderInformationDTO.getSaudaExpiry() != null)
-            purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
-        else
-            purchaseOrderInformation.setSaudaExpiry(LocalDate.now().atTime(23, 59, 59));
+        purchaseOrderInformation.setSaudaExpiry(purchaseOrderInformationDTO.getSaudaExpiry().toLocalDate().atTime(23, 59, 59));
 
         ProductSaudaResponse saveProductSaudaResponse = this.saveProductSaudaResponse(purchaseOrderInformationDTO);
         purchaseOrderInformation.setProductSaudaResponseId(saveProductSaudaResponse.getId());
@@ -407,6 +378,7 @@ public class OpenSaudaService extends BrokerAppBaseService {
             DispatchDeliveryDTO deliveryDTO = mapFromDispatchDeliveryEntity(dispatchDelivery);
             dispatchDeliveryService.sendOrderDispatchNotification(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
             dispatchDeliveryService.sendOrderDispatchNotificationSalesExecutive(productSaudaResponse, dispatchDelivery.getDeliveryType(), dispatchDelivery.getDispatchType(), deliveryDTO);
+            dispatchDeliveryService.linkChallanOnDispatch(productSaudaResponse.getId());
             return deliveryDTO;
         } else {
             DispatchDelivery dispatchDelivery = DispatchDelivery.builder()
@@ -456,6 +428,9 @@ public class OpenSaudaService extends BrokerAppBaseService {
                 }
             }
             dispatchDeliveryService.saveDispatchProductsRecords(dispatchProductsRecords);
+            if (dispatchDelivery.getProductSaudaResponseId() != null) {
+                dispatchDeliveryService.linkChallanOnDispatch(dispatchDelivery.getProductSaudaResponseId());
+            }
             return mapFromDispatchDeliveryEntity(dispatchDelivery);
         }
 

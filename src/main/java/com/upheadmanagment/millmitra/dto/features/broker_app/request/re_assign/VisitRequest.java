@@ -5,6 +5,7 @@
  */
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.re_assign;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.upheadmanagment.millmitra.enums.features.VisitPartyType;
 import com.upheadmanagment.millmitra.enums.features.VisitStatus;
@@ -34,17 +35,18 @@ public class VisitRequest {
     private LocalDateTime reVisitDate;
     private VisitStatus visitStatus;
     //geo tagging
-    private String latitude;
-    private String longitude;
+    private Double latitude;
+    private Double longitude;
     private List<String> imageUrls;
 
     @JsonSetter("long")
-    public void setLongitude(String longitude) {
+    @JsonAlias("longitude")
+    public void setLongitude(Double longitude) {
         this.longitude = longitude;
     }
 
     @JsonSetter("lng")
-    public void setLatitudeFromLng(String latitude) {
+    public void setLatitudeFromLng(Double latitude) {
         this.latitude = latitude;
     }
 

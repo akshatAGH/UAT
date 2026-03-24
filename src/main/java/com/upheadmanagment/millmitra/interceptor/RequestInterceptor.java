@@ -6,7 +6,6 @@
 
 package com.upheadmanagment.millmitra.interceptor;
 
-import com.upheadmanagment.millmitra.exception.MissingHeaderException;
 import com.upheadmanagment.millmitra.exception.UserNotAllowException;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
@@ -45,7 +44,11 @@ public class RequestInterceptor implements HandlerInterceptor {
             "/api/v1/mill-mitra/dispatch/process",
             "/api/v1/mill-mitra/dispatch/get-init/whatsapp",
             "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp",
-            "/api/v1/mill-mitra/tally/feedBack"
+            "/api/v1/mill-mitra/tally/feedBack",
+            "/api/v1/mill-mitra/inbounding/voucher-up/preview",
+            "/api/v1/mill-mitra/temporary-leader",
+            "/api/v1/mill-mitra/collection/create",
+            "/api/v1/mill-mitra/tally/sales/voucher-up/preview"
     );
 
     /**
@@ -94,19 +97,18 @@ public class RequestInterceptor implements HandlerInterceptor {
 
             return true;
         } else {
-            if (StringUtils.hasLength(request.getHeader("Process_language"))) {
-                for (String url : excludeUrl) {
-                    if (request.getRequestURI().contains(url)) {
-                        return true;
-                    }
+            // Default to "en" if Process_language header is not present
+            for (String url : excludeUrl) {
+                if (request.getRequestURI().contains(url)) {
+                    return true;
                 }
+            }
+            if (StringUtils.hasLength(request.getHeader("Process_language"))) {
                 if (userInformationFromCache.getUserFromCache(userAuthProvider.getUser().getUsername()).isUpdated()) {
                     throw new UserNotAllowException(massagesUtil.languageProcess("global.re-login.message"));
                 }
-                return true;
-            } else {
-                throw new MissingHeaderException("Required header Process_language is not present.");
             }
+            return true;
         }
     }
 }

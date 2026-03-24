@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliv
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.open_sauda.OpenSaudaService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,7 @@ public class OpenSaudaController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/standard-loan")
+    @TrackFeature("OPEN_SAUDA_STANDARD_LOAN")
     public ResponseEntity<Object> standardLoanSauda(@RequestBody OpenSaudaRequest openSaudaRequest) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
@@ -42,6 +44,7 @@ public class OpenSaudaController {
     }
 
     @PostMapping("/dispatch")
+    @TrackFeature("OPEN_SAUDA_DISPATCH")
     public ResponseEntity<Object> dispatch(@RequestBody DispatchDeliveryDTO dispatchDeliveryDTO) throws AppException, InvalidArgumentException {
         return ResponseEntity.ok(
                 GlobalResponse.of(

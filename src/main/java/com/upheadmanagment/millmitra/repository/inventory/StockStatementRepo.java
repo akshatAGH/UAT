@@ -60,6 +60,18 @@ public interface StockStatementRepo extends JpaRepository<StockStatement, Long> 
 
     @Query("SELECT s FROM StockStatement s WHERE s.productBagMappingId = :productBagMappingId AND s.id = (SELECT MAX(ss.id) FROM StockStatement ss WHERE ss.productBagMappingId = :productBagMappingId)")
     Optional<StockStatement> findLatestByProductBagMappingIdAndDeletedFalse(Long productBagMappingId);
+
+    @Query(
+            value = """
+                    SELECT * FROM stock_statement s
+                    WHERE s.created_at <= :createdAt
+                      AND JSON_OVERLAPS(s.associated_mill_ids, CAST(:millIds AS JSON))
+                      AND s.deleted = 'false'
+                    """,
+            nativeQuery = true
+    )
+    List<StockStatement> findAllSnapshotsBeforeAndMillIds(@Param("createdAt") LocalDateTime createdAt,
+                                                           @Param("millIds") String millIds);
 }
 
 

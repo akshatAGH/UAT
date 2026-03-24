@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2024.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -82,6 +82,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/dispatch/get-init/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/tally/feedBack").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/tally/voucher-sync").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/sync/weight").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/inbounding/voucher-up/preview").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/collection/create").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/tally/sales/voucher-up/preview").permitAll()
+                        // Permit all methods and sub-paths under temporary-leader
+                        .requestMatchers("/api/v1/mill-mitra/temporary-leader/**").permitAll()
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));

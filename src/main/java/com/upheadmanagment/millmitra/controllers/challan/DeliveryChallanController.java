@@ -11,14 +11,21 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.challan.DeliveryChallanService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
+@Slf4j
 @RestController
 @RequestMapping(BaseController.V2_BASE_URL + "/challan")
 @RequiredArgsConstructor
@@ -28,6 +35,7 @@ public class DeliveryChallanController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping
+    @TrackFeature("DELIVERY_CHALLAN_CREATE")
     public ResponseEntity<Object> createChallan(@RequestBody DeliveryChallanDTO dto) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
@@ -50,11 +58,13 @@ public class DeliveryChallanController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<Object> getAllChallan(@RequestParam("requestDate") LocalDateTime localDateTime) {
+    public ResponseEntity<Object> getAllChallan(
+            @RequestParam("requestDate") LocalDateTime localDateTime,
+            @RequestParam(value = "search", required = false) String query) {
         return ResponseEntity.ok(
                 GlobalResponse.of(
                         HttpStatus.OK.value(),
-                        deliveryChallanService.getAllChallans(localDateTime),
+                        deliveryChallanService.getAllChallans(localDateTime, query),
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
@@ -69,5 +79,26 @@ public class DeliveryChallanController {
                         massagesUtil.languageProcess("global.success.message", null)
                 )
         );
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportChallans(
+            @RequestParam("requestDate") LocalDateTime requestDate) {
+        try {
+            byte[] excelBytes = deliveryChallanService.exportChallansToExcel(requestDate);
+            String filename = "delivery-challans-"
+                    + requestDate.toLocalDate().format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
+                    + ".xlsx";
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+            headers.setContentDispositionFormData("attachment", filename);
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .body(excelBytes);
+        } catch (IOException e) {
+            log.error("Failed to export delivery challans to Excel", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
     }
 }

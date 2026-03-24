@@ -47,8 +47,8 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.production.Bag
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.ShortageMarginDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.CollectionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
-import com.upheadmanagment.millmitra.entity.TemporaryLeader;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.contactmanagement.*;
@@ -86,6 +86,8 @@ import com.upheadmanagment.millmitra.entity.settings.purchase.ShortageMargin;
 import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.entity.settings.purchase.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
+import com.upheadmanagment.millmitra.entity.tally.Collection;
+import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.Language;
@@ -120,6 +122,7 @@ import com.upheadmanagment.millmitra.repository.sauda.sales.*;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportRequestRepo;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSaudaRepo;
 import com.upheadmanagment.millmitra.repository.setting.*;
+import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -129,7 +132,6 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -288,15 +290,15 @@ public class BaseService {
     private InventoryStockReportRepo inventoryStockReportRepo;
     @Autowired
     private GodownRepo godownRepo;
+    @Autowired
+    private WeightSyncRepo weightSyncRepo;
 
-    /**
-     * Controls which QC flow gates the unloading/payment display.
-     * true  = 3-QC mode: Final QC (QC_FINAL_COMPLETE) must be done before unloading is unlocked.
-     * false = 2-QC mode: Intermediate QC (QC_INTERMEDIATE_COMPLETE) is the last QC step; unloading is unlocked after that.
-     */
-    @Value("${mill_mitra.qc.use-final-qc:false}")
-    private boolean useFinalQc;
-
+    public CollectionDTO mapFromCollectionEntity(Collection collection) {
+        if (collection == null) {
+            return null;
+        }
+        return modelMapper.map(collection, CollectionDTO.class);
+    }
 
     /**
      * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.
@@ -660,10 +662,7 @@ public class BaseService {
                 });
             } else {
                 dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
-                // In 3-QC mode, missing Final QC blocks display. In 2-QC mode, Intermediate IS the final step — skip this gate.
-                if (useFinalQc) {
-                    display.set(false);
-                }
+                display.set(false);
             }
         }
         if (inboundDetails.getInwardWeightId() != null) {
@@ -758,6 +757,22 @@ public class BaseService {
                 dto.setBankAddress(supplierResp.getBankAddress());
             }
         }
+        if (dto.getInwardWeight().getGrossWeight() == null) {
+            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(
+                    syncData -> {
+                        dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
+                        dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
+                        BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
+                                Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
+                        );
+                        if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
+                            dto.getInwardWeight().setNetWeight(netWeight);
+                        }
+                    }
+            );
+        }
+
+        dto.setAvgQualityCheckReport(calculateAverageQualityCheckReport(dto.getInitialQualityCheckReport(), dto.getIntermediateQualityCheckReport(), dto.getFinalQualityCheckReport()));
         return dto;
     }
 
@@ -820,21 +835,28 @@ public class BaseService {
         if (inventory == null) {
             return null;
         }
-        String millsJson;
+        List<Long> millIds;
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of()));
+            millIds = Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of());
         } else {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+            millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         }
-        InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
-        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
-        BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
 
+        // Aggregate stock from all mills for this user
+        BigDecimal closingStock = BigDecimal.ZERO;
+        for (Long millId : millIds) {
+            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                    .orElse(InventoryStockReport.builder().build());
+            BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+            closingStock = closingStock.add(millClosingStock);
+        }
+
+        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
         response.setStockQuantity(closingStock);
         if (!StringUtils.hasLength(response.getProductSpecs()))
             response.setProductSpecs("N/A");
@@ -1779,7 +1801,9 @@ public class BaseService {
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
-        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        if (inventoryStockReport.getMillId() != null) {
+            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+        }
         return inventoryStockReportDTO;
     }
 
@@ -1793,7 +1817,9 @@ public class BaseService {
     protected ConsumptionReport mapFromInventoryStockReportEntityToConsumptionReport(InventoryStockReport inventoryStockReport) {
         ConsumptionReport inventoryStockReportDTO = modelMapper.map(inventoryStockReport, ConsumptionReport.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
-        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        if (inventoryStockReport.getMillId() != null) {
+            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+        }
         return inventoryStockReportDTO;
     }
 
@@ -1805,7 +1831,7 @@ public class BaseService {
      * @return A list of role names associated with the user.
      */
     public List<String> collectRoleBase(User user) {
-        return userRolesRepo.findAllByUserId(user.getId()).stream().map(userRoles -> roleRepo.findById(userRoles.getRoleId()).map(role -> role.getRoleName().name()).orElse(null)).toList();
+        return userRolesRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(userRoles -> roleRepo.findById(userRoles.getRoleId()).map(role -> role.getRoleName().name()).orElse(null)).toList();
     }
 
     /**
@@ -2004,5 +2030,77 @@ public class BaseService {
         }
 
         return dto;
+    }
+
+    private QualityCheckReportDTO calculateAverageQualityCheckReport(QualityCheckReportDTO... reports) {
+        if (reports == null) return null;
+
+        List<QualityCheckReportDTO> validReports = Arrays.stream(reports)
+                .filter(Objects::nonNull)
+                .toList();
+
+        if (validReports.isEmpty()) {
+            return null;
+        }
+
+        BigDecimal totalMoisture = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal totalHectorLiter = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal totalRefraction = BigDecimal.ZERO;
+        int refractionCount = 0;
+        BigDecimal totalGluten = BigDecimal.ZERO;
+        int glutenCount = 0;
+
+        for (QualityCheckReportDTO report : validReports) {
+            if (StringUtils.hasLength(report.getMoisture())) {
+                try {
+                    totalMoisture = totalMoisture.add(new BigDecimal(report.getMoisture()));
+                    moistureCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getHectorLiter())) {
+                try {
+                    totalHectorLiter = totalHectorLiter.add(new BigDecimal(report.getHectorLiter()));
+                    hectorLiterCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getRefraction())) {
+                try {
+                    totalRefraction = totalRefraction.add(new BigDecimal(report.getRefraction()));
+                    refractionCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getGluten())) {
+                try {
+                    totalGluten = totalGluten.add(new BigDecimal(report.getGluten()));
+                    glutenCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+        }
+
+        QualityCheckReportDTO avgReport = new QualityCheckReportDTO();
+        if (moistureCount > 0) {
+            avgReport.setMoisture(totalMoisture.divide(BigDecimal.valueOf(moistureCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (hectorLiterCount > 0) {
+            avgReport.setHectorLiter(totalHectorLiter.divide(BigDecimal.valueOf(hectorLiterCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (refractionCount > 0) {
+            avgReport.setRefraction(totalRefraction.divide(BigDecimal.valueOf(refractionCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (glutenCount > 0) {
+            avgReport.setGluten(totalGluten.divide(BigDecimal.valueOf(glutenCount), 2, RoundingMode.HALF_UP).toString());
+        }
+
+        return avgReport;
     }
 }

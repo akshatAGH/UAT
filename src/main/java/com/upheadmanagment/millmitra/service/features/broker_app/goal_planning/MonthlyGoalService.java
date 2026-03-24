@@ -13,17 +13,22 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_plann
 import com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.MonthlyGoalResponse;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoal;
 import com.upheadmanagment.millmitra.entity.features.broker_app.goal_planning.MonthlyGoalProductBase;
+import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.features.Unit;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalProductBaseRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.MonthlyGoalRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.order.OrderRepo;
+import com.upheadmanagment.millmitra.repository.setting.MillRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
@@ -33,11 +38,15 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -59,6 +68,8 @@ public class MonthlyGoalService extends BrokerAppBaseService {
     private final MassagesUtil massagesUtil;
     private final MillService millService;
     private final ProductBagMappingRepo productBagMappingRepo;
+    private final MillRepo millRepo;
+    private final OrderRepo orderRepo;
     // product targets are managed via MonthlyGoalProductBaseService/repo
 
     /**
@@ -72,10 +83,11 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @param salesExecutiveId Optional sales executive ID to filter.
      * @param monthOfYear      Optional month to filter.
      * @param year             Optional year to filter.
+     * @param read             Optional boolean to filter empty goals.
      * @return CustomResponseWithPage containing the list of monthly goals and pagination details.
      */
     public CustomResponseWithPage<List<MonthlyGoalResponse>, Object> getAllMonthlyGoals(Integer page, Integer size, Long salesExecutiveId,
-                                                                                        Integer monthOfYear, Integer year) throws AppException, InvalidArgumentException {
+                                                                                        Integer monthOfYear, Integer year, Boolean read) throws AppException, InvalidArgumentException {
         CompletableFuture<List<ProductBagMapping>> productBagMappingsFuture = CompletableFuture.supplyAsync(productBagMappingRepo::findAllByDeletedFalse);
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         // Default to current month and year if not provided
@@ -87,32 +99,70 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         int previousMonth = targetMonth == 1 ? 12 : targetMonth - 1;
         int previousYear = targetMonth == 1 ? targetYear - 1 : targetYear;
 
-        // Get all sales executives based on user role
-        Page<User> salesExecutivePage;
-        if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            salesExecutivePage = userRepo.findAllBaseOnRole(
-                    Roles.SALE_MANAGER,
-                    "",
-                    pageable
-            );
-        } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
-            salesExecutivePage = userRepo.findAllBaseOnRole(
-                    Roles.SALE_MANAGER,
-                    "",
-                    userAuthProvider.getUserDetails().getMills(),
-                    pageable
-            );
-        } else {
-            salesExecutivePage = userRepo.findByIdInAndDeletedFalse(List.of(userAuthProvider.getUser().getId()), pageable);
-        }
+        List<User> salesExecutives = new ArrayList<>();
+        long totalElements;
+        int totalPages;
+        int pageNumber;
 
-        List<User> salesExecutives = salesExecutivePage.getContent();
-
-        // Filter by salesExecutiveId if provided
+        // If salesExecutiveId is provided, fetch specific user (ignoring pagination for search, but applying it to response structure)
         if (Objects.nonNull(salesExecutiveId)) {
-            salesExecutives = salesExecutives.stream()
-                    .filter(se -> se.getId().equals(salesExecutiveId))
-                    .toList();
+            User user = userRepo.findByIdAndDeletedFalse(salesExecutiveId).orElse(null);
+            if (user != null) {
+                // Check permissions
+                boolean hasAccess = false;
+                List<String> currentUserRoles = userAuthProvider.getUserDetails().getRoles();
+
+                if (currentUserRoles.contains(Roles.ADMIN.name())) {
+                    hasAccess = true;
+                } else if (currentUserRoles.contains(Roles.SALE_HEAD.name())) {
+                    // Check if Sale Head has matching mills with this user
+                    List<Long> headMillIds = userAuthProvider.getUserDetails().getMills();
+                    // We need to fetch mills for the target user to verify access
+                    // Optimization: We fetch UserMills later anyway, but need it here for access check.
+                    // Let's fetch strict here.
+                    List<UserMill> targetUserMills = userMillRepo.findAllByUserIdInAndDeletedFalse(List.of(user.getId()));
+                    if (targetUserMills.stream().anyMatch(um -> headMillIds.contains(um.getMillId()))) {
+                        hasAccess = true;
+                    }
+                } else {
+                    // Sale Manager can only see self
+                    if (userAuthProvider.getUser().getId().equals(salesExecutiveId)) {
+                        hasAccess = true;
+                    }
+                }
+
+                if (hasAccess) {
+                    salesExecutives.add(user);
+                }
+            }
+            // For single result
+            totalElements = salesExecutives.size();
+            totalPages = salesExecutives.isEmpty() ? 0 : 1;
+            pageNumber = 0;
+
+        } else {
+            // Get all sales executives based on user role with pagination
+            Page<User> salesExecutivePage;
+            if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
+                salesExecutivePage = userRepo.findAllBaseOnRole(
+                        Roles.SALE_MANAGER,
+                        "",
+                        pageable
+                );
+            } else if (userAuthProvider.getUserDetails().getRoles().contains(Roles.SALE_HEAD.name())) {
+                salesExecutivePage = userRepo.findAllBaseOnRole(
+                        Roles.SALE_MANAGER,
+                        "",
+                        userAuthProvider.getUserDetails().getMills(),
+                        pageable
+                );
+            } else {
+                salesExecutivePage = userRepo.findByIdInAndDeletedFalse(List.of(userAuthProvider.getUser().getId()), pageable);
+            }
+            salesExecutives = salesExecutivePage.getContent();
+            totalElements = salesExecutivePage.getTotalElements();
+            totalPages = salesExecutivePage.getTotalPages();
+            pageNumber = salesExecutivePage.getNumber();
         }
 
         if (salesExecutives.isEmpty()) {
@@ -125,11 +175,61 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         List<Long> salesExecutiveIds = salesExecutives.stream().map(User::getId).toList();
 
-        // Fetch current month goals for these sales executives
-        List<MonthlyGoal> currentMonthGoals = monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, targetMonth, targetYear);
+        // Start independent tasks concurrently
+        CompletableFuture<Map<Long, List<MillDTO>>> userMillsMapFuture = CompletableFuture.supplyAsync(() -> {
+            List<UserMill> allUserMills = userMillRepo.findAllByUserIdInAndDeletedFalse(salesExecutiveIds);
+            Set<Long> allMillIds = allUserMills.stream().map(UserMill::getMillId).collect(Collectors.toSet());
+            List<Mill> allMills = millRepo.findAllById(allMillIds);
+            Map<Long, MillDTO> millMap = allMills.stream()
+                    .collect(Collectors.toMap(Mill::getId, millService::mapFromMillEntity));
 
-        // Fetch previous month goals for these sales executives
-        List<MonthlyGoal> previousMonthGoals = monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, previousMonth, previousYear);
+            return allUserMills.stream()
+                    .collect(Collectors.groupingBy(
+                            UserMill::getUserId,
+                            Collectors.mapping(um -> millMap.get(um.getMillId()), Collectors.toList())
+                    ));
+        });
+
+        CompletableFuture<List<MonthlyGoal>> currentMonthGoalsFuture = CompletableFuture.supplyAsync(() ->
+                monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, targetMonth, targetYear)
+        );
+
+        CompletableFuture<List<MonthlyGoal>> previousMonthGoalsFuture = CompletableFuture.supplyAsync(() ->
+                monthlyGoalRepo.findAllBySalesExecutiveIdInAndMonthOfYearAndYearAndDeletedFalse(salesExecutiveIds, previousMonth, previousYear)
+        );
+
+        CompletableFuture<List<com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO>> orderAggregationsFuture = CompletableFuture.supplyAsync(() -> {
+            LocalDateTime startDateTime = LocalDate.of(targetYear, targetMonth, 1).atStartOfDay();
+            LocalDateTime endDateTime = startDateTime.plusMonths(1).minusNanos(1);
+            return orderRepo.findOrderAggregations(salesExecutiveIds, startDateTime, endDateTime);
+        });
+
+        // Wait for all futures to complete
+        CompletableFuture.allOf(
+                productBagMappingsFuture,
+                userMillsMapFuture,
+                currentMonthGoalsFuture,
+                previousMonthGoalsFuture,
+                orderAggregationsFuture
+        ).join();
+
+        // Retrieve results from futures
+        Map<Long, List<MillDTO>> userMillsMap;
+        List<MonthlyGoal> currentMonthGoals;
+        List<MonthlyGoal> previousMonthGoals;
+        List<ProductBagMapping> productBagMappings;
+        List<com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO> orderAggregations;
+
+        try {
+            userMillsMap = userMillsMapFuture.get();
+            currentMonthGoals = currentMonthGoalsFuture.get();
+            previousMonthGoals = previousMonthGoalsFuture.get();
+            productBagMappings = Objects.requireNonNullElse(productBagMappingsFuture.get(), new ArrayList<>());
+            orderAggregations = Objects.requireNonNullElse(orderAggregationsFuture.get(), new ArrayList<>());
+        } catch (Exception e) {
+            log.error("Error retrieving futures result", e);
+            throw new RuntimeException("Error processing request");
+        }
 
         Set<Long> monthlyGoalIds = new HashSet<>();
         // Create a map for quick lookup of current month goals by salesExecutiveId
@@ -145,22 +245,61 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap = getAllProductBaseDetails(
                 monthlyGoalIds
         );
-        List<ProductBagMapping> productBagMappings = new ArrayList<>();
-        try {
-            productBagMappings = productBagMappingsFuture.join();
-        } catch (Exception e) {
-            log.error("Error fetching product bag mappings", e);
+
+        // Map<ProductBagMappingId, BagWeight>
+        Map<Long, BigDecimal> productBagWeightMap = new HashMap<>();
+        for (ProductBagMapping pbm : productBagMappings) {
+            // Assuming bagWeight is double in Entity, convert to BigDecimal
+            productBagWeightMap.put(pbm.getId(), BigDecimal.valueOf(pbm.getBagWeight()));
         }
+
+        // Map<SalesExecutiveId, Map<ProductBagMappingId, AchievedQuantityPair>>
+        Map<Long, Map<Long, AchievedQuantityPair>> achievedMap = new HashMap<>();
+
+        for (com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO aggregation : orderAggregations) {
+            Long executiveId = aggregation.getSalesExecutiveId();
+            Long productId = aggregation.getProductBagMappingId();
+            Long totalQuantity = aggregation.getTotalQuantity();
+
+            if (executiveId == null || productId == null || totalQuantity == null) continue;
+
+            BigDecimal quantity = BigDecimal.valueOf(totalQuantity);
+            BigDecimal bagWeight = productBagWeightMap.getOrDefault(productId, BigDecimal.ZERO);
+            // Calculate weight in Quintals using aggregated quantity
+            // WeightInKg = quantity * bagWeight
+            // WeightInQuintal = WeightInKg / 100
+            BigDecimal weightInQuintal = quantity.multiply(bagWeight).divide(BigDecimal.valueOf(100), RoundingMode.HALF_UP);
+
+            achievedMap.computeIfAbsent(executiveId, k -> new HashMap<>())
+                    .compute(productId, (k, v) -> {
+                        if (v == null) v = new AchievedQuantityPair();
+                        v.add(quantity, weightInQuintal);
+                        return v;
+                    });
+        }
+
         // Build response for each sales executive
         List<ProductBagMapping> finalProductBagMappings = productBagMappings;
         List<MonthlyGoalResponse> responses = salesExecutives.stream()
-                .map(salesExecutive -> buildMonthlyGoalResponse(salesExecutive, currentGoalsMap, previousGoalsMap,
-                        targetMonth, targetYear, productBaseDetailsMap, finalProductBagMappings))
+                .map(salesExecutive -> {
+                    List<MillDTO> mills = userMillsMap.getOrDefault(salesExecutive.getId(), List.of());
+                    return buildMonthlyGoalResponse(salesExecutive, currentGoalsMap, previousGoalsMap,
+                            targetMonth, targetYear, productBaseDetailsMap, finalProductBagMappings, mills,
+                            achievedMap.getOrDefault(salesExecutive.getId(), Map.of()));
+                })
+                .peek(response -> {
+                    if (Boolean.TRUE.equals(read)) {
+                        List<MonthlyGoalProductBaseResponse> filteredDetails = response.getProductWiseDetails().stream()
+                                .filter(detail -> detail.getTargetAmount() != null)
+                                .toList();
+                        response.setProductWiseDetails(filteredDetails);
+                    }
+                })
                 .toList();
 
         return new CustomResponseWithPage<>(
                 responses,
-                new Pagination(salesExecutivePage.getNumber(), salesExecutivePage.getTotalElements(), salesExecutivePage.getTotalPages()),
+                new Pagination(pageNumber, totalElements, totalPages),
                 null
         );
     }
@@ -224,27 +363,70 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             );
         }
 
-        // Get all product base details for these monthly goals
-        Map<Long, List<MonthlyGoalProductBase>> currentMonthData = monthlyGoalProductBaseRepo.findByMonthBases(
+        // Get all product base details for these monthly goals (Grouped by ProductBagMappingId for product-wise view)
+        List<MonthlyGoalProductBase> currentMonthBaseList = monthlyGoalProductBaseRepo.findByMonthBases(
                 targetMonth,
                 targetYear,
                 productBagMappingId,
                 Pageable.unpaged()
-        ).stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getMonthlyGoalId));
+        ).getContent(); // Ensure we get list
+
+        Map<Long, List<MonthlyGoalProductBase>> currentMonthData = currentMonthBaseList.stream()
+                .collect(Collectors.groupingBy(MonthlyGoalProductBase::getProductBagMappingId));
 
         Map<Long, List<MonthlyGoalProductBase>> previousMonthData = monthlyGoalProductBaseRepo.findByMonthBases(
                 previousMonth,
                 previousYear,
                 productBagMappingId,
                 Pageable.unpaged()
-        ).stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getMonthlyGoalId));
+        ).stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getProductBagMappingId));
+
+        // Calculate Achieved Goals
+        // 1. Identify relevant Sales Executives from the Goals
+        Set<Long> monthlyGoalIds = currentMonthBaseList.stream()
+                .map(MonthlyGoalProductBase::getMonthlyGoalId)
+                .collect(Collectors.toSet());
+
+        Set<Long> salesExecutiveIds = new HashSet<>();
+        if (!monthlyGoalIds.isEmpty()) {
+            List<MonthlyGoal> goals = monthlyGoalRepo.findAllById(monthlyGoalIds);
+            salesExecutiveIds = goals.stream().map(MonthlyGoal::getSalesExecutiveId).collect(Collectors.toSet());
+        }
+
+        // 2. Fetch Aggregated Orders for these Executives
+        Map<Long, AchievedQuantityPair> achievedProductMap = new HashMap<>(); // Map<ProductBagMappingId, Pair>
+
+        if (!salesExecutiveIds.isEmpty()) {
+            LocalDateTime startDateTime = LocalDate.of(targetYear, targetMonth, 1).atStartOfDay();
+            LocalDateTime endDateTime = startDateTime.plusMonths(1).minusNanos(1);
+
+            // Need bag weights
+            Map<Long, BigDecimal> productBagWeightMap = productBagMappings.stream()
+                    .collect(Collectors.toMap(ProductBagMapping::getId, pbm -> BigDecimal.valueOf(pbm.getBagWeight())));
+
+            List<com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO> aggregations =
+                    orderRepo.findOrderAggregations(new ArrayList<>(salesExecutiveIds), startDateTime, endDateTime);
+
+            for (com.upheadmanagment.millmitra.dto.features.broker_app.response.goal_planning.OrderAggregationDTO agg : aggregations) {
+                Long pid = agg.getProductBagMappingId();
+                if (pid == null) continue;
+
+                BigDecimal quantity = BigDecimal.valueOf(agg.getTotalQuantity());
+                BigDecimal bagWeight = productBagWeightMap.getOrDefault(pid, BigDecimal.ZERO);
+                BigDecimal weightInQuintal = quantity.multiply(bagWeight).divide(BigDecimal.valueOf(100), RoundingMode.HALF_UP);
+
+                achievedProductMap.computeIfAbsent(pid, k -> new AchievedQuantityPair())
+                        .add(quantity, weightInQuintal);
+            }
+        }
 
         // Build response for each product bag mapping
         List<MonthlyGoalProductBaseResponse> responses = productBagMappings.stream()
                 .map(productBagMapping -> buildProductWiseResponse(
                         productBagMapping,
                         currentMonthData.getOrDefault(productBagMapping.getId(), List.of()),
-                        previousMonthData.getOrDefault(productBagMapping.getId(), List.of())
+                        previousMonthData.getOrDefault(productBagMapping.getId(), List.of()),
+                        achievedProductMap.getOrDefault(productBagMapping.getId(), new AchievedQuantityPair())
                 ))
                 .toList();
 
@@ -255,18 +437,21 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         );
     }
 
+
     /**
      * buildProductWiseResponse - Builds a MonthlyGoalProductBaseResponse for a productBagMapping with aggregated data.
      *
      * @param productBagMapping       The product bag mapping entity.
      * @param currentProductBaseList  List of current month's product base details for this product.
      * @param previousProductBaseList List of previous month's product base details for this product.
+     * @param achievedQuantityPair    Achieved quantity details to calculate and include achieved goals.
      * @return MonthlyGoalProductBaseResponse containing the aggregated product goal details.
      */
     private MonthlyGoalProductBaseResponse buildProductWiseResponse(
             ProductBagMapping productBagMapping,
             List<MonthlyGoalProductBase> currentProductBaseList,
-            List<MonthlyGoalProductBase> previousProductBaseList
+            List<MonthlyGoalProductBase> previousProductBaseList,
+            AchievedQuantityPair achievedQuantityPair
     ) {
         // Calculate total target amount for current month (sum of all sales executives' targets for this product)
         java.math.BigDecimal currentTotalTarget = currentProductBaseList.stream()
@@ -280,11 +465,27 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                 .filter(Objects::nonNull)
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
 
+        BigDecimal achieved;
+        // Determine unit from first available goal or default.
+        // Assuming unit is consistent across goals for the same product.
+        Unit unit = currentProductBaseList.stream()
+                .map(MonthlyGoalProductBase::getUnit)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(Unit.BAG); // Default to BAG if no goal set
+
+        if (unit == Unit.TON) {
+            achieved = achievedQuantityPair.weight.divide(BigDecimal.TEN, RoundingMode.HALF_UP);
+        } else {
+            achieved = achievedQuantityPair.bags;
+        }
+
         return MonthlyGoalProductBaseResponse.builder()
                 .monthlyGoalId(null) // Aggregated data, no single monthly goal id
                 .productBagMapping(mapFromProductBagMappingLite(productBagMapping))
                 .targetAmount(currentTotalTarget.compareTo(java.math.BigDecimal.ZERO) == 0 ? null : currentTotalTarget)
                 .previousMonthTargetAmount(previousTotalTarget.compareTo(java.math.BigDecimal.ZERO) == 0 ? null : previousTotalTarget)
+                .achievedGoal(achieved.compareTo(BigDecimal.ZERO) == 0 ? null : achieved)
                 .build();
     }
 
@@ -299,7 +500,8 @@ public class MonthlyGoalService extends BrokerAppBaseService {
      * @return MonthlyGoalResponse containing the goal details.
      */
     private MonthlyGoalResponse buildMonthlyGoalResponse(User salesExecutive, Map<Long, MonthlyGoal> currentGoalsMap, Map<Long, MonthlyGoal> previousGoalsMap,
-                                                         int monthOfYear, int year, Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap, List<ProductBagMapping> productBagMappings) {
+                                                         int monthOfYear, int year, Map<Long, List<MonthlyGoalProductBase>> productBaseDetailsMap, List<ProductBagMapping> productBagMappings,
+                                                         List<MillDTO> mills, Map<Long, AchievedQuantityPair> achievedProductMap) {
         MonthlyGoal currentGoal = currentGoalsMap.get(salesExecutive.getId());
         MonthlyGoal previousGoal = previousGoalsMap.get(salesExecutive.getId());
         List<MonthlyGoalProductBase> currentProductBaseDetails = currentGoal != null ? productBaseDetailsMap.getOrDefault(currentGoal.getId(), List.of()) : List.of();
@@ -307,10 +509,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         // Map sales executive to UserDTO
         UserDTO salesExecutiveDTO = modelMapper.map(salesExecutive, UserDTO.class);
-        salesExecutiveDTO.setMill(millRepo.findAllById(
-                userMillRepo.findAllByUserIdAndDeletedFalse(salesExecutive.getId()).stream()
-                        .map(UserMill::getMillId).toList()
-        ).stream().map(millService::mapFromMillEntity).toList());
+        salesExecutiveDTO.setMill(mills);
         salesExecutiveDTO.setRole(collectRoleBase(salesExecutive));
 
         List<MonthlyGoalProductBaseResponse> productWiseDetails = productBagMappings.stream()
@@ -325,7 +524,8 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                                 MonthlyGoalProductBase::getProductBagMappingId,
                                 Function.identity(),
                                 (a, b) -> a
-                        ))
+                        )),
+                        achievedProductMap.getOrDefault(productBagMapping.getId(), new AchievedQuantityPair())
                 ))
                 .toList();
 
@@ -348,9 +548,10 @@ public class MonthlyGoalService extends BrokerAppBaseService {
     /**
      * buildMonthlyGoalProductBaseResponse - Builds a MonthlyGoalProductBaseResponse for a productBagMapping.
      *
-     * @param productBagMapping contains the product bag mapping details.
-     * @param currentGoalsMap   contains the current month's goals mapped by productBagMappingId.
-     * @param previousGoalsMap  contains the previous month's goals mapped by productBagMappingId.
+     * @param productBagMapping    contains the product bag mapping details.
+     * @param currentGoalsMap      contains the current month's goals mapped by productBagMappingId.
+     * @param previousGoalsMap     contains the previous month's goals mapped by productBagMappingId.
+     * @param achievedQuantityPair contains the aggregated achieved quantities (bag and weight).
      * @return MonthlyGoalProductBaseResponse containing the product goal details.
      * @implNote This method builds the response for a specific ProductBagMapping by checking
      * the current and previous goals maps for target amounts.
@@ -360,7 +561,8 @@ public class MonthlyGoalService extends BrokerAppBaseService {
     private MonthlyGoalProductBaseResponse buildMonthlyGoalProductBaseResponse(
             ProductBagMapping productBagMapping,
             Map<Long, MonthlyGoalProductBase> currentGoalsMap,
-            Map<Long, MonthlyGoalProductBase> previousGoalsMap
+            Map<Long, MonthlyGoalProductBase> previousGoalsMap,
+            AchievedQuantityPair achievedQuantityPair
     ) {
 
         MonthlyGoalProductBase currentGoal =
@@ -368,12 +570,22 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         MonthlyGoalProductBase previousGoal =
                 previousGoalsMap.get(productBagMapping.getId());
 
+        BigDecimal achieved;
+        if (currentGoal != null && currentGoal.getUnit() == Unit.TON) {
+            achieved = achievedQuantityPair.weight.divide(BigDecimal.TEN, RoundingMode.HALF_UP);
+        } else {
+            // Default to BAG if not specified or specified as BAG
+            // Or if goal is missing, default to BAG? Or usually BAG is default.
+            achieved = achievedQuantityPair.bags;
+        }
+
         if (currentGoal != null) {
             MonthlyGoalProductBaseResponse response = mapToDTO(currentGoal);
             response.setProductBagMapping(mapFromProductBagMappingLite(productBagMapping));
             response.setPreviousMonthTargetAmount(
                     previousGoal != null ? previousGoal.getTargetAmount() : null
             );
+            response.setAchievedGoal(achieved.compareTo(BigDecimal.ZERO) == 0 ? null : achieved);
             return response;
         }
 
@@ -385,6 +597,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                 .previousMonthTargetAmount(
                         previousGoal != null ? previousGoal.getTargetAmount() : null
                 )
+                .achievedGoal(achieved.compareTo(BigDecimal.ZERO) == 0 ? null : achieved)
                 .build();
     }
 
@@ -533,7 +746,8 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                                         MonthlyGoalProductBase::getProductBagMappingId,
                                         Function.identity(),
                                         (a, b) -> a
-                                )) : Map.of()
+                                )) : Map.of(),
+                                new AchievedQuantityPair()
                         )
                 ).toList()
         );
@@ -565,38 +779,25 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         int previousMonth = targetMonth == 1 ? 12 : targetMonth - 1;
         int previousYear = targetMonth == 1 ? targetYear - 1 : targetYear;
 
-        // Get all customers (sales suppliers)
-        List<Customer> parties =
-                customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
+        Pageable pageRequest = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
 
-        // Filter by partyId if provided
+        // Get customers (parties) - Optimized with pagination
+        Page<Customer> partyPage;
         if (Objects.nonNull(partyId)) {
-            parties = parties.stream()
-                    .filter(p -> p.getId().equals(partyId))
-                    .toList();
+            Customer party = customerRepo.findByIdAndDeletedFalse(partyId)
+                    .filter(c -> c.isSalesSupplier() && !c.isBlock())
+                    .orElse(null);
+            partyPage = party != null ? new PageImpl<>(List.of(party)) : Page.empty();
+        } else {
+            partyPage = customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse(pageRequest);
         }
 
-        // Apply pagination manually
-        int totalElements = parties.size();
-        int totalPages = 0;
-        int currentPage = 0;
-
-        if (Objects.nonNull(page) && Objects.nonNull(size) && size > 0) {
-            totalPages = (int) Math.ceil((double) totalElements / size);
-            currentPage = page;
-            int fromIndex = page * size;
-            int toIndex = Math.min(fromIndex + size, totalElements);
-            if (fromIndex < totalElements) {
-                parties = parties.subList(fromIndex, toIndex);
-            } else {
-                parties = new ArrayList<>();
-            }
-        }
+        List<Customer> parties = partyPage.getContent();
 
         if (parties.isEmpty()) {
             return new CustomResponseWithPage<>(
                     new ArrayList<>(),
-                    new Pagination(currentPage, totalElements, totalPages),
+                    new Pagination(Objects.nonNull(page) ? page : 0, partyPage.getTotalElements(), partyPage.getTotalPages()),
                     null
             );
         }
@@ -642,7 +843,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
 
         return new CustomResponseWithPage<>(
                 responses,
-                new Pagination(currentPage, totalElements, totalPages),
+                new Pagination(partyPage.getNumber(), partyPage.getTotalElements(), partyPage.getTotalPages()),
                 null
         );
     }
@@ -684,7 +885,8 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                                 MonthlyGoalProductBase::getProductBagMappingId,
                                 Function.identity(),
                                 (a, b) -> a
-                        ))
+                        )),
+                        new AchievedQuantityPair()
                 ))
                 .toList();
 
@@ -715,7 +917,6 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         return currentMonthProductGoals.stream().collect(Collectors.groupingBy(MonthlyGoalProductBase::getMonthlyGoalId));
     }
 
-
     private void createMonthlyGoalProductBase(
             List<MonthlyGoalProductBaseRequest> request, Long monthlyGoalId
     ) {
@@ -731,6 +932,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
                             .monthlyGoalId(monthlyGoalId)
                             .productBagMappingId(monthlyGoalProductBaseRequest.getProductBagMappingId())
                             .targetAmount(monthlyGoalProductBaseRequest.getTargetAmount())
+                            .unit(monthlyGoalProductBaseRequest.getUnit())
                             .build()
             );
         }
@@ -767,6 +969,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
             return;
         }
         PartialUpdateUtil.updateIfNotNull(request.getTargetAmount(), entity::setTargetAmount);
+        PartialUpdateUtil.updateIfNotNull(request.getUnit(), entity::setUnit);
         mapToDTO(monthlyGoalProductBaseRepo.save(entity));
     }
 
@@ -793,6 +996,17 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         ).toList();
 
         monthlyGoalProductBaseRepo.saveAll(entitys);
+    }
+
+    @lombok.Data
+    private static class AchievedQuantityPair {
+        BigDecimal bags = BigDecimal.ZERO;
+        BigDecimal weight = BigDecimal.ZERO;
+
+        void add(BigDecimal b, BigDecimal w) {
+            if (b != null) bags = bags.add(b);
+            if (w != null) weight = weight.add(w);
+        }
     }
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.setting.MillService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -75,14 +76,15 @@ public class MillController {
      *
      * @param millDTO the DTO containing details for the mill to be created
      * @return ResponseEntity containing a GlobalResponse with the created mill details
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException             if an application-specific error occurs
      * @implNote This endpoint allows the creation of a new mill record in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/Mill/createMill}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException if an application-specific error occurs
      */
     @PostMapping("/createMill")
+    @TrackFeature("MILL_CREATE")
     public ResponseEntity<GlobalResponse<Object>> createMill(@RequestBody @Valid MillDTO millDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(millService.createMill(millDTO));
@@ -97,11 +99,11 @@ public class MillController {
      *
      * @param id the ID of the mill to be retrieved
      * @return ResponseEntity containing a GlobalResponse with the mill details
+     * @throws EntityNotFoundException if the mill with the specified ID is not found
      * @implNote This endpoint fetches a mill record based on the provided ID.
      * @apiNote {@code GET /api/v1/mill-mitra/Mill/getMillById?id={id}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the mill with the specified ID is not found
      */
     @DeleteMapping("/deleteMill")
     public ResponseEntity<GlobalResponse<Object>> deleteMill(@RequestParam(name = "id", required = true) Long id) throws EntityNotFoundException {
@@ -117,13 +119,14 @@ public class MillController {
      *
      * @param millDTO the DTO containing details for the mill to be edited
      * @return ResponseEntity containing a GlobalResponse with the updated mill details
+     * @throws EntityNotFoundException if the mill with the specified ID is not found
      * @implNote This endpoint allows the editing of an existing mill record in the system.
      * @apiNote {@code PUT /api/v1/mill-mitra/Mill/editMill}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the mill with the specified ID is not found
      */
     @PutMapping("/editMill")
+    @TrackFeature("MILL_EDIT")
     public ResponseEntity<GlobalResponse<Object>> editMillById(@RequestBody MillDTO millDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(millService.updateMill(millDTO));

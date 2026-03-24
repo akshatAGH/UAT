@@ -28,6 +28,16 @@ public interface ProductBhaavBookRepo extends JpaRepository<ProductBhaavBook, Lo
 
     List<ProductBhaavBook> findAllByCreatedAtBetweenAndDeletedFalse(LocalDateTime startDate, LocalDateTime endDate);
 
+    @Query(value = """
+            SELECT * FROM product_bhaav_book b
+            WHERE b.created_at BETWEEN :startDate AND :endDate
+              AND JSON_OVERLAPS(b.mill_ids, CAST(:millIds AS JSON))
+              AND b.deleted = 'false'
+            """, nativeQuery = true)
+    List<ProductBhaavBook> findAllByCreatedAtBetweenAndMillIdsAndDeletedFalse(@Param("startDate") LocalDateTime startDate,
+                                                                               @Param("endDate") LocalDateTime endDate,
+                                                                               @Param("millIds") String millIds);
+
     @Query("SELECT p.id FROM ProductBhaavBook p " +
             "WHERE p.active = true AND p.deleted = false AND p.createdAt BETWEEN :startDate AND :endDate")
     List<Long> findAllIdsByCreatedAtBetween(@Param("startDate") LocalDateTime startDate,

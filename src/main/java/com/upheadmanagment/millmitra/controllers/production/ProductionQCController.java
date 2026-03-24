@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QCFieldValue
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,7 @@ public class ProductionQCController {
     private MassagesUtil massagesUtil;
 
     @PostMapping("/Quality_Check/submit")
+    @TrackFeature("PRODUCTION_QC_SUBMIT")
     public ResponseEntity<Object> saveQualityReportAnswer(@RequestBody QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());

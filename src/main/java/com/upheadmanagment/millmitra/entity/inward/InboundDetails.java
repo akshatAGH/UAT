@@ -72,6 +72,8 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal moistureDeduction;
     private BigDecimal reflectionDeduction;
 
+    private BigDecimal rtgsAmount;
+
     private LocalDateTime paymentCompletionTime;
 
     @Enumerated(EnumType.STRING)

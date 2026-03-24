@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.GatePassDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.inward.GatePassService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,7 @@ public class GatePassController {
      * @implNote This endpoint allows the creation of a new gate pass.
      * @apiNote {@code POST /api/v1/mill-mitra/gate-pass/create}
      */
+    @TrackFeature("GATE_PASS_GENARATE")
     @PostMapping("/create")
     public ResponseEntity<Object> createGatePass(@RequestBody GatePassDTO requestDTO) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
