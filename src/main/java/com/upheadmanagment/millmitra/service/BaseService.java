@@ -757,6 +757,22 @@ public class BaseService {
                 dto.setBankAddress(supplierResp.getBankAddress());
             }
         }
+        if (dto.getInwardWeight().getGrossWeight() == null) {
+            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(
+                    syncData -> {
+                        dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
+                        dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
+                        BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
+                                Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
+                        );
+                        if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
+                            dto.getInwardWeight().setNetWeight(netWeight);
+                        }
+                    }
+            );
+        }
+
+        dto.setAvgQualityCheckReport(calculateAverageQualityCheckReport(dto.getInitialQualityCheckReport(), dto.getIntermediateQualityCheckReport(), dto.getFinalQualityCheckReport()));
         return dto;
     }
 
@@ -819,21 +835,28 @@ public class BaseService {
         if (inventory == null) {
             return null;
         }
-        String millsJson;
+        List<Long> millIds;
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of()));
+            millIds = Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of());
         } else {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+            millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         }
-        InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
-        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
-        BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
 
+        // Aggregate stock from all mills for this user
+        BigDecimal closingStock = BigDecimal.ZERO;
+        for (Long millId : millIds) {
+            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                    .orElse(InventoryStockReport.builder().build());
+            BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+            closingStock = closingStock.add(millClosingStock);
+        }
+
+        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
         response.setStockQuantity(closingStock);
         if (!StringUtils.hasLength(response.getProductSpecs()))
             response.setProductSpecs("N/A");
@@ -1778,7 +1801,9 @@ public class BaseService {
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
-        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        if (inventoryStockReport.getMillId() != null) {
+            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+        }
         return inventoryStockReportDTO;
     }
 
@@ -1792,7 +1817,9 @@ public class BaseService {
     protected ConsumptionReport mapFromInventoryStockReportEntityToConsumptionReport(InventoryStockReport inventoryStockReport) {
         ConsumptionReport inventoryStockReportDTO = modelMapper.map(inventoryStockReport, ConsumptionReport.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
-        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        if (inventoryStockReport.getMillId() != null) {
+            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+        }
         return inventoryStockReportDTO;
     }
 
@@ -1804,7 +1831,7 @@ public class BaseService {
      * @return A list of role names associated with the user.
      */
     public List<String> collectRoleBase(User user) {
-        return userRolesRepo.findAllByUserId(user.getId()).stream().map(userRoles -> roleRepo.findById(userRoles.getRoleId()).map(role -> role.getRoleName().name()).orElse(null)).toList();
+        return userRolesRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(userRoles -> roleRepo.findById(userRoles.getRoleId()).map(role -> role.getRoleName().name()).orElse(null)).toList();
     }
 
     /**
@@ -2003,5 +2030,77 @@ public class BaseService {
         }
 
         return dto;
+    }
+
+    private QualityCheckReportDTO calculateAverageQualityCheckReport(QualityCheckReportDTO... reports) {
+        if (reports == null) return null;
+
+        List<QualityCheckReportDTO> validReports = Arrays.stream(reports)
+                .filter(Objects::nonNull)
+                .toList();
+
+        if (validReports.isEmpty()) {
+            return null;
+        }
+
+        BigDecimal totalMoisture = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal totalHectorLiter = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal totalRefraction = BigDecimal.ZERO;
+        int refractionCount = 0;
+        BigDecimal totalGluten = BigDecimal.ZERO;
+        int glutenCount = 0;
+
+        for (QualityCheckReportDTO report : validReports) {
+            if (StringUtils.hasLength(report.getMoisture())) {
+                try {
+                    totalMoisture = totalMoisture.add(new BigDecimal(report.getMoisture()));
+                    moistureCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getHectorLiter())) {
+                try {
+                    totalHectorLiter = totalHectorLiter.add(new BigDecimal(report.getHectorLiter()));
+                    hectorLiterCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getRefraction())) {
+                try {
+                    totalRefraction = totalRefraction.add(new BigDecimal(report.getRefraction()));
+                    refractionCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getGluten())) {
+                try {
+                    totalGluten = totalGluten.add(new BigDecimal(report.getGluten()));
+                    glutenCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+        }
+
+        QualityCheckReportDTO avgReport = new QualityCheckReportDTO();
+        if (moistureCount > 0) {
+            avgReport.setMoisture(totalMoisture.divide(BigDecimal.valueOf(moistureCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (hectorLiterCount > 0) {
+            avgReport.setHectorLiter(totalHectorLiter.divide(BigDecimal.valueOf(hectorLiterCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (refractionCount > 0) {
+            avgReport.setRefraction(totalRefraction.divide(BigDecimal.valueOf(refractionCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (glutenCount > 0) {
+            avgReport.setGluten(totalGluten.divide(BigDecimal.valueOf(glutenCount), 2, RoundingMode.HALF_UP).toString());
+        }
+
+        return avgReport;
     }
 }
