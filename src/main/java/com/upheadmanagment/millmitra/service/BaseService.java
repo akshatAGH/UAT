@@ -625,7 +625,12 @@ public class BaseService {
             display.set(false);
         }
         if (inboundDetails.getSaudaId() != null) {
-            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(this::mapToSaudaBookEntity).ifPresent(dto::setSauda);
+            saudaBookRepo.findById(inboundDetails.getSaudaId()).map(this::mapToSaudaBookEntity).ifPresent(sauda -> {
+                dto.setSauda(sauda);
+                if (sauda.getTruck() == sauda.getTruckDelivered()){
+                    dto.setSaudaStatus(SaudaStatus.CLOSED);
+                }
+            });
         } else {
             display.set(false);
         }
