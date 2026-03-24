@@ -712,106 +712,207 @@ public class InboundService extends BaseService {
         AtomicBoolean updated = new AtomicBoolean(false);
 
         // 1. Intermediate Quality Check Claims (QC)
-        if (claimInformation.getFinalQualityCheckClaim() != null) {
-            claimInformation.getFinalQualityCheckClaim().forEach(record -> {
-                QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
-                if (qcClaim != null) {
-                    switch (record.fieldName()) {
-                        case "moisture":
-                            if (requestStatus == ResponseStatus.COMMIT) { // PATCH
-                                qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
-                                qcClaimRepo.save(qcClaim); // Save changes
+        if(featureSource.isEnabled("feature.qc.use_final_qc")){
+            if (claimInformation.getFinalQualityCheckClaim() != null) {
+                claimInformation.getFinalQualityCheckClaim().forEach(record -> {
+                    QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+                    if (qcClaim != null) {
+                        switch (record.fieldName()) {
+                            case "moisture":
+                                if (requestStatus == ResponseStatus.COMMIT) { // PATCH
+                                    qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
+                                    qcClaimRepo.save(qcClaim); // Save changes
+                                    break;
+                                }
+                                qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                                qcClaim.setMoistureClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setMoistureClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
                                 break;
-                            }
-                            qcClaim.setMoistureClaimAmount(record.acceptedValue());
-                            qcClaim.setMoistureClaimStatus(requestStatus);
-                            if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setMoistureClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
-                            break;
-                        case "hectorLiter":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "hectorLiter":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
                                 qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                qcClaim.setHectorLiterClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setHectorLiterClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
-                            qcClaim.setHectorLiterClaimStatus(requestStatus);
-                            if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setHectorLiterClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "refraction":
-                            if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                            case "refraction":
+                                if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                                    qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                qcClaim.setRefractionClaimStatus(requestStatus);
+                                qcClaim.setRefractionClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setRefractionClaimAmount(record.acceptedValue());
-                            qcClaim.setRefractionClaimStatus(requestStatus);
-                            qcClaim.setRefractionClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "gluten":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "gluten":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                qcClaim.setGlutenClaimStatus(requestStatus);
+                                qcClaim.setGlutenClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setGlutenClaimAmount(record.acceptedValue());
-                            qcClaim.setGlutenClaimStatus(requestStatus);
-                            qcClaim.setGlutenClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                        case "sedimentationValue":
-                            if (requestStatus == ResponseStatus.COMMIT) {
+                            case "sedimentationValue":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
                                 qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                qcClaim.setSedimentationValueClaimStatus(requestStatus);
+                                qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
-                            }
-                            if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
-                                updated.set(true);
-                            qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
-                            qcClaim.setSedimentationValueClaimStatus(requestStatus);
-                            qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
-                            if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
-                            qcClaimRepo.save(qcClaim);
-                            break;
-                    }
-                    // only run below notification logic for non-COMMIT
-                    if (requestStatus != ResponseStatus.COMMIT) { // PATCH
-                        if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
-                            try {
-                                sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                                sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
-                            } catch (Exception e) {
-                                log.error("Error occurred while sending notification", e);
-                            }
-                        } else {
-                            if (!updated.get()) {
-                                sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
-                                sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                        }
+                        // only run below notification logic for non-COMMIT
+                        if (requestStatus != ResponseStatus.COMMIT) { // PATCH
+                            if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
+                                try {
+                                    sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                    sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                } catch (Exception e) {
+                                    log.error("Error occurred while sending notification", e);
+                                }
                             } else {
-                                sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
-                                sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                if (!updated.get()) {
+                                    sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
+                                    sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                                } else {
+                                    sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
+                                    sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                }
                             }
                         }
                     }
-                }
-            });
+                });
+            }
+        } else {
+            if (claimInformation.getIntermediateQualityCheckClaim() != null) {
+                claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
+                    QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
+                    if (qcClaim != null) {
+                        switch (record.fieldName()) {
+                            case "moisture":
+                                if (requestStatus == ResponseStatus.COMMIT) { // PATCH
+                                    qcClaim.setMoistureClaimAmount(record.acceptedValue()); // Only update amount
+                                    qcClaimRepo.save(qcClaim); // Save changes
+                                    break;
+                                }
+                                qcClaim.setMoistureClaimAmount(record.acceptedValue());
+                                qcClaim.setMoistureClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setMoistureClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
+                                break;
+                            case "hectorLiter":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
+                                qcClaim.setHectorLiterClaimStatus(requestStatus);
+                                if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setHectorLiterClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "refraction":
+                                if (requestStatus == ResponseStatus.COMMIT) {  // PATCH
+                                    qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setRefractionClaimAmount(record.acceptedValue());
+                                qcClaim.setRefractionClaimStatus(requestStatus);
+                                qcClaim.setRefractionClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "gluten":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setGlutenClaimAmount(record.acceptedValue());
+                                qcClaim.setGlutenClaimStatus(requestStatus);
+                                qcClaim.setGlutenClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                            case "sedimentationValue":
+                                if (requestStatus == ResponseStatus.COMMIT) {
+                                    qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                    qcClaimRepo.save(qcClaim);
+                                    break;
+                                }
+                                if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
+                                    updated.set(true);
+                                qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
+                                qcClaim.setSedimentationValueClaimStatus(requestStatus);
+                                qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
+                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                qcClaimRepo.save(qcClaim);
+                                break;
+                        }
+                        // only run below notification logic for non-COMMIT
+                        if (requestStatus != ResponseStatus.COMMIT) { // PATCH
+                            if (!requestStatus.equals(ResponseStatus.ACCEPT)) {
+                                try {
+                                    sendQCClaimInformationToPurchaseHead(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                    sendQCClaimApprovalToUnloadSupervisor(userAuthProvider.getUser().getFirstName() + " " + userAuthProvider.getUser().getLastName(), inboundId);
+                                } catch (Exception e) {
+                                    log.error("Error occurred while sending notification", e);
+                                }
+                            } else {
+                                if (!updated.get()) {
+                                    sendQCClaimInformationApproveToPurchaseExecutive(inboundId);
+                                    sendQCClaimInfoApproveToUnloadSupervisor(inboundId);
+                                } else {
+                                    sendQCClaimInformationUpdatedToPurchaseExecutive(inboundId);
+                                    sendQCClaimInformationUpdatedUnloadSupervisor(inboundId);
+                                }
+                            }
+                        }
+                    }
+                });
+            }
         }
 
-        // 2. Unloading Report Claim Patch
+            // 2. Unloading Report Claim Patch
         if (claimInformation.getUnloadingReportClaim() != null) {
             claimInformation.getUnloadingReportClaim().forEach(record -> {
                 UnloadingReport unloadingReport = unloadingReportRepo.findById(record.parentId()).orElse(null);
