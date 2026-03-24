@@ -711,6 +711,9 @@ public class InboundService extends BaseService {
     public void updateClaimInformation(ClaimInformation claimInformation, Long inboundId, ResponseStatus requestStatus) {
         AtomicBoolean updated = new AtomicBoolean(false);
 
+        // Acquire pessimistic lock to serialize concurrent requests for the same inbound record
+        inboundDetailsRepo.findByIdForUpdate(inboundId);
+
         // 1. Intermediate Quality Check Claims (QC)
         if(featureSource.isEnabled("feature.qc.use_final_qc")){
             if (claimInformation.getFinalQualityCheckClaim() != null) {
@@ -724,12 +727,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim); // Save changes
                                     break;
                                 }
+                                boolean moistureWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getMoistureClaimStatus());
                                 qcClaim.setMoistureClaimAmount(record.acceptedValue());
                                 qcClaim.setMoistureClaimStatus(requestStatus);
                                 if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setMoistureClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !moistureWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
                                 break;
                             case "hectorLiter":
@@ -738,12 +742,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim);
                                     break;
                                 }
+                                boolean hectorLiterWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getHectorLiterClaimStatus());
                                 qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
                                 qcClaim.setHectorLiterClaimStatus(requestStatus);
                                 if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setHectorLiterClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !hectorLiterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                             case "refraction":
@@ -752,12 +757,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim);
                                     break;
                                 }
+                                boolean refractionWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getRefractionClaimStatus());
                                 if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setRefractionClaimAmount(record.acceptedValue());
                                 qcClaim.setRefractionClaimStatus(requestStatus);
                                 qcClaim.setRefractionClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !refractionWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                             case "gluten":
@@ -766,12 +772,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim);
                                     break;
                                 }
+                                boolean glutenWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getGlutenClaimStatus());
                                 if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setGlutenClaimAmount(record.acceptedValue());
                                 qcClaim.setGlutenClaimStatus(requestStatus);
                                 qcClaim.setGlutenClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !glutenWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                             case "sedimentationValue":
@@ -780,12 +787,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim);
                                     break;
                                 }
+                                boolean sedimentationWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getSedimentationValueClaimStatus());
                                 if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
                                 qcClaim.setSedimentationValueClaimStatus(requestStatus);
                                 qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                         }
@@ -823,12 +831,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim); // Save changes
                                     break;
                                 }
+                                boolean moistureWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getMoistureClaimStatus());
                                 qcClaim.setMoistureClaimAmount(record.acceptedValue());
                                 qcClaim.setMoistureClaimStatus(requestStatus);
                                 if (!Objects.requireNonNullElse(qcClaim.getMoistureClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setMoistureClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !moistureWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim); // Ensure it gets saved in both cases
                                 break;
                             case "hectorLiter":
@@ -837,12 +846,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim);
                                     break;
                                 }
+                                boolean hectorLiterWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getHectorLiterClaimStatus());
                                 qcClaim.setHectorLiterClaimAmount(record.acceptedValue());
                                 qcClaim.setHectorLiterClaimStatus(requestStatus);
                                 if (!Objects.requireNonNullElse(qcClaim.getHectorLiterClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setHectorLiterClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !hectorLiterWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                             case "refraction":
@@ -851,12 +861,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim);
                                     break;
                                 }
+                                boolean refractionWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getRefractionClaimStatus());
                                 if (!Objects.requireNonNullElse(qcClaim.getRefractionClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setRefractionClaimAmount(record.acceptedValue());
                                 qcClaim.setRefractionClaimStatus(requestStatus);
                                 qcClaim.setRefractionClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !refractionWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                             case "gluten":
@@ -865,12 +876,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim);
                                     break;
                                 }
+                                boolean glutenWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getGlutenClaimStatus());
                                 if (!Objects.requireNonNullElse(qcClaim.getGlutenClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setGlutenClaimAmount(record.acceptedValue());
                                 qcClaim.setGlutenClaimStatus(requestStatus);
                                 qcClaim.setGlutenClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !glutenWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                             case "sedimentationValue":
@@ -879,12 +891,13 @@ public class InboundService extends BaseService {
                                     qcClaimRepo.save(qcClaim);
                                     break;
                                 }
+                                boolean sedimentationWasAccepted = ResponseStatus.ACCEPT.equals(qcClaim.getSedimentationValueClaimStatus());
                                 if (!Objects.requireNonNullElse(qcClaim.getSedimentationValueClaimAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                     updated.set(true);
                                 qcClaim.setSedimentationValueClaimAmount(record.acceptedValue());
                                 qcClaim.setSedimentationValueClaimStatus(requestStatus);
                                 qcClaim.setSedimentationValueClaimPercentage(record.otherValue());
-                                if (requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
+                                if (requestStatus == ResponseStatus.ACCEPT && !sedimentationWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                                 qcClaimRepo.save(qcClaim);
                                 break;
                         }
@@ -924,11 +937,12 @@ public class InboundService extends BaseService {
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean dankiWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getDankiDamageStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getDankiDamageAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setDankiDamageAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setDankiDamageStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setDankiDamageStatus(requestStatus);
+                            if (!dankiWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "reza":
@@ -937,11 +951,12 @@ public class InboundService extends BaseService {
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean rezaWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getRezaStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getRezaAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setRezaAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setRezaStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setRezaStatus(requestStatus);
+                            if (!rezaWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "mixedBags":
@@ -950,11 +965,12 @@ public class InboundService extends BaseService {
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean mixedBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getMixedBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getMixedBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setMixedBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setMixedBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setMixedBagsStatus(requestStatus);
+                            if (!mixedBagsWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "plasticBags":
@@ -963,11 +979,12 @@ public class InboundService extends BaseService {
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean plasticBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getPlasticBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getPlasticBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setPlasticBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setPlasticBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setPlasticBagsStatus(requestStatus);
+                            if (!plasticBagsWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                         case "wetBags":
@@ -976,11 +993,12 @@ public class InboundService extends BaseService {
                                 unloadingReportRepo.save(unloadingReport);
                                 break;
                             }
+                            boolean wetBagsWasAccepted = ResponseStatus.ACCEPT.equals(unloadingReport.getWetBagsStatus());
                             if (!Objects.requireNonNullElse(unloadingReport.getWetBagsAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                                 updated.set(true);
                             unloadingReport.setWetBagsAcceptedAmount(record.acceptedValue());
-                            unloadingReport.setWetBagsStatus(ResponseStatus.ACCEPT);
-                            inboundDetailsRepo.claimUpdate(inboundId);
+                            unloadingReport.setWetBagsStatus(requestStatus);
+                            if (!wetBagsWasAccepted && requestStatus == ResponseStatus.ACCEPT) inboundDetailsRepo.claimUpdate(inboundId);
                             unloadingReportRepo.save(unloadingReport);
                             break;
                     }
@@ -1005,11 +1023,12 @@ public class InboundService extends BaseService {
                     }
                     if (!Objects.requireNonNullElse(inwardWeight.getAcceptedAmount(), BigDecimal.ZERO).equals(record.acceptedValue()))
                         updated.set(true);
+                    boolean weightWasAccepted = ResponseStatus.ACCEPT.equals(inwardWeight.getClaimStatus());
                     inwardWeight.setAcceptedAmount(Objects.requireNonNullElse(record.acceptedValue(), BigDecimal.ZERO));
                     inwardWeight.setClaimStatus(ResponseStatus.ACCEPT);
                     inwardWeightRepo.save(inwardWeight);
                     inwardWeight.setDriverClaimAmount(Objects.requireNonNullElse(record.otherValue(), BigDecimal.ZERO));
-                    inboundDetailsRepo.claimUpdate(inboundId);
+                    if (!weightWasAccepted) inboundDetailsRepo.claimUpdate(inboundId);
                     sendShortageClaimInformationApproveToPurchaseExecutive(inboundId);
                     sendShortageClaimInfoApproveToUnloadSupervisor(inboundId);
                 }
