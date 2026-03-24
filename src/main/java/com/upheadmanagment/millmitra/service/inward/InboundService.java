@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
@@ -114,6 +115,8 @@ public class InboundService extends BaseService {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private GodownRepo godownRepo;
+    @Autowired
+    private FeatureSource featureSource;
 
     /**
      * saveProductDetails
@@ -630,10 +633,12 @@ public class InboundService extends BaseService {
 //        }
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
+            if(featureSource.isEnabled("feature.qc.use_final_qc"))
+                claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
         } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
-        if (inboundDetails.getFinalQualityCheckReportId() != null) {
-            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
-        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+//        if (inboundDetails.getFinalQualityCheckReportId() != null) {
+//            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
+//        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
         if (inboundDetails.getInwardWeightId() != null) {
             claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
         } else claimInformation.setWeightShortageClaim(new ArrayList<>());
