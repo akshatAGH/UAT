@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 public class ChallanItemDTO {
     private Long id;
     private Long saudaItemId;
+    private Long productId;
     private String productName;
     private BigDecimal unitPrice;
     private BigDecimal quantityToDispatch;

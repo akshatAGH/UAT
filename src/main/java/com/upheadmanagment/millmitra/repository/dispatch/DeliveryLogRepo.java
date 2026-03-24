@@ -14,4 +14,6 @@ import java.util.List;
 public interface DeliveryLogRepo extends JpaRepository<DeliveryLog, Long> {
     List<DeliveryLog> findAllByDispatchDeliveryId(Long dispatchDeliveryId);
 
+    List<DeliveryLog> findAllByDispatchDeliveryIdIn(List<Long> dispatchDeliveryIds);
+
 }

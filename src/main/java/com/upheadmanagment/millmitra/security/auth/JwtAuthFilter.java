@@ -56,9 +56,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             try {
                 SecurityContextHolder.getContext().setAuthentication(userAuthProvider.validateToken(token));
             } catch (Exception e) {
+                // Previously this rethrew the exception which could abort requests (even for permitAll URLs)
+                // Log the error and clear the security context, then continue the filter chain so
+                // authorization decisions can run later (and permitAll endpoints won't fail due to invalid tokens).
                 SecurityContextHolder.clearContext();
-                log.error("Error occurred while validating token: ", e);
-                throw e;
+                log.warn("Invalid/expired token for request to {}: {}", path, e.getMessage());
+                // do not rethrow - continue the chain
             }
         }
         filterChain.doFilter(request, response);

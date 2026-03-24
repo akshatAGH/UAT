@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -9,16 +9,17 @@ package com.upheadmanagment.millmitra.controllers.sauda;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.annotation.LogApiRequest;
 import com.upheadmanagment.millmitra.controllers.BaseController;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseCallBackRequest;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.sauda.purchase.SaudaListActionForPartyAndBroker;
 import com.upheadmanagment.millmitra.service.sauda.purchase.SaudaService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -42,14 +43,15 @@ public class SaudaController {
      *
      * @param bhaavBookDTO the DTO containing details of the Bhaav book to be created
      * @return ResponseEntity containing a GlobalResponse with the created draft details
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows the creation of a draft Bhaav book.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/create-draft}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PostMapping("/create-draft")
+    @TrackFeature("CREATE_DRAFT_BHAAV")
     public ResponseEntity<Object> createDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -63,12 +65,12 @@ public class SaudaController {
      *
      * @param bhaavBookDTO the DTO containing details of the Bhaav book to be updated
      * @return ResponseEntity containing a GlobalResponse with the updated draft details
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows the update of an existing draft Bhaav book.
      * @apiNote {@code PUT /api/v1/mill-mitra/sauda/update-draft}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PutMapping("/update-draft")
     public ResponseEntity<Object> updateDraft(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
@@ -84,15 +86,16 @@ public class SaudaController {
      *
      * @param bhaavBookDTO the DTO containing details of the Bhaav book to be processed
      * @return ResponseEntity containing a GlobalResponse with the processed draft details
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException             if an application-specific error occurs
      * @implNote This endpoint allows the processing of a draft Bhaav book.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/draft-process}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException if an application-specific error occurs
      */
     @PostMapping("/draft-process")
+    @TrackFeature("PROCESS_DRAFT_BHAAV")
     public ResponseEntity<Object> processDraftBhaav(@RequestBody BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException, InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -106,13 +109,13 @@ public class SaudaController {
      *
      * @param requestDate the date for which to retrieve draft Bhaav books
      * @return ResponseEntity containing a GlobalResponse with the list of draft Bhaav books
+     * @throws InvalidArgumentException if the provided date is invalid
+     * @throws AppException             if an application-specific error occurs
+     * @throws JsonProcessingException  if there is an error processing JSON data
      * @implNote This endpoint fetches all draft Bhaav books for a specific date.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/draft/by-date}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided date is invalid
-     * @throws AppException if an application-specific error occurs
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
     @GetMapping("/draft/by-date")
     public ResponseEntity<Object> getAllDraftBhaavByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException, JsonProcessingException {
@@ -128,12 +131,12 @@ public class SaudaController {
      *
      * @param requestDate the date for which to retrieve requested draft Bhaav books
      * @return ResponseEntity containing a GlobalResponse with the list of requested draft Bhaav books
+     * @throws InvalidArgumentException if the provided date is invalid
+     * @throws AppException             if an application-specific error occurs
      * @implNote This endpoint fetches all requested draft Bhaav books for a specific date.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/requested-draft/by-date}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided date is invalid
-     * @throws AppException if an application-specific error occurs
      */
     @GetMapping("/requested-draft/by-date")
     public ResponseEntity<Object> getAllRequestedDraftBhaavByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
@@ -149,12 +152,12 @@ public class SaudaController {
      *
      * @param bhaavBookDTO the DTO containing details of the Bhaav book to be created
      * @return ResponseEntity containing a GlobalResponse with the created Bhaav book details
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows the creation of a new Bhaav book.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/create}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PostMapping("/create")
     public ResponseEntity<Object> createSauda(@RequestBody BhaavBookDTO bhaavBookDTO) throws AppException, InvalidArgumentException {
@@ -171,11 +174,11 @@ public class SaudaController {
      * @param page the page number to retrieve (default is 0)
      * @param size the number of record per page (default is 10)
      * @return ResponseEntity containing a GlobalResponse with the list of Bhaav books
+     * @throws InvalidArgumentException if an error occurs while fetching the data
      * @implNote This endpoint fetches all Bhaav books, optionally paginated.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/get?page={page}&size={size}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if an error occurs while fetching the data
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getAllSauda(@RequestParam(defaultValue = "0", required = false) int page,
@@ -192,11 +195,11 @@ public class SaudaController {
      *
      * @param requestDate the date for which to retrieve Bhaav books
      * @return ResponseEntity containing a GlobalResponse with the list of Bhaav books for the specified date
+     * @throws JsonProcessingException if there is an error processing JSON data
      * @implNote This endpoint fetches all Bhaav books for a specific date.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/get-by-date}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
     @GetMapping("/get-by-date")
     public ResponseEntity<Object> getAllByDateBases(@RequestParam(name = "request-date") LocalDateTime requestDate) throws JsonProcessingException {
@@ -212,12 +215,12 @@ public class SaudaController {
      *
      * @param bhaavBookDTO the DTO containing details of the Bhaav book to be deactivated
      * @return ResponseEntity containing a GlobalResponse with the deactivated Bhaav book details
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
      * @implNote This endpoint allows the deactivation of a Bhaav book.
      * @apiNote {@code PUT /api/v1/mill-mitra/sauda/makeBhaavDeactivate}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
      */
     @PutMapping("/makeBhaavDeactivate")
     public ResponseEntity<Object> makeBhaavDeactivate(@RequestBody BhaavBookDTO bhaavBookDTO) throws InvalidArgumentException, EntityNotFoundException {
@@ -233,13 +236,13 @@ public class SaudaController {
      *
      * @param bhaavResponseDTO the DTO containing details of the purchase request
      * @return ResponseEntity containing a GlobalResponse with the result of the request
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws JsonProcessingException  if there is an error processing JSON data
      * @implNote This endpoint processes a purchase request made via WhatsApp.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/make-a-request}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
     @PostMapping("/make-a-request")
     @LogApiRequest(type = "PURCHASE_REQUEST_FROM_WHATSAPP")
@@ -256,11 +259,11 @@ public class SaudaController {
      *
      * @param bhaavId the ID of the Bhaav for which to retrieve requests
      * @return ResponseEntity containing a GlobalResponse with the list of purchase requests
+     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
      * @implNote This endpoint fetches all purchase requests for a specific Bhaav ID.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/get-all-requests?bhaav-id={bhaavId}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
      */
     @GetMapping("/get-all-requests")
     public ResponseEntity<Object> getAllRequests(@RequestParam(name = "bhaav-id") Long bhaavId) {
@@ -295,14 +298,14 @@ public class SaudaController {
      *
      * @param bhaavResponseDTO the DTO containing details of the executive response
      * @return ResponseEntity containing a GlobalResponse with the result of the executive response
+     * @throws AppException             if an application-specific error occurs
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws JsonProcessingException  if there is an error processing JSON data
      * @implNote This endpoint processes the executive response for a purchase request.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/executive-response}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
     @PostMapping("/executive-response")
     public ResponseEntity<Object> executiveResponse(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
@@ -318,12 +321,12 @@ public class SaudaController {
      *
      * @param requestDate the date for which to retrieve forwarded requests
      * @return ResponseEntity containing a GlobalResponse with the list of forwarded requests
+     * @throws InvalidArgumentException if the provided date is invalid
+     * @throws AppException             if an application-specific error occurs
      * @implNote This endpoint fetches all forwarded requests for a specific date.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/get-forwarded-requests?request-date={requestDate}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided date is invalid
-     * @throws AppException if an application-specific error occurs
      */
     @GetMapping("/get-forwarded-requests")
     public ResponseEntity<Object> getForwardedRequests(@RequestParam(name = "request-date") LocalDateTime requestDate) throws InvalidArgumentException, AppException {
@@ -339,14 +342,14 @@ public class SaudaController {
      *
      * @param bhaavResponseDTO the DTO containing details of the Bhaav response
      * @return ResponseEntity containing a GlobalResponse with the result of the purchase head action
+     * @throws AppException             if an application-specific error occurs
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws JsonProcessingException  if there is an error processing JSON data
      * @implNote This endpoint processes a purchase head action based on the provided Bhaav response.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/purchase-head-action}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
     @PostMapping("/purchase-head-action")
     public ResponseEntity<Object> purchaseHeadAction(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
@@ -363,14 +366,15 @@ public class SaudaController {
      * @param fromDate the start date of the range (optional)
      * @param toDate   the end date of the range (optional)
      * @return ResponseEntity containing a GlobalResponse with the list of Sauda reports
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint fetches all Sauda reports for a specific date range.
      * @apiNote {@code GET /api/v1/mill-mitra/saudaReport?from-date={fromDate}&to-date={toDate}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @GetMapping("/saudaReport")
+    @TrackFeature("PURCHASE_SAUDA_REPORT") // Assuming this is the correct feature name for tracking
     public ResponseEntity<Object> saudaReport(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
                                               @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -391,6 +395,7 @@ public class SaudaController {
      * @since 21-07-25
      */
     @GetMapping("/saudaReport/byStatus")
+    @TrackFeature("PURCHASE_SAUDA_REPORT_BY_STATUS")
     public ResponseEntity<Object> saudaReport(@RequestParam(name = "request-date", required = false) LocalDateTime fromDate) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -404,12 +409,12 @@ public class SaudaController {
      *
      * @param bhaavResponseDTO the DTO containing details of the broker or party ID
      * @return ResponseEntity containing a GlobalResponse with the list of Sauda reports
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint fetches all Sauda reports based on the provided broker or party ID.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda-report/base-on-id}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PostMapping("/sauda-report/base-on-id")
     public ResponseEntity<Object> saudaReportBaseOnBrokerOrPartyId(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
@@ -425,13 +430,13 @@ public class SaudaController {
      *
      * @param bhaavResponseDTO the DTO containing details of the Bhaav response
      * @return ResponseEntity containing a GlobalResponse with the result of the commit
+     * @throws AppException             if an application-specific error occurs
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint processes a direct Sauda commit request.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda-direct-commit}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PostMapping("/sauda-direct-commit")
     public ResponseEntity<Object> saudaDirectCommit(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
@@ -447,16 +452,17 @@ public class SaudaController {
      *
      * @param bhaavResponseDTO the DTO containing details of the Bhaav response
      * @return ResponseEntity containing a GlobalResponse with the created standalone Sauda details
+     * @throws AppException             if an application-specific error occurs
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws JsonProcessingException  if there is an error processing JSON data
      * @implNote This endpoint allows the creation of a standalone Sauda request.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/standalone-sauda}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws JsonProcessingException if there is an error processing JSON data
      */
     @PostMapping("/standalone-sauda")
+    @TrackFeature("PURCHASE_STANDALONE_SAUDA_CREATE")
     public ResponseEntity<Object> createStandaloneSauda(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, EntityNotFoundException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -470,12 +476,12 @@ public class SaudaController {
      *
      * @param bhaavId the ID of the Bhaav for which to retrieve the truck summary
      * @return ResponseEntity containing a GlobalResponse with the truck summary data
+     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
      * @implNote This endpoint fetches the truck summary for a specific Bhaav ID.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/truck-summary?bhaavId={bhaavId}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
      */
     @GetMapping("/truck-summary")
     public ResponseEntity<Object> truckSummary(@RequestParam Long bhaavId) throws InvalidArgumentException, EntityNotFoundException {
@@ -491,11 +497,11 @@ public class SaudaController {
      *
      * @param bhaavBookDTO the DTO containing details of the Bhaav book for which to send SMS
      * @return ResponseEntity containing a GlobalResponse with the result of the SMS sending operation
+     * @throws EntityNotFoundException if the provided data references an entity that does not exist
      * @implNote This endpoint sends SMS to users who have not received their Sauda.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/send-sms}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
      */
     @PostMapping("/send-sms")
     public ResponseEntity<Object> sendSMSToUnReceivedUser(@RequestBody BhaavBookDTO bhaavBookDTO) throws EntityNotFoundException {
@@ -511,12 +517,12 @@ public class SaudaController {
      *
      * @param bhaavId the ID of the Bhaav for which to retrieve the SMS count
      * @return ResponseEntity containing a GlobalResponse with the count of successful SMS
+     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
      * @implNote This endpoint fetches the count of successful SMS sent for a specific Bhaav ID.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/get-success-sms-count?bhaavId={bhaavId}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
      */
     @GetMapping("/get-success-sms-count")
     public ResponseEntity<Object> getSuccessSMSCount(@RequestParam(name = "bhaavId") Long bhaavId) throws InvalidArgumentException, EntityNotFoundException {
@@ -532,11 +538,11 @@ public class SaudaController {
      *
      * @param bhaavId the ID of the Bhaav for which to retrieve merchant details
      * @return ResponseEntity containing a GlobalResponse with the list of merchant details
+     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
      * @implNote This endpoint fetches all merchant details for a specific Bhaav ID.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/get-all-merchant-details?bhaavId={bhaavId}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
      */
     @GetMapping("/get-all-merchant-details")
     public ResponseEntity<Object> getAllMerchantDetails(@RequestParam(name = "bhaavId") Long bhaavId) throws InvalidArgumentException {
@@ -553,11 +559,11 @@ public class SaudaController {
      * @param bhaavId the ID of the Bhaav for which to retrieve merchant details with SMS status
      * @param state   the state filter for the merchant details (optional)
      * @return ResponseEntity containing a GlobalResponse with the list of merchant details with SMS status
+     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
      * @implNote This endpoint fetches all merchant details with SMS status for a specific Bhaav ID.
      * @apiNote {@code GET /api/v1/mill-mitra/sauda/get-all-merchant-sms-status?bhaavId={bhaavId}&state={state}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided Bhaav ID is invalid
      */
     @GetMapping("/get-all-merchant-sms-status")
     public ResponseEntity<Object> getAllMerchantDetailsWithSMS(@RequestParam(name = "bhaavId") Long bhaavId, @RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
@@ -573,14 +579,15 @@ public class SaudaController {
      *
      * @param requestId the ID of the request to be canceled
      * @return ResponseEntity containing a GlobalResponse with the result of the cancellation
+     * @throws InvalidArgumentException if the provided request ID is invalid
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
      * @implNote This endpoint allows the cancellation of a Sauda request.
      * @apiNote {@code PUT /api/v1/mill-mitra/sauda/cancel-sauda?requestId={requestId}}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided request ID is invalid
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
      */
     @PutMapping("/cancel-sauda")
+    @TrackFeature("PURCHASE_SAUDA_CANCEL")
     public ResponseEntity<Object> cancelSauda(@RequestParam(name = "requestId") Long requestId) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -593,12 +600,12 @@ public class SaudaController {
      * Retrieves all Sauda reports without a specific date and time.
      *
      * @return ResponseEntity containing a GlobalResponse with the list of Sauda reports without date and time
+     * @throws AppException             if an application-specific error occurs
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint fetches all Sauda reports without a specific date and time.
      * @apiNote {@code GET /api/v1/mill-mitra/saudaReportWithoutDate}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws AppException if an application-specific error occurs
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @GetMapping("/saudaReportWithoutDate")
     public ResponseEntity<Object> saudaReportWithoutDate() throws AppException, InvalidArgumentException {
@@ -614,12 +621,12 @@ public class SaudaController {
      *
      * @param negotiationInfoItem the item containing requirement ID and mobile number
      * @return ResponseEntity containing the negotiation information for WhatsApp
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws EntityNotFoundException  if the provided data references an entity that does not exist
      * @implNote This endpoint fetches negotiation information for WhatsApp.
      * @apiNote {@code POST /api/v1/mill-mitra/sauda/get-negotiation/whatsapp}
      * @author SUNIT MAL
      * @since 21-07-25
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws EntityNotFoundException if the provided data references an entity that does not exist
      */
     @PostMapping("/get-negotiation/whatsapp")
     public ResponseEntity<Object> negotiationInformationForWhatsApp(@RequestBody NegotiationInfoItem negotiationInfoItem) throws InvalidArgumentException, EntityNotFoundException {

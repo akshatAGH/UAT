@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -19,6 +19,7 @@ import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
 import com.upheadmanagment.millmitra.service.production.AdjustmentService;
 import com.upheadmanagment.millmitra.service.production.ProductionService;
 import com.upheadmanagment.millmitra.service.production.SmallPackingService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -210,6 +211,7 @@ public class ProductionController {
      * @since 21-07-25
      */
     @PostMapping("/save/adjustment")
+    @TrackFeature("ADJUSTMENT_CREATE")
     public ResponseEntity<Object> saveAdjustment(
             @RequestBody AdjustmentRequestDTO adjustmentDTO
     ) throws AppException {
@@ -232,6 +234,7 @@ public class ProductionController {
      * @since 21-07-25
      */
     @PostMapping("/update/adjustment")
+    @TrackFeature("ADJUSTMENT_UPDATE")
     public ResponseEntity<Object> updateAdjustment(
             @RequestBody AdjustmentRequestDTO adjustmentDTO
     ) throws AppException {
@@ -311,6 +314,7 @@ public class ProductionController {
      * @since 21-07-25
      */
     @PostMapping("/save")
+    @TrackFeature("PRODUCTION_ENTRY")
     public ResponseEntity<Object> saveProductionDetails(
             @RequestBody ProductionDetailsDTO productionDetailsDTO
     ) throws InvalidArgumentException, AppException {
@@ -332,6 +336,7 @@ public class ProductionController {
      * @since 21-07-25
      */
     @PostMapping("/create-reprocessing")
+    @TrackFeature("REPROCESSING_CREATE")
     public ResponseEntity<Object> createReprocessing(
             @RequestBody ReprocessingDTO reprocessingDTO
     ) {
@@ -393,6 +398,7 @@ public class ProductionController {
      * @since 21-07-25
      */
     @PutMapping("/update-reprocessing")
+    @TrackFeature("REPROCESSING_UPDATE")
     public ResponseEntity<Object> updateReprocessing(
             @RequestBody ReprocessingDTO reprocessingDTO
     ) {
@@ -416,6 +422,7 @@ public class ProductionController {
      * @since 21-07-25
      */
     @PutMapping("/update")
+    @TrackFeature("PRODUCTION_UPDATE")
     public ResponseEntity<Object> updateProductionDetails(@RequestBody @Valid List<ProductionDetailsDTO> productionDetailsList) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

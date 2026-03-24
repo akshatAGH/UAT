@@ -4,13 +4,16 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.entity;
+package com.upheadmanagment.millmitra.entity.tally;
 
 
+import com.upheadmanagment.millmitra.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
+
+import java.time.LocalDate;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
@@ -18,21 +21,18 @@ import org.hibernate.envers.Audited;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table
+@Table(name = "collections")
 @DynamicUpdate
 @Audited
-public class TemporaryLeader extends BaseEntity {
+public class Collection extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name", nullable = false)
-    private String name;
-
-    private String parent;
-    private String gstNo;
-    private String panNumber;
-    private String state;
-    private String pincode;
-    private String address;
+    private String partyName;
+    private Double amount;
+    private LocalDate collectionDate;
+    private String paymentMode; // CASH, BANK, UPI
+    private String reference; // txn id, cheque no etc.
+    private String remarks;
 }

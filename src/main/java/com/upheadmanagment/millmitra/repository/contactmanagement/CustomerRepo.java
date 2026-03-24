@@ -46,26 +46,36 @@ public interface CustomerRepo extends JpaRepository<Customer, Long> {
 
     List<Customer> findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(String state);
 
+    Page<Customer> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse(Pageable pageable);
+
     @Query("SELECT b FROM Customer b WHERE b.id IN :ids AND b.salesSupplier = true")
     List<Customer> findAllByIdAndSalesSupplierTrue(@Param("ids") List<Long> ids);
 
     @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true AND b.deleted = false")
     Page<Customer> findAllAndSalesSupplierTrue(Pageable pageable);
 
+    @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Customer> searchAllBySalesSupplierTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Customer b WHERE b.salesSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Customer> searchAllBySalesSupplierTrueList(@Param("search") String search);
+
     List<Customer> findAllByDeletedFalse();
+
+    @Query("SELECT c FROM Customer c WHERE c.deleted = false AND (LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) OR c.whatsappNumber LIKE CONCAT('%', :search, '%') OR c.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Customer> searchAllByDeletedFalseList(@Param("search") String search);
+
+    Page<Customer> findAllByDeletedFalse(Pageable pageable);
+
+    @Query("SELECT c FROM Customer c WHERE c.deleted = false AND (LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) OR c.whatsappNumber LIKE CONCAT('%', :search, '%') OR c.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Customer> searchAllByDeletedFalse(@Param("search") String search, Pageable pageable);
 
     Optional<Customer> findByIdAndDeletedFalse(Long id);
 
     Optional<Customer> findByWhatsappNumberAndDeletedFalse(String whatsappNumber);
 
     // Distributor / Trader (moved from Party)
-    Page<Customer> findAllByDistributorTrueAndDeletedFalse(Pageable pageable);
-
-    Page<Customer> findAllByIdInAndDistributorTrueAndDeletedFalse(Collection<Long> ids, Pageable pageable);
-
-    Page<Customer> findAllByTraderTrueAndDeletedFalse(Pageable pageable);
-
-    Page<Customer> findAllByIdInAndTraderTrueAndDeletedFalse(Collection<Long> ids, Pageable pageable);
+    Page<Customer> findAllByIdInAndDeletedFalse(Collection<Long> ids, Pageable pageable);
 
     List<Customer> findAllByIdInAndSalesSupplierTrueAndDeletedFalse(Collection<Long> ids);
 

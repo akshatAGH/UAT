@@ -14,6 +14,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.re_assign.VisitService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -37,6 +38,7 @@ public class VisitController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
+    @TrackFeature("VISIT_CREATE")
     public ResponseEntity<GlobalResponse<VisitResponse>> createVisit(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -46,6 +48,7 @@ public class VisitController {
     }
 
     @PostMapping("/sales-head/create")
+    @TrackFeature("VISIT_SALES_HEAD_CREATE")
     public ResponseEntity<GlobalResponse<VisitResponse>> createHeadVisit(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -55,6 +58,7 @@ public class VisitController {
     }
 
     @PutMapping("/update")
+    @TrackFeature("VISIT_UPDATE")
     public ResponseEntity<GlobalResponse<VisitResponse>> updateVisit(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -87,16 +91,17 @@ public class VisitController {
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate visitDate,
-            @RequestParam(required = false) String status,
+            @RequestParam(required = false) List<String> statuses,
             @RequestParam(required = false) Long millId) throws AppException, InvalidArgumentException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(visitService.getAllVisits(page, size, userId, visitDate, status, millId));
+        response.setData(visitService.getAllVisits(page, size, userId, visitDate, statuses, millId));
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/geotagging")
+    @TrackFeature("VISIT_GEOTAGGING")
     public ResponseEntity<GlobalResponse<VisitResponse>> addGeotag(@RequestBody VisitRequest request) throws AppException, InvalidArgumentException {
         GlobalResponse<VisitResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -111,6 +116,18 @@ public class VisitController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         response.setData(visitService.getVisitsByUserGrouped(millId));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/visit-conv-stats")
+    public ResponseEntity<GlobalResponse<Object>> getVisitConversionStats(
+            @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate visitDate,
+            @RequestParam(required = false) Long millId) throws AppException, JsonProcessingException, InvalidArgumentException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(visitService.getVisitConversionStats(userId, visitDate, millId));
         return ResponseEntity.ok(response);
     }
 

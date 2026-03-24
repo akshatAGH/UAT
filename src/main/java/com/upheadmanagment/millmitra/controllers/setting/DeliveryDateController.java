@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -8,11 +8,12 @@ package com.upheadmanagment.millmitra.controllers.setting;
 
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
-import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.DeliveryDateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.DeliveryDateDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.setting.purchase.DeliveryDateService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,11 +37,11 @@ public class DeliveryDateController {
      * @param page the page number to retrieve (default is 0)
      * @param size the number of record per page (default is 10)
      * @return a ResponseEntity containing a GlobalResponse with the list of delivery dates
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint retrieves all delivery dates with pagination support.
      * @apiNote {@code GET /api/v1/mill-mitra/DeliveryDate
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @GetMapping("/getAll")
     public ResponseEntity<GlobalResponse<Object>> getAllDeliveryDate(@RequestParam(defaultValue = "0", required = false) int page,
@@ -58,14 +59,15 @@ public class DeliveryDateController {
      *
      * @param deliveryDateDTO the DTO containing the details of the delivery date to be created
      * @return a ResponseEntity containing a GlobalResponse with the created delivery date
+     * @throws InvalidArgumentException if the provided arguments are invalid
+     * @throws AppException             if an error occurs during the creation process
      * @implNote This endpoint allows the creation of a new delivery date.
      * @apiNote {@code POST /api/v1/mill-mitra/DeliveryDate/createDeliveryDate}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException if an error occurs during the creation process
      */
     @PostMapping("/createDeliveryDate")
+    @TrackFeature("DELIVERY_DATE_CREATE")
     public ResponseEntity<Object> createDeliveryDate(@RequestBody DeliveryDateDTO deliveryDateDTO) throws InvalidArgumentException, AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(deliveryDateService.createDeliveryDate(deliveryDateDTO));
@@ -80,11 +82,11 @@ public class DeliveryDateController {
      *
      * @param id the ID of the delivery date to be deleted
      * @return a ResponseEntity containing a GlobalResponse with the status of the deletion
+     * @throws InvalidArgumentException if the provided ID is invalid
      * @implNote This endpoint allows the deletion of a delivery date by its ID.
      * @apiNote {@code DELETE /api/v1/mill-mitra/DeliveryDate/deleteDeliveryDate?id={id}}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws InvalidArgumentException if the provided ID is invalid
      */
     @DeleteMapping("/deleteDeliveryDate")
     public ResponseEntity<Object> deleteDeliveryDate(@RequestParam(name = "id", required = true) Long id) throws InvalidArgumentException {
@@ -100,14 +102,15 @@ public class DeliveryDateController {
      *
      * @param deliveryDateDTO the DTO containing the updated details of the delivery date
      * @return a ResponseEntity containing a GlobalResponse with the updated delivery date
+     * @throws AppException             if an error occurs during the update process
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows the editing of a delivery date by its ID.
      * @apiNote {@code PUT /api/v1/mill-mitra/DeliveryDate/editDeliveryDate}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws AppException if an error occurs during the update process
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PutMapping("/editDeliveryDate")
+    @TrackFeature("DELIVERY_DATE_EDIT")
     public ResponseEntity<Object> editDeliveryDateById(@RequestBody DeliveryDateDTO deliveryDateDTO) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(deliveryDateService.updateDeliveryDate(deliveryDateDTO));

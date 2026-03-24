@@ -46,4 +46,7 @@ public class InventoryRequestDTO extends BaseDTO {
     private Long categoryIndex;
     private Long productIndex;
     private Long specsIndex;
+
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    private boolean isRejected;
 }

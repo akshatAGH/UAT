@@ -21,6 +21,7 @@ import org.hibernate.envers.Audited;
 @Table(name = "retailer")
 @DynamicUpdate
 @Audited
+@Deprecated // Now use in code it totally move connection to broker table
 public class Retailer extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -42,6 +43,7 @@ public class Retailer extends BaseEntity {
 
     private Long associatedRegion;
     private Long associatedPriceMillForSales;
+
     private String tallyPartyLedger;
     private String languagePreference;
 

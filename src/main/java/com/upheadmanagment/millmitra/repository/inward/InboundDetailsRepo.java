@@ -117,6 +117,8 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
 
     Optional<InboundDetails> findByUnloadingReportId(Long unloadingReportId);
 
+    Optional<InboundDetails> findTopByShipmentIdAndDeletedFalseOrderByCreatedAtDesc(Long shipmentId);
+
     Optional<InboundDetails> findByInwardWeightIdAndDeletedFalse(Long inwardWeightId);
 
     @Query(

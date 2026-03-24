@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.prices.RealizationDTO;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.prices.RealizationService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -133,6 +134,7 @@ public class RealizationController {
      * @return Success response.
      */
     @PostMapping("/sync-all")
+    @TrackFeature("REALIZATION_SYNC_ALL")
     public ResponseEntity<Object> syncAllRealizations() {
         realizationService.syncAllRealizations();
         GlobalResponse<Object> response = new GlobalResponse<>();

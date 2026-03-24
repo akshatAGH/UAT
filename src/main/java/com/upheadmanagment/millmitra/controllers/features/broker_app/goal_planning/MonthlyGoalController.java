@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.features.broker_app.goal_planning.MonthlyGoalService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -44,11 +45,12 @@ public class MonthlyGoalController implements BaseController {
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Long salesExecutiveId,
             @RequestParam(required = false) Integer monthOfYear,
-            @RequestParam(required = false) Integer year) throws AppException, InvalidArgumentException {
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) Boolean read) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(monthlyGoalService.getAllMonthlyGoals(page, size, salesExecutiveId, monthOfYear, year));
+        response.setData(monthlyGoalService.getAllMonthlyGoals(page, size, salesExecutiveId, monthOfYear, year, read));
         return ResponseEntity.ok(response);
     }
 
@@ -103,6 +105,7 @@ public class MonthlyGoalController implements BaseController {
      * createMonthlyGoal - Creates a new monthly goal.
      */
     @PostMapping("/create")
+    @TrackFeature("MONTHLY_GOAL_CREATE")
     public ResponseEntity<GlobalResponse<MonthlyGoalResponse>> createMonthlyGoal(@RequestBody MonthlyGoalRequest request) {
         GlobalResponse<MonthlyGoalResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -118,6 +121,7 @@ public class MonthlyGoalController implements BaseController {
      * Skips any item that causes an error without reverting others.
      */
     @PutMapping("/update")
+    @TrackFeature("MONTHLY_GOAL_BATCH_UPDATE")
     public ResponseEntity<GlobalResponse<List<MonthlyGoalResponse>>> updateMonthlyGoal(@RequestBody List<MonthlyGoalRequest> requests) {
         GlobalResponse<List<MonthlyGoalResponse>> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

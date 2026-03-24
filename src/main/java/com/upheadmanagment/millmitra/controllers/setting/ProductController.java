@@ -1,5 +1,5 @@
     /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -12,6 +12,7 @@
     import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
     import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
     import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
+    import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
     import com.upheadmanagment.millmitra.utils.MassagesUtil;
     import lombok.extern.slf4j.Slf4j;
     import org.springframework.beans.factory.annotation.Autowired;
@@ -79,6 +80,7 @@
          * @since 21-07-25
          */
         @PostMapping("/create")
+        @TrackFeature("PRODUCT_CREATE")
         public ResponseEntity<Object> createProduct(@RequestBody ProductDTO productDTO) {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.createProduct(productDTO));
@@ -99,6 +101,7 @@
          * @since 21-07-25
          */
         @PutMapping("/update")
+        @TrackFeature("PRODUCT_UPDATE")
         public ResponseEntity<Object> updateProduct(@RequestBody ProductDTO productDTO) throws EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.updateProductBagMapping(productDTO));
@@ -118,6 +121,7 @@
          * @since 21-07-25
          */
         @PutMapping("/update-all")
+        @TrackFeature("PRODUCT_BULK_UPDATE")
         public ResponseEntity<Object> updateBulkProduct(@RequestBody List<ProductDTO> productDTO) {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.bulkUpdateProduct(productDTO));
@@ -232,6 +236,7 @@
          * @since 11-12-25
          */
         @PostMapping("/update-product-categories")
+        @TrackFeature("PRODUCT_UPDATE_CATEGORIES")
         public ResponseEntity<Object> updateProductCatalogue(@RequestBody ProductCatalogue productCatalogue) throws EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.updateProductCatalogue(productCatalogue));

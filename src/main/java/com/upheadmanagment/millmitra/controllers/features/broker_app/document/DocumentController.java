@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.document.D
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.features.broker_app.document.DocumentService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -35,6 +36,7 @@ public class DocumentController implements BaseController {
     private final MassagesUtil massagesUtil;
 
     @PostMapping("/create")
+    @TrackFeature("DOCUMENT_CREATE")
     public ResponseEntity<Object> createDocument(@RequestBody DocumentRequest documentRequest) {
         GlobalResponse<DocumentResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -44,6 +46,7 @@ public class DocumentController implements BaseController {
     }
 
     @PutMapping("/update")
+    @TrackFeature("DOCUMENT_UPDATE")
     public ResponseEntity<Object> updateDocument(@RequestBody DocumentRequest documentRequest) throws EntityNotFoundException {
         GlobalResponse<DocumentResponse> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

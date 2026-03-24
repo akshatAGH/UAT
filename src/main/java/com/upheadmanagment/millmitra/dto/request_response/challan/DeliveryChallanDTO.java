@@ -36,6 +36,7 @@ public class DeliveryChallanDTO {
     private Boolean notifiedToDispatcher;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime dispatcherNotifiedAt;
+    private String remarks;
     private List<ChallanItemDTO> items;
     private PurchaseOrderInformationDTO purchaseOrderInformation;
 }

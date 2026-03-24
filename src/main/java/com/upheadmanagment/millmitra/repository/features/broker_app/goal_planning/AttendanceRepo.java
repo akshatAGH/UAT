@@ -75,4 +75,20 @@ public interface AttendanceRepo extends JpaRepository<Attendance, Long> {
     List<Attendance> findAllWithoutCheckOut(@Param("date") LocalDate date);
 
     Optional<Attendance> findByUserIdAndAttendanceDate(Long userId, LocalDate attendanceDate);
+
+    @Query(value = """
+                SELECT DISTINCT a.user_id FROM attendance a WHERE a.deleted = false
+                AND (
+                    (:attendanceDate IS NOT NULL AND DATE(a.created_at) = :attendanceDate)
+                    OR
+                    (:attendanceDate IS NULL
+                        AND (:startDate IS NULL OR DATE(a.created_at) >= :startDate)
+                        AND (:endDate IS NULL OR DATE(a.created_at) <= :endDate)
+                    )
+                )
+            """, nativeQuery = true)
+    List<Long> findUserIdsWithAttendance(
+            @Param("attendanceDate") LocalDate attendanceDate,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 }

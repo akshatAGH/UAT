@@ -14,9 +14,11 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundUpdateRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
+import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.inward.InboundService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -149,6 +151,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
+    @TrackFeature("INWARD_SUMMARY_COLLECT")
     @GetMapping("/get-inward-summary")
     public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date", required = false) LocalDateTime date,
                                                    @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
@@ -164,6 +167,18 @@ public class InboundController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/voucher-up/preview")
+    public GlobalResponse<Object> previewPurchaseVoucher(
+            @RequestParam LocalDateTime fromDate,
+            @RequestParam LocalDateTime toDate,
+            @RequestParam(required = false) List<Long> millIds) throws JsonProcessingException {
+
+        List<TallyPurchaseVoucher> vouchers =
+                inboundService.getPurchaseVoucherPreview(fromDate, toDate, millIds);
+
+        return GlobalResponse.of(200, vouchers, "Tally voucher preview fetched successfully");
     }
 
     /**
@@ -238,6 +253,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
+    @TrackFeature("TRUCK_PAYMENT_MAKE")
     @PutMapping("/payment-complete")
     public ResponseEntity<Object> updatePaymentStatus(@RequestBody PaymentRequest paymentRequest) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -280,6 +296,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
+    @TrackFeature("CLAIM_INFORMATION_UPDATE")
     @PutMapping("/update-claim-information")
     public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation,
                                                          @RequestParam(name = "inboundId") Long inboundId,

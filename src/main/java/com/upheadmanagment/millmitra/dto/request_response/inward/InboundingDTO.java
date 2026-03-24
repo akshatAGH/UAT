@@ -100,4 +100,7 @@ public class InboundingDTO extends BaseDTO {
     private String bankAddress;
     private String remark;
     private boolean tdsApplicable;
+    private BigDecimal rtgsAmount;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public QualityCheckReportDTO avgQualityCheckReport;
 }

@@ -27,9 +27,11 @@ import com.upheadmanagment.millmitra.repository.features.broker_app.spec.OrderSp
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
+import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -44,12 +46,14 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrderService extends BrokerAppBaseService {
 
     private final ProductBagMappingRepo productBagMappingRepo;
     private final OrderRepo orderRepo;
     private final ProductWiseDetailsRepo productWiseDetailsRepo;
     private final PaymentRepo paymentRepo;
+    private final ProductSaudaService productSaudaService;
 
     @Transactional
     public OrderResponse createOrder(OrderRequest request) {
@@ -61,6 +65,14 @@ public class OrderService extends BrokerAppBaseService {
         saved.setOrderNumber(orderNumber);
         saved = orderRepo.save(saved);
         storeProductWiseDetails(request.getProductWiseDetails(), saved.getId());
+
+        // Auto-create a standardLoanSauda for this order (best-effort: runs in its own transaction)
+        try {
+            productSaudaService.autoCreateFromOrder(saved, request.getProductWiseDetails());
+        } catch (Exception e) {
+            log.warn("Auto-create standardLoanSauda failed for order {}: {}", saved.getOrderNumber(), e.getMessage());
+        }
+
         return mapToDTO(saved);
     }
 

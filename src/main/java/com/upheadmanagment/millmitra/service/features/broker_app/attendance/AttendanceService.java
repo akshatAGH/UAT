@@ -12,12 +12,14 @@ import com.upheadmanagment.millmitra.dto.features.broker_app.response.attendance
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.features.broker_app.attendance.Attendance;
+import com.upheadmanagment.millmitra.entity.features.broker_app.re_assign.Visit;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.features.AttendanceStatus;
 import com.upheadmanagment.millmitra.enums.features.DayOfWeek;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.features.broker_app.goal_planning.AttendanceRepo;
+import com.upheadmanagment.millmitra.repository.features.broker_app.re_assign.VisitRepo;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ import java.util.stream.Collectors;
 public class AttendanceService extends BrokerAppBaseService {
 
     private final AttendanceRepo attendanceRepo;
+    private final VisitRepo visitRepo;
 
     public AttendanceResponse attendanceCheckIn(CheckInRequest request) throws AppException, InvalidArgumentException {
         User user = userAuthProvider.getUser();
@@ -61,10 +64,11 @@ public class AttendanceService extends BrokerAppBaseService {
             return mapToDTO(existing.get(), user);
         }
 
-        // Validate if time is after 11:00 AM then user not able to check in
-        if (LocalTime.now().isAfter(LocalTime.of(11, 0))) {
-            throw new AppException(massagesUtil.languageProcess("attendance.checkIn.after.time.message", new Object[]{"11:00 AM"}));
-        }
+//        // Temporarily disabled: check-in cutoff validation at 11:30 AM.
+//        // Validate if time is after 11:00 AM then user not able to check in
+//        if (LocalTime.now().isAfter(LocalTime.of(11, 30))) {
+//            throw new AppException(massagesUtil.languageProcess("attendance.checkIn.after.time.message", new Object[]{"11:30 AM"}));
+//        }
 
         Attendance attendance = modelMapper.map(request, Attendance.class);
         attendance.setDeleted(false);
@@ -113,7 +117,7 @@ public class AttendanceService extends BrokerAppBaseService {
 
     @SneakyThrows
     public CustomResponseWithPage<List<AttendanceResponse>, HashMap<String, Integer>> getAllAttendanceRecords(Integer page, Integer size, Long userId,
-                                                                                                              LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Long millId) {
+                                                                                                              LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Boolean teamtracking, Long millId) {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<Attendance> attendancePage;
 
@@ -140,21 +144,97 @@ public class AttendanceService extends BrokerAppBaseService {
         Map<Long, User> users = userRepo.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, user -> user));
 
-        List<AttendanceResponse> responses = attendancePage.getContent().stream()
+        List<AttendanceResponse> responses = new ArrayList<>(attendancePage.getContent().stream()
                 .map(e -> this.mapToDTO(e, users.getOrDefault(e.getUserId(), null)))
-                .toList();
+                .toList());
 
-        // Compute attended and absent counts based on attendance status
+        if (teamtracking != null && teamtracking.equals(Boolean.TRUE)) {
+            List<LocalDate> attendanceDates = attendancePage.getContent().stream()
+                    .map(Attendance::getCreatedAt)
+                    .map(LocalDateTime::toLocalDate)
+                    .distinct()
+                    .sorted()
+                    .toList();
+
+            if (!attendanceDates.isEmpty()) {
+                LocalDateTime startDateTime = attendanceDates.get(0).atStartOfDay();
+                LocalDateTime endDateTime = attendanceDates.get(attendanceDates.size() - 1).plusDays(1).atStartOfDay();
+
+                Map<LocalDate, List<Map<Long, Visit>>> visitMap = visitRepo.findLatestVisitPerUserPerDay(attendancePage.getContent().stream()
+                                .map(Attendance::getUserId).collect(Collectors.toSet()), startDateTime, endDateTime)
+                        .stream().collect(
+                                Collectors.groupingBy(v -> v.getCreatedAt().toLocalDate(),
+                                        Collectors.mapping(v -> Map.of(v.getUserId(), v), Collectors.toList()))
+                        );
+
+                responses.forEach(response -> {
+                    LocalDate attendanceRecordDate = response.getAttendanceDate();
+                    List<Map<Long, Visit>> visitsForDate = visitMap.get(attendanceRecordDate);
+                    if (visitsForDate != null) {
+                        for (Map<Long, Visit> visitEntry : visitsForDate) {
+                            if (visitEntry.containsKey(response.getUserId())) {
+                                Visit visit = visitEntry.get(response.getUserId());
+                                response.setLatitude(visit.getLatitude());
+                                response.setLongitude(visit.getLongitude());
+                                break;
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Compute attended and absent counts based on attendance status in existing records
         long attendedCountLong = attendancePage.getContent().stream()
                 .filter(a -> a.getAttendanceStatus() != null && a.getAttendanceStatus().equals(AttendanceStatus.PRESENT))
                 .count();
-        long absentCountLong = attendancePage.getContent().stream()
+        long absentFromRecordsCount = attendancePage.getContent().stream()
                 .filter(a -> a.getAttendanceStatus() != null && a.getAttendanceStatus().equals(AttendanceStatus.ABSENT))
                 .count();
 
+        // ---- Compute truly absent users (SALE_MANAGER + SALE_HEAD who have no attendance record) ----
+        // Only compute absent users when filtering by a single specific user is NOT requested,
+        // so that we show all team members who didn't mark attendance.
+        if (effectiveUserId == null) {
+            // Determine the sales-team users scoped to relevant mills
+            List<User> salesTeamUsers;
+            if (millIds != null && !millIds.isEmpty()) {
+                salesTeamUsers = userRepo.findAllByRolesInAndMillIdsIn(
+                        List.of(Roles.SALE_MANAGER, Roles.SALE_HEAD), millIds);
+            } else {
+                salesTeamUsers = userRepo.findAllByRolesIn(List.of(Roles.SALE_MANAGER, Roles.SALE_HEAD));
+            }
+
+            // Find user IDs that already have an attendance record in the queried period
+            List<Long> userIdsWithAttendance = attendanceRepo.findUserIdsWithAttendance(attendanceDate, startDate, endDate);
+            Set<Long> attendedUserIds = new HashSet<>(userIdsWithAttendance);
+
+            // Build synthetic ABSENT entries for sales-team users without any attendance record
+            List<AttendanceResponse> absentResponses = salesTeamUsers.stream()
+                    .filter(u -> !attendedUserIds.contains(u.getId()))
+                    .map(u -> {
+                        AttendanceResponse absentResponse = new AttendanceResponse();
+                        absentResponse.setUserId(u.getId());
+                        absentResponse.setAttendanceStatus(AttendanceStatus.ABSENT);
+                        // Use queried date for attendanceDate; default to today if none specified
+                        LocalDate resolvedDate = attendanceDate != null ? attendanceDate
+                                : (endDate != null ? endDate : LocalDate.now());
+                        absentResponse.setAttendanceDate(resolvedDate);
+                        absentResponse.setDayOfWeek(DayOfWeek.valueOf(resolvedDate.getDayOfWeek().name()));
+                        absentResponse.setUser(super.mapFromUserEntity(u));
+                        return absentResponse;
+                    })
+                    .toList();
+
+            responses.addAll(absentResponses);
+
+            // absentCount = explicit ABSENT records + users with no record at all
+            absentFromRecordsCount += absentResponses.size();
+        }
+
         HashMap<String, Integer> responseMap = new HashMap<>();
         responseMap.put("attendedCount", (int) attendedCountLong);
-        responseMap.put("absentCount", (int) absentCountLong);
+        responseMap.put("absentCount", (int) absentFromRecordsCount);
 
 
         return new CustomResponseWithPage<>(
@@ -270,18 +350,48 @@ public class AttendanceService extends BrokerAppBaseService {
 
     /**
      * Retrieves an attendance record by user ID and attendance date.
+     * If attendanceDate is null, returns all attendance records for that user in pagination.
      *
      * @param userId         The ID of the user.
-     * @param attendanceDate The date of the attendance record.
-     * @return AttendanceResponse containing the attendance details.
+     * @param attendanceDate The date of the attendance record (optional).
+     * @param page           Optional page number for pagination (used when attendanceDate is null).
+     * @param size           Optional page size for pagination (used when attendanceDate is null).
+     * @return CustomResponseWithPage containing attendance record(s).
      * @throws AppException if the attendance record is not found.
      */
-    public AttendanceResponse getAttendanceByUserAndDate(Long userId, LocalDate attendanceDate) throws AppException {
-        Attendance attendance = attendanceRepo.findByUserIdAndAttendanceDate(userId, attendanceDate)
-                .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
-        User user = userRepo.findByIdAndDeletedFalse(attendance.getUserId())
-                .orElse(null);
-        return mapToDTO(attendance, user);
+    @SneakyThrows
+    public CustomResponseWithPage<List<AttendanceResponse>, Object> getAttendanceByUserAndDate(Long userId, LocalDate attendanceDate, Integer page, Integer size) throws AppException {
+        // If attendanceDate is provided, return single record wrapped as a paginated response
+        if (attendanceDate != null) {
+            Attendance attendance = attendanceRepo.findByUserIdAndAttendanceDate(userId, attendanceDate)
+                    .orElseThrow(() -> new AppException(massagesUtil.languageProcess("global.entity.not.found.message")));
+            User user = userRepo.findByIdAndDeletedFalse(attendance.getUserId()).orElse(null);
+            AttendanceResponse dto = mapToDTO(attendance, user);
+            Pagination pagination = new Pagination(0, 1L, 1);
+            return new CustomResponseWithPage<>(List.of(dto), pagination, null);
+        }
+
+        // When attendanceDate is null, return paginated attendance records for the given userId
+        Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
+
+        // Determine mills accessible to the caller (to reuse repository filtering behavior).
+        List<Long> millIds = userAuthProvider.getUserDetails().getMills();
+        String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
+
+        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, null, null, null, null, millIdsJson, pageable);
+
+        // Fetch user details for mapping
+        User user = userRepo.findByIdAndDeletedFalse(userId).orElse(null);
+
+        List<AttendanceResponse> responses = attendancePage.getContent().stream()
+                .map(e -> this.mapToDTO(e, user))
+                .toList();
+
+        return new CustomResponseWithPage<>(
+                responses,
+                new Pagination(attendancePage.getNumber(), attendancePage.getTotalElements(), attendancePage.getTotalPages()),
+                null
+        );
     }
 
     /**
