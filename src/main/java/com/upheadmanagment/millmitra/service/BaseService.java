@@ -628,7 +628,7 @@ public class BaseService {
             saudaBookRepo.findById(inboundDetails.getSaudaId()).map(this::mapToSaudaBookEntity).ifPresent(sauda -> {
                 dto.setSauda(sauda);
                 if (sauda.getTruck() == sauda.getTruckDelivered()){
-                    dto.setSaudaStatus(SaudaStatus.CLOSED);
+                    dto.getSauda().setStatus(SaudaStatus.CLOSED);
                 }
             });
         } else {
