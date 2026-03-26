@@ -137,6 +137,4 @@ public class TallyController {
         return GlobalResponse.of(200, tallyService.getSalesVoucherPreview(date),
                 "Sales voucher preview fetched successfully");
     }
-
-
 }
