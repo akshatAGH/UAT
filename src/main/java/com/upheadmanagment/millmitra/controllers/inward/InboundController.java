@@ -172,11 +172,10 @@ public class InboundController {
     @GetMapping("/voucher-up/preview")
     public GlobalResponse<Object> previewPurchaseVoucher(
             @RequestParam LocalDateTime fromDate,
-            @RequestParam LocalDateTime toDate,
-            @RequestParam(required = false) List<Long> millIds) throws JsonProcessingException {
+            @RequestParam LocalDateTime toDate) throws JsonProcessingException {
 
         List<TallyPurchaseVoucher> vouchers =
-                inboundService.getPurchaseVoucherPreview(fromDate, toDate, millIds);
+                inboundService.getPurchaseVoucherPreview(fromDate, toDate);
 
         return GlobalResponse.of(200, vouchers, "Tally voucher preview fetched successfully");
     }

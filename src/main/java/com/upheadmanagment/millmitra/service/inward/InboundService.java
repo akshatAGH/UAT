@@ -334,117 +334,7 @@ public class InboundService extends BaseService {
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
         return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
-
-    public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) throws JsonProcessingException {
-        List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
-
-        LocalDateTime start = fromDate.toLocalDate().atStartOfDay();
-        LocalDateTime end = toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1);
-        List<InboundDetails> inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
-
-        List<InboundingDTO> inboundDTOs = inboundEntities.stream()
-                .map(this::mapFromInboundDetailsEntity)
-                .toList();
-
-        Set<Long> supplierIds = inboundDTOs.stream()
-                .filter(i -> i.getShipment() != null)
-                .map(i -> i.getShipment().getSupplierId())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        Map<Long, PartyDto> supplierMap =
-                partyRepo.findAllById(supplierIds)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                Party::getId,
-                                this::mapFromPartyEntity
-                        ));
-        Set<Long> saudaIds = inboundDTOs.stream()
-                .map(InboundingDTO::getSaudaId)
-                .collect(Collectors.toSet());
-
-        Map<Long, SaudaBookDTO> saudaMap =
-                saudaBookRepo.findAllById(saudaIds)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                SaudaBook::getId,
-                                saudaService::mapToSaudaBookEntity
-                        ));
-
-        return inboundDTOs.stream()
-                .map(inbound -> {
-
-                    inbound.setClaims(claimsInformationForTallyPreview(inbound));
-
-                    if (inbound.getShipment() != null && inbound.getShipment().getSupplierResponse() == null) {
-                        Long supplierId = inbound.getShipment().getSupplierId();
-                        if (supplierId != null) {
-                            inbound.getShipment()
-                                    .setSupplierResponse(supplierMap.get(supplierId));
-                        }
-                    }
-
-                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
-
-                    TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
-
-                    voucher.setInboundId(inbound.getId());
-                    voucher.setPartyName(inbound.getParty() != null && inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
-                    voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
-                    voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
-                    voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
-                    voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
-                    voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
-                    double discountCollect = inbound.getSauda() != null ?
-                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
-                    voucher.setDiscount(discountCollect);
-                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
-                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
-                    );
-                    voucher.setUnloadingCharges(
-                            inbound.getUnloadingCharge() != null ?
-                                    inbound.getUnloadingCharge().doubleValue() : 0
-                    );
-                    voucher.setDate(inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null);
-                    voucher.setBrokerCode(
-                            inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
-                                    inbound.getBroker().getTallyBrokerCode() : null
-                    );
-                    voucher.setTruckNumber(
-                            inbound.getShipment() != null ?
-                                    inbound.getShipment().getTruckNumber() : null
-                    );
-                    voucher.setClaims(inbound.getClaims() != null ? inbound.getClaims() : List.of());
-                    voucher.setGodownLocation(
-                            inbound.getGodown() != null && inbound.getGodown().getName() != null ?
-                                    inbound.getGodown().getName() : null
-                    );
-                    voucher.setLess(
-                            inbound.getLess() != null ? inbound.getLess().doubleValue() :
-                                    voucher.getQuantity() * 0.01
-                    );
-
-                    // TDS amount: 1% of (quantity × rate) when tdsApplicable is true
-                    if (inbound.isTdsApplicable()) {
-                        double purchaseValue = voucher.getQuantity() * voucher.getRate();
-                        double tdsPercentage = (inbound.getShipment().getSupplierResponse() != null
-                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() != null
-                                ? inbound.getShipment().getSupplierResponse().getTdsPercentage() : 0 : 0) / 100;
-                        voucher.setTdsAmount(BigDecimal.valueOf(purchaseValue * tdsPercentage)
-                                .setScale(2, RoundingMode.HALF_UP).doubleValue());
-                    } else {
-                        voucher.setTdsAmount(0);
-                    }
-
-                    // RTGS amount stored on the inbound record
-                    voucher.setRtgsAmount(
-                            inbound.getRtgsAmount() != null ? inbound.getRtgsAmount().doubleValue() : 0
-                    );
-
-                    return voucher;
-
-                }).toList();
-    }
+    
 
     /**
      * getInboundDetailsByDateInList
@@ -596,6 +486,167 @@ public class InboundService extends BaseService {
             log.error("INBOUND_PAYMENT_COMPLETE_NOTIFICATION_ERROR", e);
         }
         return response;
+    }
+
+    public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate) {
+        List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
+
+        LocalDateTime start = fromDate.toLocalDate().atStartOfDay();
+        LocalDateTime end = toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1);
+        List<InboundDetails> inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
+
+        List<InboundingDTO> inboundDTOs = inboundEntities.stream()
+                .map(this::mapFromInboundDetailsEntity)
+                .toList();
+
+        Set<Long> supplierIds = inboundDTOs.stream()
+                .filter(i -> i.getShipment() != null)
+                .map(i -> i.getShipment().getSupplierId())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, PartyDto> supplierMap =
+                partyRepo.findAllById(supplierIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                Party::getId,
+                                this::mapFromPartyEntity
+                        ));
+        Set<Long> saudaIds = inboundDTOs.stream()
+                .map(InboundingDTO::getSaudaId)
+                .collect(Collectors.toSet());
+
+        Map<Long, SaudaBookDTO> saudaMap =
+                saudaBookRepo.findAllById(saudaIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                SaudaBook::getId,
+                                saudaService::mapToSaudaBookEntity
+                        ));
+
+        return inboundDTOs.stream()
+                .map(inbound -> {
+
+                    inbound.setClaims(claimsInformationForTallyPreview(inbound));
+
+                    if (inbound.getShipment() != null && inbound.getShipment().getSupplierResponse() == null) {
+                        Long supplierId = inbound.getShipment().getSupplierId();
+                        if (supplierId != null) {
+                            inbound.getShipment()
+                                    .setSupplierResponse(supplierMap.get(supplierId));
+                        }
+                    }
+
+                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
+
+                    TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
+
+                    voucher.setInboundId(inbound.getId());
+                    voucher.setPartyName(inbound.getParty() != null && inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
+                    voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
+                    voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
+                    voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
+                    voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
+                    double discountCollect = inbound.getSauda() != null ?
+                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
+                    voucher.setDiscount(discountCollect);
+                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
+                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
+                    );
+                    voucher.setUnloadingCharges(
+                            inbound.getUnloadingCharge() != null ?
+                                    inbound.getUnloadingCharge().doubleValue() : 0
+                    );
+                    voucher.setDate(inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null);
+                    voucher.setBrokerCode(
+                            inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
+                                    inbound.getBroker().getTallyBrokerCode() : null
+                    );
+                    voucher.setTruckNumber(
+                            inbound.getShipment() != null ?
+                                    inbound.getShipment().getTruckNumber() : null
+                    );
+                    voucher.setClaims(inbound.getClaims() != null ? inbound.getClaims() : List.of());
+                    voucher.setGodownLocation(
+                            inbound.getGodown() != null && inbound.getGodown().getName() != null ?
+                                    inbound.getGodown().getName() : null
+                    );
+                    voucher.setLess(
+                            inbound.getLess() != null ? inbound.getLess().doubleValue() :
+                                    voucher.getQuantity() * 0.01
+                    );
+
+                    // ---- Calculations matching generatePaymentAdvicePDF ----
+                    PartyDto supplierResp = inbound.getShipment() != null ? inbound.getShipment().getSupplierResponse() : null;
+
+                    // Weight chain: same as generatePaymentAdvicePDF
+                    BigDecimal grossWeightBD = inbound.getFinalGrossWeight() != null ? inbound.getFinalGrossWeight() : BigDecimal.ZERO;
+                    BigDecimal lessBD = inbound.getLess() != null ? inbound.getLess() :
+                            grossWeightBD.multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                    BigDecimal netWeightBD = grossWeightBD.subtract(lessBD);
+                    BigDecimal saudaPriceBD = sauda != null && sauda.getPrice() != null ? sauda.getPrice() : BigDecimal.ZERO;
+                    BigDecimal ratePerKgBD = saudaPriceBD.divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                    BigDecimal grossAmountBD = netWeightBD.multiply(ratePerKgBD).setScale(0, RoundingMode.HALF_UP);
+                    BigDecimal discountAmountBD = grossAmountBD.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                    BigDecimal subtotalAfterDiscountBD = grossAmountBD.subtract(discountAmountBD);
+                    BigDecimal retentionPctBD = (sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null)
+                            ? sauda.getSaudaTerm().getSaudaRetention().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                            : BigDecimal.ZERO;
+                    BigDecimal retentionAmountBD = Objects.requireNonNullElse(inbound.getFinalWeight(), BigDecimal.ZERO)
+                            .multiply(retentionPctBD).setScale(0, RoundingMode.HALF_UP);
+                    BigDecimal amountAfterRetentionBD = subtotalAfterDiscountBD.subtract(retentionAmountBD);
+                    BigDecimal qualityClaimAmountBD = BigDecimal.ZERO;
+                    if (inbound.getClaims() != null) {
+                        for (Claims claim : inbound.getClaims()) {
+                            if (claim.getClaimType().equalsIgnoreCase("netWeight")) continue;
+                            qualityClaimAmountBD = qualityClaimAmountBD.add(BigDecimal.valueOf(claim.getClaimAmount()));
+                        }
+                    }
+                    qualityClaimAmountBD = qualityClaimAmountBD.setScale(0, RoundingMode.HALF_UP);
+                    BigDecimal amountAfterQualityClaimBD = amountAfterRetentionBD.subtract(qualityClaimAmountBD);
+                    BigDecimal finalSummeryAmountBD = amountAfterQualityClaimBD.add(retentionAmountBD);
+
+                    // TDS: same formula as generatePaymentAdvicePDF (based on finalSummeryAmount)
+                    double tdsPercentageVal = supplierResp != null && supplierResp.getTdsPercentage() != null
+                            ? supplierResp.getTdsPercentage() : 0;
+                    if (inbound.isTdsApplicable()) {
+                        voucher.setTdsAmount(finalSummeryAmountBD
+                                .multiply(BigDecimal.valueOf(tdsPercentageVal))
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                                .doubleValue());
+                    } else {
+                        voucher.setTdsAmount(0);
+                    }
+
+                    // RTGS amount stored on the inbound record
+                    voucher.setRtgsAmount(
+                            inbound.getRtgsAmount() != null ? inbound.getRtgsAmount().doubleValue() : 0
+                    );
+
+                    // --- New fields matching generatePaymentAdvicePDF data points ---
+                    voucher.setFinalGrossWeight(inbound.getFinalGrossWeight() != null ? inbound.getFinalGrossWeight().doubleValue() : 0);
+                    voucher.setAdvanceDeducted(inbound.getDeductedPaymentAmount() != null ? inbound.getDeductedPaymentAmount().doubleValue() : 0);
+                    voucher.setTdsPercentage(tdsPercentageVal);
+                    voucher.setTdsApplicable(inbound.isTdsApplicable());
+                    voucher.setBrokerName(inbound.getBroker() != null ? inbound.getBroker().getName() : null);
+                    voucher.setSupplierName(inbound.getShipment() != null ? inbound.getShipment().getSupplier() : null);
+                    voucher.setPanNumber(supplierResp != null ? supplierResp.getPanNumber() : null);
+                    voucher.setIfscCode(StringUtils.hasLength(inbound.getIfscCode()) ? inbound.getIfscCode()
+                            : (supplierResp != null ? supplierResp.getIfscCode() : null));
+                    voucher.setAccountNumber(StringUtils.hasLength(inbound.getAccountNumber()) ? inbound.getAccountNumber()
+                            : (supplierResp != null ? supplierResp.getAccountNumber() : null));
+                    voucher.setBankBranch(StringUtils.hasLength(inbound.getBankBranch()) ? inbound.getBankBranch()
+                            : (supplierResp != null ? supplierResp.getBankBranch() : null));
+                    voucher.setBankAddress(StringUtils.hasLength(inbound.getBankAddress()) ? inbound.getBankAddress()
+                            : (supplierResp != null ? supplierResp.getBankAddress() : null));
+                    voucher.setBankName(StringUtils.hasLength(inbound.getBankName()) ? inbound.getBankName()
+                            : (supplierResp != null ? supplierResp.getBankName() : null));
+                    voucher.setSaudaId(sauda != null ? sauda.getId() : null);
+
+                    return voucher;
+
+                }).toList();
     }
 
     /**

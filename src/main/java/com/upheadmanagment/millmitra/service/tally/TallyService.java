@@ -354,7 +354,7 @@ public class TallyService extends BaseService {
 
         if (productDTO != null) {
             String tallyName = productDTO.getTallyItemName();
-            productName = StringUtils.hasLength(tallyName) ? tallyName : productDTO.getProductName();
+            productName = StringUtils.hasLength(tallyName) ? tallyName : productDTO.getProductSku();
             productSalesAccount = productDTO.getTallySalesAccountName();
 
             double bagWeight = productDTO.getBagWeight();
