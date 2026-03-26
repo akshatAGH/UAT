@@ -78,9 +78,11 @@ public class TemporaryLeaderService extends BaseService {
                     String key = request.getName().strip().toLowerCase();
                     TemporaryLeader entity;
 
-                    // if name exists -> ALTER, otherwise -> CREATE
+                    // if name exists -> ALTER (revive if soft-deleted), otherwise -> CREATE
                     if (existingMap.containsKey(key)) {
                         entity = existingMap.get(key);
+                        // Revive soft-deleted record so it becomes visible again
+                        entity.setDeleted(false);
                         PartialUpdateUtil.updateIfNotNull(request.getParent(), entity::setParent);
                         PartialUpdateUtil.updateIfNotNull(request.getGstNo(), entity::setGstNo);
                         PartialUpdateUtil.updateIfNotNull(request.getPanNumber(), entity::setPanNumber);
