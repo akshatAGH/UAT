@@ -7,9 +7,11 @@
 package com.upheadmanagment.millmitra.service.tally;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaTermDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.Products;
@@ -273,17 +275,26 @@ public class TallyService extends BaseService {
     /**
      * Maps a single {@link DispatchDeliveryDTO} to a {@link TallySalesRequest}.
      * <ul>
-     *   <li>Products are flattened from all delivery-log entries.</li>
-     *   <li>Per-product price is resolved from {@code purchaseOrderInformation.product[].unitPricePerQuintal}
-     *       (set by {@code mapFromDirectDispatchEntity}), falling back to {@code productUnitPrice} for
-     *       single-product saudas.</li>
-     *   <li>Bag → quintal conversion uses {@code bagWeight} from the mapped product DTO.</li>
+     *   <li>Party info (name, GSTIN, pincode, address, state, city) is taken from the linked Customer.</li>
+     *   <li>Transport info (truck, bilty, e-way bill, distance) is taken from the delivery log and dispatch entity.</li>
+     *   <li>Payment terms (dueDateDays) are resolved from the associated {@code ProductSaudaTerm}.</li>
+     *   <li>Tax info (igstRate, outputTaxLedger) is sourced from the first product's GST percentage and the dispatch entity.</li>
+     *   <li>Products are flattened from all delivery-log entries, enriched with HSN/GST fields from {@code ProductBagMapping}.</li>
      * </ul>
      */
     private TallySalesRequest mapToTallySalesRequest(DispatchDeliveryDTO dispatch) {
         Map<Long, BigDecimal> priceByProductId = new HashMap<>();
         String brokerCode = null;
         String partyLedger = dispatch.getSenderName();
+
+        // Party / customer fields
+        String partyName = null;
+        String partyGstin = null;
+        String partyPincode = null;
+        String addressLine1 = null;
+        String addressLine2 = null;
+        String stateName = null;
+        String billToPlace = null;
 
         if (dispatch.getProductSaudaResponseDTO() != null) {
             ProductSaudaResponseDTO sauda = dispatch.getProductSaudaResponseDTO();
@@ -292,8 +303,37 @@ public class TallyService extends BaseService {
                 brokerCode = sauda.getBroker().getTallyBrokerCode();
             }
 
-            if (!StringUtils.hasLength(partyLedger) && sauda.getCustomer() != null) {
-                partyLedger = sauda.getCustomer().getName();
+            if (sauda.getCustomer() != null) {
+                CustomerDto customer = sauda.getCustomer();
+
+                // Fallback party ledger to customer name when senderName is absent
+                if (!StringUtils.hasLength(partyLedger)) {
+                    partyLedger = customer.getName();
+                }
+
+                // Prefer Tally-specific ledger name; fall back to display name
+                partyName = StringUtils.hasLength(customer.getTallyPartyLedger())
+                        ? customer.getTallyPartyLedger()
+                        : customer.getName();
+
+                partyGstin = customer.getGstNumber();
+                partyPincode = ""; // TODO : Pincode Missing
+                addressLine1 = customer.getAddress();
+                stateName = customer.getState();
+                billToPlace = ""; // TODO : Missing this data
+
+                // addressLine2: "STATE, MOB.- XXXXXXXXXX"
+                StringBuilder adl2 = new StringBuilder();
+                if (StringUtils.hasLength(customer.getState())) {
+                    adl2.append(customer.getState());
+                }
+                if (StringUtils.hasLength(customer.getContactNumber())) {
+                    if (adl2.length() > 0) adl2.append(", ");
+                    adl2.append("MOB.- ").append(customer.getContactNumber());
+                }
+                if (adl2.length() > 0) {
+                    addressLine2 = adl2.toString();
+                }
             }
 
             // Per-product prices already populated by mapFromDirectDispatchEntity
@@ -314,6 +354,15 @@ public class TallyService extends BaseService {
             }
         }
 
+        // Payment due days from ProductSaudaTerm
+        String dueDateDays = null;
+        if (dispatch.getProductSaudaResponseId() != null) {
+            ProductSaudaTermDTO term = getProductSaudaTerm(dispatch.getProductSaudaResponseId());
+            if (term != null && term.getPaymentDays() > 0) {
+                dueDateDays = term.getPaymentDays() + " Days";
+            }
+        }
+
         // Flatten products across all delivery-log entries
         List<Products> products = dispatch.getDeliveryLog() == null ? List.of()
                 : dispatch.getDeliveryLog().stream()
@@ -322,21 +371,71 @@ public class TallyService extends BaseService {
                 .map(dp -> buildProduct(dp, priceByProductId))
                 .toList();
 
+        // Transport fields
         String truckNumber = null;
         String transporterName = null;
+        // TODO: shippedBy — no dedicated entity field exists for "shipped-by" description (e.g. "Party Self Vehicle").
+        //       Currently falls back to transporterName. Add a shippedBy field to DispatchDelivery or DeliveryLog entity.
+        String shippedBy = null;
         if (dispatch.getDeliveryLog() != null && !dispatch.getDeliveryLog().isEmpty()) {
             truckNumber = dispatch.getDeliveryLog().get(0).getTruckName();
             transporterName = dispatch.getDeliveryLog().get(0).getTransporterName();
+            shippedBy = transporterName;
+        }
+
+        // TODO: destination — Customer entity has city and state but no district column.
+        //       The full destination format "CITY, DISTRICT, STATE" cannot be composed without a district field.
+        //       Add a district field to the Customer entity to complete this mapping.
+        // Destination: compose from city + state (district is unavailable)
+        String destination = null;
+        StringBuilder dest = new StringBuilder();
+        if (StringUtils.hasLength(billToPlace)) dest.append(billToPlace);
+        if (StringUtils.hasLength(stateName)) {
+            if (dest.length() > 0) dest.append(", ");
+            dest.append(stateName);
+        }
+        if (dest.length() > 0) destination = dest.toString();
+
+        // IGST rate: taken from the first dispatched product's gstPercentage
+        BigDecimal igstRate = null;
+        if (dispatch.getDeliveryLog() != null && !dispatch.getDeliveryLog().isEmpty()) {
+            var firstLog = dispatch.getDeliveryLog().get(0);
+            if (firstLog.getDispatchProducts() != null && !firstLog.getDispatchProducts().isEmpty()) {
+                ProductBagMappingDTO pbm = firstLog.getDispatchProducts().get(0).getProduct();
+                if (pbm != null && pbm.getGstPercentage() != null) {
+                    igstRate = pbm.getGstPercentage();
+                }
+            }
         }
 
         return TallySalesRequest.builder()
                 .date(dispatch.getCreatedAt())
-                .products(products)
-                .brokerCode(brokerCode)
+                .reference(dispatch.getProductSaudaResponseDTO() != null
+                        ? dispatch.getProductSaudaResponseDTO().getProductSaudaId() : null)
+                .partyName(partyName)
                 .partyLedger(partyLedger)
+                .partyGstin(partyGstin)
+                .partyPincode(partyPincode)
+                .addressLine1(addressLine1)
+                .addressLine2(addressLine2)
+                .stateName(stateName)
+                .billToPlace(billToPlace)
+                .shipToPlace(billToPlace)
+                .consigneeState(stateName)
+                .consigneePincode(partyPincode)
+                .consigneeGstin(partyGstin)
                 .truckNumber(truckNumber)
                 .transporterName(transporterName)
+                .shippedBy(shippedBy)
                 .biltyNo(dispatch.getBiltyNo())
+                .destination(destination)
+                .distance("")  // TODO : Missing this data
+                .ewayBillNumber("")  // TODO : Missing this data
+                .dueDateDays(dueDateDays)
+                .igstRate(igstRate)
+                .outputTaxLedger("OUTPUT IGST")
+                .brokerCode(brokerCode)
+                .products(products)
                 .isInvoice(Boolean.TRUE.equals(dispatch.getInvoice()))
                 .build();
     }
@@ -357,7 +456,12 @@ public class TallyService extends BaseService {
             productName = StringUtils.hasLength(tallyName) ? tallyName : productDTO.getProductSku();
             productSalesAccount = productDTO.getTallySalesAccountName();
 
-            double bagWeight = productDTO.getBagWeight();
+            // Prefer pbm.getBagWeight() — it is explicitly populated from ProductBagMapping.bagWeight
+            // by mapFromProductBagMapping().  ProductDTO.bagWeight is 0 because the underlying
+            // Products entity does not carry a bagWeight column.
+            double bagWeight = (pbm != null && pbm.getBagWeight() != null)
+                    ? pbm.getBagWeight().doubleValue()
+                    : productDTO.getBagWeight();
             if (bagWeight > 0 && packets != null) {
                 productQuantity = packets
                         .multiply(BigDecimal.valueOf(bagWeight))
@@ -374,13 +478,16 @@ public class TallyService extends BaseService {
                 .productPrice(productPrice)
                 .packets(packets)
                 .productQuantity(productQuantity)
+                // TODO: productGoDown — no entity field currently stores the go-down / location name.
+                //       Add a goDown field to DispatchProductsRecord or DeliveryLog entity and map here.
                 .productGoDown(null)
                 .productSalesAccount(productSalesAccount)
                 .batchNumber(Objects.requireNonNullElse(dp.getId(), 0L))
                 .productBhaav(productBhaav)
+                // TODO: manufactureDate — no manufacture/production date is stored on any dispatch entity.
+                //       Add a manufactureDate field to DispatchProductsRecord or ProductBagMapping entity and map here.
                 .manufactureDate(null)
                 .build();
     }
-
 
 }
