@@ -306,15 +306,13 @@ public class TallyService extends BaseService {
             if (sauda.getCustomer() != null) {
                 CustomerDto customer = sauda.getCustomer();
 
-                // Fallback party ledger to customer name when senderName is absent
-                if (!StringUtils.hasLength(partyLedger)) {
-                    partyLedger = customer.getName();
-                }
-
                 // Prefer Tally-specific ledger name; fall back to display name
                 partyName = StringUtils.hasLength(customer.getTallyPartyLedger())
                         ? customer.getTallyPartyLedger()
                         : customer.getName();
+
+                // partyLedger follows the same Tally-first priority as partyName
+                partyLedger = partyName;
 
                 partyGstin = customer.getGstNumber();
                 partyPincode = ""; // TODO : Pincode Missing

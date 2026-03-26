@@ -334,7 +334,7 @@ public class InboundService extends BaseService {
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
         return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
-    
+
 
     /**
      * getInboundDetailsByDateInList
@@ -542,7 +542,12 @@ public class InboundService extends BaseService {
                     TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
 
                     voucher.setInboundId(inbound.getId());
-                    voucher.setPartyName(inbound.getParty() != null && inbound.getParty().getName() != null ? inbound.getParty().getName() : null);
+                    // Tally-declared ledger name takes priority; fall back to display name
+                    voucher.setPartyName(inbound.getParty() != null
+                            ? (StringUtils.hasLength(inbound.getParty().getTallyPartyLedger())
+                                    ? inbound.getParty().getTallyPartyLedger()
+                                    : inbound.getParty().getName())
+                            : null);
                     voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
                     voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
@@ -629,8 +634,10 @@ public class InboundService extends BaseService {
                     voucher.setAdvanceDeducted(inbound.getDeductedPaymentAmount() != null ? inbound.getDeductedPaymentAmount().doubleValue() : 0);
                     voucher.setTdsPercentage(tdsPercentageVal);
                     voucher.setTdsApplicable(inbound.isTdsApplicable());
-                    voucher.setBrokerName(inbound.getBroker() != null ? inbound.getBroker().getName() : null);
-                    voucher.setSupplierName(inbound.getShipment() != null ? inbound.getShipment().getSupplier() : null);
+                    voucher.setBrokerName(inbound.getBroker() != null ? (StringUtils.hasLength(inbound.getBroker().getTallyBrokerCode()) ? inbound.getBroker().getTallyBrokerCode() : inbound.getBroker().getName()) : null);
+                    voucher.setSupplierName(
+                            supplierResp != null ? StringUtils.hasLength(supplierResp.getTallyPartyLedger()) ? supplierResp.getTallyPartyLedger() : supplierResp.getName() : (inbound.getShipment() != null ? inbound.getShipment().getSupplier() : null)
+                    );
                     voucher.setPanNumber(supplierResp != null ? supplierResp.getPanNumber() : null);
                     voucher.setIfscCode(StringUtils.hasLength(inbound.getIfscCode()) ? inbound.getIfscCode()
                             : (supplierResp != null ? supplierResp.getIfscCode() : null));
