@@ -48,6 +48,7 @@ import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.Short
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.CollectionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.StockItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
@@ -87,6 +88,7 @@ import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.entity.settings.purchase.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
 import com.upheadmanagment.millmitra.entity.tally.Collection;
+import com.upheadmanagment.millmitra.entity.tally.StockItem;
 import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
@@ -1926,6 +1928,15 @@ public class BaseService {
             return null;
         }
         TemporaryLeaderDTO response = modelMapper.map(temporaryLeader, TemporaryLeaderDTO.class);
+        response.setName(response.getName().strip());
+        return response;
+    }
+
+    public StockItemDTO mapFromStockItemEntity(StockItem stockItem) {
+        if (stockItem == null) {
+            return null;
+        }
+        StockItemDTO response = modelMapper.map(stockItem, StockItemDTO.class);
         response.setName(response.getName().strip());
         return response;
     }
