@@ -190,7 +190,7 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalMoisture(), inboundDetails::setFinalMoisture);
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalRefraction(), inboundDetails::setFinalRefraction);
         PartialUpdateUtil.updateIfNotNull(requestDTO.rtgsAmount(), inboundDetails::setRtgsAmount);
-
+        PartialUpdateUtil.updateIfNotNull(requestDTO.rateDifference(), inboundDetails::setRateDifference);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
         return super.mapFromInboundDetailsEntity(inboundDetails);
@@ -554,8 +554,8 @@ public class InboundService extends BaseService {
                     // Tally-declared ledger name takes priority; fall back to display name
                     voucher.setPartyName(inbound.getParty() != null
                             ? (StringUtils.hasLength(inbound.getParty().getTallyPartyLedger())
-                                    ? inbound.getParty().getTallyPartyLedger()
-                                    : inbound.getParty().getName())
+                            ? inbound.getParty().getTallyPartyLedger()
+                            : inbound.getParty().getName())
                             : null);
                     voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
                     voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
@@ -673,9 +673,12 @@ public class InboundService extends BaseService {
                             : null;
                     BigDecimal asPerUsWeightBD = iw != null
                             ? Objects.requireNonNullElse(iw.getNetWeight(), BigDecimal.ZERO)
-                                    .add(Objects.requireNonNullElse(iw.getExtraWeight(), BigDecimal.ZERO))
+                            .add(Objects.requireNonNullElse(iw.getExtraWeight(), BigDecimal.ZERO))
                             : BigDecimal.ZERO;
                     voucher.setAsPerUsWeight(asPerUsWeightBD.doubleValue());
+
+                    // rateDifference from inbound summary
+                    voucher.setRateDifference(inbound.getRateDifference() != null ? inbound.getRateDifference().doubleValue() : null);
 
                     return voucher;
 
