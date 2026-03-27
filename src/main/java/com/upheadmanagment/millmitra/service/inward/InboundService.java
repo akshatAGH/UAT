@@ -524,6 +524,15 @@ public class InboundService extends BaseService {
                                 saudaService::mapToSaudaBookEntity
                         ));
 
+        Set<Long> inwardWeightIds = inboundEntities.stream()
+                .map(InboundDetails::getInwardWeightId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, InwardWeight> inwardWeightMap = inwardWeightRepo.findAllById(inwardWeightIds)
+                .stream()
+                .collect(Collectors.toMap(InwardWeight::getId, iw -> iw));
+
         return inboundDTOs.stream()
                 .map(inbound -> {
 
@@ -650,6 +659,23 @@ public class InboundService extends BaseService {
                     voucher.setBankName(StringUtils.hasLength(inbound.getBankName()) ? inbound.getBankName()
                             : (supplierResp != null ? supplierResp.getBankName() : null));
                     voucher.setSaudaId(sauda != null ? sauda.getId() : null);
+
+                    // asPerPartyWeight = shipment.weight
+                    voucher.setAsPerPartyWeight(
+                            inbound.getShipment() != null && inbound.getShipment().getWeight() != null
+                                    ? inbound.getShipment().getWeight().doubleValue()
+                                    : 0
+                    );
+
+                    // asPerUsWeight = inwardWeight.netWeight + inwardWeight.extraWeight
+                    InwardWeight iw = inbound.getInwardWeightId() != null
+                            ? inwardWeightMap.get(inbound.getInwardWeightId())
+                            : null;
+                    BigDecimal asPerUsWeightBD = iw != null
+                            ? Objects.requireNonNullElse(iw.getNetWeight(), BigDecimal.ZERO)
+                                    .add(Objects.requireNonNullElse(iw.getExtraWeight(), BigDecimal.ZERO))
+                            : BigDecimal.ZERO;
+                    voucher.setAsPerUsWeight(asPerUsWeightBD.doubleValue());
 
                     return voucher;
 
