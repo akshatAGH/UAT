@@ -718,18 +718,26 @@ public class BaseService {
         dto.setParty(dto.getSauda().getParty());
         dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ?
                 asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
+
         if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
-            dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null :
-                    dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(less)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP) :
-                    inboundDetails.getLess());
+            dto.setLess(
+                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess()
+                            : Objects.isNull(dto.getFinalGrossWeight()) ? null
+                            : dto.getFinalGrossWeight()
+                            .multiply(BigDecimal.valueOf(less))
+                            .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+            );
         } else {
-            dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null :
-                    dto.getFinalGrossWeight()
+            dto.setLess(
+                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess()
+                            : Objects.isNull(dto.getFinalGrossWeight()) ? null
+                            : dto.getFinalGrossWeight()
                             .multiply(dto.getSauda().getPrice())
                             .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
-                            .divide(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP), 0, RoundingMode.HALF_UP) :
-                    inboundDetails.getLess());
+                            .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+            );
         }
+
         dto.setShortage(shortage.get());
         dto.setTallyStatus(Objects.requireNonNullElse(inboundDetails.getTallyStatus(), TallyStatus.NOT_UPLOADED));
 
