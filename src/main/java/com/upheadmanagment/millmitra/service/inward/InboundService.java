@@ -589,16 +589,24 @@ public class InboundService extends BaseService {
                             inbound.getGodown() != null && inbound.getGodown().getName() != null ?
                                     inbound.getGodown().getName() : null
                     );
-                    if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
-                        voucher.setLess(
-                                inbound.getLess() != null ? inbound.getLess().doubleValue() :
-                                        voucher.getQuantity() * BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP).doubleValue()
-                        );
+                    
+                    double lessPercent = less / 100.0;
+
+                    if (inbound.getLess() != null) {
+                        voucher.setLess(inbound.getLess().doubleValue());
+
+                    } else if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
+
+                        // Weight-based
+                        double result = voucher.getQuantity() * lessPercent;
+                        voucher.setLess(result);
+
                     } else {
-                        voucher.setLess(
-                                inbound.getLess() != null ? inbound.getLess().doubleValue() :
-                                        (voucher.getQuantity() * voucher.getRate() / 100) * BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP).doubleValue()
-                        );
+
+                        // Amount-based
+                        double amount = (voucher.getQuantity() * voucher.getRate()) / 100;
+                        double result = amount * lessPercent;
+                        voucher.setLess(result);
                     }
 
                     // ---- Calculations matching generatePaymentAdvicePDF ----
