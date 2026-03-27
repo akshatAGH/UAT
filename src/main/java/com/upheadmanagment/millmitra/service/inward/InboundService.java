@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
@@ -114,6 +115,8 @@ public class InboundService extends BaseService {
     private UserAuthProvider userAuthProvider;
     @Autowired
     private GodownRepo godownRepo;
+    @Autowired
+    private FeatureSource featureSource;
 
     /**
      * saveProductDetails
@@ -586,10 +589,17 @@ public class InboundService extends BaseService {
                             inbound.getGodown() != null && inbound.getGodown().getName() != null ?
                                     inbound.getGodown().getName() : null
                     );
-                    voucher.setLess(
-                            inbound.getLess() != null ? inbound.getLess().doubleValue() :
-                                    voucher.getQuantity() * 0.01
-                    );
+                    if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
+                        voucher.setLess(
+                                inbound.getLess() != null ? inbound.getLess().doubleValue() :
+                                        voucher.getQuantity() * BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP).doubleValue()
+                        );
+                    } else {
+                        voucher.setLess(
+                                inbound.getLess() != null ? inbound.getLess().doubleValue() :
+                                        (voucher.getQuantity() * voucher.getRate() / 100) * BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP).doubleValue()
+                        );
+                    }
 
                     // ---- Calculations matching generatePaymentAdvicePDF ----
                     PartyDto supplierResp = inbound.getShipment() != null ? inbound.getShipment().getSupplierResponse() : null;
