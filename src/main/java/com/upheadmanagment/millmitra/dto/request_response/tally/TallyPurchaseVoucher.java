@@ -67,4 +67,7 @@ public class TallyPurchaseVoucher {
     private String bankAddress;
     private String bankName;
     private Long saudaId;
+    private double asPerPartyWeight; //shipment.weight
+    private double asPerUsWeight; //inwardWeight.netweight + inwardWeight.extraWeight
+    private Double rateDifference;
 }

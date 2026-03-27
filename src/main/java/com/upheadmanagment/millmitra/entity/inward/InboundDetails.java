@@ -73,6 +73,7 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal reflectionDeduction;
 
     private BigDecimal rtgsAmount;
+    private BigDecimal rateDifference;
 
     private LocalDateTime paymentCompletionTime;
 

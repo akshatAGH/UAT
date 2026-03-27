@@ -101,6 +101,7 @@ public class InboundingDTO extends BaseDTO {
     private String remark;
     private boolean tdsApplicable;
     private BigDecimal rtgsAmount;
+    private BigDecimal rateDifference;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public QualityCheckReportDTO avgQualityCheckReport;
 }
