@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.*;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
@@ -134,6 +135,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -160,6 +162,8 @@ import java.util.stream.Stream;
 @Lazy
 @Component
 public class BaseService {
+    @Value("${system.less.value:1.33}")
+    protected double less;
 
     @Autowired
     @Lazy
@@ -294,6 +298,8 @@ public class BaseService {
     private GodownRepo godownRepo;
     @Autowired
     private WeightSyncRepo weightSyncRepo;
+    @Autowired
+    private FeatureSource featureSource;
 
     public CollectionDTO mapFromCollectionEntity(Collection collection) {
         if (collection == null) {
@@ -710,8 +716,20 @@ public class BaseService {
 
         dto.setBroker(dto.getSauda().getBroker());
         dto.setParty(dto.getSauda().getParty());
-        dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ? asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
-        dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP) : inboundDetails.getLess());
+        dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ?
+                asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
+        if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
+            dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null :
+                    dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(less)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP) :
+                    inboundDetails.getLess());
+        } else {
+            dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null :
+                    dto.getFinalGrossWeight()
+                            .multiply(dto.getSauda().getPrice())
+                            .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
+                            .divide(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP), 0, RoundingMode.HALF_UP) :
+                    inboundDetails.getLess());
+        }
         dto.setShortage(shortage.get());
         dto.setTallyStatus(Objects.requireNonNullElse(inboundDetails.getTallyStatus(), TallyStatus.NOT_UPLOADED));
 
