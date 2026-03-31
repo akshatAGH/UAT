@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service.features.broker_app.contactmanagement;
 
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.auth.AuthUserDetails;
@@ -35,11 +36,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -52,6 +53,7 @@ public class RetailerService extends BrokerAppBaseService {
     private final RegionRepo regionRepo;
     private final CustomerRepo customerRepo;
     private final CustomerSalesManagerRepo customerSalesManagerRepo;
+    private final FeatureSource featureSource;
 
     // ──────────────────────────────────────────────────────────────────────────
     // Mapping helpers
@@ -75,9 +77,29 @@ public class RetailerService extends BrokerAppBaseService {
      * Maps a Broker entity to a RetailerDto.
      * <p>
      * Note: {@code tallyBrokerCodeSales} in the entity is exposed as {@code tallyPartyLedger} in the DTO.
+     * Pure structural mapping — feature flags are applied at the repo call sites (fetch paths only).
      */
     private RetailerDto mapFromBrokerToRetailerDto(Broker broker) {
         return modelMapper.map(broker, RetailerDto.class);
+    }
+
+    /**
+     * Returns {@code true} when {@code feature.broker.retailer_filter.enabled} is ON.
+     * Used at every repo-fetch call site to stamp {@link RetailerDto#setRetailer(boolean)}.
+     */
+    private boolean isRetailerFlagEnabled() {
+        return featureSource.isEnabled("feature.broker.retailer_filter.enabled");
+    }
+
+    /**
+     * Applies the retailer flag to a DTO when the feature is enabled.
+     * Called immediately after every read-path repo call.
+     */
+    private RetailerDto withRetailerFlag(RetailerDto dto) {
+        if (isRetailerFlagEnabled()) {
+            dto.setRetailer(true);
+        }
+        return dto;
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -212,10 +234,14 @@ public class RetailerService extends BrokerAppBaseService {
 
         // Convert LocalDate boundaries to LocalDateTime (start-of-day / end-of-day)
         LocalDateTime from = (fromDate != null) ? fromDate.atStartOfDay() : null;
-        LocalDateTime to   = (toDate   != null) ? toDate.atTime(LocalTime.MAX) : null;
+        LocalDateTime to = (toDate != null) ? toDate.atTime(LocalTime.MAX) : null;
         boolean hasDateRange = from != null || to != null;
 
         Page<Broker> brokerPage;
+
+        // Evaluated once, right here at the repo call site, so every fetch branch below
+        // explicitly carries the retailer-flag decision with it.
+        final boolean applyRetailerFlag = isRetailerFlagEnabled();
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
             if (hasDateRange) {
@@ -224,8 +250,8 @@ public class RetailerService extends BrokerAppBaseService {
                         : brokerRepo.findAllAndSalesSupplierTrueWithDateRange(from, to, pageable);
             } else {
                 brokerPage = hasSearch
-                        ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
-                        : brokerRepo.findAllAndSalesSupplierTrue(pageable);
+                        ? brokerRepo.searchAllBySalesSupplierTrueAndRetailerTrue(finalSearch, pageable)
+                        : brokerRepo.findAllAndSalesSupplierTrueAndRetailerTrue(pageable);
             }
         } else if (userDetails.getRoles().contains(Roles.SALE_MANAGER.name())) {
             List<Long> assignedTraderIds = customerSalesManagerRepo.findAllBySalesManagerIdAndDeletedFalse(user.getId())
@@ -245,7 +271,7 @@ public class RetailerService extends BrokerAppBaseService {
             } else {
                 brokerPage = hasSearch
                         ? brokerRepo.searchAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds, finalSearch, pageable)
-                        : brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(assignedTraderIds, pageable);
+                        : brokerRepo.findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalseAndRetailerTrue(assignedTraderIds, pageable);
             }
         } else {
             // Fallback
@@ -276,6 +302,7 @@ public class RetailerService extends BrokerAppBaseService {
         List<RetailerDto> retailerDTOS = brokerPage.getContent().stream()
                 .map(broker -> {
                     RetailerDto dto = mapFromBrokerToRetailerDto(broker);
+                    if (applyRetailerFlag) dto.setRetailer(true);   // flag bound at repo call above
                     if (broker.getAssociatedTrader() != null) {
                         Customer trader = traderMap.get(broker.getAssociatedTrader());
                         if (trader != null) {
@@ -303,7 +330,7 @@ public class RetailerService extends BrokerAppBaseService {
     public RetailerDto getRetailerById(Long id) throws EntityNotFoundException {
         Broker broker = brokerRepo.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
-        return mapFromBrokerToRetailerDto(broker);
+        return withRetailerFlag(mapFromBrokerToRetailerDto(broker));
     }
 
     /**
@@ -341,7 +368,9 @@ public class RetailerService extends BrokerAppBaseService {
                         .toList();
             }
             brokers = applyDateRangeFilter(brokers, fromDate, toDate);
-            return brokers.stream().map(this::mapFromBrokerToRetailerDto).toList();
+            return brokers.stream()
+                    .map(b -> withRetailerFlag(mapFromBrokerToRetailerDto(b)))
+                    .toList();
         }
 
         if (userDetails.getRoles().contains(Roles.ADMIN.name()) || userDetails.getRoles().contains(Roles.SALE_HEAD.name())) {
@@ -390,7 +419,9 @@ public class RetailerService extends BrokerAppBaseService {
         }
 
         brokers = applyDateRangeFilter(brokers, fromDate, toDate);
-        return brokers.stream().map(this::mapFromBrokerToRetailerDto).toList();
+        return brokers.stream()
+                .map(b -> withRetailerFlag(mapFromBrokerToRetailerDto(b)))
+                .toList();
     }
 
     /**

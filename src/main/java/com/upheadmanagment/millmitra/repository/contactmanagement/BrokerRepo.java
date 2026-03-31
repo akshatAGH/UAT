@@ -107,39 +107,73 @@ public interface BrokerRepo extends JpaRepository<Broker, Long> {
 
     List<Broker> findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(Collection<Long> traderIds);
 
-    Page<Broker> findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(Collection<Long> traderIds, Pageable pageable);
+    Page<Broker> findAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalseAndRetailerTrue(Collection<Long> traderIds, Pageable pageable);
 
     List<Broker> findAllByAssociatedTraderAndSalesSupplierTrueAndDeletedFalse(Long associatedTrader);
 
     List<Broker> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
 
-    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND b.associatedTrader IN :traderIds AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND b.retailer = true AND b.associatedTrader IN :traderIds AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
     Page<Broker> searchAllByAssociatedTraderInAndSalesSupplierTrueAndDeletedFalse(@Param("traderIds") Collection<Long> traderIds, @Param("search") String search, Pageable pageable);
 
     // --- Date-range-aware paginated queries (createdAt filter pushed to DB so pagination is unaffected) ---
 
-    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false " +
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND b.retailer = true " +
             "AND (:from IS NULL OR b.createdAt >= :from) AND (:to IS NULL OR b.createdAt <= :to)")
     Page<Broker> findAllAndSalesSupplierTrueWithDateRange(
             @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
 
-    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false " +
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND b.retailer = true " +
             "AND (:from IS NULL OR b.createdAt >= :from) AND (:to IS NULL OR b.createdAt <= :to) " +
             "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
     Page<Broker> searchAllBySalesSupplierTrueWithDateRange(
             @Param("search") String search, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
 
-    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false " +
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND b.retailer = true " +
             "AND b.associatedTrader IN :traderIds " +
             "AND (:from IS NULL OR b.createdAt >= :from) AND (:to IS NULL OR b.createdAt <= :to)")
     Page<Broker> findAllByAssociatedTraderInAndSalesSupplierTrueWithDateRange(
             @Param("traderIds") Collection<Long> traderIds, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
 
-    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false " +
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.deleted = false AND b.retailer = true " +
             "AND b.associatedTrader IN :traderIds " +
             "AND (:from IS NULL OR b.createdAt >= :from) AND (:to IS NULL OR b.createdAt <= :to) " +
             "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
     Page<Broker> searchAllByAssociatedTraderInAndSalesSupplierTrueWithDateRange(
             @Param("traderIds") Collection<Long> traderIds, @Param("search") String search,
             @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
+
+    // --- Retailer-filter-aware sales broker queries (retailer = false) ---
+
+    List<Broker> findAllByBlockFalseAndSalesSupplierTrueAndRetailerFalseAndDeletedFalse();
+
+    List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrueAndRetailerFalseAndDeletedFalse(String state);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.retailer = false AND b.deleted = false")
+    Page<Broker> findAllAndSalesSupplierTrueAndRetailerFalse(Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.retailer = false AND b.deleted = false " +
+            "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Broker> searchAllBySalesSupplierTrueAndRetailerFalse(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.retailer = false AND b.deleted = false " +
+            "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Broker> searchAllBySalesSupplierTrueAndRetailerFalseList(@Param("search") String search);
+
+    // --- Retailer queries (retailer = true) ---
+
+    List<Broker> findAllByBlockFalseAndSalesSupplierTrueAndRetailerTrueAndDeletedFalse();
+
+    List<Broker> findAllByStateAndBlockFalseAndSalesSupplierTrueAndRetailerTrueAndDeletedFalse(String state);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.retailer = true AND b.deleted = false")
+    Page<Broker> findAllAndSalesSupplierTrueAndRetailerTrue(Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.retailer = true AND b.deleted = false " +
+            "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Broker> searchAllBySalesSupplierTrueAndRetailerTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Broker b WHERE b.salesSupplier = true AND b.retailer = true AND b.deleted = false " +
+            "AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Broker> searchAllBySalesSupplierTrueAndRetailerTrueList(@Param("search") String search);
 }

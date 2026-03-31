@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.service.contactmanagement;
 
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.helper.BrokerCustomerPagedResponse;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
@@ -62,6 +63,8 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
+    @Autowired
+    private FeatureSource featureSource;
 
     /**
      * updatePartyLanguagePreferenceByWhatsappNumber - Updates the language preference of a party by WhatsApp number.
@@ -89,12 +92,10 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      *
      * @param brokerDTO The DTO containing broker details.
      * @return The created broker as a BrokerDTO.
-     * @throws AppException            If an error occurs while saving the broker.
-     * @throws EntityNotFoundException If the state ID is not found.
      */
     //    Broker Service
     @Transactional
-    public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
+    public BrokerDTO createBroker(BrokerDTO brokerDTO) {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Broker broker = brokerRepo.findByWhatsappNumber(brokerDTO.getWhatsappNumber()).orElse(modelMapper.map(brokerDTO, Broker.class));
         broker.setSalesSupplier(true);
@@ -187,9 +188,17 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     public ContainWithPageInformation getAllBroker(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size);
         String finalSearch = (search != null) ? search.trim() : null;
-        Page<Broker> brokerPage = (finalSearch != null && !finalSearch.isEmpty())
-                ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
-                : brokerRepo.findAllAndSalesSupplierTrue(pageable);
+        boolean retailerFilterEnabled = featureSource.isEnabled("feature.broker.retailer_filter.enabled");
+        Page<Broker> brokerPage;
+        if (retailerFilterEnabled) {
+            brokerPage = (finalSearch != null && !finalSearch.isEmpty())
+                    ? brokerRepo.searchAllBySalesSupplierTrueAndRetailerFalse(finalSearch, pageable)
+                    : brokerRepo.findAllAndSalesSupplierTrueAndRetailerFalse(pageable);
+        } else {
+            brokerPage = (finalSearch != null && !finalSearch.isEmpty())
+                    ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
+                    : brokerRepo.findAllAndSalesSupplierTrue(pageable);
+        }
         List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream().map(m -> {
             BrokerDTO dto = mapFromBrokerEntityForSales(m);
             if (m.getSegmentIds() != null)
@@ -250,16 +259,30 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      */
 
     public List<BrokerDTO> getAllBroker(String stateName, String search) {
+        boolean retailerFilterEnabled = featureSource.isEnabled("feature.broker.retailer_filter.enabled");
         List<Broker> brokers;
-        if (search != null && !search.isBlank()) {
-            brokers = brokerRepo.searchAllBySalesSupplierTrueList(search);
-            if (stateName != null && !stateName.isBlank()) {
-                brokers = brokers.stream().filter(b -> stateName.equalsIgnoreCase(b.getState())).toList();
+        if (retailerFilterEnabled) {
+            if (search != null && !search.isBlank()) {
+                brokers = brokerRepo.searchAllBySalesSupplierTrueAndRetailerFalseList(search);
+                if (stateName != null && !stateName.isBlank()) {
+                    brokers = brokers.stream().filter(b -> stateName.equalsIgnoreCase(b.getState())).toList();
+                }
+            } else if (stateName != null && !stateName.isBlank()) {
+                brokers = brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndRetailerFalseAndDeletedFalse(stateName);
+            } else {
+                brokers = brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndRetailerFalseAndDeletedFalse();
             }
-        } else if (stateName != null && !stateName.isBlank()) {
-            brokers = brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateName);
         } else {
-            brokers = brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse();
+            if (search != null && !search.isBlank()) {
+                brokers = brokerRepo.searchAllBySalesSupplierTrueList(search);
+                if (stateName != null && !stateName.isBlank()) {
+                    brokers = brokers.stream().filter(b -> stateName.equalsIgnoreCase(b.getState())).toList();
+                }
+            } else if (stateName != null && !stateName.isBlank()) {
+                brokers = brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateName);
+            } else {
+                brokers = brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse();
+            }
         }
         return brokers.stream().map(m -> {
             BrokerDTO dto = mapFromBrokerEntityForSales(m);
@@ -277,8 +300,6 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      *
      * @param customerDto The DTO containing customer details.
      * @return The created customer as a customerDto.
-     * @throws AppException            If an error occurs while saving the customer.
-     * @throws EntityNotFoundException If the state ID is not found.
      */
     // Customer Service
     @Transactional
