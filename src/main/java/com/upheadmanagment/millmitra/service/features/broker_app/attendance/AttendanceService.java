@@ -116,7 +116,7 @@ public class AttendanceService extends BrokerAppBaseService {
     }
 
     @SneakyThrows
-    public CustomResponseWithPage<List<AttendanceResponse>, HashMap<String, Integer>> getAllAttendanceRecords(Integer page, Integer size, Long userId,
+    public CustomResponseWithPage<List<AttendanceResponse>, HashMap<String, Integer>> getAllAttendanceRecords(Integer page, Integer size, String search, Long userId,
                                                                                                               LocalDate attendanceDate, LocalDate startDate, LocalDate endDate, AttendanceStatus status, Boolean teamtracking, Long millId) {
         Pageable pageable = Objects.nonNull(page) && Objects.nonNull(size) ? PageRequest.of(page, size) : Pageable.unpaged();
         Page<Attendance> attendancePage;
@@ -137,7 +137,7 @@ public class AttendanceService extends BrokerAppBaseService {
         String statusStr = status != null ? status.name() : null;
         String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
 
-        attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveUserId, attendanceDate, startDate, endDate, statusStr, millIdsJson, pageable);
+        attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveUserId, attendanceDate, startDate, endDate, statusStr, search, millIdsJson, pageable);
         Set<Long> userIds = attendancePage.getContent().stream()
                 .map(Attendance::getUserId)
                 .collect(Collectors.toSet());
@@ -195,7 +195,7 @@ public class AttendanceService extends BrokerAppBaseService {
         // ---- Compute truly absent users (SALE_MANAGER + SALE_HEAD who have no attendance record) ----
         // Only compute absent users when filtering by a single specific user is NOT requested,
         // so that we show all team members who didn't mark attendance.
-        if (effectiveUserId == null) {
+        if (effectiveUserId == null && pageable.isUnpaged()) {
             // Determine the sales-team users scoped to relevant mills
             List<User> salesTeamUsers;
             if (millIds != null && !millIds.isEmpty()) {
@@ -267,7 +267,7 @@ public class AttendanceService extends BrokerAppBaseService {
         String statusStr = status != null ? status.name() : null;
         String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
 
-        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, attendanceDate, startDate, endDate, statusStr, millIdsJson, pageable);
+        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, attendanceDate, startDate, endDate, statusStr, null, millIdsJson, pageable);
 
         List<AttendanceResponse> responses = attendancePage.getContent().stream()
                 .map(e -> this.mapToDTO(e, user))
@@ -301,7 +301,7 @@ public class AttendanceService extends BrokerAppBaseService {
         }
 
         String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
-        attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveUserId, attendanceDate, null, null, null, millIdsJson, pageable);
+        attendancePage = attendanceRepo.findAllByDeletedFalse(effectiveUserId, attendanceDate, null, null, null, null, millIdsJson, pageable);
 
         // Fetch user details for mapping
         Set<Long> userIds = attendancePage.getContent().stream()
@@ -378,7 +378,7 @@ public class AttendanceService extends BrokerAppBaseService {
         List<Long> millIds = userAuthProvider.getUserDetails().getMills();
         String millIdsJson = millIds != null ? objectMapper.writeValueAsString(millIds) : null;
 
-        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, null, null, null, null, millIdsJson, pageable);
+        Page<Attendance> attendancePage = attendanceRepo.findAllByDeletedFalse(userId, null, null, null, null, null, millIdsJson, pageable);
 
         // Fetch user details for mapping
         User user = userRepo.findByIdAndDeletedFalse(userId).orElse(null);
