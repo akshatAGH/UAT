@@ -108,10 +108,10 @@ public class OpenSaudaService extends BrokerAppBaseService {
         PurchaseOrderInformationDTO purchaseOrderInformationDTO = modelMapper.map(openSaudaRequest, PurchaseOrderInformationDTO.class);
         AuthUserDetails authUserDetails = userAuthProvider.getUserDetails();
         log.info("Direct Dispatch Information region: {}", purchaseOrderInformationDTO.getRegion());
-        if (purchaseOrderInformationDTO.getBrokerId() <= 0L) {
+        if (purchaseOrderInformationDTO.getBrokerId() != null && purchaseOrderInformationDTO.getBrokerId() <= 0L) {
             purchaseOrderInformationDTO.setBrokerId(null);
         }
-        if (purchaseOrderInformationDTO.getCustomerId() <= 0L) {
+        if (purchaseOrderInformationDTO.getCustomerId() != null && purchaseOrderInformationDTO.getCustomerId() <= 0L) {
             purchaseOrderInformationDTO.setCustomerId(null);
         }
         PurchaseOrderInformation purchaseOrderInformation = modelMapper.map(purchaseOrderInformationDTO, PurchaseOrderInformation.class);

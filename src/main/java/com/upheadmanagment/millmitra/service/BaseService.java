@@ -1566,7 +1566,7 @@ public class BaseService {
             dto.setParty(this.mapFromPartyEntity(partyRepo.findById(saudaBook.getPartyId()).orElse(Party.builder().build())));
         }
         if (saudaBook.getBhaavId() != null)
-            dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().build())));
+            dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(null)));
         if (saudaBook.getState() != null)
             dto.setState(this.mapFromStateEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
         if (saudaBook.getBhaavResponseId() != null)
@@ -1584,8 +1584,10 @@ public class BaseService {
     public BhaavBookDTO mapToBhaavEntity(BhaavBook bhaavBook) {
         if (bhaavBook == null) return null;
         BhaavBookDTO bhaavBookDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-        bhaavBookDTO.setStateName(this.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
-        bhaavBookDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(this::mapFromMillEntity).toList());
+        if (bhaavBook.getState() != null)
+            bhaavBookDTO.setStateName(this.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        if (bhaavBook.getMillIds() != null && !bhaavBook.getMillIds().isEmpty())
+            bhaavBookDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(this::mapFromMillEntity).toList());
         return bhaavBookDTO;
     }
 
