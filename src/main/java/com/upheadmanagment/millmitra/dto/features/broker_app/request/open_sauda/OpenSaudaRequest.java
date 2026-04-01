@@ -4,26 +4,13 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-<<<<<<<< HEAD:src/main/java/com/upheadmanagment/millmitra/dto/features/broker_app/request/open_sauda/OpenSaudaRequest.java
 package com.upheadmanagment.millmitra.dto.features.broker_app.request.open_sauda;
-========
-package com.upheadmanagment.millmitra.dto.request_response.sauda.sales;
->>>>>>>> cb03de97fa46e751b87d24bf85fbf36e1b0c14aa:src/main/java/com/upheadmanagment/millmitra/dto/request_response/sauda/sales/PurchaseOrderInformationDTO.java
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
-<<<<<<<< HEAD:src/main/java/com/upheadmanagment/millmitra/dto/features/broker_app/request/open_sauda/OpenSaudaRequest.java
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectProductRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaTermDTO;
-========
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectProductRequest;
->>>>>>>> cb03de97fa46e751b87d24bf85fbf36e1b0c14aa:src/main/java/com/upheadmanagment/millmitra/dto/request_response/sauda/sales/PurchaseOrderInformationDTO.java
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
