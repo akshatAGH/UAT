@@ -228,10 +228,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     /**
-     * getAllFavoriteBroker - Retrieves all favorite brokers.
+     * getAllFavoriteBroker - Retrieves all favorite brokers filtered by state.
+     * <p>
+     * Logic:
+     * If a state is provided, fetches brokers that are marked as favourite, not blocked,
+     * sales-supplier enabled, and not deleted for the given state.
+     * Otherwise, fetches all favourite, non-blocked, sales-supplier-enabled, non-deleted brokers.
+     * Each broker's segments are resolved from {@code segmentationRepo} and mapped to DTOs.
      *
-     * @param state
-     * @return
+     * @param state The state name to filter brokers by. If {@code null}, no state filter is applied.
+     * @return A list of {@link BrokerDTO} representing all matching favourite brokers.
      */
     private List<BrokerDTO> getAllFavoriteBroker(String state) {
         if (state != null) {
@@ -252,12 +258,17 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     /**
-     * getAllBroker - Retrieves all brokers.
+     * getAllBroker - Retrieves all brokers filtered by state name and optional search keyword.
+     * <p>
+     * Logic:
+     * If a search keyword is provided, performs a search query and optionally filters results by state.
+     * If only a state is provided, fetches brokers filtered by state.
+     * Otherwise, fetches all non-deleted, non-blocked, sales-supplier-enabled brokers.
      *
-     * @param stateName
-     * @return List of BrokerDTO
+     * @param stateName The state name to filter brokers by. If {@code null} or blank, no state filter is applied.
+     * @param search    Optional search keyword matched against broker name, contact number, and WhatsApp number.
+     * @return A list of {@link BrokerDTO} representing all matching brokers with their resolved segments.
      */
-
     public List<BrokerDTO> getAllBroker(String stateName, String search) {
         boolean retailerFilterEnabled = featureSource.isEnabled("feature.broker.retailer_filter.enabled");
         List<Broker> brokers;
@@ -457,10 +468,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     /**
-     * getAllFavoriteCustomer - Retrieves all favorite customers.
+     * getAllFavoriteCustomer - Retrieves all favorite customers filtered by state.
+     * <p>
+     * Logic:
+     * If a state is provided, fetches customers that are marked as favourite, not blocked,
+     * sales-supplier enabled, and not deleted for the given state.
+     * Otherwise, fetches all favourite, non-blocked, sales-supplier-enabled, non-deleted customers.
+     * Each customer's segments are resolved from {@code segmentationRepo} and mapped to DTOs.
      *
-     * @param state
-     * @return
+     * @param state The state name to filter customers by. If {@code null} or blank, no state filter is applied.
+     * @return A list of {@link CustomerDto} representing all matching favourite customers.
      */
     private List<CustomerDto> getAllFavoriteCustomer(String state) {
         if (StringUtils.hasLength(state)) {
