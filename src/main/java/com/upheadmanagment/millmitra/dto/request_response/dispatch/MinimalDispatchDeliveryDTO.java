@@ -4,7 +4,11 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
+<<<<<<<< HEAD:src/main/java/com/upheadmanagment/millmitra/dto/request_response/dispatch/MinimalDispatchDeliveryDTO.java
 package com.upheadmanagment.millmitra.dto.request_response.dispatch;
+========
+package com.upheadmanagment.millmitra.dto.request_response.tally;
+>>>>>>>> cb03de97fa46e751b87d24bf85fbf36e1b0c14aa:src/main/java/com/upheadmanagment/millmitra/dto/request_response/tally/TallySalesRequest.java
 
 import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
 import lombok.AllArgsConstructor;

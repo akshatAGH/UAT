@@ -4,8 +4,9 @@
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
-package com.upheadmanagment.millmitra.entity;
+package com.upheadmanagment.millmitra.entity.prices;
 
+import com.upheadmanagment.millmitra.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;

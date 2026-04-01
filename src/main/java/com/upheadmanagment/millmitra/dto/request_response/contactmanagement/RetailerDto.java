@@ -1,5 +1,9 @@
 /*
+<<<<<<<< HEAD:src/main/java/com/upheadmanagment/millmitra/dto/request_response/contactmanagement/RetailerDto.java
  * Copyright (c) Uphead Management 2026.  All rights reserved.
+========
+ * Copyright (c) Uphead Management 2025.  All rights reserved.
+>>>>>>>> cb03de97fa46e751b87d24bf85fbf36e1b0c14aa:src/main/java/com/upheadmanagment/millmitra/dto/request_response/contactmanagement/CustomerDto.java
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
