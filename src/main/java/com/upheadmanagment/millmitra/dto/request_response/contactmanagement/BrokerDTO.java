@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -14,9 +14,10 @@ import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToIntegerSerializer;
+import com.upheadmanagment.millmitra.serializer.NullToEmptyStringSerializer;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -30,14 +31,17 @@ import java.util.List;
 public class BrokerDTO extends BaseDTO {
     @RequireField(message = "Name is required")
     private String name;
+    @JsonSerialize(nullsUsing = NullToEmptyStringSerializer.class)
     private String nameHindi;
     private String address;
+    @JsonSerialize(nullsUsing = NullToEmptyStringSerializer.class)
     private String addressHindi;
     private String contactNumber;
     private boolean isFavourite;
     private String profileImage;
     @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
+    private String email;
     @RequireField(message = "State is required")
     private String state;
     private String stateHindi;
@@ -78,4 +82,6 @@ public class BrokerDTO extends BaseDTO {
     private boolean block;
     //    "en" or "hi"
     private String languagePreference;
+
+    private boolean retailer;
 }

@@ -11,6 +11,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.ConsumptionContain;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.service.production.ConsumptionServe;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -56,6 +57,7 @@ public class ConsumptionController {
      * @since 24-10-23
      */
     @PostMapping("/create")
+    @TrackFeature("CONSUMPTION_CREATE")
     public ResponseEntity<Object> createConsumption(@RequestParam(name = "productId") Long productId, @RequestBody ConsumptionContain consumptionContain) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(consumptionServe.createConsumption(productId, consumptionContain));

@@ -1,17 +1,18 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.service.contactmanagement;
 
+import com.upheadmanagment.millmitra.core.FeatureSource;
+import com.upheadmanagment.millmitra.dto.helper.BrokerCustomerPagedResponse;
 import com.upheadmanagment.millmitra.dto.helper.ContainWithPageInformation;
 import com.upheadmanagment.millmitra.dto.helper.Pagination;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.SegmentationDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Segmentation;
@@ -23,6 +24,7 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.ProductSaudaResponseRepo;
 import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -46,6 +48,8 @@ import java.util.stream.Collectors;
 @Service
 public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     @Autowired
+    private OpenSalesSaudaRepo openSalesSaudaRepo;
+    @Autowired
     private BrokerRepo brokerRepo;
     @Autowired
     private ModelMapper modelMapper;
@@ -59,6 +63,8 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     private SegmentationRepo segmentationRepo;
     @Autowired
     private ProductSaudaResponseRepo productSaudaResponseRepo;
+    @Autowired
+    private FeatureSource featureSource;
 
     /**
      * updatePartyLanguagePreferenceByWhatsappNumber - Updates the language preference of a party by WhatsApp number.
@@ -86,12 +92,10 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      *
      * @param brokerDTO The DTO containing broker details.
      * @return The created broker as a BrokerDTO.
-     * @throws AppException            If an error occurs while saving the broker.
-     * @throws EntityNotFoundException If the state ID is not found.
      */
     //    Broker Service
     @Transactional
-    public BrokerDTO createBroker(BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
+    public BrokerDTO createBroker(BrokerDTO brokerDTO) {
         String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         Broker broker = brokerRepo.findByWhatsappNumber(brokerDTO.getWhatsappNumber()).orElse(modelMapper.map(brokerDTO, Broker.class));
         broker.setSalesSupplier(true);
@@ -126,6 +130,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddressHindi(), existingBroker::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getContactNumber(), existingBroker::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getWhatsappNumber(), existingBroker::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getEmail(), existingBroker::setEmail);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getState(), existingBroker::setState);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateHindi(), existingBroker::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
@@ -179,10 +184,21 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param size The number of items per page.
      * @return A ContainWithPageInformation object containing the list of brokers and pagination details.
      */
-    public ContainWithPageInformation getAllBroker(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Broker> brokerPage = brokerRepo.findAllAndSalesSupplierTrue(pageable);
 
+    public ContainWithPageInformation getAllBroker(int page, int size, String search) {
+        Pageable pageable = PageRequest.of(page, size);
+        String finalSearch = (search != null) ? search.trim() : null;
+        boolean retailerFilterEnabled = featureSource.isEnabled("feature.broker.retailer_filter.enabled");
+        Page<Broker> brokerPage;
+        if (retailerFilterEnabled) {
+            brokerPage = (finalSearch != null && !finalSearch.isEmpty())
+                    ? brokerRepo.searchAllBySalesSupplierTrueAndRetailerFalse(finalSearch, pageable)
+                    : brokerRepo.findAllAndSalesSupplierTrueAndRetailerFalse(pageable);
+        } else {
+            brokerPage = (finalSearch != null && !finalSearch.isEmpty())
+                    ? brokerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
+                    : brokerRepo.findAllAndSalesSupplierTrue(pageable);
+        }
         List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream().map(m -> {
             BrokerDTO dto = mapFromBrokerEntityForSales(m);
             if (m.getSegmentIds() != null)
@@ -212,10 +228,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     /**
-     * getAllFavoriteBroker - Retrieves all favorite brokers.
+     * getAllFavoriteBroker - Retrieves all favorite brokers filtered by state.
+     * <p>
+     * Logic:
+     * If a state is provided, fetches brokers that are marked as favourite, not blocked,
+     * sales-supplier enabled, and not deleted for the given state.
+     * Otherwise, fetches all favourite, non-blocked, sales-supplier-enabled, non-deleted brokers.
+     * Each broker's segments are resolved from {@code segmentationRepo} and mapped to DTOs.
      *
-     * @param state
-     * @return
+     * @param state The state name to filter brokers by. If {@code null}, no state filter is applied.
+     * @return A list of {@link BrokerDTO} representing all matching favourite brokers.
      */
     private List<BrokerDTO> getAllFavoriteBroker(String state) {
         if (state != null) {
@@ -236,27 +258,49 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     /**
-     * getAllBroker - Retrieves all brokers.
+     * getAllBroker - Retrieves all brokers filtered by state name and optional search keyword.
+     * <p>
+     * Logic:
+     * If a search keyword is provided, performs a search query and optionally filters results by state.
+     * If only a state is provided, fetches brokers filtered by state.
+     * Otherwise, fetches all non-deleted, non-blocked, sales-supplier-enabled brokers.
      *
-     * @param stateName
-     * @return List of BrokerDTO
+     * @param stateName The state name to filter brokers by. If {@code null} or blank, no state filter is applied.
+     * @param search    Optional search keyword matched against broker name, contact number, and WhatsApp number.
+     * @return A list of {@link BrokerDTO} representing all matching brokers with their resolved segments.
      */
-    public List<BrokerDTO> getAllBroker(String stateName) {
-        if (stateName != null) {
-            return brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateName).stream().map(m -> {
-                BrokerDTO dto = mapFromBrokerEntityForSales(m);
-                if (m.getSegmentIds() != null)
-                    dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
-                return dto;
-            }).toList();
+    public List<BrokerDTO> getAllBroker(String stateName, String search) {
+        boolean retailerFilterEnabled = featureSource.isEnabled("feature.broker.retailer_filter.enabled");
+        List<Broker> brokers;
+        if (retailerFilterEnabled) {
+            if (search != null && !search.isBlank()) {
+                brokers = brokerRepo.searchAllBySalesSupplierTrueAndRetailerFalseList(search);
+                if (stateName != null && !stateName.isBlank()) {
+                    brokers = brokers.stream().filter(b -> stateName.equalsIgnoreCase(b.getState())).toList();
+                }
+            } else if (stateName != null && !stateName.isBlank()) {
+                brokers = brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndRetailerFalseAndDeletedFalse(stateName);
+            } else {
+                brokers = brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndRetailerFalseAndDeletedFalse();
+            }
         } else {
-            return brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse().stream().map(m -> {
-                BrokerDTO dto = mapFromBrokerEntityForSales(m);
-                if (m.getSegmentIds() != null)
-                    dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
-                return dto;
-            }).toList();
+            if (search != null && !search.isBlank()) {
+                brokers = brokerRepo.searchAllBySalesSupplierTrueList(search);
+                if (stateName != null && !stateName.isBlank()) {
+                    brokers = brokers.stream().filter(b -> stateName.equalsIgnoreCase(b.getState())).toList();
+                }
+            } else if (stateName != null && !stateName.isBlank()) {
+                brokers = brokerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(stateName);
+            } else {
+                brokers = brokerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalseAndDeletedFalse();
+            }
         }
+        return brokers.stream().map(m -> {
+            BrokerDTO dto = mapFromBrokerEntityForSales(m);
+            if (m.getSegmentIds() != null)
+                dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
+            return dto;
+        }).toList();
     }
 
     /**
@@ -267,8 +311,6 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      *
      * @param customerDto The DTO containing customer details.
      * @return The created customer as a customerDto.
-     * @throws AppException            If an error occurs while saving the customer.
-     * @throws EntityNotFoundException If the state ID is not found.
      */
     // Customer Service
     @Transactional
@@ -308,6 +350,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(customerDto.getAddressHindi(), existingCustomer::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(customerDto.getContactNumber(), existingCustomer::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(customerDto.getWhatsappNumber(), existingCustomer::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getEmail(), existingCustomer::setEmail);
         PartialUpdateUtil.updateIfNotNull(customerDto.getState(), existingCustomer::setState);
         PartialUpdateUtil.updateIfNotNull(customerDto.getStateHindi(), existingCustomer::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(customerDto.isFavourite(), existingCustomer::setFavourite);
@@ -321,6 +364,8 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(customerDto.getPanNumber(), existingCustomer::setPanNumber);
         // allow updating gst number via partial update
         PartialUpdateUtil.updateIfNotNull(customerDto.getGstNumber(), existingCustomer::setGstNumber);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getLatitude(), existingCustomer::setLatitude);
+        PartialUpdateUtil.updateIfNotNull(customerDto.getLongitude(), existingCustomer::setLongitude);
 
 
         try {
@@ -387,18 +432,20 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param size The number of items per page.
      * @return A ContainWithPageInformation object containing the list of customers and pagination details.
      */
-    public ContainWithPageInformation getAllCustomer(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Customer> CustomerPage = customerRepo.findAllAndSalesSupplierTrue(pageable);
 
-        List<CustomerDto> CustomerList = CustomerPage.getContent().stream().map(m -> {
+    public ContainWithPageInformation getAllCustomer(int page, int size, String search) {
+        Pageable pageable = PageRequest.of(page, size);
+        String finalSearch = (search != null) ? search.trim() : null;
+        Page<Customer> customerPage = (finalSearch != null && !finalSearch.isEmpty())
+                ? customerRepo.searchAllBySalesSupplierTrue(finalSearch, pageable)
+                : customerRepo.findAllAndSalesSupplierTrue(pageable);
+        List<CustomerDto> customerList = customerPage.getContent().stream().map(m -> {
             CustomerDto dto = mapFromCustomerEntityForSales(m);
             if (m.getSegmentIds() != null)
                 dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
             return dto;
         }).toList();
-
-        return new ContainWithPageInformation(CustomerList, new Pagination(CustomerPage.getNumber(), CustomerPage.getTotalElements(), CustomerPage.getTotalPages()));
+        return new ContainWithPageInformation(customerList, new Pagination(customerPage.getNumber(), customerPage.getTotalElements(), customerPage.getTotalPages()));
     }
 
     /**
@@ -421,10 +468,16 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     /**
-     * getAllFavoriteCustomer - Retrieves all favorite customers.
+     * getAllFavoriteCustomer - Retrieves all favorite customers filtered by state.
+     * <p>
+     * Logic:
+     * If a state is provided, fetches customers that are marked as favourite, not blocked,
+     * sales-supplier enabled, and not deleted for the given state.
+     * Otherwise, fetches all favourite, non-blocked, sales-supplier-enabled, non-deleted customers.
+     * Each customer's segments are resolved from {@code segmentationRepo} and mapped to DTOs.
      *
-     * @param state
-     * @return
+     * @param state The state name to filter customers by. If {@code null} or blank, no state filter is applied.
+     * @return A list of {@link CustomerDto} representing all matching favourite customers.
      */
     private List<CustomerDto> getAllFavoriteCustomer(String state) {
         if (StringUtils.hasLength(state)) {
@@ -450,22 +503,25 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param state as String
      * @return List of CustomerDto
      */
-    public List<CustomerDto> getAllCustomer(String state) {
-        if (state != null) {
-            return customerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(state).stream().map(m -> {
-                CustomerDto dto = mapFromCustomerEntityForSales(m);
-                if (m.getSegmentIds() != null)
-                    dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
-                return dto;
-            }).toList();
+
+    public List<CustomerDto> getAllCustomer(String state, String search) {
+        List<Customer> customers;
+        if (search != null && !search.isBlank()) {
+            customers = customerRepo.searchAllBySalesSupplierTrueList(search);
+            if (state != null && !state.isBlank()) {
+                customers = customers.stream().filter(c -> state.equalsIgnoreCase(c.getState())).toList();
+            }
+        } else if (state != null && !state.isBlank()) {
+            customers = customerRepo.findAllByStateAndBlockFalseAndSalesSupplierTrueAndDeletedFalse(state);
         } else {
-            return customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse().stream().map(m -> {
-                CustomerDto dto = mapFromCustomerEntityForSales(m);
-                if (m.getSegmentIds() != null)
-                    dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
-                return dto;
-            }).toList();
+            customers = customerRepo.findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
         }
+        return customers.stream().map(m -> {
+            CustomerDto dto = mapFromCustomerEntityForSales(m);
+            if (m.getSegmentIds() != null)
+                dto.setSegments(segmentationRepo.findAllByIdAndSalesSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForSales).toList());
+            return dto;
+        }).toList();
     }
 
     /**
@@ -636,12 +692,24 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
      * @param size The number of items per page.
      * @return A ContainWithPageInformation object containing the list of segmentations and pagination details.
      */
-    public ContainWithPageInformation getSegmentation(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Segmentation> segmentationPage = segmentationRepo.findAllAndSalesSupplierTrue(pageable);
-        List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream().map(this::mapFromSegmentEntityForSales).toList();
 
+    public ContainWithPageInformation getSegmentation(int page, int size, String search) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Segmentation> segmentationPage = (search != null && !search.isBlank())
+                ? segmentationRepo.searchAllBySalesSupplierTrue(search, pageable)
+                : segmentationRepo.findAllAndSalesSupplierTrue(pageable);
+        List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream().map(this::mapFromSegmentEntityForSales).toList();
         return new ContainWithPageInformation(segmentationList, new Pagination(segmentationPage.getNumber(), segmentationPage.getTotalElements(), segmentationPage.getTotalPages()));
+    }
+
+    public Map<String, List<SegmentationDTO>> getAllSegmentation(String search) {
+        if (search != null && !search.isBlank()) {
+            List<SegmentationDTO> all = segmentationRepo.searchAllBySalesSupplierTrueList(search).stream().map(this::mapFromSegmentEntityForSales).toList();
+            List<SegmentationDTO> customerList = all.stream().filter(SegmentationDTO::isCustomerId).toList();
+            List<SegmentationDTO> brokerList = all.stream().filter(SegmentationDTO::isBrokerId).toList();
+            return Map.of("customerSegmentationList", customerList, "brokerSegmentationList", brokerList);
+        }
+        return getAllSegmentation();
     }
 
     /**
@@ -707,7 +775,7 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
     }
 
     public Map<String, Object> getAlleBrokerCustomerAndSegmentation(String state) {
-        return Map.of("broker", getAllBroker(state), "customer", getAllCustomer(state), "segmentation", getAllSegmentation());
+        return Map.of("broker", getAllBroker(state, null), "customer", getAllCustomer(state, null), "segmentation", getAllSegmentation(null));
     }
 
     //    public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse() {
@@ -753,77 +821,76 @@ public class SalesBrokerCustomerAndSegmentationService extends BaseService {
 //
 //        return Map.of("broker", brokerDTOList, "customer", customerDTOList);
 //    }
-    public Map<String, Object> getAlleBrokerCustomerWithProductSaudaResponse() {
-        // Fetch all necessary entities at once (batch)
-        List<Customer> customerList = customerRepo.findAllByDeletedFalse();
-        List<Broker> brokerList = brokerRepo.findAllByDeletedFalse();
 
-        // Extract IDs
+    /**
+     * getAlleBrokerCustomerWithProductSaudaResponse - Retrieves all brokers and customers that have at
+     * least one SCHEDULED sauda response, with optional name/contact-number search and pagination.
+     *
+     * @param search optional keyword – matched against name, contactNumber, and whatsappNumber (case-insensitive)
+     * @param page   zero-based page index
+     * @param size   page size
+     * @return Map with keys {@code "broker"} and {@code "customer"}, each holding a
+     * {@link ContainWithPageInformation} with the paged list and pagination metadata.
+     */
+    public BrokerCustomerPagedResponse getAlleBrokerCustomerWithProductSaudaResponse(String search, int page, int size) {
+        // 1. Fetch matching entities (search applied at DB level)
+        List<Customer> customerList = StringUtils.hasLength(search)
+                ? customerRepo.searchAllByDeletedFalseList(search)
+                : customerRepo.findAllByDeletedFalse();
+
+        List<Broker> brokerList = StringUtils.hasLength(search)
+                ? brokerRepo.searchAllByDeletedFalseList(search)
+                : brokerRepo.findAllByDeletedFalse();
+
+        // 2. Extract IDs for batch sauda-response queries
         List<Long> customerIds = customerList.stream().map(Customer::getId).toList();
         List<Long> brokerIds = brokerList.stream().map(Broker::getId).toList();
 
-        // Batch-fetch all ProductSaudaResponses for customers and brokers
-        List<ProductSaudaResponse> customerSaudaResponses =
-                productSaudaResponseRepo.findAllByCustomerIdInAndOfficerStatusAndDeletedFalse(
-                        customerIds, ProductResponse.SCHEDULED);
+        // 3. Batch-fetch all SCHEDULED sauda responses
+        List<ProductSaudaResponse> customerSaudaResponses = customerIds.isEmpty() ? List.of()
+                : productSaudaResponseRepo.findAllByCustomerIdInAndOfficerStatusAndDeletedFalse(customerIds, ProductResponse.SCHEDULED);
+        List<ProductSaudaResponse> brokerSaudaResponses = brokerIds.isEmpty() ? List.of()
+                : productSaudaResponseRepo.findAllByBrokerIdInAndOfficerStatusAndDeletedFalse(brokerIds, ProductResponse.SCHEDULED);
 
-        List<ProductSaudaResponse> brokerSaudaResponses =
-                productSaudaResponseRepo.findAllByBrokerIdInAndOfficerStatusAndDeletedFalse(
-                        brokerIds, ProductResponse.SCHEDULED);
-
-        // Group responses by owning entity
+        // 4. Group responses by owner ID
         Map<Long, List<ProductSaudaResponse>> customerSaudaMap = customerSaudaResponses.stream()
                 .collect(Collectors.groupingBy(ProductSaudaResponse::getCustomerId));
-
         Map<Long, List<ProductSaudaResponse>> brokerSaudaMap = brokerSaudaResponses.stream()
                 .collect(Collectors.groupingBy(ProductSaudaResponse::getBrokerId));
 
-        // Map and filter Customer DTOs
-        List<CustomerDto> customerDTOList = customerList.parallelStream()
-                .map(customer -> {
-                    CustomerDto dto = modelMapper.map(customer, CustomerDto.class);
-                    List<ProductSaudaResponseDTO> respList = customerSaudaMap.getOrDefault(customer.getId(), List.of())
-                            .stream()
-                            .map(e -> {
-                                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
-                                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
-                                    response.getPurchaseOrderInformation().setBroker(null);
-                                    response.getPurchaseOrderInformation().setCustomer(null);
-                                    response.setResponseBy(null);
-                                }
-                                return response;
-                            })
-                            .toList();
-                    dto.setProductSaudaResponses(respList);
-                    return dto;
-                })
-                .filter(dto -> !dto.getProductSaudaResponses().isEmpty())
+        // 5. Map DTOs, filter to only those with at least one sauda
+        List<CustomerDto> allCustomerDTOs = customerList.parallelStream()
+                .map(customer -> modelMapper.map(customer, CustomerDto.class))
+                .filter(dto -> customerSaudaMap.containsKey(dto.getId()))
                 .toList();
 
-        // Map and filter Broker DTOs
-        List<BrokerDTO> brokerDTOList = brokerList.parallelStream()
-                .map(broker -> {
-                    BrokerDTO dto = modelMapper.map(broker, BrokerDTO.class);
-                    List<ProductSaudaResponseDTO> respList = brokerSaudaMap.getOrDefault(broker.getId(), List.of())
-                            .stream()
-                            .map(e -> {
-                                ProductSaudaResponseDTO response = super.mapFromProductSaudaResponseEntity(e);
-                                if (Objects.nonNull(response.getPurchaseOrderInformation())) {
-                                    response.getPurchaseOrderInformation().setBroker(null);
-                                    response.getPurchaseOrderInformation().setCustomer(null);
-                                    response.setResponseBy(null);
-                                }
-                                return response;
-                            })
-                            .toList();
-                    dto.setProductSaudaResponses(respList);
-                    return dto;
-                })
-                .filter(dto -> !dto.getProductSaudaResponses().isEmpty())
+        List<BrokerDTO> allBrokerDTOs = brokerList.parallelStream()
+                .map(broker -> modelMapper.map(broker, BrokerDTO.class))
+                .filter(dto -> brokerSaudaMap.containsKey(dto.getId()))
                 .toList();
 
-        // Compose response map
-        return Map.of("broker", brokerDTOList, "customer", customerDTOList);
+        // 6. In-memory pagination applied after "has-sauda" filter so counts are accurate
+        int customerFrom = page * size;
+        int customerTo = Math.min(customerFrom + size, allCustomerDTOs.size());
+        List<CustomerDto> pagedCustomers = customerFrom < allCustomerDTOs.size()
+                ? allCustomerDTOs.subList(customerFrom, customerTo)
+                : List.of();
+        long totalCustomerPages = size > 0 ? (long) Math.ceil((double) allCustomerDTOs.size() / size) : 0;
+
+        int brokerFrom = page * size;
+        int brokerTo = Math.min(brokerFrom + size, allBrokerDTOs.size());
+        List<BrokerDTO> pagedBrokers = brokerFrom < allBrokerDTOs.size()
+                ? allBrokerDTOs.subList(brokerFrom, brokerTo)
+                : List.of();
+        long totalBrokerPages = size > 0 ? (long) Math.ceil((double) allBrokerDTOs.size() / size) : 0;
+
+        return new BrokerCustomerPagedResponse(
+                Map.of("customer", pagedCustomers, "broker", pagedBrokers),
+                Map.of(
+                        "customer", new Pagination(page, allCustomerDTOs.size(), totalCustomerPages),
+                        "broker", new Pagination(page, allBrokerDTOs.size(), totalBrokerPages)
+                )
+        );
     }
 
     private List<Long> updateList(List<Long> Ids, Long newId) {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -9,14 +9,15 @@ package com.upheadmanagment.millmitra.controllers.setting;
 import com.upheadmanagment.millmitra.controllers.BaseController;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.exception.AppException;
-import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
-import com.upheadmanagment.millmitra.utils.FileUtilsService;
+import com.upheadmanagment.millmitra.service.file.FileHandelService;
+import com.upheadmanagment.millmitra.service.file.FileUploadService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -24,39 +25,9 @@ import java.util.Map;
 @RequestMapping("/")
 public class ImageController {
     @Autowired
-    private FileUtilsService fileUtilsService;
-
-    /**
-     * Retrieves an image by its file name.
-     *
-     * @param fileName the name of the image file to retrieve
-     * @return ResponseEntity containing the image file
-     * @implNote This endpoint retrieves an image file based on the provided file name.
-     * @apiNote {@code GET /img/get/{fileName}}
-     * @author SUNIT MAL
-     * @since 24-10-23
-     * @throws AppException if there is an error retrieving the file
-     */
-    @GetMapping("img/get/{fileName}")
-    public ResponseEntity<Object> getImage(@PathVariable String fileName) throws AppException {
-        return fileUtilsService.getFile(fileName);
-    }
-
-    /**
-     * Retrieves a document image by its file name.
-     *
-     * @param fileName the name of the document image file to retrieve
-     * @return ResponseEntity containing the document image file
-     * @implNote This endpoint retrieves a document image file based on the provided file name.
-     * @apiNote {@code GET /img/doc-img/get/{fileName}}
-     * @author SUNIT MAL
-     * @since 24-10-23
-     * @throws AppException if there is an error retrieving the file
-     */
-    @GetMapping("img/doc-img/get/{fileName}")
-    public ResponseEntity<Object> getDocsImage(@PathVariable String fileName) throws AppException {
-        return fileUtilsService.getDocFile(fileName);
-    }
+    private FileHandelService fileHandelService;
+    @Autowired
+    private FileUploadService fileUploadService;
 
     /**
      * Retrieves documents associated with a specific sauda ID.
@@ -67,11 +38,10 @@ public class ImageController {
      * @apiNote {@code GET /api/v1/mill-mitra/img/get/docs/{saudaId}}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws AppException if there is an error retrieving the documents
      */
-    @GetMapping("api/v1/mill-mitra/img/get/docs/{saudaId}")
-    public ResponseEntity<Object> getDocsBySaudaId(@PathVariable String saudaId) throws AppException {
-        return fileUtilsService.getDocsBySaudaId(saudaId);
+    @GetMapping(BaseController.BASE_URL_EXCEPT_TRAIL + "/img/get/docs")
+    public ResponseEntity<Object> getDocsBySaudaId(@RequestParam String saudaId) {
+        return new ResponseEntity<>(fileUploadService.getDocs(saudaId), HttpStatus.OK);
     }
 
     /**
@@ -83,16 +53,14 @@ public class ImageController {
      * @apiNote {@code POST /img/upload}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException              if an application-specific error occurs
      */
     @PostMapping("img/upload")
-    public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws InvalidArgumentException, AppException {
+    public ResponseEntity<Object> uploadImage(@RequestBody MultipartFile file) throws IOException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Image uploaded successfully");
         response.setData(Map.of(
-                "fileName", fileUtilsService.uploadFile(file)
+                "fileName", fileUploadService.uploadImageUsingClint(file).getPublicUrl()
         ));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -104,21 +72,30 @@ public class ImageController {
      * @param dirName    the directory name where the files will be uploaded
      * @param subDirName the sub-directory name where the files will be uploaded
      * @return ResponseEntity containing the status and message of the upload operation
+     * @throws AppException if an application-specific error occurs
      * @implNote This endpoint allows the upload of multiple document files.
      * @apiNote {@code POST /api/v1/mill-mitra/img/upload/docs}
      * @author SUNIT MAL
      * @since 24-10-23
-     * @throws InvalidArgumentException if the provided arguments are invalid
-     * @throws AppException              if an application-specific error occurs
      */
-    @PostMapping("api/v1/mill-mitra/img/upload/docs")
-    public ResponseEntity<Object> uploadDocs(@RequestBody List<MultipartFile> file, @RequestParam String dirName, @RequestParam String subDirName) throws InvalidArgumentException, AppException {
+    @PostMapping(BaseController.BASE_URL_EXCEPT_TRAIL + "/img/upload/docs")
+    public ResponseEntity<Object> uploadDocs(@RequestBody List<MultipartFile> file, @RequestParam String dirName, @RequestParam String subDirName) throws AppException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage("Document uploaded successfully");
         response.setData(Map.of(
-                "fileName", fileUtilsService.uploadMultipleFiles(file, dirName, subDirName)
+                "fileName", fileHandelService.uploadMultipleFiles(file, dirName, subDirName)
         ));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @DeleteMapping(BaseController.BASE_URL_EXCEPT_TRAIL + "/img/delete")
+    public ResponseEntity<Object> deleteFile(@RequestParam String fileName) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage("File deleted successfully");
+        fileUploadService.deleteFile(fileName);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }
+

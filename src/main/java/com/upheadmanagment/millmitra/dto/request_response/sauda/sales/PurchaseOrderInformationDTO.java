@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -9,12 +9,13 @@ package com.upheadmanagment.millmitra.dto.request_response.sauda.sales;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
+import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.DirectProductRequest;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -65,6 +66,7 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     private BigDecimal freightAmount;
     private BigDecimal additionalAmount;
     private BigDecimal discount;
+    private String discountUnit;
     private BigDecimal GST;
     private BigDecimal totalAmount;
 
@@ -76,9 +78,16 @@ public class PurchaseOrderInformationDTO extends BaseDTO {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
+    private LocalDateTime saudaExpiry;
+
     private ProductSaudaTermDTO saudaTerm;
     private String type;
     private boolean networkSauda;
     private boolean swapSauda;
     private String saudaId;
+    private boolean openSauda;
+    private BigDecimal totalQuantity;
+
+    private UserDTO officer;
 }

@@ -6,7 +6,10 @@
 
 package com.upheadmanagment.millmitra.configuration;
 
+import com.upheadmanagment.millmitra.telemetry.interceptor.TelemetryHandlerInterceptor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -15,7 +18,10 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * It configures resource handlers for serving static resources.
  */
 @Configuration
+@RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
+
+    private final TelemetryHandlerInterceptor telemetryHandlerInterceptor;
 
     /**
      * This method adds resource handlers to serve static resources from the specified locations.
@@ -27,5 +33,15 @@ public class WebConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/media/**")
                 .addResourceLocations("classpath:/static/media/");
+    }
+
+    /**
+     * Register the telemetry interceptor so pre-method errors (e.g. parameter
+     * type-conversion failures) are also captured in feature_usage_logs.
+     */
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(telemetryHandlerInterceptor)
+                .addPathPatterns("/api/**");
     }
 }

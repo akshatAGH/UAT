@@ -1,5 +1,5 @@
     /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -8,9 +8,11 @@
 
     import com.upheadmanagment.millmitra.controllers.BaseController;
     import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+    import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCatalogue;
     import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
     import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
     import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
+    import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
     import com.upheadmanagment.millmitra.utils.MassagesUtil;
     import lombok.extern.slf4j.Slf4j;
     import org.springframework.beans.factory.annotation.Autowired;
@@ -78,6 +80,7 @@
          * @since 21-07-25
          */
         @PostMapping("/create")
+        @TrackFeature("PRODUCT_CREATE")
         public ResponseEntity<Object> createProduct(@RequestBody ProductDTO productDTO) {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.createProduct(productDTO));
@@ -98,6 +101,7 @@
          * @since 21-07-25
          */
         @PutMapping("/update")
+        @TrackFeature("PRODUCT_UPDATE")
         public ResponseEntity<Object> updateProduct(@RequestBody ProductDTO productDTO) throws EntityNotFoundException {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.updateProductBagMapping(productDTO));
@@ -117,6 +121,7 @@
          * @since 21-07-25
          */
         @PutMapping("/update-all")
+        @TrackFeature("PRODUCT_BULK_UPDATE")
         public ResponseEntity<Object> updateBulkProduct(@RequestBody List<ProductDTO> productDTO) {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.bulkUpdateProduct(productDTO));
@@ -196,6 +201,65 @@
         public ResponseEntity<Object> getAllProductCategories() {
             GlobalResponse<Object> response = new GlobalResponse<>();
             response.setData(productService.getProductCategories());
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
+        /**
+         * Retrieves all product catalogues.
+         *
+         * @return ResponseEntity containing a GlobalResponse with the list of all product catalogues
+         * @implNote This endpoint fetches all product catalogues from the system.
+         * @apiNote {@code GET /api/v1/mill-mitra/product/get-product-categories}
+         * @author SUNIT MAL
+         * @since 11-12-25
+         */
+        @GetMapping("/get-product-categories")
+        public ResponseEntity<Object> getProductCatalogue() {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.getAllProductCatalogue());
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
+        /**
+         * Updates an existing product catalogue.
+         *
+         * @param productCatalogue the ProductCatalogue object containing updated details
+         * @return ResponseEntity containing a GlobalResponse with the updated product catalogue
+         * @throws EntityNotFoundException if the product catalogue to be updated is not found
+         * @implNote This endpoint allows the update of an existing product catalogue in the system.
+         * @apiNote {@code POST /api/v1/mill-mitra/product/update-product-categories}
+         * @author SUNIT MAL
+         * @since 11-12-25
+         */
+        @PostMapping("/update-product-categories")
+        @TrackFeature("PRODUCT_UPDATE_CATEGORIES")
+        public ResponseEntity<Object> updateProductCatalogue(@RequestBody ProductCatalogue productCatalogue) throws EntityNotFoundException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.updateProductCatalogue(productCatalogue));
+            response.setStatus(HttpStatus.OK.value());
+            response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+
+        /**
+         * Deletes a product catalogue by its ID.
+         *
+         * @param id the ID of the product catalogue to be deleted
+         * @return ResponseEntity containing a GlobalResponse with the deleted product catalogue
+         * @throws EntityNotFoundException if no product catalogue is found with the given ID
+         * @implNote This endpoint allows the soft deletion of a product catalogue record in the system.
+         * @apiNote {@code DELETE /api/v1/mill-mitra/product/delete-product-catalogue?id={id}}
+         * @author SUNIT MAL
+         * @since 11-12-25
+         */
+        @DeleteMapping("/delete-product-catalogue")
+        public ResponseEntity<Object> deleteProductCatalogue(@RequestParam Long id) throws EntityNotFoundException {
+            GlobalResponse<Object> response = new GlobalResponse<>();
+            response.setData(productService.deleteProductCatalogue(id));
             response.setStatus(HttpStatus.OK.value());
             response.setMessage(massagesUtil.languageProcess("global.success.message", null));
             return new ResponseEntity<>(response, HttpStatus.OK);

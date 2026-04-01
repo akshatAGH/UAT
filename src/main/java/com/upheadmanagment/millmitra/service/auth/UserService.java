@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -23,17 +23,18 @@ import com.upheadmanagment.millmitra.repository.auth.RoleRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserMillRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserRolesRepo;
+import com.upheadmanagment.millmitra.repository.auth.spec.UserSpecification;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.setting.MillService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
-import com.upheadmanagment.millmitra.utils.UserInformationFromCache;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -47,6 +48,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class UserService extends BaseService {
+    @Value("${system.username-sequence}")
+    private String usernameSequence;
     @Autowired
     private UserRepo userRepository;
     @Autowired
@@ -69,19 +72,18 @@ public class UserService extends BaseService {
     private MillService millService;
     @Autowired
     private CacheManager cacheManager;
-    @Autowired
-    private UserInformationFromCache userInformationFromCache;
 
     /**
      * Collects roles from the user and maps them to a list of strings.
      *
+     * @param role Optional role to filter users by
      * @return A list of role names.
      * @implNote This method retrieves all users from the repository, maps each user entity to a UserDTO,
      * @author SUNIT MAL
      * @since 09-12-25
      */
-    public List<UserDTO> findAllUser() {
-        return userRepository.findAllByDeletedFalse().stream().map(user -> {
+    public List<UserDTO> findAllUser(Roles role) {
+        return userRepository.findAll(UserSpecification.withFilters(role)).stream().map(user -> {
             // Map User to UserDTO
             UserDTO userDTO = modelMapper.map(user, UserDTO.class);
             // Map and process mill details
@@ -90,7 +92,10 @@ public class UserService extends BaseService {
             ).toList());
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
-
+            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
             return userDTO;
         }).toList();
     }
@@ -111,8 +116,11 @@ public class UserService extends BaseService {
                             userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(
                                     millService::mapFromMillEntity
                             ).toList());
-                            ArrayList<String> roles = new ArrayList<>();
                             userDTO.setRole(collectRoleBase(user));
+                            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+                            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
                             return userDTO;
                         }
                 )
@@ -139,6 +147,10 @@ public class UserService extends BaseService {
             userDTO.setAccessToken(userAuthProvider.createToken(user.getUsername()));
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
+            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
             userDTO.setMill(millRepo.findAllByIdAndDeletedFalse(
                             userMillRepo.findAllByUserIdAndDeletedFalse(
                                             user.getId())
@@ -212,6 +224,10 @@ public class UserService extends BaseService {
                 millService::mapFromMillEntity
         ).toList());
         userDTO.setRole(collectRoleBase(savedUser));
+        if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+            userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+        if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+            userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
         return userDTO;
     }
 
@@ -269,6 +285,10 @@ public class UserService extends BaseService {
                     millService::mapFromMillEntity
             ).toList());
             userDTO.setRole(collectRoleBase(updatedUser));
+            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
             return userDTO;
         } catch (Exception e) {
             throw new AppException(massagesUtil.languageProcess("UserService.forgetPassword.AppException.message", null));
@@ -292,7 +312,7 @@ public class UserService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getLastName(), user::setLastName);
         PartialUpdateUtil.updateIfNotNull(signUpDTO.getProfilePic(), user::setProfilePic);
 
-        List<UserRoles> existingUserRoles = userRolesRepo.findAllByUserId(user.getId());
+        List<UserRoles> existingUserRoles = userRolesRepo.findAllByUserIdAndDeletedFalse(user.getId());
         Set<Long> existingRoleIds = existingUserRoles.stream()
                 .map(UserRoles::getRoleId)
                 .collect(Collectors.toSet());
@@ -367,7 +387,10 @@ public class UserService extends BaseService {
         );
 
         responseDTO.setRole(collectRoleBase(updatedUser));
-
+        if (responseDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+        if (responseDTO.getRole().contains(Roles.SALE_HEAD.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_HEAD.name());
         return responseDTO;
     }
 
@@ -389,6 +412,10 @@ public class UserService extends BaseService {
                 millService::mapFromMillEntity
         ).toList());
         responseDTO.setRole(collectRoleBase(updatedUser));
+        if (responseDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+        if (responseDTO.getRole().contains(Roles.SALE_HEAD.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_HEAD.name());
         return responseDTO;
     }
 
@@ -407,7 +434,10 @@ public class UserService extends BaseService {
             ).toList());
             // Set user roles
             userDTO.setRole(collectRoleBase(user));
-
+            if (userDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+                userDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+            if (userDTO.getRole().contains(Roles.SALE_HEAD.name()))
+                userDTO.getBroker_role().add(Roles.SALE_HEAD.name());
             return userDTO;
         }).toList();
     }
@@ -430,6 +460,10 @@ public class UserService extends BaseService {
                 millService::mapFromMillEntity
         ).toList());
         responseDTO.setRole(collectRoleBase(updatedUser));
+        if (responseDTO.getRole().contains(Roles.SALE_MANAGER.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_MANAGER.name());
+        if (responseDTO.getRole().contains(Roles.SALE_HEAD.name()))
+            responseDTO.getBroker_role().add(Roles.SALE_HEAD.name());
         return responseDTO;
     }
 
@@ -454,7 +488,7 @@ public class UserService extends BaseService {
      */
     private String usernameGenerator(SignUpDTO signUpDto) {
         int randomNum = (int) (Math.random() * 99999);
-        String username = signUpDto.getFirstName().toLowerCase() + signUpDto.getLastName().toLowerCase() + randomNum;
+        String username = usernameSequence + signUpDto.getFirstName().toLowerCase() + signUpDto.getLastName().toLowerCase() + randomNum;
         if (userRepository.findByUsernameAndDeletedFalse(username).isPresent()) {
             return usernameGenerator(signUpDto);
         }

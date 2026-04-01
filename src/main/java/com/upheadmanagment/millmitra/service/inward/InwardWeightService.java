@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.service.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.GodownDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
@@ -30,6 +31,7 @@ import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
+import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.repository.inventory.ShortageMarginRepo;
 import com.upheadmanagment.millmitra.repository.inventory.WheatStockRepo;
 import com.upheadmanagment.millmitra.repository.inward.*;
@@ -111,6 +113,8 @@ public class InwardWeightService extends BaseService {
     private SaudaTermRepo saudaTermRepo;
     @Autowired
     private ShortageMarginRepo shortageMarginRepo;
+    @Autowired
+    private GodownRepo godownRepo;
 
     /**
      * createShipmentWeight
@@ -173,6 +177,7 @@ public class InwardWeightService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getWeightTime(), existingInwardWeight::setWeightTime);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getGrossWeight(), existingInwardWeight::setGrossWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getTareWeight(), existingInwardWeight::setTareWeight);
+        PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getExtraWeight(), existingInwardWeight::setExtraWeight);
         PartialUpdateUtil.updateIfNotNull(inwardWeightDTO.getNetWeight(), existingInwardWeight::setNetWeight);
 
         WheatStockEntity wheatStockEntity = wheatStockRepo.findByCreatedAtBetween(LocalDateTime.now().toLocalDate().atStartOfDay(), LocalDateTime.now())
@@ -429,10 +434,15 @@ public class InwardWeightService extends BaseService {
             brokerRepo.findById(inboundDetails.getBrokerId()).map(brokerPartyAndSegmentationService::mapFromBrokerEntityForPurchase).ifPresent(dto::setBroker);
         }
         if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntityForPurchase).ifPresent(dto::setParty);
+            partyRepo.findById(inboundDetails.getPartyId()).map(brokerPartyAndSegmentationService::mapFromPartyEntity).ifPresent(dto::setParty);
         }
         if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
             display.set(false);
+        }
+        if (inboundDetails.getGodownId() != null) {
+            godownRepo.findById(inboundDetails.getGodownId()).ifPresentOrElse(godown -> dto.setGodown(modelMapper.map(godown, GodownDTO.class)), () -> dto.setGodown(null));
+        } else {
+            dto.setGodown(null);
         }
         if (inboundDetails.getShipmentId() != null) {
             shipmentRepo.findById(inboundDetails.getShipmentId()).ifPresent(shipment -> dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class)));
@@ -467,6 +477,19 @@ public class InwardWeightService extends BaseService {
                 });
             } else {
                 dto.setIntermediateQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                display.set(false);
+            }
+        }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, true));
+            display.set(false);
+        } else {
+            if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setFinalQualityCheckReport(qualityCheckService.mapFromQualityCheckReportEntity(null, false));
                 display.set(false);
             }
         }
@@ -507,3 +530,4 @@ public class InwardWeightService extends BaseService {
         return dto;
     }
 }
+

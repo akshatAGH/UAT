@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -78,7 +78,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     public PartyDto updatePartyLanguagePreferenceByWhatsappNumber(String whatsappNumber, String languagePreference) throws EntityNotFoundException {
         Party party = partyRepo.findByWhatsappNumberAndDeletedFalse(whatsappNumber).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
         party.setLanguagePreference(languagePreference);
-        return mapFromPartyEntityForPurchase(partyRepo.save(party));
+        return mapFromPartyEntity(partyRepo.save(party));
     }
 
     /**
@@ -141,6 +141,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getAddressHindi(), existingBroker::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getContactNumber(), existingBroker::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getWhatsappNumber(), existingBroker::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(brokerDTO.getEmail(), existingBroker::setEmail);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getState(), existingBroker::setState);
         PartialUpdateUtil.updateIfNotNull(brokerDTO.getStateHindi(), existingBroker::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(brokerDTO.isFavourite(), existingBroker::setFavourite);
@@ -192,9 +193,13 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      * @param size The number of brokers per page.
      * @return A ContainWithPageInformation object containing the list of brokers and pagination details.
      */
-    public ContainWithPageInformation getAllBroker(int page, int size) {
+
+    public ContainWithPageInformation getAllBroker(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Broker> brokerPage = brokerRepo.findAllAndPurchaseSupplierTrueAndDeletedFalse(pageable);
+        String finalSearch = (search != null) ? search.trim() : null;
+        Page<Broker> brokerPage = (finalSearch != null && !finalSearch.isEmpty())
+                ? brokerRepo.searchAllByPurchaseSupplierTrue(finalSearch, pageable)
+                : brokerRepo.findAllAndPurchaseSupplierTrueAndDeletedFalse(pageable);
 
         List<BrokerDTO> brokerDTOS = brokerPage.getContent().stream()
                 .map(broker -> {
@@ -230,7 +235,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         BrokerDTO dto = mapFromBrokerEntityForPurchase(broker);
         if (broker.getSegmentIds() != null)
             dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(broker.getSegmentIds()).stream().map(this::mapFromSegmentEntityForPurchase).toList());
-        dto.setAssociatedParties(partyRepo.findAllByBrokerIdAndPurchaseSupplierTrue(id).stream().map(this::mapFromPartyEntityForPurchase).toList());
+        dto.setAssociatedParties(partyRepo.findAllByBrokerIdAndPurchaseSupplierTrue(id).stream().map(this::mapFromPartyEntity).toList());
         return dto;
     }
 
@@ -268,30 +273,25 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      * @param state The ID of the state to filter brokers by.
      * @return A list of BrokerDTO objects representing the brokers.
      */
-    public List<BrokerDTO> getAllBroker(String state) {
-        if (StringUtils.hasLength(state)) {
-            return brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(state).stream().map(
-                    m -> {
-                        BrokerDTO dto = mapFromBrokerEntityForPurchase(m);
-                        if (m.getSegmentIds() != null)
-                            dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(m.getSegmentIds()).stream().map(
-                                    this::mapFromSegmentEntityForPurchase
-                            ).toList());
-                        return dto;
-                    }
-            ).toList();
+
+    public List<BrokerDTO> getAllBroker(String state, String search) {
+        List<Broker> brokers;
+        if (search != null && !search.isBlank()) {
+            brokers = brokerRepo.searchAllByPurchaseSupplierTrueList(search);
+            if (StringUtils.hasLength(state)) {
+                brokers = brokers.stream().filter(b -> state.equalsIgnoreCase(b.getState())).toList();
+            }
+        } else if (StringUtils.hasLength(state)) {
+            brokers = brokerRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(state);
         } else {
-            return brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(
-                    m -> {
-                        BrokerDTO dto = mapFromBrokerEntityForPurchase(m);
-                        if (m.getSegmentIds() != null)
-                            dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(m.getSegmentIds()).stream().map(
-                                    this::mapFromSegmentEntityForPurchase
-                            ).toList());
-                        return dto;
-                    }
-            ).toList();
+            brokers = brokerRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse();
         }
+        return brokers.stream().map(m -> {
+            BrokerDTO dto = mapFromBrokerEntityForPurchase(m);
+            if (m.getSegmentIds() != null)
+                dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForPurchase).toList());
+            return dto;
+        }).toList();
     }
 
     /**
@@ -334,7 +334,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             party.setDeleted(false);
         party = partyRepo.save(party);
 
-        return mapFromPartyEntityForPurchase(party);
+        return mapFromPartyEntity(party);
     }
 
     /**
@@ -374,6 +374,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(partyDTO.getAddressHindi(), existingParty::setAddressHindi);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getContactNumber(), existingParty::setContactNumber);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getWhatsappNumber(), existingParty::setWhatsappNumber);
+        PartialUpdateUtil.updateIfNotNull(partyDTO.getEmail(), existingParty::setEmail);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getState(), existingParty::setState);
         PartialUpdateUtil.updateIfNotNull(partyDTO.getStateHindi(), existingParty::setStateHindi);
         PartialUpdateUtil.updateBooleanIfNotNull(partyDTO.isFavourite(), existingParty::setFavourite);
@@ -404,7 +405,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
             log.error("Error while updating broker", e);
             throw new AppException(massagesUtil.languageProcess("PartyService.updateBroker.AppException.message", null));
         }
-        return mapFromPartyEntityForPurchase(existingParty);
+        return mapFromPartyEntity(existingParty);
     }
 
     /**
@@ -418,7 +419,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
         party.setDeleted(true);
         partyRepo.save(party);
-        return mapFromPartyEntityForPurchase(party);
+        return mapFromPartyEntity(party);
     }
 
     /**
@@ -444,7 +445,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(updateList(existingParty.getSegmentIds(), partyDTO.getSegmentIds()), existingParty::setSegmentIds);
 
         Party finalParty = partyRepo.save(existingParty);
-        return mapFromPartyEntityForPurchase(finalParty);
+        return mapFromPartyEntity(finalParty);
     }
 
     /**
@@ -454,22 +455,22 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      * @param size The number of parties per page.
      * @return A ContainWithPageInformation object containing the list of parties and pagination details.
      */
-    public ContainWithPageInformation getAllParty(int page, int size) {
+
+    public ContainWithPageInformation getAllParty(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Party> partyPage = partyRepo.findAllAndPurchaseSupplierTrue(pageable);
+        String finalSearch = (search != null) ? search.trim() : null;
+        Page<Party> partyPage = (finalSearch != null && !finalSearch.isEmpty())
+                ? partyRepo.searchAllByPurchaseSupplierTrue(finalSearch, pageable)
+                : partyRepo.findAllAndPurchaseSupplierTrue(pageable);
 
         List<PartyDto> partyList = partyPage.getContent().stream()
                 .map(party -> {
-                    PartyDto dto = mapFromPartyEntityForPurchase(party);
-
-                    // Map brokers
+                    PartyDto dto = mapFromPartyEntity(party);
                     dto.setBrokers(
                             brokerRepo.findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds()).stream()
                                     .map(this::mapFromBrokerEntityForPurchase)
                                     .toList()
                     );
-
-                    // Map segments if present
                     if (party.getSegmentIds() != null) {
                         dto.setSegments(
                                 segmentationRepo.findAllByIdAndPurchaseSupplierTrue(party.getSegmentIds()).stream()
@@ -477,7 +478,6 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                                         .toList()
                         );
                     }
-
                     return dto;
                 })
                 .toList();
@@ -498,7 +498,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
     public PartyDto partGetById(Long id) throws EntityNotFoundException {
         Party party = partyRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PartyService.global.EntityNotFoundException.message", null)));
 
-        PartyDto dto = mapFromPartyEntityForPurchase(party);
+        PartyDto dto = mapFromPartyEntity(party);
         dto.setBrokers(
                 brokerRepo.findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds()).stream().map(
                         this::mapFromBrokerEntityForPurchase
@@ -521,7 +521,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         if (StringUtils.hasLength(state)) {
             return partyRepo.findAllByFavouriteAndStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(true, state).stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntityForPurchase(m);
+                        PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
                                 brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
                                         this::mapFromBrokerEntityForPurchase
@@ -537,7 +537,7 @@ public class BrokerPartyAndSegmentationService extends BaseService {
         } else {
             return partyRepo.findAllByFavouriteAndBlockFalseAndPurchaseSupplierTrue(true).stream().map(
                     m -> {
-                        PartyDto dto = mapFromPartyEntityForPurchase(m);
+                        PartyDto dto = mapFromPartyEntity(m);
                         dto.setBrokers(
                                 brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
                                         this::mapFromBrokerEntityForPurchase
@@ -559,40 +559,26 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      * @param state The ID of the state to filter parties by.
      * @return A list of PartyDto objects representing the parties.
      */
-    public List<PartyDto> getAllParty(String state) {
-        if (StringUtils.hasLength(state)) {
-            return partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(state).stream().map(
-                    m -> {
-                        PartyDto dto = mapFromPartyEntityForPurchase(m);
-                        dto.setBrokers(
-                                brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
-                                        this::mapFromBrokerEntityForPurchase
-                                ).toList()
-                        );
-                        if (m.getSegmentIds() != null)
-                            dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(m.getSegmentIds()).stream().map(
-                                    this::mapFromSegmentEntityForPurchase
-                            ).toList());
-                        return dto;
-                    }
-            ).toList();
+
+    public List<PartyDto> getAllParty(String state, String search) {
+        List<Party> parties;
+        if (search != null && !search.isBlank()) {
+            parties = partyRepo.searchAllByPurchaseSupplierTrueList(search);
+            if (StringUtils.hasLength(state)) {
+                parties = parties.stream().filter(p -> state.equalsIgnoreCase(p.getState())).toList();
+            }
+        } else if (StringUtils.hasLength(state)) {
+            parties = partyRepo.findAllByStateAndBlockFalseAndPurchaseSupplierTrueAndDeletedFalse(state);
         } else {
-            return partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse().stream().map(
-                    m -> {
-                        PartyDto dto = mapFromPartyEntityForPurchase(m);
-                        dto.setBrokers(
-                                brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(
-                                        this::mapFromBrokerEntityForPurchase
-                                ).toList()
-                        );
-                        if (m.getSegmentIds() != null)
-                            dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(m.getSegmentIds()).stream().map(
-                                    this::mapFromSegmentEntityForPurchase
-                            ).toList());
-                        return dto;
-                    }
-            ).toList();
+            parties = partyRepo.findAllByBlockFalseAndPurchaseSupplierTrueAndDeletedFalse();
         }
+        return parties.stream().map(m -> {
+            PartyDto dto = mapFromPartyEntity(m);
+            dto.setBrokers(brokerRepo.findAllByIdAndPurchaseSupplierTrue(m.getBrokerIds()).stream().map(this::mapFromBrokerEntityForPurchase).toList());
+            if (m.getSegmentIds() != null)
+                dto.setSegments(segmentationRepo.findAllByIdAndPurchaseSupplierTrue(m.getSegmentIds()).stream().map(this::mapFromSegmentEntityForPurchase).toList());
+            return dto;
+        }).toList();
     }
 
     /**
@@ -755,9 +741,12 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      * @param size The number of segmentations per page.
      * @return A ContainWithPageInformation object containing the list of segmentations and pagination details.
      */
-    public ContainWithPageInformation getSegmentation(int page, int size) {
+
+    public ContainWithPageInformation getSegmentation(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Segmentation> segmentationPage = segmentationRepo.findAllByPurchaseSupplierTrueAndDeletedFalse(pageable);
+        Page<Segmentation> segmentationPage = (search != null && !search.isBlank())
+                ? segmentationRepo.searchAllByPurchaseSupplierTrue(search, pageable)
+                : segmentationRepo.findAllByPurchaseSupplierTrueAndDeletedFalse(pageable);
 
         List<SegmentationDTO> segmentationList = segmentationPage.getContent().stream()
                 .map(this::mapFromSegmentEntityForPurchase)
@@ -767,6 +756,17 @@ public class BrokerPartyAndSegmentationService extends BaseService {
                 segmentationList,
                 new Pagination(segmentationPage.getNumber(), segmentationPage.getTotalElements(), segmentationPage.getTotalPages())
         );
+    }
+
+    public Map<String, List<SegmentationDTO>> getAllSegmentation(String search) {
+        if (search != null && !search.isBlank()) {
+            List<SegmentationDTO> all = segmentationRepo.searchAllByPurchaseSupplierTrueList(search).stream()
+                    .map(this::mapFromSegmentEntityForPurchase).toList();
+            List<SegmentationDTO> partyList = all.stream().filter(SegmentationDTO::isPartyId).toList();
+            List<SegmentationDTO> brokerList = all.stream().filter(SegmentationDTO::isBrokerId).toList();
+            return Map.of("partySegmentationList", partyList, "brokerSegmentationList", brokerList);
+        }
+        return getAllSegmentation();
     }
 
     /**
@@ -866,9 +866,9 @@ public class BrokerPartyAndSegmentationService extends BaseService {
      */
     public Map<String, Object> getAllBrokerPartyAndSegmentation(String state) {
         return Map.of(
-                "broker", getAllBroker(state),
-                "party", getAllParty(state),
-                "segmentation", getAllSegmentation()
+                "broker", getAllBroker(state, null),
+                "party", getAllParty(state, null),
+                "segmentation", getAllSegmentation(null)
         );
     }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -44,14 +44,15 @@ public class PartyController {
     @GetMapping("/get")
     public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                             @RequestParam(name = "size", defaultValue = "0", required = false) int size,
-                                            @RequestParam(name = "state", required = false) String state) {
+                                            @RequestParam(name = "state", required = false) String state,
+                                            @RequestParam(name = "search", required = false) String search) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (size == 0)
-            response.setData(brokerPartyAndSegmentationService.getAllBroker(state));
+            response.setData(brokerPartyAndSegmentationService.getAllParty(state, search));
         else
-            response.setData(brokerPartyAndSegmentationService.getAllParty(page, size));
+            response.setData(brokerPartyAndSegmentationService.getAllParty(page, size, search));
         return ResponseEntity.ok(response);
     }
 

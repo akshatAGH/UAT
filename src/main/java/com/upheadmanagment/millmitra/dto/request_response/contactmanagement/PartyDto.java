@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -38,6 +38,7 @@ public class PartyDto extends BaseDTO {
     private String profileImage;
     @RequireField(message = "Whatsapp number is required")
     private String whatsappNumber;
+    private String email;
     @RequireField(message = "State is required")
     private String state;
     private String stateHindi;
@@ -57,7 +58,6 @@ public class PartyDto extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private List<Long> segmentIds;
 
-
     private Long totalSauda;
 
     @JsonSerialize(using = BigDecimalToIntegerSerializer.class)
@@ -74,7 +74,6 @@ public class PartyDto extends BaseDTO {
     private boolean block;
     private String languagePreference;
     private String panNumber;
-    // TDS percentage applicable for this party
     private Double tdsPercentage;
 
     // Bank / payment account information
@@ -84,7 +83,4 @@ public class PartyDto extends BaseDTO {
     private String bankName;
     private String bankBranch;
     private String bankAddress;
-
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private BigDecimal yearlyTurnover;
 }

@@ -15,6 +15,12 @@ public record ExMillPriceDetails(
         String productSku,
         String productSkuHindi,
         BigDecimal pricePerQuintal,
-        BigDecimal pricePerBag
+        BigDecimal pricePerBag,
+        BigDecimal extraction,
+        BigDecimal bargain,
+        BigDecimal freight,
+        BigDecimal gst,
+        BigDecimal weightPerUnit,
+        BigDecimal noPerUnit
 ) {
 }

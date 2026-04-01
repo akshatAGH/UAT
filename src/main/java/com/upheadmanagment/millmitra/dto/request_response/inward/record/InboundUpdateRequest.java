@@ -26,6 +26,8 @@ public record InboundUpdateRequest(
         BigDecimal finalMoisture,
         BigDecimal finalRefraction,
         BigDecimal moistureDeduction,
-        BigDecimal reflectionDeduction
+        BigDecimal reflectionDeduction,
+        BigDecimal rtgsAmount,
+        BigDecimal rateDifference
 ) {
 }

@@ -551,7 +551,7 @@ public class SaudaService extends BaseService {
             if (s.getBrokerId() != null) {
                 dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
             } else if (s.getPartyId() != null) {
-                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
+                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
             }
             dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
             dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
@@ -641,7 +641,7 @@ public class SaudaService extends BaseService {
             dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
             supplierName = brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build()).getName();
         } else if (bhaavResponse.getPartyId() != null) {
-            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
+            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
             supplierName = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build()).getName();
         }
         dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
@@ -755,7 +755,7 @@ public class SaudaService extends BaseService {
                     if (s.getBrokerId() != null) {
                         dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
                     } else if (s.getPartyId() != null) {
-                        dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
+                        dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
                     }
                     dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
                     dto.setMill(millRepo.findAllById(bhaavBookRepo.findById(s.getBhaavBookId()).orElse(BhaavBook.builder().build()).getMillIds()).stream().map(millService::mapFromMillEntity).toList());
@@ -830,7 +830,7 @@ public class SaudaService extends BaseService {
         if (bhaavResponse.getBrokerId() != null) {
             dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
         } else if (bhaavResponse.getPartyId() != null) {
-            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
+            dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
         }
         dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
@@ -1062,7 +1062,7 @@ public class SaudaService extends BaseService {
             dto.setBroker(brokerDTO);
         } else if (finalBhaavResponse.getPartyId() != null) {
             Party party = partyRepo.findById(finalBhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = super.mapFromPartyEntityForPurchase(party);
+            PartyDto partyDto = super.mapFromPartyEntity(party);
 
             dto.setParty(partyDto);
         }
@@ -1161,7 +1161,7 @@ public class SaudaService extends BaseService {
             dto.setBroker(brokerDTO);
         } else if (bhaavResponse.getPartyId() != null) {
             Party party = partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = this.mapFromPartyEntityForPurchase(party);
+            PartyDto partyDto = this.mapFromPartyEntity(party);
 
             dto.setParty(partyDto);
         }
@@ -1289,7 +1289,7 @@ public class SaudaService extends BaseService {
             dto.setBroker(brokerDTO);
         } else if (finalBhaavResponse.getPartyId() != null) {
             Party party = partyRepo.findById(finalBhaavResponse.getPartyId()).orElse(Party.builder().build());
-            PartyDto partyDto = this.mapFromPartyEntityForPurchase(party);
+            PartyDto partyDto = this.mapFromPartyEntity(party);
             supplierName = partyDto.getName();
             dto.setParty(partyDto);
         }
@@ -1545,7 +1545,7 @@ public class SaudaService extends BaseService {
             if (s.getBrokerId() != null) {
                 dto.setBroker(brokerPartyAndSegmentationService.mapFromBrokerEntityForPurchase(brokerRepo.findById(s.getBrokerId()).orElse(Broker.builder().build())));
             } else if (s.getPartyId() != null) {
-                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntityForPurchase(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
+                dto.setParty(brokerPartyAndSegmentationService.mapFromPartyEntity(partyRepo.findById(s.getPartyId()).orElse(Party.builder().build())));
             }
             dto.setStateName(stateService.mapFromStateEntity(stateRepo.findById(s.getState()).orElseGet(() -> State.builder().build())));
             dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(s.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));

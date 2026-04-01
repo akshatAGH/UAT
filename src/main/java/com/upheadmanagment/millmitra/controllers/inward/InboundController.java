@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -8,15 +8,17 @@ package com.upheadmanagment.millmitra.controllers.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.upheadmanagment.millmitra.controllers.BaseController;
-import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundUpdateRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
+import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.service.inward.InboundService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -149,6 +151,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
+    @TrackFeature("INWARD_SUMMARY_COLLECT")
     @GetMapping("/get-inward-summary")
     public ResponseEntity<Object> getInwardSummery(@RequestParam(name = "date", required = false) LocalDateTime date,
                                                    @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
@@ -164,6 +167,17 @@ public class InboundController {
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/voucher-up/preview")
+    public GlobalResponse<Object> previewPurchaseVoucher(
+            @RequestParam LocalDateTime fromDate,
+            @RequestParam LocalDateTime toDate) throws JsonProcessingException {
+
+        List<TallyPurchaseVoucher> vouchers =
+                inboundService.getPurchaseVoucherPreview(fromDate, toDate);
+
+        return GlobalResponse.of(200, vouchers, "Tally voucher preview fetched successfully");
     }
 
     /**
@@ -238,6 +252,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
+    @TrackFeature("TRUCK_PAYMENT_MAKE")
     @PutMapping("/payment-complete")
     public ResponseEntity<Object> updatePaymentStatus(@RequestBody PaymentRequest paymentRequest) throws EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -280,6 +295,7 @@ public class InboundController {
      * @author SUNIT MAL
      * @since 24-07-25
      */
+    @TrackFeature("CLAIM_INFORMATION_UPDATE")
     @PutMapping("/update-claim-information")
     public ResponseEntity<Object> updateClaimInformation(@RequestBody ClaimInformation claimInformation,
                                                          @RequestParam(name = "inboundId") Long inboundId,
@@ -315,6 +331,39 @@ public class InboundController {
                 toDate != null ? toDate.withHour(23).withMinute(59).withSecond(59) : LocalDateTime.now().with(LocalTime.MAX),
                 count
         ));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @RequestMapping(
+            value = "/assign-godown",
+            method = {RequestMethod.POST, RequestMethod.PATCH}
+    )
+    public ResponseEntity<Object> updateGodown(@RequestParam Long inboundId, @RequestParam Long godownId) throws EntityNotFoundException {
+        inboundService.godownAssign(inboundId, godownId);
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setData(null);
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /**
+     * getAverageQc
+     * <p>
+     * Retrieves the average quality check details for a given shipment ID.
+     * <p>
+     * Logic:
+     * - Calls the service to calculate average QC values.
+     *
+     * @param shipmentId the ID of the shipment
+     * @return ResponseEntity containing the average QC details
+     */
+    @GetMapping("/average-qc")
+    public ResponseEntity<Object> getAverageQc(@RequestParam Long shipmentId) {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(inboundService.getAverageQcByShipmentId(shipmentId));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

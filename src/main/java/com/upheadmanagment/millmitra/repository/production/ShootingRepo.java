@@ -55,5 +55,4 @@ public interface ShootingRepo extends JpaRepository<Shooting, Long> {
         Long count = countByShiftIdAndAssociatedMillIds(shiftId, millIds);
         return count != null && count > 0;
     }
-
 }

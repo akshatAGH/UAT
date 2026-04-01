@@ -17,8 +17,8 @@ import com.upheadmanagment.millmitra.repository.contactmanagement.TransporterRep
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSMSRecordRepo;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSaudaRepo;
 import com.upheadmanagment.millmitra.repository.setting.RegionRepo;
+import com.upheadmanagment.millmitra.service.contactmanagement.TransportService;
 import com.upheadmanagment.millmitra.service.setting.sales.RegionService;
-import com.upheadmanagment.millmitra.service.transport.TransportService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

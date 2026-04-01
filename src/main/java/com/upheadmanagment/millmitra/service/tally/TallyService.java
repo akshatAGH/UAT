@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,21 +7,37 @@
 package com.upheadmanagment.millmitra.service.tally;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
+import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.ProductSaudaTermDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.Products;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TallySalesRequest;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.repository.dispatch.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -40,6 +56,9 @@ public class TallyService extends BaseService {
     private RestTemplate restTemplate;
     @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    @Lazy
+    private DispatchDeliveryRepo dispatchDeliveryRepo;
 
     /**
      * Method to check the handshake with Tally.
@@ -172,16 +191,16 @@ public class TallyService extends BaseService {
             if (response.getStatusCode().is2xxSuccessful()) {
                 JsonNode data = response.getBody();
                 if (response.getBody() == null || response.getBody().get("response") == null) {
-                    return super.readFromFile("purchase-ledger.json");
+                    return super.readFromFile();
                 }
-                super.saveToFile("purchase-ledger.json", data);
+                super.saveToFile(data);
                 return data;
             }
         } catch (Exception e) {
             log.error("Tally fetch failed, reading from file. Error: {}", e.getMessage());
         }
 
-        return super.readFromFile("purchase-ledger.json");
+        return super.readFromFile();
     }
 
     /**
@@ -231,6 +250,242 @@ public class TallyService extends BaseService {
         } catch (Exception e) {
             log.error("Error during sending Tally sale voucher: {}", e.getMessage());
         }
+    }
+
+    // ── Sales Voucher Preview ────────────────────────────────────────────────
+
+    /**
+     * Builds a preview list of {@link TallySalesRequest} objects from all dispatch deliveries
+     * on the given date.  No authentication context is required; this method queries directly
+     * via the repository and uses the inherited {@code mapFromDispatchDeliveryEntity} mapper.
+     *
+     * @param date any timestamp on the target day (time component is ignored)
+     * @return list of sales voucher requests ready for Tally, split by {@code isInvoice}
+     */
+    public List<TallySalesRequest> getSalesVoucherPreview(LocalDateTime date) {
+        LocalDateTime from = date.toLocalDate().atStartOfDay();
+        LocalDateTime to = date.toLocalDate().atTime(23, 59, 59);
+
+        return dispatchDeliveryRepo.findAllByCreatedAtBetweenAndDeletedFalse(from, to)
+                .stream()
+                .map(entity -> mapToTallySalesRequest(mapFromDispatchDeliveryEntity(entity)))
+                .toList();
+    }
+
+    /**
+     * Maps a single {@link DispatchDeliveryDTO} to a {@link TallySalesRequest}.
+     * <ul>
+     *   <li>Party info (name, GSTIN, pincode, address, state, city) is taken from the linked Customer.</li>
+     *   <li>Transport info (truck, bilty, e-way bill, distance) is taken from the delivery log and dispatch entity.</li>
+     *   <li>Payment terms (dueDateDays) are resolved from the associated {@code ProductSaudaTerm}.</li>
+     *   <li>Tax info (igstRate, outputTaxLedger) is sourced from the first product's GST percentage and the dispatch entity.</li>
+     *   <li>Products are flattened from all delivery-log entries, enriched with HSN/GST fields from {@code ProductBagMapping}.</li>
+     * </ul>
+     */
+    private TallySalesRequest mapToTallySalesRequest(DispatchDeliveryDTO dispatch) {
+        Map<Long, BigDecimal> priceByProductId = new HashMap<>();
+        String brokerCode = null;
+        String partyLedger = dispatch.getSenderName();
+
+        // Party / customer fields
+        String partyName = null;
+        String partyGstin = null;
+        String partyPincode = null;
+        String addressLine1 = null;
+        String addressLine2 = null;
+        String stateName = null;
+        String billToPlace = null;
+
+        if (dispatch.getProductSaudaResponseDTO() != null) {
+            ProductSaudaResponseDTO sauda = dispatch.getProductSaudaResponseDTO();
+
+            if (sauda.getBroker() != null) {
+                brokerCode = sauda.getBroker().getTallyBrokerCode();
+            }
+
+            if (sauda.getCustomer() != null) {
+                CustomerDto customer = sauda.getCustomer();
+
+                // Prefer Tally-specific ledger name; fall back to display name
+                partyName = StringUtils.hasLength(customer.getTallyPartyLedger())
+                        ? customer.getTallyPartyLedger()
+                        : customer.getName();
+
+                // partyLedger follows the same Tally-first priority as partyName
+                partyLedger = partyName;
+
+                partyGstin = customer.getGstNumber();
+                partyPincode = ""; // TODO : Pincode Missing
+                addressLine1 = customer.getAddress();
+                stateName = customer.getState();
+                billToPlace = ""; // TODO : Missing this data
+
+                // addressLine2: "STATE, MOB.- XXXXXXXXXX"
+                StringBuilder adl2 = new StringBuilder();
+                if (StringUtils.hasLength(customer.getState())) {
+                    adl2.append(customer.getState());
+                }
+                if (StringUtils.hasLength(customer.getContactNumber())) {
+                    if (adl2.length() > 0) adl2.append(", ");
+                    adl2.append("MOB.- ").append(customer.getContactNumber());
+                }
+                if (adl2.length() > 0) {
+                    addressLine2 = adl2.toString();
+                }
+            }
+
+            // Per-product prices already populated by mapFromDirectDispatchEntity
+            if (sauda.getPurchaseOrderInformation() != null
+                    && sauda.getPurchaseOrderInformation().getProduct() != null) {
+                sauda.getPurchaseOrderInformation().getProduct().forEach(pbm -> {
+                    if (pbm.getId() != null && pbm.getProduct() != null
+                            && pbm.getProduct().getUnitPricePerQuintal() != null) {
+                        priceByProductId.put(pbm.getId(), pbm.getProduct().getUnitPricePerQuintal());
+                    }
+                });
+            }
+
+            // Single-product sauda fallback
+            if (sauda.getProduct() != null && sauda.getProduct().getId() != null
+                    && sauda.getProductUnitPrice() != null) {
+                priceByProductId.putIfAbsent(sauda.getProduct().getId(), sauda.getProductUnitPrice());
+            }
+        }
+
+        // Payment due days from ProductSaudaTerm
+        String dueDateDays = null;
+        if (dispatch.getProductSaudaResponseId() != null) {
+            ProductSaudaTermDTO term = getProductSaudaTerm(dispatch.getProductSaudaResponseId());
+            if (term != null && term.getPaymentDays() > 0) {
+                dueDateDays = term.getPaymentDays() + " Days";
+            }
+        }
+
+        // Flatten products across all delivery-log entries
+        List<Products> products = dispatch.getDeliveryLog() == null ? List.of()
+                : dispatch.getDeliveryLog().stream()
+                .filter(log -> log.getDispatchProducts() != null)
+                .flatMap(log -> log.getDispatchProducts().stream())
+                .map(dp -> buildProduct(dp, priceByProductId))
+                .toList();
+
+        // Transport fields
+        String truckNumber = null;
+        String transporterName = null;
+        // TODO: shippedBy — no dedicated entity field exists for "shipped-by" description (e.g. "Party Self Vehicle").
+        //       Currently falls back to transporterName. Add a shippedBy field to DispatchDelivery or DeliveryLog entity.
+        String shippedBy = null;
+        if (dispatch.getDeliveryLog() != null && !dispatch.getDeliveryLog().isEmpty()) {
+            truckNumber = dispatch.getDeliveryLog().get(0).getTruckName();
+            transporterName = dispatch.getDeliveryLog().get(0).getTransporterName();
+            shippedBy = transporterName;
+        }
+
+        // TODO: destination — Customer entity has city and state but no district column.
+        //       The full destination format "CITY, DISTRICT, STATE" cannot be composed without a district field.
+        //       Add a district field to the Customer entity to complete this mapping.
+        // Destination: compose from city + state (district is unavailable)
+        String destination = null;
+        StringBuilder dest = new StringBuilder();
+        if (StringUtils.hasLength(billToPlace)) dest.append(billToPlace);
+        if (StringUtils.hasLength(stateName)) {
+            if (dest.length() > 0) dest.append(", ");
+            dest.append(stateName);
+        }
+        if (dest.length() > 0) destination = dest.toString();
+
+        // IGST rate: taken from the first dispatched product's gstPercentage
+        BigDecimal igstRate = null;
+        if (dispatch.getDeliveryLog() != null && !dispatch.getDeliveryLog().isEmpty()) {
+            var firstLog = dispatch.getDeliveryLog().get(0);
+            if (firstLog.getDispatchProducts() != null && !firstLog.getDispatchProducts().isEmpty()) {
+                ProductBagMappingDTO pbm = firstLog.getDispatchProducts().get(0).getProduct();
+                if (pbm != null && pbm.getGstPercentage() != null) {
+                    igstRate = pbm.getGstPercentage();
+                }
+            }
+        }
+
+        return TallySalesRequest.builder()
+                .date(dispatch.getCreatedAt())
+                .reference(dispatch.getProductSaudaResponseDTO() != null
+                        ? dispatch.getProductSaudaResponseDTO().getProductSaudaId() : null)
+                .partyName(partyName)
+                .partyLedger(partyLedger)
+                .partyGstin(partyGstin)
+                .partyPincode(partyPincode)
+                .addressLine1(addressLine1)
+                .addressLine2(addressLine2)
+                .stateName(stateName)
+                .billToPlace(billToPlace)
+                .shipToPlace(billToPlace)
+                .consigneeState(stateName)
+                .consigneePincode(partyPincode)
+                .consigneeGstin(partyGstin)
+                .truckNumber(truckNumber)
+                .transporterName(transporterName)
+                .shippedBy(shippedBy)
+                .biltyNo(dispatch.getBiltyNo())
+                .destination(destination)
+                .distance("")  // TODO : Missing this data
+                .ewayBillNumber("")  // TODO : Missing this data
+                .dueDateDays(dueDateDays)
+                .igstRate(igstRate)
+                .outputTaxLedger("OUTPUT IGST")
+                .brokerCode(brokerCode)
+                .products(products)
+                .isInvoice(Boolean.TRUE.equals(dispatch.getInvoice()))
+                .build();
+    }
+
+    private Products buildProduct(DispatchProductsRecordDTO dp, Map<Long, BigDecimal> priceByProductId) {
+        ProductBagMappingDTO pbm = dp.getProduct();
+        ProductDTO productDTO = pbm != null ? pbm.getProduct() : null;
+
+        String productName = dp.getProductName();
+        BigDecimal productPrice = priceByProductId.getOrDefault(dp.getProductId(), null);
+        BigDecimal packets = dp.getQuantity();
+        BigDecimal productQuantity = packets;
+        String productSalesAccount = null;
+        String productBhaav = productPrice != null ? productPrice.toPlainString() : null;
+
+        if (productDTO != null) {
+            String tallyName = productDTO.getTallyItemName();
+            productName = StringUtils.hasLength(tallyName) ? tallyName : productDTO.getProductSku();
+            productSalesAccount = productDTO.getTallySalesAccountName();
+
+            // Prefer pbm.getBagWeight() — it is explicitly populated from ProductBagMapping.bagWeight
+            // by mapFromProductBagMapping().  ProductDTO.bagWeight is 0 because the underlying
+            // Products entity does not carry a bagWeight column.
+            double bagWeight = (pbm != null && pbm.getBagWeight() != null)
+                    ? pbm.getBagWeight().doubleValue()
+                    : productDTO.getBagWeight();
+            if (bagWeight > 0 && packets != null) {
+                productQuantity = packets
+                        .multiply(BigDecimal.valueOf(bagWeight))
+                        .divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN);
+            }
+        }
+
+        if (!StringUtils.hasLength(productName)) {
+            productName = dp.getProductName();
+        }
+
+        return Products.builder()
+                .productName(productName)
+                .productPrice(productPrice)
+                .packets(packets)
+                .productQuantity(productQuantity)
+                // TODO: productGoDown — no entity field currently stores the go-down / location name.
+                //       Add a goDown field to DispatchProductsRecord or DeliveryLog entity and map here.
+                .productGoDown(null)
+                .productSalesAccount(productSalesAccount)
+                .batchNumber(Objects.requireNonNullElse(dp.getId(), 0L))
+                .productBhaav(productBhaav)
+                // TODO: manufactureDate — no manufacture/production date is stored on any dispatch entity.
+                //       Add a manufactureDate field to DispatchProductsRecord or ProductBagMapping entity and map here.
+                .manufactureDate(null)
+                .build();
     }
 
 }

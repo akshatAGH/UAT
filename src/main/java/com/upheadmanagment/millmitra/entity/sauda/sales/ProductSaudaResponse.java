@@ -7,8 +7,8 @@
 package com.upheadmanagment.millmitra.entity.sauda.sales;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
-import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import com.upheadmanagment.millmitra.enums.global.MassageStatus;
+import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
@@ -79,6 +79,7 @@ public class ProductSaudaResponse extends BaseEntity {
     private MassageStatus sendMassageStatus = MassageStatus.NONE;
 
     private LocalDateTime expectedDeliveryDate;
+    private LocalDateTime saudaExpiry;
     private boolean directDispatch;
     private boolean directRequest;
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,8 +32,6 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
 
     Optional<ProductBagMapping> findByIdAndDeletedFalse(Long productId);
 
-    boolean existsByIdAndDeletedFalse(Long id);
-
     @Query(value = "SELECT DISTINCT p FROM ProductBagMapping p WHERE p.id IN :ids AND p.deleted = false")
     List<ProductBagMapping> findAllByIdsAndDeletedFalse(List<Long> ids);
 
@@ -45,4 +44,5 @@ public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, 
             @Param("productNamePart") String productNamePart
     );
 
+    List<ProductBagMapping> findAllByIdIn(Collection<Long> ids);
 }

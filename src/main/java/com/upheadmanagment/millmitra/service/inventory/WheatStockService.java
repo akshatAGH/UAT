@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -33,8 +33,11 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 @Service
 public class WheatStockService extends BaseService {
@@ -178,38 +181,42 @@ public class WheatStockService extends BaseService {
      * @param requestDate the date for which the stock statement is requested; if null, the current date is used
      * @param millIds     the list of mill IDs to filter the data; if null, data for all mills is considered
      * @return a list of {@link StockStatementDTO} containing the stock statements
-     * @throws JsonProcessingException if an error occurs while processing JSON data
      */
-    private List<StockStatementDTO> getStockStatement(LocalDateTime requestDate, List<Long> millIds) throws JsonProcessingException {
+    private List<StockStatementDTO> getStockStatement(LocalDateTime requestDate, List<Long> millIds) {
         requestDate = Objects.requireNonNullElse(requestDate, LocalDateTime.now()).toLocalDate().atStartOfDay();
         List<ProductBagMappingDTO> productBagMappingDTO = productBagMappingRepo.findAllByDeletedFalse().stream().map(super::mapFromProductBagMapping).toList();
-        LocalDateTime finalRequestDate = requestDate;
+        Map<Long, StockStatement> latestStockMap = stockStatementRepo.findLatestStockStatementsForAllProductsByDate(requestDate.withHour(23).withMinute(59).withSecond(59)).stream()
+                .collect(Collectors.toMap(StockStatement::getProductBagMappingId, stockStatement -> stockStatement));
         return productBagMappingDTO.stream().map(
                 productBagMapping -> {
-                    StockStatement stock;
-                    StockStatementDTO stockStatementDTO;
-                    Optional<StockStatement> statementOptional = stockStatementRepo.findByProductBagMappingIdAndCreatedAtBetweenAndDeletedFalse(productBagMapping.getId(), finalRequestDate, finalRequestDate.withHour(23).withMinute(59).withSecond(59));
-                    stock = statementOptional.orElseGet(() -> stockStatementRepo.findTop1ByProductBagMappingIdAndDeletedFalseAndCreatedAtLessThanEqualOrderByCreatedAtDesc(productBagMapping.getId(), finalRequestDate.withHour(23).withMinute(59).withSecond(59)).orElse(StockStatement.builder().build()));
-                    if (statementOptional.isPresent()) {
-                        stockStatementDTO = modelMapper.map(stock, StockStatementDTO.class);
-                    } else {
-                        stockStatementDTO = StockStatementDTO.builder()
-                                .opening(Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO)
-                                        .add(Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO))
-                                        .subtract(Objects.requireNonNullElse(stock.getConsumption(), BigDecimal.ZERO)))
-                                .production(BigDecimal.ZERO)
-                                .consumption(BigDecimal.ZERO)
-                                .build();
-                    }
-                    stockStatementDTO.setProductBagMappingId(productBagMapping.getId());
-                    stockStatementDTO.setProductBagMapping(productBagMapping);
-                    stockStatementDTO.setClosing(
-                            Objects.requireNonNullElse(stock.getOpening(), BigDecimal.ZERO)
-                                    .add(Objects.requireNonNullElse(stock.getProduction(), BigDecimal.ZERO))
-                                    .subtract(Objects.requireNonNullElse(stock.getConsumption(), BigDecimal.ZERO))
+                    Optional<StockStatement> optional = latestStockMap.containsKey(productBagMapping.getId()) ?
+                            Optional.ofNullable(latestStockMap.get(productBagMapping.getId())) :
+                            Optional.empty();
+
+                    AtomicReference<StockStatementDTO> stockStatementDTO = new AtomicReference<>(StockStatementDTO.builder()
+                            .opening(BigDecimal.ZERO)
+                            .production(BigDecimal.ZERO)
+                            .repackagingIn(BigDecimal.ZERO)
+                            .adjustment(BigDecimal.ZERO)
+                            .dispatch(BigDecimal.ZERO)
+                            .build());
+
+                    optional.ifPresent(stockStatement ->
+                            stockStatementDTO.set(modelMapper.map(stockStatement, StockStatementDTO.class))
                     );
 
-                    return stockStatementDTO;
+                    stockStatementDTO.get().setProductBagMappingId(productBagMapping.getId());
+                    stockStatementDTO.get().setProductBagMapping(productBagMapping);
+                    stockStatementDTO.get().setClosing(
+                            Objects.requireNonNullElse(stockStatementDTO.get().getOpening(), BigDecimal.ZERO)
+                                    .add(Objects.requireNonNullElse(stockStatementDTO.get().getProduction(), BigDecimal.ZERO))
+                                    .add(Objects.requireNonNullElse(stockStatementDTO.get().getRepackagingIn(), BigDecimal.ZERO))
+                                    .subtract(Objects.requireNonNullElse(stockStatementDTO.get().getDispatch(), BigDecimal.ZERO))
+                                    .add(Objects.requireNonNullElse(stockStatementDTO.get().getAdjustment(), BigDecimal.ZERO))
+                    );
+                    stockStatementDTO.get().setProductName(productBagMapping.getProductSKU());
+                    stockStatementDTO.get().setProductSKU(productBagMapping.getProductSKU());
+                    return stockStatementDTO.get();
                 }).toList();
     }
 

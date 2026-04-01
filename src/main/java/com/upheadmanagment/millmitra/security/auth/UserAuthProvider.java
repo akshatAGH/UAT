@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -89,7 +89,7 @@ public class UserAuthProvider {
         Date validity = new Date(now.getTime() + validityInMilliseconds);
         List<String> role;
         User user = userInformationFromCache.getUserFromCache(username);
-        List<UserRoles> userRoleMapper = userRolesRepo.findAllByUserId(user.getId());
+        List<UserRoles> userRoleMapper = userRolesRepo.findAllByUserIdAndDeletedFalse(user.getId());
         if (userRoleMapper == null) {
             role = List.of();
         } else {

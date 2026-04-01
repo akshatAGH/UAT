@@ -7,9 +7,7 @@
 package com.upheadmanagment.millmitra.repository.inward;
 
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
-import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
-import com.upheadmanagment.millmitra.repository.helper.YearlyDeal;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -118,6 +116,8 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     Optional<Long> findIdByUnloadingReportId(Long unloadingReportId);
 
     Optional<InboundDetails> findByUnloadingReportId(Long unloadingReportId);
+
+    Optional<InboundDetails> findTopByShipmentIdAndDeletedFalseOrderByCreatedAtDesc(Long shipmentId);
 
     Optional<InboundDetails> findByInwardWeightIdAndDeletedFalse(Long inwardWeightId);
 
@@ -248,34 +248,4 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate,
             @Param("millIds") String millIds);
-
-    @Query("""
-            SELECT b FROM InboundDetails b
-            LEFT JOIN Shipment s ON b.shipmentId = s.id
-            WHERE s.supplierEntity.id = :partyId
-            AND b.createdAt > :createdAt
-            AND b.saudaStatus IN :saudaStatus
-            AND b.deleted = false
-            """)
-    List<InboundDetails> findAllByPartyIdAndCreatedAtAfter(
-            @Param("partyId") Long partyId,
-            @Param("createdAt") LocalDateTime createdAt,
-            @Param("saudaStatus") List<SaudaStatus> saudaStatus);
-
-    @Query("""
-            SELECT new com.upheadmanagment.millmitra.repository.helper.YearlyDeal(
-                b, sb, st, s
-            ) FROM InboundDetails b
-            LEFT JOIN Shipment s ON b.shipmentId = s.id
-            LEFT JOIN SaudaBook sb ON b.saudaId = sb.id
-            LEFT JOIN SaudaTerm st ON sb.bhaavResponseId = st.bhaavResponseId
-            WHERE s.supplierEntity.id = :partyId
-            AND b.createdAt > :createdAt
-            AND b.saudaStatus IN :saudaStatus
-            AND b.deleted = false
-            """)
-    List<YearlyDeal> findByPartyIdAndCreatedAtAfter(
-            @Param("partyId") Long partyId,
-            @Param("createdAt") LocalDateTime createdAt,
-            @Param("saudaStatus") List<SaudaStatus> saudaStatus);
 }

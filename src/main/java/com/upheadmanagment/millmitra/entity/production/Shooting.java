@@ -44,6 +44,7 @@ public class Shooting extends BaseEntity {
     private String shiftId;
     private String shootingTime;
     private BigDecimal dryWheatMoisture;
+    private BigDecimal wheatMoisture;
 
     @Column(columnDefinition = "json")
     @Convert(converter = MapSerializerBigDecimalAndBigDecimal.class)

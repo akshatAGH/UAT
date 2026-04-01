@@ -32,7 +32,7 @@ public class CustomRoleChecker {
     private UserRolesRepo userRolesRepo;
     @Autowired
     private RoleRepo roleRepo;
-    
+
     public boolean hasRole(String role) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {

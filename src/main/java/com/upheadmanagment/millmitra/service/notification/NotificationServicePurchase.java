@@ -14,8 +14,11 @@ import com.upheadmanagment.millmitra.entity.sauda.purchase.BhaavResponse;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.event.purchase.*;
+import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.SegmentationRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
+import com.upheadmanagment.millmitra.repository.setting.StateRepo;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +43,14 @@ public class NotificationServicePurchase {
     private ApplicationEventPublisher applicationEventPublisher;
     @Autowired
     private SaudaBookRepo saudaBookRepo;
+    @Autowired
+    private BrokerRepo brokerRepo;
+    @Autowired
+    private PartyRepo partyRepo;
+    @Autowired
+    private MailSender mailSender;
+    @Autowired
+    private StateRepo stateRepo;
 
     /**
      * sendNetworkMessage - Sends a network message and optionally a notification.
@@ -99,6 +110,7 @@ public class NotificationServicePurchase {
     /**
      * sendApproveMassageSend - Sends an approval message.
      * Logic: Publishes a WhatsApp approval message event with additional details like truck number, price, and delivery date.
+     * Also sends an email notification to the broker/party.
      *
      * @param sendTo        The PurchaseSuppliersId object representing the recipient.
      * @param bhaavResponse The BhaavResponse entity containing response details.
@@ -109,13 +121,19 @@ public class NotificationServicePurchase {
     @Async
     public void sendApproveMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, int truckNumber, BigDecimal price, LocalDateTime deliveryDate) {
         SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build());
+
+        // Send WhatsApp notification
         WhatsAppApproveMessageEvent event = new WhatsAppApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook, truckNumber, price, deliveryDate);
         applicationEventPublisher.publishEvent(event);
+
+        // Send Email notification
+        sendPurchaseSaudaEmail(sendTo, saudaBook, truckNumber, price, deliveryDate);
     }
 
     /**
      * sendDirectApproveMassageSend - Sends an approval message.
      * Logic: Publishes a WhatsApp approval message event with additional details like truck number, price, and delivery date.
+     * Also sends an email notification to the broker/party.
      *
      * @param sendTo        The PurchaseSuppliersId object representing the recipient.
      * @param bhaavResponse The BhaavResponse entity containing response details.
@@ -126,8 +144,66 @@ public class NotificationServicePurchase {
     @Async
     public void sendDirectApproveMassageSend(PurchaseSuppliersId sendTo, BhaavResponse bhaavResponse, int truckNumber, BigDecimal price, LocalDateTime deliveryDate, String saudaId, Long millId) {
         SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaBook.builder().build());
+
+        // Send WhatsApp notification
         WhatsAppDirectApproveMessageEvent event = new WhatsAppDirectApproveMessageEvent(this, sendTo, bhaavResponse, saudaBook, truckNumber, price, deliveryDate, millId, saudaId);
         applicationEventPublisher.publishEvent(event);
+
+        // Send Email notification
+        sendPurchaseSaudaEmail(sendTo, saudaBook, truckNumber, price, deliveryDate);
+    }
+
+    /**
+     * sendPurchaseSaudaEmail - Sends email notification for purchase sauda creation.
+     * Logic: Retrieves broker/party details and sends an email with sauda information.
+     *
+     * @param sendTo       The PurchaseSuppliersId object representing the recipient.
+     * @param saudaBook    The SaudaBook entity containing sauda details.
+     * @param truckNumber  The number of trucks.
+     * @param price        The price per quintal.
+     * @param deliveryDate The expected delivery date.
+     */
+    private void sendPurchaseSaudaEmail(PurchaseSuppliersId sendTo, SaudaBook saudaBook, int truckNumber, BigDecimal price, LocalDateTime deliveryDate) {
+        try {
+            String stateName = stateRepo.findById(Objects.requireNonNullElse(saudaBook.getState(), 0L))
+                    .map(state -> state.getStateName())
+                    .orElse("--");
+
+            // Mill name - using a default value since bhaav book context would need additional lookup
+            final String millName = "Mill Mitra";
+
+            if (Objects.nonNull(sendTo.brokerId())) {
+                brokerRepo.findById(sendTo.brokerId()).ifPresent(broker ->
+                        mailSender.sendPurchaseSaudaCreationEmail(
+                                broker.getEmail(),
+                                broker.getName(),
+                                saudaBook.getSaudaId(),
+                                truckNumber,
+                                price,
+                                stateName,
+                                millName,
+                                deliveryDate
+                        )
+                );
+            }
+
+            if (Objects.nonNull(sendTo.partyId())) {
+                partyRepo.findById(sendTo.partyId()).ifPresent(party ->
+                        mailSender.sendPurchaseSaudaCreationEmail(
+                                party.getEmail(),
+                                party.getName(),
+                                saudaBook.getSaudaId(),
+                                truckNumber,
+                                price,
+                                stateName,
+                                millName,
+                                deliveryDate
+                        )
+                );
+            }
+        } catch (Exception e) {
+            log.error("Error sending purchase sauda email notification: {}", e.getMessage(), e);
+        }
     }
 
     /**

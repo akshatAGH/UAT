@@ -7,5 +7,5 @@
 package com.upheadmanagment.millmitra.enums.purchase.form;
 
 public enum SuffixFiledType {
-    TEXT, NUMBER, DATE, DATE_TIME;
+    TEXT, NUMBER, DATE, DATE_TIME
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,8 +7,8 @@
 package com.upheadmanagment.millmitra.entity.inward;
 
 import com.upheadmanagment.millmitra.entity.BaseEntity;
-import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.serializer.ListSerializerLong;
 import jakarta.persistence.*;
 import lombok.*;
@@ -33,11 +33,13 @@ import java.util.List;
 public class InboundDetails extends BaseEntity {
     private Long brokerId;
     private Long partyId;
+    private Long godownId;
     private Long shipmentId;
     private Long saudaId;
     private Long unloadingReportId;
     private Long initialQualityCheckReportId;
     private Long intermediateQualityCheckReportId;
+    private Long finalQualityCheckReportId;
     private Long inwardWeightId;
     private BigDecimal paymentAmount;
     private BigDecimal deductedPaymentAmount;
@@ -69,6 +71,9 @@ public class InboundDetails extends BaseEntity {
     private BigDecimal finalRefraction;
     private BigDecimal moistureDeduction;
     private BigDecimal reflectionDeduction;
+
+    private BigDecimal rtgsAmount;
+    private BigDecimal rateDifference;
 
     private LocalDateTime paymentCompletionTime;
 

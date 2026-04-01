@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -46,6 +46,7 @@ public class PurchaseOrderInformation extends BaseEntity {
     private BigDecimal freightAmount;
     private BigDecimal additionalAmount;
     private BigDecimal discount;
+    private String discountUnit;
     private BigDecimal GST;
     private BigDecimal totalAmount;
 
@@ -54,7 +55,7 @@ public class PurchaseOrderInformation extends BaseEntity {
     private String supplierName;
 
     private LocalDateTime expectedDeliveryDate;
+    private LocalDateTime saudaExpiry;
     private boolean networkSauda;
     private boolean swapSauda;
 }
-

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -11,13 +11,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.upheadmanagment.millmitra.dto.request_response.BaseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
-import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.CustomerDto;
-import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
 import com.upheadmanagment.millmitra.enums.global.MassageStatus;
+import com.upheadmanagment.millmitra.enums.sales.DeliveryType;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.serializer.BigDecimalToDoubleSerializer;
 import lombok.*;
@@ -64,7 +64,7 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private LocalDateTime responseTimeStamps;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS", timezone = "Asia/Kolkata")
     private LocalDateTime expectedDeliveryDate;
-    
+
     private String productSaudaId;
     private ProductResponse supplierStatus;
     private ProductResponse officerStatus;
@@ -101,4 +101,6 @@ public class ProductSaudaResponseDTO extends BaseDTO {
     private boolean directRequest;
 
     private ProductSaudaTermDTO saudaTerm;
+    private boolean openSauda;
+    private BigDecimal totalQuantity;
 }

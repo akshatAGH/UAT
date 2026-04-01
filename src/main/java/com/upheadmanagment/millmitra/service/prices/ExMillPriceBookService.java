@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -61,6 +61,8 @@ public class ExMillPriceBookService extends BaseService {
     private MessageSource messageSource;
     @Autowired
     private FirebaseService firebaseService;
+    @Autowired
+    private RealizationService realizationService;
 
     /**
      * Method: save
@@ -93,6 +95,10 @@ public class ExMillPriceBookService extends BaseService {
             exMillPrice.setUnitPricePerBag(exMillPriceBookDTO.getUnitPricePerBag());
         }
         exMillPrice = exMillPriceRepo.save(exMillPrice);
+
+        // Sync realizations when ex-mill price changes
+        realizationService.onExMillPriceChange(exMillPrice.getMillId());
+
         return mapFromExMillPriceEntity(exMillPrice);
     }
 
@@ -128,6 +134,12 @@ public class ExMillPriceBookService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getMillId(), existingExMillPrice::setMillId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getProductBagMappingId(), existingExMillPrice::setProductBagMappingId);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getUnitPricePerQuintal(), existingExMillPrice::setUnitPricePerQuintal);
+        PartialUpdateUtil.updateIfNotNull(priceBookDTO.getExtraction(), existingExMillPrice::setExtraction);
+        PartialUpdateUtil.updateIfNotNull(priceBookDTO.getBargain(), existingExMillPrice::setBargain);
+        PartialUpdateUtil.updateIfNotNull(priceBookDTO.getFreight(), existingExMillPrice::setFreight);
+        PartialUpdateUtil.updateIfNotNull(priceBookDTO.getGst(), existingExMillPrice::setGst);
+        PartialUpdateUtil.updateIfNotNull(priceBookDTO.getWeightPerUnit(), existingExMillPrice::setWeightPerUnit);
+        PartialUpdateUtil.updateIfNotNull(priceBookDTO.getNoPerUnit(), existingExMillPrice::setNoPerUnit);
         existingExMillPrice.setUnitPricePerBag(BigDecimal.ZERO);
         ExMillPrice finalExistingExMillPrice = existingExMillPrice;
 
@@ -143,6 +155,10 @@ public class ExMillPriceBookService extends BaseService {
         }
 
         existingExMillPrice = exMillPriceRepo.save(finalExistingExMillPrice);
+
+        // Sync realizations when ex-mill price changes
+        realizationService.onExMillPriceChange(existingExMillPrice.getMillId());
+
         return mapFromExMillPriceEntity(existingExMillPrice);
     }
 
@@ -213,6 +229,10 @@ public class ExMillPriceBookService extends BaseService {
         ExMillPrice exMillPrice = exMillPriceRepo.findById(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("exMillPriceBook.notFound", null)));
         exMillPrice.setDeleted(true);
         exMillPrice = exMillPriceRepo.save(exMillPrice);
+
+        // Sync realizations when ex-mill price is deleted
+        realizationService.onExMillPriceChange(exMillPrice.getMillId());
+
         return mapFromExMillPriceEntity(exMillPrice);
     }
 
@@ -226,7 +246,7 @@ public class ExMillPriceBookService extends BaseService {
      *
      * @return A response containing the Ex-Mill Price Format and the last update timestamp.
      */
-    public ResponseWithLastUpdate<ExMillPriceFormat> getExMillPriceFormat() {
+    public ResponseWithLastUpdate<ExMillPriceFormat> getExMillPriceFormat(String name) {
         List<ExMillPrice> exMillPrices = exMillPriceRepo.findAllByDeletedFalse();
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByDeletedFalse();
 
@@ -237,8 +257,17 @@ public class ExMillPriceBookService extends BaseService {
             mills = millRepo.findAllByIdInAndDeletedFalse(userAuthProvider.getUserDetails().getMills());
         }
 
+        if (StringUtils.hasText(name)) {
+            String search = name.toLowerCase();
+            productBagMappings = productBagMappings.stream()
+                    .filter(p -> (p.getProduct().getProductName() != null && p.getProduct().getProductName().toLowerCase().contains(search)) ||
+                            (p.getProduct().getProductNameHindi() != null && p.getProduct().getProductNameHindi().toLowerCase().contains(search)))
+                    .toList();
+        }
+
+        final List<ProductBagMapping> filteredMappings = productBagMappings;
         List<ExMillPriceFormat> priceFormats = mills.stream().map(mill -> {
-            List<ExMillPriceDetails> details = productBagMappings.stream().map(product -> {
+            List<ExMillPriceDetails> details = filteredMappings.stream().map(product -> {
                 ExMillPrice exMillPrice = exMillPrices.stream()
                         .filter(p -> p.getMillId().equals(mill.getId()) &&
                                 p.getProductBagMappingId().equals(product.getId()))
@@ -252,7 +281,13 @@ public class ExMillPriceBookService extends BaseService {
                         LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
                         product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + messageSource.getMessage("global.weight.name", null, Language.HINDI.getLocale()),
                         exMillPrice != null ? exMillPrice.getUnitPricePerQuintal() : null,
-                        exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null
+                        exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null,
+                        exMillPrice != null ? exMillPrice.getExtraction() : null,
+                        exMillPrice != null ? exMillPrice.getBargain() : null,
+                        exMillPrice != null ? exMillPrice.getFreight() : null,
+                        exMillPrice != null ? exMillPrice.getGst() : null,
+                        exMillPrice != null ? exMillPrice.getWeightPerUnit() : null,
+                        exMillPrice != null ? exMillPrice.getNoPerUnit() : null
                 );
             }).collect(Collectors.toList());
 
@@ -297,6 +332,102 @@ public class ExMillPriceBookService extends BaseService {
         } else {
             throw new AppException(massagesUtil.languageProcess("global.revision.error", null));
         }
+    }
+
+    public List<ExMillPriceBookDTO> generateExMillPrice(Long millId) {
+
+        // Validate millId
+        if (millId == null || !millRepo.existsById(millId)) {
+            return Collections.emptyList();
+        }
+
+        // Fetch all product bag mappings which have calculation fields set
+        List<ProductBagMapping> mappings = productBagMappingRepo.findAllByDeletedFalse();
+        List<ProductBagMapping> calculableMappings = mappings.stream()
+                .filter(p -> p.getParentProductBagMapping() != null)
+                .filter(p -> p.getOperation() != null && p.getOperation() != ArithmeticOperation.NONE)
+                .filter(p -> p.getOperationValue() != null)
+                .toList();
+
+        List<ExMillPriceBookDTO> result = new ArrayList<>();
+        Set<Long> processed = new HashSet<>();
+
+        // Iteratively compute while progress is possible to handle multi-level dependencies
+        boolean progress;
+        int guard = 0;
+        do {
+            progress = false;
+            guard++;
+            for (ProductBagMapping child : calculableMappings) {
+                if (processed.contains(child.getId())) {
+                    continue;
+                }
+                ProductBagMapping parent = child.getParentProductBagMapping();
+                if (parent == null) {
+                    continue;
+                }
+                // Find parent ExMillPrice for the given mill (must be present or computed in previous iterations)
+                Optional<ExMillPrice> parentPriceOpt = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(parent.getId(), millId);
+                if (parentPriceOpt.isEmpty()) {
+                    // Parent not available yet; will be retried in next iteration if it becomes available
+                    continue;
+                }
+
+                ExMillPrice parentPrice = parentPriceOpt.get();
+                // If parent price (per quintal) is null, skip updating this child for now
+                if (parentPrice.getUnitPricePerQuintal() == null) {
+                    continue;
+                }
+                BigDecimal parentQuintal = parentPrice.getUnitPricePerQuintal();
+                BigDecimal opValue = child.getOperationValue();
+                ArithmeticOperation op = child.getOperation();
+
+                // Apply operation on unitPricePerQuintal
+                BigDecimal childQuintal;
+                switch (op) {
+                    case ADDITION -> childQuintal = parentQuintal.add(opValue);
+                    case SUBTRACTION -> childQuintal = parentQuintal.subtract(opValue);
+                    case MULTIPLICATION -> childQuintal = parentQuintal.multiply(opValue);
+                    case DIVISION -> {
+                        if (opValue.compareTo(BigDecimal.ZERO) == 0) {
+                            // Avoid division by zero; skip
+                            continue;
+                        }
+                        childQuintal = parentQuintal.divide(opValue, 3, RoundingMode.HALF_UP);
+                    }
+                    case NONE -> {
+                        // No calculation; skip
+                        continue;
+                    }
+                    default -> {
+                        // Unknown operation; skip
+                        continue;
+                    }
+                }
+
+                // Compute per bag price using child bag weight
+                BigDecimal childPerBag = BigDecimal.valueOf(super.calculatePerBagPrice(
+                        childQuintal.doubleValue(),
+                        child.getBagWeight()
+                ));
+
+                // Upsert child ExMillPrice
+                Optional<ExMillPrice> existingChildOpt = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(child.getId(), millId);
+                ExMillPrice childPrice = existingChildOpt.orElseGet(ExMillPrice::new);
+                childPrice.setMillId(millId);
+                childPrice.setProductBagMappingId(child.getId());
+                childPrice.setUnitPricePerQuintal(childQuintal);
+                childPrice.setUnitPricePerBag(childPerBag);
+
+                ExMillPrice saved = exMillPriceRepo.save(childPrice);
+                result.add(mapFromExMillPriceEntity(saved));
+                processed.add(child.getId());
+                progress = true;
+            }
+            // Guard against infinite loops in case of cycles; we break after size+2 iterations
+        } while (progress && guard <= calculableMappings.size() + 2);
+
+        return result;
     }
 
     /**

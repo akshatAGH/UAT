@@ -7,9 +7,9 @@
 package com.upheadmanagment.millmitra.service.tally;
 
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
-import com.upheadmanagment.millmitra.entity.TemporaryLeader;
+import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
-import com.upheadmanagment.millmitra.repository.helper.TemporaryLeaderRepo;
+import com.upheadmanagment.millmitra.repository.tally.TemporaryLeaderRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
@@ -18,8 +18,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -36,62 +37,69 @@ public class TemporaryLeaderService extends BaseService {
     private MassagesUtil massagesUtil;
 
     /**
-     * Maps a TemporaryLeader entity to a TemporaryLeaderDTO.
+     * Creates or updates TemporaryLeader entities based on the provided list of TemporaryLeaderDTOs.
      * <p>
      * Logic:
-     * 1. Uses ModelMapper to convert the TemporaryLeader entity to a TemporaryLeaderDTO.
-     * 2. Sets the id of the DTO to the id of the entity.
-     * 3. Returns the mapped TemporaryLeaderDTO.
-     * <p>
-     * Conditions:
-     * - The TemporaryLeader entity must not be null.
-     * - Same name should not be used for different TemporaryLeader entities.
+     * 1. If the input list is null or empty, return an empty list.
+     * 2. Normalize the names from the input DTOs to ensure case-insensitive matching.
+     * 3. Fetch existing TemporaryLeader entities from the repository that match the normalized names.
+     * 4. Create a map of existing TemporaryLeader entities for quick lookup by normalized name.
+     * 5. Iterate through the input DTOs and determine whether to create a new entity or update an existing one:
+     *    - If an entity with the same normalized name exists, update its fields using non-null values from the DTO.
+     *    - If no such entity exists, create a new TemporaryLeader entity from the DTO.
+     * 6. Save all created or updated entities to the repository.
+     * 7. Map the saved entities back to TemporaryLeaderDTOs and return the list of DTOs.
      *
-     * @param requestLeader the TemporaryLeader entity to map
-     * @return the mapped TemporaryLeaderDTO
+     * @param requestLeaders the list of TemporaryLeaderDTOs to be created or updated
+     * @return a list of TemporaryLeaderDTOs representing the created or updated temporary leaders
      */
     @Transactional
-    public TemporaryLeaderDTO createTemporaryLeader(TemporaryLeaderDTO requestLeader) {
-        Optional<TemporaryLeader> existLeader = temporaryLeaderRepo.findByNameIgnoreCase(requestLeader.getName().strip());
-        if (existLeader.isPresent()) {
-            return mapFromTemporaryLeaderEntity(existLeader.get());
+    public List<TemporaryLeaderDTO> createOrUpdateTemporaryLeaders(List<TemporaryLeaderDTO> requestLeaders) {
+        if (requestLeaders == null || requestLeaders.isEmpty()) {
+            return Collections.emptyList();
         }
 
-        TemporaryLeader temporaryLeader = modelMapper.map(requestLeader, TemporaryLeader.class);
+        // Normalize names
+        List<String> names = requestLeaders.stream()
+                .map(r -> r.getName().strip().toLowerCase())
+                .toList();
 
-        TemporaryLeader savedTemporaryLeader = temporaryLeaderRepo.save(temporaryLeader);
-        return mapFromTemporaryLeaderEntity(savedTemporaryLeader);
-    }
+        // Fetch all existing records with same names
+        List<TemporaryLeader> existingLeaders = temporaryLeaderRepo.findByNameInIgnoreCase(names);
 
-    /**
-     * Maps a TemporaryLeader entity to a TemporaryLeaderDTO.
-     * <p>
-     * Logic:
-     * 1. Uses ModelMapper to convert the TemporaryLeader entity to a TemporaryLeaderDTO.
-     * 2. Updates the id of the DTO to the id of the entity.
-     * 3. Returns the mapped TemporaryLeaderDTO.
-     *
-     * @param requestLeader the TemporaryLeader entity to map
-     * @return the mapped TemporaryLeaderDTO
-     */
-    @Transactional
-    public TemporaryLeaderDTO updateTemporaryLeader(TemporaryLeaderDTO requestLeader) throws EntityNotFoundException {
-        TemporaryLeader temporaryLeader;
-        if (requestLeader.getId() != null) {
-            temporaryLeader = temporaryLeaderRepo.findByIdAndDeletedFalse(requestLeader.getId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TemporaryLeaderService.global.EntityNotFound.message", null)));
-        } else {
-            return createTemporaryLeader(requestLeader);
-        }
-        PartialUpdateUtil.updateIfNotNull(requestLeader.getName(), temporaryLeader::setName);
-        PartialUpdateUtil.updateIfNotNull(requestLeader.getParent(), temporaryLeader::setParent);
-        PartialUpdateUtil.updateIfNotNull(requestLeader.getGstNo(), temporaryLeader::setGstNo);
-        PartialUpdateUtil.updateIfNotNull(requestLeader.getPanNumber(), temporaryLeader::setPanNumber);
-        PartialUpdateUtil.updateIfNotNull(requestLeader.getState(), temporaryLeader::setState);
-        PartialUpdateUtil.updateIfNotNull(requestLeader.getPincode(), temporaryLeader::setPincode);
-        PartialUpdateUtil.updateIfNotNull(requestLeader.getAddress(), temporaryLeader::setAddress);
+        Map<String, TemporaryLeader> existingMap = existingLeaders.stream()
+                .collect(Collectors.toMap(
+                        e -> e.getName().strip().toLowerCase(),
+                        e -> e
+                ));
 
-        temporaryLeader = temporaryLeaderRepo.save(temporaryLeader);
-        return mapFromTemporaryLeaderEntity(temporaryLeader);
+        List<TemporaryLeader> entitiesToSave = requestLeaders.stream()
+                .map(request -> {
+                    String key = request.getName().strip().toLowerCase();
+                    TemporaryLeader entity;
+
+                    // if name exists -> ALTER (revive if soft-deleted), otherwise -> CREATE
+                    if (existingMap.containsKey(key)) {
+                        entity = existingMap.get(key);
+                        // Revive soft-deleted record so it becomes visible again
+                        entity.setDeleted(false);
+                        PartialUpdateUtil.updateIfNotNull(request.getParent(), entity::setParent);
+                        PartialUpdateUtil.updateIfNotNull(request.getGstNo(), entity::setGstNo);
+                        PartialUpdateUtil.updateIfNotNull(request.getPanNumber(), entity::setPanNumber);
+                        PartialUpdateUtil.updateIfNotNull(request.getState(), entity::setState);
+                        PartialUpdateUtil.updateIfNotNull(request.getPincode(), entity::setPincode);
+                        PartialUpdateUtil.updateIfNotNull(request.getAddress(), entity::setAddress);
+                    } else {
+                        entity = modelMapper.map(request, TemporaryLeader.class);
+                    }
+                    return entity;
+                }).collect(Collectors.toList());
+
+        List<TemporaryLeader> saved = temporaryLeaderRepo.saveAll(entitiesToSave);
+
+        return saved.stream()
+                .map(this::mapFromTemporaryLeaderEntity)
+                .toList();
     }
 
     /**
@@ -106,7 +114,9 @@ public class TemporaryLeaderService extends BaseService {
      */
     public List<TemporaryLeaderDTO> getAllTemporaryLeader() {
 
-        return temporaryLeaderRepo.findAllByDeletedFalse().stream().map(this::mapFromTemporaryLeaderEntity).collect(Collectors.toList());
+        return temporaryLeaderRepo.findAllByDeletedFalse().stream()
+                .map(this::mapFromTemporaryLeaderEntity)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -123,7 +133,8 @@ public class TemporaryLeaderService extends BaseService {
      */
     @Transactional
     public TemporaryLeaderDTO deleteTemporaryLeader(Long id) throws EntityNotFoundException {
-        TemporaryLeader temporaryLeader = temporaryLeaderRepo.findByIdAndDeletedFalse(id).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TemporaryLeaderService.global.EntityNotFound.message", null)));
+        TemporaryLeader temporaryLeader = temporaryLeaderRepo.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("TemporaryLeaderService.global.EntityNotFound.message", null)));
 
         temporaryLeader.setDeleted(true);
         TemporaryLeader updatedTemporaryLeader = temporaryLeaderRepo.save(temporaryLeader);

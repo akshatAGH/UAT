@@ -33,4 +33,34 @@ public class ExMillPrice extends BaseEntity {
 
     private BigDecimal unitPricePerQuintal;
     private BigDecimal unitPricePerBag;
+
+    /**
+     * Extraction percentage or amount depending on domain.
+     */
+    private BigDecimal extraction;
+
+    /**
+     * Bargain or negotiation adjustment.
+     */
+    private BigDecimal bargain;
+
+    /**
+     * Freight component.
+     */
+    private BigDecimal freight;
+
+    /**
+     * GST percentage or amount.
+     */
+    private BigDecimal gst;
+
+    // Optional product unit metadata
+    private BigDecimal weightPerUnit;
+
+    private BigDecimal noPerUnit;
 }
+
+/*
+    REALIZATION : Calculate from unitPricePerQuintal * extraction/100
+    NET RATE : unitPricePerQuintal + bargain + freight
+*/

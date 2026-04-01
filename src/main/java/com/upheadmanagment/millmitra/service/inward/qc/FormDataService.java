@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -501,10 +501,14 @@ public class FormDataService {
                         StringBuilder aggregatedAnswers = new StringBuilder();
                         matchingAnswers.forEach(userAnswer -> aggregatedAnswers.append(userAnswer.getAnswer()).append("; "));
                         questionsAnswersDTO.setAnswer(aggregatedAnswers.toString().trim());
+
                     }
                     return questionsAnswersDTO;
                 }).toList();
                 QuestionDTO questionDTOResponse = modelMapper.map(questions, QuestionDTO.class);
+                userAnswersMap.getOrDefault(questions.getId(), List.of()).forEach(userAnswer -> {
+                    questionDTOResponse.setUserAnswer(userAnswer.getAnswer());
+                });
                 questionDTOResponse.setQuestionsAnswersDTOS(questionAnswers);
                 return questionDTOResponse;
             }).toList();

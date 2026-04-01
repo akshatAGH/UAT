@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -45,6 +45,12 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true AND b.deleted = false")
     Page<Party> findAllAndPurchaseSupplierTrue(Pageable pageable);
 
+    @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    Page<Party> searchAllByPurchaseSupplierTrue(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT b FROM Party b WHERE b.purchaseSupplier = true AND b.deleted = false AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :search, '%')) OR b.whatsappNumber LIKE CONCAT('%', :search, '%') OR b.contactNumber LIKE CONCAT('%', :search, '%'))")
+    List<Party> searchAllByPurchaseSupplierTrueList(@Param("search") String search);
+
     @Query("SELECT b FROM Party b WHERE b.id IN :ids AND b.purchaseSupplier = true AND b.deleted = false")
     List<Party> findAllByIdAndPurchaseSupplierTrue(@Param("ids") List<Long> ids);
 
@@ -55,9 +61,9 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
 
     List<Party> findAllByBlockFalseAndSalesSupplierTrue();
 
-    Optional<Party> findByIdAndDeletedFalse(Long id);
+    List<Party> findAllByBlockFalseAndSalesSupplierTrueAndDeletedFalse();
 
-    Optional<Party> findByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
+    Optional<Party> findByIdAndDeletedFalse(Long id);
 
     boolean existsByTallyPartyLedgerAndDeletedFalse(String tallyPartyLedger);
 
@@ -66,4 +72,7 @@ public interface PartyRepo extends JpaRepository<Party, Long> {
     Optional<Party> findByWhatsappNumberAndIdNotAndDeletedFalse(String whatsappNumber, Long id);
 
     Optional<Party> findByWhatsappNumberAndDeletedFalse(String whatsappNumber);
+
+    @Query("SELECT p FROM Party p WHERE (p.name = :name OR p.tallyPartyLedger = :name) AND p.deleted = false")
+    Optional<Party> findByNameOrTallyPartyLedgerAndDeletedFalse(String name);
 }

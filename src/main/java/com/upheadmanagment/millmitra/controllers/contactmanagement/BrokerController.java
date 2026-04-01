@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -7,8 +7,8 @@
 package com.upheadmanagment.millmitra.controllers.contactmanagement;
 
 import com.upheadmanagment.millmitra.controllers.BaseController;
-import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.BrokerDTO;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -36,23 +36,24 @@ public class BrokerController {
      * @param size  the size of each page (default is 0, which means no pagination)
      * @param state the state to filter brokers by (optional)
      * @return a ResponseEntity containing a GlobalResponse with the list of brokers
+     * @throws InvalidArgumentException if there are issues with the provided arguments
      * @implNote This endpoint allows retrieval of brokers, either all or paginated based on the provided parameters.
      * @apiNote {@code GET /api/v1/mill-mitra/broker/get?page={page}&size={size}&state={state}}
      * @author SUNIT MAL
      * @since 2024-10-01
-     * @throws InvalidArgumentException if there are issues with the provided arguments
      */
     @GetMapping("/get")
     public ResponseEntity<Object> getBroker(@RequestParam(name = "page", defaultValue = "0", required = false) int page,
                                             @RequestParam(name = "size", defaultValue = "0", required = false) int size,
-                                            @RequestParam(name = "state", required = false) String state) throws InvalidArgumentException {
+                                            @RequestParam(name = "state", required = false) String state,
+                                            @RequestParam(name = "search", required = false) String search) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
         if (size == 0)
-            response.setData(brokerPartyAndSegmentationService.getAllBroker(state));
+            response.setData(brokerPartyAndSegmentationService.getAllBroker(state, search));
         else
-            response.setData(brokerPartyAndSegmentationService.getAllBroker(page, size));
+            response.setData(brokerPartyAndSegmentationService.getAllBroker(page, size, search));
         return ResponseEntity.ok(response);
     }
 
@@ -61,12 +62,12 @@ public class BrokerController {
      *
      * @param id the ID of the broker to retrieve
      * @return a ResponseEntity containing a GlobalResponse with the broker details
+     * @throws InvalidArgumentException if the provided ID is invalid
+     * @throws EntityNotFoundException  if no broker is found with the given ID
      * @implNote This endpoint allows retrieval of a specific broker by its ID.
      * @apiNote {@code GET /api/v1/mill-mitra/broker/get-by-id?id={id}}
      * @author SUNIT MAL
      * @since 2024-10-01
-     * @throws InvalidArgumentException if the provided ID is invalid
-     * @throws EntityNotFoundException   if no broker is found with the given ID
      */
     @GetMapping("/get-by-id")
     public ResponseEntity<Object> getById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
@@ -82,12 +83,12 @@ public class BrokerController {
      *
      * @param brokerDTO the DTO containing broker details
      * @return a ResponseEntity containing a GlobalResponse with the created broker details
+     * @throws AppException            if there is an application-specific error
+     * @throws EntityNotFoundException if a required entity is not found
      * @implNote This endpoint allows creation of a new broker in the system.
      * @apiNote {@code POST /api/v1/mill-mitra/broker/create}
      * @author SUNIT MAL
      * @since 2024-10-01
-     * @throws AppException            if there is an application-specific error
-     * @throws EntityNotFoundException if a required entity is not found
      */
     @PostMapping("/create")
     public ResponseEntity<Object> createBroker(@RequestBody @Valid BrokerDTO brokerDTO) throws AppException, EntityNotFoundException {
@@ -101,15 +102,15 @@ public class BrokerController {
     /**
      * Updates the language preference of a party by its WhatsApp number.
      *
-     * @param whatsappNumber the WhatsApp number of the party
+     * @param whatsappNumber     the WhatsApp number of the party
      * @param languagePreference the new language preference to set
      * @return a ResponseEntity containing a GlobalResponse with the updated party details
+     * @throws AppException            if there is an application-specific error
+     * @throws EntityNotFoundException if no party is found with the given WhatsApp number
      * @implNote This endpoint allows updating the language preference of a party based on its WhatsApp number.
      * @apiNote {@code PUT /api/v1/mill-mitra/broker/update/language-preference/party}
      * @author SUNIT MAL
      * @since 2024-10-01
-     * @throws AppException            if there is an application-specific error
-     * @throws EntityNotFoundException if no party is found with the given WhatsApp number
      */
     @PutMapping("/update/language-preference/party")
     public ResponseEntity<Object> updatePartyLanguagePreference(@RequestBody String whatsappNumber, @RequestBody String languagePreference) throws AppException, EntityNotFoundException {
@@ -123,15 +124,15 @@ public class BrokerController {
     /**
      * Updates the language preference of a broker by its WhatsApp number.
      *
-     * @param whatsappNumber the WhatsApp number of the broker
+     * @param whatsappNumber     the WhatsApp number of the broker
      * @param languagePreference the new language preference to set
      * @return a ResponseEntity containing a GlobalResponse with the updated broker details
+     * @throws AppException            if there is an application-specific error
+     * @throws EntityNotFoundException if no broker is found with the given WhatsApp number
      * @implNote This endpoint allows updating the language preference of a broker based on its WhatsApp number.
      * @apiNote {@code PUT /api/v1/mill-mitra/broker/update/language-preference/broker}
      * @author SUNIT MAL
      * @since 2024-10-01
-     * @throws AppException            if there is an application-specific error
-     * @throws EntityNotFoundException if no broker is found with the given WhatsApp number
      */
     @PutMapping("/update/language-preference/broker")
     public ResponseEntity<Object> updateBrokerLanguagePreference(@RequestBody String whatsappNumber, @RequestBody String languagePreference) throws AppException, EntityNotFoundException {
@@ -147,13 +148,13 @@ public class BrokerController {
      *
      * @param brokerDTO the DTO containing updated broker details
      * @return a ResponseEntity containing a GlobalResponse with the updated broker details
+     * @throws AppException             if there is an application-specific error
+     * @throws EntityNotFoundException  if the broker to be updated is not found
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows updating an existing broker in the system.
      * @apiNote {@code PUT /api/v1/mill-mitra/broker/update}
      * @author SUNIT MAL
      * @since 2024-10-01
-     * @throws AppException            if there is an application-specific error
-     * @throws EntityNotFoundException if the broker to be updated is not found
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PutMapping("/update")
     public ResponseEntity<Object> updateBroker(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
@@ -169,13 +170,13 @@ public class BrokerController {
      *
      * @param brokerDTO the DTO containing broker details and segments to add
      * @return a ResponseEntity containing a GlobalResponse with the updated broker details
+     * @throws AppException             if there is an application-specific error
+     * @throws EntityNotFoundException  if the broker or segments are not found
+     * @throws InvalidArgumentException if the provided arguments are invalid
      * @implNote This endpoint allows adding a broker to specified segments.
      * @apiNote {@code PUT /api/v1/mill-mitra/broker/add-in-segment}
      * @author SUNIT MAL
      * @since 2024-10-01
-     * @throws AppException            if there is an application-specific error
-     * @throws EntityNotFoundException if the broker or segments are not found
-     * @throws InvalidArgumentException if the provided arguments are invalid
      */
     @PutMapping("/add-in-segment")
     public ResponseEntity<Object> addInSegment(@RequestBody BrokerDTO brokerDTO) throws AppException, EntityNotFoundException, InvalidArgumentException {
@@ -191,13 +192,13 @@ public class BrokerController {
      *
      * @param id the ID of the broker to delete
      * @return a ResponseEntity containing a GlobalResponse with the deletion status
+     * @throws AppException             if there is an application-specific error
+     * @throws EntityNotFoundException  if no broker is found with the given ID
+     * @throws InvalidArgumentException if the provided ID is invalid
      * @implNote This endpoint allows deletion of a broker by its ID.
      * @apiNote {@code DELETE /api/v1/mill-mitra/broker/delete?id={id}}
      * @author SUNIT MAL
      * @since 2024-10-01
-     * @throws AppException            if there is an application-specific error
-     * @throws EntityNotFoundException if no broker is found with the given ID
-     * @throws InvalidArgumentException if the provided ID is invalid
      */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteBroker(@RequestParam(name = "id") Long id) throws AppException, EntityNotFoundException, InvalidArgumentException {

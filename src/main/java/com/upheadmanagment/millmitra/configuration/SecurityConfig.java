@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -82,6 +82,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/dispatch/get-init/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/dispatch/get-product-info/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/tally/feedBack").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/tally/voucher-sync").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/sync/weight").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/inbounding/voucher-up/preview").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/collection/create").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/mill-mitra/tally/sales/voucher-up/preview").permitAll()
+                        // Only create-or-update is auth-free for temporary-leader
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/temporary-leader/create-or-update").permitAll()
+                        // Only create-or-update is auth-free for stock-item
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mill-mitra/stock-item/create-or-update").permitAll()
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(userAuthenticationEntryPoint));
@@ -132,10 +141,8 @@ public class SecurityConfig {
         config.setAllowCredentials(true);
         config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://localhost:4001");
-        config.addAllowedOrigin("http://74.225.148.84");
-        config.addAllowedOrigin("http://74.225.148.84:3001");
-        config.addAllowedOrigin("http://13.203.84.32");
-        config.addAllowedOrigin("http://13.203.84.32:3001");
+        config.addAllowedOrigin("http://3.111.189.180");
+        config.addAllowedOrigin("http://3.111.189.180:3001");
         config.addAllowedOrigin("https://console.botpe.in");
         config.addAllowedHeader("*");
         config.setAllowedMethods(Arrays.asList(

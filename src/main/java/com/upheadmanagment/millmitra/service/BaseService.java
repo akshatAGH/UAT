@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -8,15 +8,13 @@ package com.upheadmanagment.millmitra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.auth.UserDTO;
 import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.*;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DeliveryLogDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchDeliveryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.dispatch.DispatchProductsRecordDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryRequestResponseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
+import com.upheadmanagment.millmitra.dto.request_response.inventory.*;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InwardWeightDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.ShipmentDTO;
@@ -25,6 +23,7 @@ import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheck
 import com.upheadmanagment.millmitra.dto.request_response.inward.receipt.ReceiptInformationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.AdditionalExpensesDTO;
 import com.upheadmanagment.millmitra.dto.request_response.prices.ExMillPriceBookDTO;
+import com.upheadmanagment.millmitra.dto.request_response.prices.RealizationDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.*;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.AdjustmentReport;
 import com.upheadmanagment.millmitra.dto.request_response.production.record.SmallPackingRecord;
@@ -41,14 +40,17 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.transport.Transp
 import com.upheadmanagment.millmitra.dto.request_response.sauda.transport.TransportSaudaDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.MillDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.SchedulerPropertiesDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.OutsourceMainProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
+import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductCatalogue;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.production.BagDetailsDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.ShortageMarginDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.sales.RegionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.CollectionDTO;
+import com.upheadmanagment.millmitra.dto.request_response.tally.StockItemDTO;
 import com.upheadmanagment.millmitra.dto.request_response.tally.TemporaryLeaderDTO;
-import com.upheadmanagment.millmitra.entity.TemporaryLeader;
 import com.upheadmanagment.millmitra.entity.auth.User;
 import com.upheadmanagment.millmitra.entity.auth.UserMill;
 import com.upheadmanagment.millmitra.entity.contactmanagement.*;
@@ -64,7 +66,9 @@ import com.upheadmanagment.millmitra.entity.inward.qc.QualityCheckReport;
 import com.upheadmanagment.millmitra.entity.prices.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.prices.Freight;
+import com.upheadmanagment.millmitra.entity.prices.Realization;
 import com.upheadmanagment.millmitra.entity.production.Adjustment;
+import com.upheadmanagment.millmitra.entity.production.Repackaging;
 import com.upheadmanagment.millmitra.entity.production.Shooting;
 import com.upheadmanagment.millmitra.entity.production.SmallPacking;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.BhaavBook;
@@ -77,16 +81,16 @@ import com.upheadmanagment.millmitra.entity.sauda.sales.ProductSaudaTerm;
 import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
 import com.upheadmanagment.millmitra.entity.sauda.transport.TransportRequest;
 import com.upheadmanagment.millmitra.entity.sauda.transport.TransporterSauda;
-import com.upheadmanagment.millmitra.entity.settings.Mill;
-import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
-import com.upheadmanagment.millmitra.entity.settings.Products;
-import com.upheadmanagment.millmitra.entity.settings.SchedulerProperties;
+import com.upheadmanagment.millmitra.entity.settings.*;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
 import com.upheadmanagment.millmitra.entity.settings.purchase.ReceiptInformation;
 import com.upheadmanagment.millmitra.entity.settings.purchase.ShortageMargin;
 import com.upheadmanagment.millmitra.entity.settings.purchase.State;
 import com.upheadmanagment.millmitra.entity.settings.purchase.WeightAndBagMarginPrice;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
+import com.upheadmanagment.millmitra.entity.tally.Collection;
+import com.upheadmanagment.millmitra.entity.tally.StockItem;
+import com.upheadmanagment.millmitra.entity.tally.TemporaryLeader;
 import com.upheadmanagment.millmitra.enums.TallyStatus;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.Language;
@@ -102,12 +106,10 @@ import com.upheadmanagment.millmitra.repository.auth.RoleRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserMillRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.auth.UserRolesRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
-import com.upheadmanagment.millmitra.repository.contactmanagement.TransporterRepo;
+import com.upheadmanagment.millmitra.repository.contactmanagement.*;
 import com.upheadmanagment.millmitra.repository.dispatch.DeliveryLogRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchProductsRecordRepo;
+import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryLogRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryRequestRepo;
 import com.upheadmanagment.millmitra.repository.inventory.InventoryStockReportRepo;
@@ -123,6 +125,7 @@ import com.upheadmanagment.millmitra.repository.sauda.sales.*;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportRequestRepo;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportSaudaRepo;
 import com.upheadmanagment.millmitra.repository.setting.*;
+import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
 import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
@@ -132,6 +135,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -141,6 +145,7 @@ import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -157,6 +162,8 @@ import java.util.stream.Stream;
 @Lazy
 @Component
 public class BaseService {
+    @Value("${system.less.value:1.33}")
+    protected double less;
 
     @Autowired
     @Lazy
@@ -223,6 +230,9 @@ public class BaseService {
     protected CustomerRepo customerRepo;
     @Autowired
     @Lazy
+    protected CustomerSalesManagerRepo customerSalesManagerRepo;
+    @Autowired
+    @Lazy
     protected UserRepo userRepo;
     @Autowired
     @Lazy
@@ -281,14 +291,22 @@ public class BaseService {
     @Lazy
     protected StateInformationFromCache stateInformationFromCache;
     @Autowired
-    @Lazy
-    protected SchedulerPropertiesRepo schedulerPropertiesRepo;
-    @Autowired
     protected ObjectMapper objectMapper;
     @Autowired
-    private SchedulerRepository schedulerRepository;
-    @Autowired
     private InventoryStockReportRepo inventoryStockReportRepo;
+    @Autowired
+    private GodownRepo godownRepo;
+    @Autowired
+    private WeightSyncRepo weightSyncRepo;
+    @Autowired
+    private FeatureSource featureSource;
+
+    public CollectionDTO mapFromCollectionEntity(Collection collection) {
+        if (collection == null) {
+            return null;
+        }
+        return modelMapper.map(collection, CollectionDTO.class);
+    }
 
     /**
      * Maps an `AdditionalExpenses` entity to an `AdditionalExpensesDTO`.
@@ -319,7 +337,7 @@ public class BaseService {
      * @param adjustmentList The `Adjustment` entity List to map.
      * @return The mapped `AdjustmentDTO` List.
      */
-    protected List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
+    public List<AdjustmentReport> mapFromAdjustmentReport(List<Adjustment> adjustmentList) {
         if (adjustmentList.isEmpty()) {
             return new ArrayList<>();
         }
@@ -372,7 +390,7 @@ public class BaseService {
      * @param party The `Party` entity to map.
      * @return The mapped `PartyDto` object with additional purchase-related details.
      */
-    public PartyDto mapFromPartyEntityForPurchase(Party party) {
+    public PartyDto mapFromPartyEntity(Party party) {
         if (party == null) {
             return null;
         }
@@ -446,7 +464,7 @@ public class BaseService {
         segmentationDTO.setDescription(LanguageDetect.getFieldValue(segmentationDTO, "description"));
         if (segmentationDTO.isPartyId()) {
             List<PartyDto> partyList = partyRepo.findAllByIdAndPurchaseSupplierTrue(segmentationDTO.getIds()).stream().map(party -> {
-                PartyDto partyDto = mapFromPartyEntityForPurchase(party);
+                PartyDto partyDto = mapFromPartyEntity(party);
                 List<BrokerDTO> brokers = brokerRepo.findAllByIdAndPurchaseSupplierTrue(party.getBrokerIds()).stream().map(this::mapFromBrokerEntityForPurchase).toList();
                 partyDto.setBrokers(brokers);
                 return partyDto;
@@ -595,7 +613,7 @@ public class BaseService {
             brokerRepo.findById(inboundDetails.getBrokerId()).map(this::mapFromBrokerEntityForPurchase).ifPresent(dto::setBroker);
         }
         if (inboundDetails.getPartyId() != null) {
-            partyRepo.findById(inboundDetails.getPartyId()).map(this::mapFromPartyEntityForPurchase).ifPresent(dto::setParty);
+            partyRepo.findById(inboundDetails.getPartyId()).map(this::mapFromPartyEntity).ifPresent(dto::setParty);
         }
         if (inboundDetails.getBrokerId() == null && inboundDetails.getPartyId() == null) {
             display.set(false);
@@ -605,7 +623,7 @@ public class BaseService {
                 asPerPartyWeight.set(Objects.requireNonNullElse(shipment.getWeight(), BigDecimal.ZERO));
                 dto.setShipment(modelMapper.map(shipment, ShipmentDTO.class));
                 dto.getShipment().setSupplierResponse(
-                        mapFromPartyEntityForPurchase(shipment.getSupplierEntity())
+                        mapFromPartyEntity(shipment.getSupplierEntity())
                 );
             });
         } else {
@@ -639,6 +657,19 @@ public class BaseService {
                 });
             } else {
                 dto.setIntermediateQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                display.set(false);
+            }
+        }
+        if (inboundDetails.getSaudaStatus().equals(SaudaStatus.QC_FINAL_COMPLETE) && inboundDetails.getQcStartedAt() != null) {
+            dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, true));
+            display.set(false);
+        } else {
+            if (inboundDetails.getFinalQualityCheckReportId() != null) {
+                qualityCheckReportRepo.findById(inboundDetails.getFinalQualityCheckReportId()).ifPresentOrElse(report -> dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(report, false)), () -> {
+                    dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
+                });
+            } else {
+                dto.setFinalQualityCheckReport(this.mapFromQualityCheckReportEntity(null, false));
                 display.set(false);
             }
         }
@@ -677,11 +708,36 @@ public class BaseService {
         if (inboundDetails.getTotalClaimCount() > 0) {
             dto.setClaimTriggered(true);
         }
+        if (inboundDetails.getGodownId() != null) {
+            godownRepo.findById(inboundDetails.getGodownId()).ifPresent(
+                    e -> dto.setGodown(modelMapper.map(e, GodownDTO.class))
+            );
+        }
 
         dto.setBroker(dto.getSauda().getBroker());
         dto.setParty(dto.getSauda().getParty());
-        dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ? asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
-        dto.setLess(Objects.isNull(inboundDetails.getLess()) ? Objects.isNull(dto.getFinalGrossWeight()) ? null : dto.getFinalGrossWeight().multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP) : inboundDetails.getLess());
+        dto.setFinalGrossWeight(Objects.isNull(inboundDetails.getFinalWeight()) ? null : inboundDetails.getFinalWeight().compareTo(asPerPartyWeight.get()) > 0 ?
+                asPerPartyWeight.get() : inboundDetails.getFinalWeight()); // If final weight is less than as per party weight, than show final weight
+
+        if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
+            dto.setLess(
+                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess()
+                            : Objects.isNull(dto.getFinalGrossWeight()) ? null
+                            : dto.getFinalGrossWeight()
+                            .multiply(BigDecimal.valueOf(less))
+                            .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+            );
+        } else {
+            dto.setLess(
+                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess()
+                            : Objects.isNull(dto.getFinalGrossWeight()) ? null
+                            : dto.getFinalGrossWeight()
+                            .multiply(dto.getSauda().getPrice())
+                            .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
+                            .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+            );
+        }
+
         dto.setShortage(shortage.get());
         dto.setTallyStatus(Objects.requireNonNullElse(inboundDetails.getTallyStatus(), TallyStatus.NOT_UPLOADED));
 
@@ -729,6 +785,22 @@ public class BaseService {
                 dto.setBankAddress(supplierResp.getBankAddress());
             }
         }
+        if (dto.getInwardWeight().getGrossWeight() == null) {
+            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(
+                    syncData -> {
+                        dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
+                        dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
+                        BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
+                                Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
+                        );
+                        if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
+                            dto.getInwardWeight().setNetWeight(netWeight);
+                        }
+                    }
+            );
+        }
+
+        dto.setAvgQualityCheckReport(calculateAverageQualityCheckReport(dto.getInitialQualityCheckReport(), dto.getIntermediateQualityCheckReport(), dto.getFinalQualityCheckReport()));
         return dto;
     }
 
@@ -791,21 +863,28 @@ public class BaseService {
         if (inventory == null) {
             return null;
         }
-        String millsJson;
+        List<Long> millIds;
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of()));
+            millIds = Objects.requireNonNullElse(millRepo.findAllMillIds(), List.of());
         } else {
-            millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+            millIds = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
         }
-        InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millsJson).orElse(InventoryStockReport.builder().build());
-        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
-        BigDecimal closingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
-                .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
-                .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
 
+        // Aggregate stock from all mills for this user
+        BigDecimal closingStock = BigDecimal.ZERO;
+        for (Long millId : millIds) {
+            InventoryStockReport lastInventoryStock = inventoryStockReportRepo.findLastInventoryStock(inventory.getId(), millId)
+                    .orElse(InventoryStockReport.builder().build());
+            BigDecimal millClosingStock = Objects.requireNonNullElse(lastInventoryStock.getOpeningStock(), BigDecimal.ZERO)
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getReceivedStock(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getIssuedStock(), BigDecimal.ZERO))
+                    .subtract(Objects.requireNonNullElse(lastInventoryStock.getPaltiStock(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getUnusedStock(), BigDecimal.ZERO))
+                    .add(Objects.requireNonNullElse(lastInventoryStock.getExcessStock(), BigDecimal.ZERO));
+            closingStock = closingStock.add(millClosingStock);
+        }
+
+        InventoryDTO response = modelMapper.map(inventory, InventoryDTO.class);
         response.setStockQuantity(closingStock);
         if (!StringUtils.hasLength(response.getProductSpecs()))
             response.setProductSpecs("N/A");
@@ -957,6 +1036,11 @@ public class BaseService {
         }
 
         response.setPurchaseOrderInformation(purchaseOrderInformationRepo.findByProductSaudaResponseId(productSaudaResponse.getId()).map(this::mapFromDirectDispatchEntity).orElse(null));
+        if (response.getPurchaseOrderInformation() != null) {
+            if (response.getPurchaseOrderInformation().getSaudaExpiry() != null && response.getPurchaseOrderInformation().getSaudaExpiry().toLocalDate().isBefore(LocalDate.now())) {
+                response.setOfficerStatus(ProductResponse.EXPIRED);
+            }
+        }
         return response;
     }
 
@@ -994,6 +1078,7 @@ public class BaseService {
         }
         directSaudaProductRepo.findByPurchaseOrderInformationId(purchaseOrderInformation).forEach(directSaudaProduct -> {
             ProductBagMappingDTO product = productBagMappingRepo.findById(directSaudaProduct.getProductId()).map(this::mapFromProductBagMapping).orElse(ProductBagMappingDTO.builder().build());
+            product.setProductSaudaId(directSaudaProduct.getId());
             if (directSaudaProduct.getProductQuantityPerQuintal() != null) {
                 product.getProduct().setQuantityPerUnit(directSaudaProduct.getProductQuantityPerQuintal());
             }
@@ -1152,29 +1237,74 @@ public class BaseService {
     }
 
     /**
+     * Maps a `Products` entity to a `ProductDTO`.
+     * This method retrieves additional information from the product bag mapping repository and sets the appropriate fields in the DTO.
+     *
+     * @param products The `Products` entity to map.
+     * @return The mapped `ProductDTO` object with additional details.
+     */
+    public ProductCatalogue mapToDTO(Products products) {
+        if (products == null) {
+            return null;
+        }
+        return modelMapper.map(products, ProductCatalogue.class);
+    }
+
+    /**
      * Maps a `ProductBagMapping` entity to a `ProductBagMappingDTO`.
      * This method retrieves additional information from the product and ex-mill price repositories and sets the appropriate fields in the DTO.
      *
-     * @param productBagMapping The `ProductBagMapping` entity to map.
+     * @param entity The `ProductBagMapping` entity to map.
      * @return The mapped `ProductBagMappingDTO` object with additional details.
      */
-    public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping productBagMapping) {
-        if (productBagMapping == null) {
+    public ProductBagMappingDTO mapFromProductBagMapping(ProductBagMapping entity) {
+        if (entity == null) {
             return new ProductBagMappingDTO();
         }
-        ProductBagMappingDTO productBagMappingDTO = modelMapper.map(productBagMapping, ProductBagMappingDTO.class);
-        productBagMappingDTO.setProduct(this.mapFromProductEntity(productBagMapping.getProduct()));
-        productBagMappingDTO.setProductSKU(productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
-        productBagMappingDTO.setProductSKUHindi(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getProductNameHindi(), productBagMappingDTO.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
-        productBagMappingDTO.getProduct().setProductSku(productBagMappingDTO.getProductSKU());
-        ExMillPrice exMillPrice = collectExMillPrice(productBagMapping.getId());
-        productBagMappingDTO.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
-        productBagMappingDTO.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
-        productBagMappingDTO.setBagWeight(BigDecimal.valueOf(productBagMapping.getBagWeight()));
-        productBagMappingDTO.getProduct().setTotalAmount(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getQuantityPerUnit(), BigDecimal.ZERO.multiply(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getFreightAmount(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(productBagMappingDTO.getProduct().getAdditionalAmount(), BigDecimal.ZERO))));
-        productBagMappingDTO.getProduct().setTallyItemName(productBagMappingDTO.getTallyItemName());
-        productBagMappingDTO.getProduct().setTallySalesAccountName(productBagMappingDTO.getTallySalesAccountName());
-        return productBagMappingDTO;
+        ProductBagMappingDTO response = modelMapper.map(entity, ProductBagMappingDTO.class);
+        response.setProduct(this.mapFromProductEntity(entity.getProduct()));
+        response.setProductSKU(response.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        response.setProductSKUHindi(Objects.requireNonNullElse(response.getProduct().getProductNameHindi(), response.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
+        response.getProduct().setProductSku(response.getProductSKU());
+        ExMillPrice exMillPrice = collectExMillPrice(entity.getId());
+        response.getProduct().setUnitPricePerQuintal(exMillPrice.getUnitPricePerQuintal());
+        response.getProduct().setUnitPricePerBag(exMillPrice.getUnitPricePerBag());
+        response.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
+        response.getProduct().setTotalAmount(Objects.requireNonNullElse(response.getProduct().getQuantityPerUnit(), BigDecimal.ZERO.multiply(Objects.requireNonNullElse(response.getProduct().getUnitPricePerQuintal(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(response.getProduct().getFreightAmount(), BigDecimal.ZERO)).add(Objects.requireNonNullElse(response.getProduct().getAdditionalAmount(), BigDecimal.ZERO))));
+        response.getProduct().setTallyItemName(response.getTallyItemName());
+        response.getProduct().setTallySalesAccountName(response.getTallySalesAccountName());
+        // Map new fields
+        if (entity.getParentProductBagMapping() != null) {
+            response.setParentId(entity.getParentProductBagMapping().getId());
+            if (entity.getParentProductBagMapping().getProduct() != null)
+                response.setParentProductSKU(entity.getParentProductBagMapping().getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getParentProductBagMapping().getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        }
+        response.setOperation(entity.getOperation());
+        response.setOperationValue(entity.getOperationValue());
+        return response;
+    }
+
+    public ProductBagMappingDTO mapFromProductBagMappingLite(ProductBagMapping entity) {
+        if (entity == null) {
+            return new ProductBagMappingDTO();
+        }
+        ProductBagMappingDTO response = modelMapper.map(entity, ProductBagMappingDTO.class);
+        response.setProduct(this.mapFromProductEntity(entity.getProduct()));
+        response.setProductSKU(response.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        response.setProductSKUHindi(Objects.requireNonNullElse(response.getProduct().getProductNameHindi(), response.getProduct().getProductName()) + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getBagWeight())) + " " + massagesUtil.languageProcessByModel("global.weight.name", Language.HINDI));
+        response.getProduct().setProductSku(response.getProductSKU());
+        response.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
+        response.getProduct().setTallyItemName(response.getTallyItemName());
+        response.getProduct().setTallySalesAccountName(response.getTallySalesAccountName());
+        // Map new fields
+        if (entity.getParentProductBagMapping() != null) {
+            response.setParentId(entity.getParentProductBagMapping().getId());
+            if (entity.getParentProductBagMapping().getProduct() != null)
+                response.setParentProductSKU(entity.getParentProductBagMapping().getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(entity.getParentProductBagMapping().getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+        }
+        response.setOperation(entity.getOperation());
+        response.setOperationValue(entity.getOperationValue());
+        return response;
     }
 
     /**
@@ -1338,6 +1468,24 @@ public class BaseService {
         SaudaSummery saudaReport = getSaudaReportForSales(customer.getId(), false);
         response.setTotalSauda((long) saudaReport.saudaCount());
         response.setTotalPrice(saudaReport.totalSaudaAmount());
+
+        // Load sales managers for distributor/trader
+        if (customer.isDistributor() || customer.isTrader()) {
+            List<Long> salesManagerIds = customerSalesManagerRepo.findAllByCustomerIdAndDeletedFalse(customer.getId())
+                    .stream()
+                    .map(CustomerSalesManager::getSalesManagerId)
+                    .toList();
+
+            if (!salesManagerIds.isEmpty()) {
+                List<UserDTO> salesManagers = userRepo.findAllById(salesManagerIds)
+                        .stream()
+                        .filter(user -> !user.isDeleted())
+                        .map(this::mapFromUserEntity)
+                        .toList();
+                response.setSalesManagers(salesManagers.isEmpty() ? null : salesManagers);
+            }
+        }
+
         return response;
     }
 
@@ -1367,7 +1515,7 @@ public class BaseService {
      * This method retrieves additional information from the customer and broker repositories and sets the appropriate fields in the DTO.
      *
      * @param segmentation The `Segmentation` entity to map.
-     * @return The mapped `SegmentationDTO` object with additional details.
+     * @return The mapped `SegmentationDTO` object with additional sales-related details.
      */
     public SegmentationDTO mapFromSegmentEntityForSales(Segmentation segmentation) {
         SegmentationDTO segmentationDTO = modelMapper.map(segmentation, SegmentationDTO.class);
@@ -1415,10 +1563,10 @@ public class BaseService {
         if (saudaBook.getBrokerId() != null) {
             dto.setBroker(this.mapFromBrokerEntityForPurchase(brokerRepo.findById(saudaBook.getBrokerId()).orElse(Broker.builder().build())));
         } else if (saudaBook.getPartyId() != null) {
-            dto.setParty(this.mapFromPartyEntityForPurchase(partyRepo.findById(saudaBook.getPartyId()).orElse(Party.builder().build())));
+            dto.setParty(this.mapFromPartyEntity(partyRepo.findById(saudaBook.getPartyId()).orElse(Party.builder().build())));
         }
         if (saudaBook.getBhaavId() != null)
-            dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(BhaavBook.builder().build())));
+            dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(null)));
         if (saudaBook.getState() != null)
             dto.setState(this.mapFromStateEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
         if (saudaBook.getBhaavResponseId() != null)
@@ -1436,8 +1584,10 @@ public class BaseService {
     public BhaavBookDTO mapToBhaavEntity(BhaavBook bhaavBook) {
         if (bhaavBook == null) return null;
         BhaavBookDTO bhaavBookDTO = modelMapper.map(bhaavBook, BhaavBookDTO.class);
-        bhaavBookDTO.setStateName(this.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
-        bhaavBookDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(this::mapFromMillEntity).toList());
+        if (bhaavBook.getState() != null)
+            bhaavBookDTO.setStateName(this.mapFromStateEntity(stateRepo.findById(bhaavBook.getState()).orElseGet(() -> State.builder().build())));
+        if (bhaavBook.getMillIds() != null && !bhaavBook.getMillIds().isEmpty())
+            bhaavBookDTO.setMills(millRepo.findAllById(bhaavBook.getMillIds()).stream().map(this::mapFromMillEntity).toList());
         return bhaavBookDTO;
     }
 
@@ -1456,7 +1606,7 @@ public class BaseService {
         if (bhaavResponse.getBrokerId() != null) {
             dto.setBroker(this.mapFromBrokerEntityForPurchase(brokerRepo.findById(bhaavResponse.getBrokerId()).orElse(Broker.builder().build())));
         } else if (bhaavResponse.getPartyId() != null) {
-            dto.setParty(this.mapFromPartyEntityForPurchase(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
+            dto.setParty(this.mapFromPartyEntity(partyRepo.findById(bhaavResponse.getPartyId()).orElse(Party.builder().build())));
         }
         dto.setStateName(this.mapFromStateEntity(stateRepo.findById(bhaavResponse.getState()).orElseGet(() -> State.builder().build())));
         dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findById(bhaavResponse.getSaudaTermId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
@@ -1662,6 +1812,9 @@ public class BaseService {
      * @return The mapped `UserDTO` object with additional details.
      */
     public UserDTO mapFromUserEntity(User user) {
+        if (user == null) {
+            return null;
+        }
         UserDTO userDTO = modelMapper.map(user, UserDTO.class);
         userDTO.setMill(millRepo.findAllById(userMillRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(UserMill::getMillId).toList()).stream().map(this::mapFromMillEntity).toList());
         userDTO.setRole(collectRoleBase(user));
@@ -1678,7 +1831,9 @@ public class BaseService {
     protected InventoryStockReportDTO mapFromInventoryStockReportEntity(InventoryStockReport inventoryStockReport) {
         InventoryStockReportDTO inventoryStockReportDTO = modelMapper.map(inventoryStockReport, InventoryStockReportDTO.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
-        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        if (inventoryStockReport.getMillId() != null) {
+            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+        }
         return inventoryStockReportDTO;
     }
 
@@ -1692,7 +1847,9 @@ public class BaseService {
     protected ConsumptionReport mapFromInventoryStockReportEntityToConsumptionReport(InventoryStockReport inventoryStockReport) {
         ConsumptionReport inventoryStockReportDTO = modelMapper.map(inventoryStockReport, ConsumptionReport.class);
         inventoryStockReportDTO.setInventory(modelMapper.map(inventoryStockReport.getInventory(), InventoryDTO.class));
-        inventoryStockReportDTO.setMillIds(inventoryStockReport.getMillIds());
+        if (inventoryStockReport.getMillId() != null) {
+            inventoryStockReportDTO.setMillIds(List.of(inventoryStockReport.getMillId()));
+        }
         return inventoryStockReportDTO;
     }
 
@@ -1704,7 +1861,7 @@ public class BaseService {
      * @return A list of role names associated with the user.
      */
     public List<String> collectRoleBase(User user) {
-        return userRolesRepo.findAllByUserId(user.getId()).stream().map(userRoles -> roleRepo.findById(userRoles.getRoleId()).map(role -> role.getRoleName().name()).orElse(null)).toList();
+        return userRolesRepo.findAllByUserIdAndDeletedFalse(user.getId()).stream().map(userRoles -> roleRepo.findById(userRoles.getRoleId()).map(role -> role.getRoleName().name()).orElse(null)).toList();
     }
 
     /**
@@ -1787,6 +1944,13 @@ public class BaseService {
         return (perBagPrice / bagWeightKg) * 100.0;
     }
 
+    /**
+     * Maps a `TemporaryLeader` entity to a `TemporaryLeaderDTO`.
+     * This method retrieves additional information from various repositories and sets the appropriate fields in the DTO.
+     *
+     * @param temporaryLeader The `TemporaryLeader` entity to map.
+     * @return The mapped `TemporaryLeaderDTO` object with additional details.
+     */
     public TemporaryLeaderDTO mapFromTemporaryLeaderEntity(TemporaryLeader temporaryLeader) {
         if (temporaryLeader == null) {
             return null;
@@ -1796,23 +1960,42 @@ public class BaseService {
         return response;
     }
 
+    public StockItemDTO mapFromStockItemEntity(StockItem stockItem) {
+        if (stockItem == null) {
+            return null;
+        }
+        StockItemDTO response = modelMapper.map(stockItem, StockItemDTO.class);
+        response.setName(response.getName().strip());
+        return response;
+    }
+
+    /**
+     * Saves JSON data to a file in the classpath resource under /data asynchronously.
+     *
+     * @param data The JSON data to save.
+     */
     @Async
-    protected void saveToFile(String fileName, JsonNode data) {
+    protected void saveToFile(JsonNode data) {
         try {
             ObjectMapper mapper = new ObjectMapper();
             // Save to classpath resource under /data
-            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), fileName);
+            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), "purchase-ledger.json");
             mapper.writeValue(file, data);
         } catch (IOException | NullPointerException e) {
             log.info("Failed to save ledger data to file: {}", e.getMessage());
         }
     }
 
-    protected JsonNode readFromFile(String fileName) {
+    /**
+     * Reads JSON data from a file in the classpath resource under /data.
+     *
+     * @return The JSON data as a JsonNode, or null if an error occurs.
+     */
+    protected JsonNode readFromFile() {
         try {
             ObjectMapper mapper = new ObjectMapper();
             // Read from classpath resource under /data
-            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), fileName);
+            File file = new File(Objects.requireNonNull(getClass().getClassLoader().getResource("data")).getFile(), "purchase-ledger.json");
             return mapper.readTree(file);
         } catch (IOException | NullPointerException e) {
             log.error("Failed to read ledger data from file: {}", e.getMessage());
@@ -1822,5 +2005,141 @@ public class BaseService {
 
     protected ReceiptInformationDTO mapFromReceiptInformationEntity(ReceiptInformation receiptInformation) {
         return modelMapper.map(receiptInformation, ReceiptInformationDTO.class);
+    }
+
+    /**
+     * Map entity to DTO.
+     */
+    protected RealizationDTO mapToDTO(Realization entity) {
+        if (entity == null) {
+            return null;
+        }
+        return modelMapper.map(entity, RealizationDTO.class);
+    }
+
+    /**
+     * mapToDTO - Maps an OutsourceMainProduct entity to a OutsourceMainProductDTO.
+     *
+     * @param entity The OutsourceMainProduct entity to be mapped.
+     * @return The mapped OutsourceMainProductDTO.
+     */
+    protected OutsourceMainProductDTO mapToDTO(OutsourceMainProduct entity) {
+        OutsourceMainProductDTO dto = modelMapper.map(entity, OutsourceMainProductDTO.class);
+        dto.setBagWeight(BigDecimal.valueOf(entity.getBagWeight()));
+        if (entity.getProduct() != null) {
+            ProductDTO productDTO = modelMapper.map(entity.getProduct(), ProductDTO.class);
+            dto.setProduct(productDTO);
+            dto.setProductSKU(entity.getProduct().getProductName() + " " + entity.getBagWeight() + " KG");
+            dto.setProductSKUHindi(entity.getProduct().getProductNameHindi() + " " + entity.getBagWeight() + " KG");
+        }
+        return dto;
+    }
+
+    /**
+     * mapToDTO - Maps a Repackaging entity to a RepackagingDTO.
+     *
+     * @param entity The Repackaging entity to be mapped
+     * @return The mapped RepackagingDTO
+     */
+    protected RepackagingDTO mapToDTO(Repackaging entity) {
+        RepackagingDTO dto = modelMapper.map(entity, RepackagingDTO.class);
+
+        if (entity.getOutsourceMainProduct() != null) {
+            OutsourceMainProductDTO outsourceProductDTO = modelMapper.map(entity.getOutsourceMainProduct(), OutsourceMainProductDTO.class);
+            dto.setOutsourceMainProduct(outsourceProductDTO);
+
+            if (entity.getOutsourceMainProduct().getProduct() != null) {
+                dto.setOutsourceProductName(
+                        entity.getOutsourceMainProduct().getProduct().getProductName() + " " +
+                                entity.getOutsourceMainProduct().getBagWeight() + " KG"
+                );
+            }
+        }
+
+        if (entity.getToProductBagMapping() != null) {
+            ProductBagMappingDTO toProductDTO = modelMapper.map(entity.getToProductBagMapping(), ProductBagMappingDTO.class);
+            dto.setToProductBagMapping(toProductDTO);
+
+            if (entity.getToProductBagMapping().getProduct() != null) {
+                dto.setRepackedProductName(
+                        entity.getToProductBagMapping().getProduct().getProductName() + " " +
+                                entity.getToProductBagMapping().getBagWeight() + " KG"
+                );
+            }
+        }
+
+        return dto;
+    }
+
+    private QualityCheckReportDTO calculateAverageQualityCheckReport(QualityCheckReportDTO... reports) {
+        if (reports == null) return null;
+
+        List<QualityCheckReportDTO> validReports = Arrays.stream(reports)
+                .filter(Objects::nonNull)
+                .toList();
+
+        if (validReports.isEmpty()) {
+            return null;
+        }
+
+        BigDecimal totalMoisture = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal totalHectorLiter = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal totalRefraction = BigDecimal.ZERO;
+        int refractionCount = 0;
+        BigDecimal totalGluten = BigDecimal.ZERO;
+        int glutenCount = 0;
+
+        for (QualityCheckReportDTO report : validReports) {
+            if (StringUtils.hasLength(report.getMoisture())) {
+                try {
+                    totalMoisture = totalMoisture.add(new BigDecimal(report.getMoisture()));
+                    moistureCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getHectorLiter())) {
+                try {
+                    totalHectorLiter = totalHectorLiter.add(new BigDecimal(report.getHectorLiter()));
+                    hectorLiterCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getRefraction())) {
+                try {
+                    totalRefraction = totalRefraction.add(new BigDecimal(report.getRefraction()));
+                    refractionCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getGluten())) {
+                try {
+                    totalGluten = totalGluten.add(new BigDecimal(report.getGluten()));
+                    glutenCount++;
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+        }
+
+        QualityCheckReportDTO avgReport = new QualityCheckReportDTO();
+        if (moistureCount > 0) {
+            avgReport.setMoisture(totalMoisture.divide(BigDecimal.valueOf(moistureCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (hectorLiterCount > 0) {
+            avgReport.setHectorLiter(totalHectorLiter.divide(BigDecimal.valueOf(hectorLiterCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (refractionCount > 0) {
+            avgReport.setRefraction(totalRefraction.divide(BigDecimal.valueOf(refractionCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (glutenCount > 0) {
+            avgReport.setGluten(totalGluten.divide(BigDecimal.valueOf(glutenCount), 2, RoundingMode.HALF_UP).toString());
+        }
+
+        return avgReport;
     }
 }

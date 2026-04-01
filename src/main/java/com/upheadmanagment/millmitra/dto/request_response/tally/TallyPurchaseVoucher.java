@@ -1,11 +1,12 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
 
 package com.upheadmanagment.millmitra.dto.request_response.tally;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
 import jakarta.validation.constraints.NotBlank;
@@ -37,6 +38,7 @@ public class TallyPurchaseVoucher {
     private double discount;
     private double soudaRetention;
     private double unloadingCharges;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate date;
     @NotBlank(message = "Broker Code is required")
     private String brokerCode;
@@ -47,4 +49,25 @@ public class TallyPurchaseVoucher {
     @JsonProperty("godown-location")
     @NotBlank(message = "Godown Location is required")
     private String godownLocation;
+    private double less;
+    private double otherDedication;
+    private double tdsAmount;
+    private double rtgsAmount;
+    // Fields matching generatePaymentAdvicePDF data points
+    private double finalGrossWeight;
+    private double advanceDeducted;
+    private double tdsPercentage;
+    private boolean tdsApplicable;
+    private String brokerName;
+    private String supplierName;
+    private String panNumber;
+    private String ifscCode;
+    private String accountNumber;
+    private String bankBranch;
+    private String bankAddress;
+    private String bankName;
+    private Long saudaId;
+    private double asPerPartyWeight; //shipment.weight
+    private double asPerUsWeight; //inwardWeight.netweight + inwardWeight.extraWeight
+    private Double rateDifference;
 }

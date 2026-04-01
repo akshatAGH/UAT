@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -8,16 +8,22 @@ package com.upheadmanagment.millmitra.service.inward;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
+import com.upheadmanagment.millmitra.dto.request_response.contactmanagement.PartyDto;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundResponseDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.ClaimInformation;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
+import com.upheadmanagment.millmitra.dto.request_response.inward.qc.QualityCheckReportDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.ClaimReport;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.DynamicRecord;
 import com.upheadmanagment.millmitra.dto.request_response.inward.record.InboundUpdateRequest;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.PaymentRequest;
+import com.upheadmanagment.millmitra.dto.request_response.tally.TallyPurchaseVoucher;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Party;
+import com.upheadmanagment.millmitra.entity.inventory.Godown;
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.entity.inward.InwardWeight;
 import com.upheadmanagment.millmitra.entity.inward.Shipment;
@@ -29,13 +35,14 @@ import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.enums.purchase.form.FormSuffix;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
 import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
-import com.upheadmanagment.millmitra.repository.helper.YearlyDeal;
+import com.upheadmanagment.millmitra.repository.inventory.GodownRepo;
 import com.upheadmanagment.millmitra.repository.inward.*;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.setting.MillRepo;
@@ -106,6 +113,10 @@ public class InboundService extends BaseService {
     private UserService userService;
     @Autowired
     private UserAuthProvider userAuthProvider;
+    @Autowired
+    private GodownRepo godownRepo;
+    @Autowired
+    private FeatureSource featureSource;
 
     /**
      * saveProductDetails
@@ -181,7 +192,8 @@ public class InboundService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(requestDTO.reflectionDeduction(), inboundDetails::setReflectionDeduction);
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalMoisture(), inboundDetails::setFinalMoisture);
         PartialUpdateUtil.updateIfNotNull(requestDTO.finalRefraction(), inboundDetails::setFinalRefraction);
-
+        PartialUpdateUtil.updateIfNotNull(requestDTO.rtgsAmount(), inboundDetails::setRtgsAmount);
+        PartialUpdateUtil.updateIfNotNull(requestDTO.rateDifference(), inboundDetails::setRateDifference);
 
         inboundDetails = inboundDetailsRepo.save(inboundDetails);
         return super.mapFromInboundDetailsEntity(inboundDetails);
@@ -235,6 +247,10 @@ public class InboundService extends BaseService {
             inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(id, millsJson).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.getInboundDetails.EntityNotFoundException.message", null)));
         }
         InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(inboundDetails);
+        if (inboundingDTO.getShipment().getSupplierResponse() == null)
+            if (inboundingDTO.getShipment().getSupplierId() != null)
+                partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
+                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
         inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
         return inboundingDTO;
     }
@@ -299,6 +315,10 @@ public class InboundService extends BaseService {
             groupedBySaudaId = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, fromDate.toLocalDate().atStartOfDay(), toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1)).stream().map(e -> {
                 InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                 inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+                if (inboundingDTO.getShipment().getSupplierResponse() == null)
+                    if (inboundingDTO.getShipment().getSupplierId() != null)
+                        partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
+                                .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
                 return inboundingDTO;
             }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         } else {
@@ -306,23 +326,18 @@ public class InboundService extends BaseService {
                     .stream().map(e -> {
                         InboundingDTO inboundingDTO = mapFromInboundDetailsEntity(e);
                         inboundingDTO.setClaims(claimsInformationForTally(inboundingDTO));
+                        if (inboundingDTO.getShipment().getSupplierResponse() == null)
+                            if (inboundingDTO.getShipment().getSupplierId() != null)
+                                partyRepo.findById(inboundingDTO.getShipment().getSupplierId())
+                                        .ifPresent(party -> inboundingDTO.getShipment().setSupplierResponse(mapFromPartyEntity(party)));
                         return inboundingDTO;
                     }).toList().stream().collect(Collectors.groupingBy(InboundingDTO::getSaudaId));
         }
 
         // Preparing the response list of InboundResponseDTO based on Sauda ID grouping
-        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder()
-                .inboundingDetails(entry.getValue().stream().peek(e -> {
-                    if (Objects.nonNull(e.getShipment()) && Objects.nonNull(e.getShipment().getSupplierResponse()) && Objects.nonNull(e.getShipment().getSupplierResponse().getId())) {
-                        BigDecimal yearlyTurnover = yearlyTurnoverAmount(e.getShipment().getSupplierResponse().getId(), toDate);
-                        e.getShipment().getSupplierResponse().setYearlyTurnover(yearlyTurnover);
-                        e.setYearlyTurnover(yearlyTurnover);
-                    }
-                }).toList())
-                .saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build())))
-                .build()
-        ).toList();
+        return groupedBySaudaId.entrySet().stream().map(entry -> InboundResponseDTO.builder().inboundingDetails(entry.getValue()).saudaBookDetails(saudaService.mapToSaudaBookEntity(saudaBookRepo.findById(entry.getKey()).orElse(SaudaBook.builder().build()))).build()).toList();
     }
+
 
     /**
      * getInboundDetailsByDateInList
@@ -476,6 +491,218 @@ public class InboundService extends BaseService {
         return response;
     }
 
+    public List<TallyPurchaseVoucher> getPurchaseVoucherPreview(LocalDateTime fromDate, LocalDateTime toDate) {
+        List<String> saudaStatuses = List.of(SaudaStatus.PAYMENT_COMPLETED.name(), SaudaStatus.UNLOADING_COMPLETE.name());
+
+        LocalDateTime start = fromDate.toLocalDate().atStartOfDay();
+        LocalDateTime end = toDate.toLocalDate().plusDays(1).atStartOfDay().minusSeconds(1);
+        List<InboundDetails> inboundEntities = inboundDetailsRepo.findAllBySaudaStatusesAndPaymentCompletionTimeBetween(saudaStatuses, start, end);
+
+        List<InboundingDTO> inboundDTOs = inboundEntities.stream()
+                .map(this::mapFromInboundDetailsEntity)
+                .toList();
+
+        Set<Long> supplierIds = inboundDTOs.stream()
+                .filter(i -> i.getShipment() != null)
+                .map(i -> i.getShipment().getSupplierId())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, PartyDto> supplierMap =
+                partyRepo.findAllById(supplierIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                Party::getId,
+                                this::mapFromPartyEntity
+                        ));
+        Set<Long> saudaIds = inboundDTOs.stream()
+                .map(InboundingDTO::getSaudaId)
+                .collect(Collectors.toSet());
+
+        Map<Long, SaudaBookDTO> saudaMap =
+                saudaBookRepo.findAllById(saudaIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                SaudaBook::getId,
+                                saudaService::mapToSaudaBookEntity
+                        ));
+
+        Set<Long> inwardWeightIds = inboundEntities.stream()
+                .map(InboundDetails::getInwardWeightId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, InwardWeight> inwardWeightMap = inwardWeightRepo.findAllById(inwardWeightIds)
+                .stream()
+                .collect(Collectors.toMap(InwardWeight::getId, iw -> iw));
+
+        return inboundDTOs.stream()
+                .map(inbound -> {
+
+                    inbound.setClaims(claimsInformationForTallyPreview(inbound));
+
+                    if (inbound.getShipment() != null && inbound.getShipment().getSupplierResponse() == null) {
+                        Long supplierId = inbound.getShipment().getSupplierId();
+                        if (supplierId != null) {
+                            inbound.getShipment()
+                                    .setSupplierResponse(supplierMap.get(supplierId));
+                        }
+                    }
+
+                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
+
+                    TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
+
+                    voucher.setInboundId(inbound.getId());
+                    // Tally-declared ledger name takes priority; fall back to display name
+                    voucher.setPartyName(inbound.getParty() != null
+                            ? (StringUtils.hasLength(inbound.getParty().getTallyPartyLedger())
+                            ? inbound.getParty().getTallyPartyLedger()
+                            : inbound.getParty().getName())
+                            : null);
+                    voucher.setPartyState(inbound.getParty() != null && inbound.getParty().getState() != null ? inbound.getParty().getState() : null);
+                    voucher.setReference(inbound.getShipment() != null && inbound.getShipment().getInvoiceNumber() != null ? inbound.getShipment().getInvoiceNumber() : null);
+                    voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
+                    voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
+                    voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
+                    double discountCollect = inbound.getSauda() != null ?
+                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
+                    voucher.setDiscount(discountCollect);
+                    voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
+                            sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
+                    );
+                    voucher.setUnloadingCharges(
+                            inbound.getUnloadingCharge() != null ?
+                                    inbound.getUnloadingCharge().doubleValue() : 0
+                    );
+                    voucher.setDate(inbound.getCreatedAt() != null ? inbound.getCreatedAt().toLocalDate() : null);
+                    voucher.setBrokerCode(
+                            inbound.getBroker() != null && inbound.getBroker().getTallyBrokerCode() != null ?
+                                    inbound.getBroker().getTallyBrokerCode() : null
+                    );
+                    voucher.setTruckNumber(
+                            inbound.getShipment() != null ?
+                                    inbound.getShipment().getTruckNumber() : null
+                    );
+                    voucher.setClaims(inbound.getClaims() != null ? inbound.getClaims() : List.of());
+                    voucher.setGodownLocation(
+                            inbound.getGodown() != null && inbound.getGodown().getName() != null ?
+                                    inbound.getGodown().getName() : null
+                    );
+                    
+                    double lessPercent = less / 100.0;
+
+                    if (inbound.getLess() != null) {
+                        voucher.setLess(inbound.getLess().doubleValue());
+
+                    } else if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
+
+                        // Weight-based
+                        double result = voucher.getQuantity() * lessPercent;
+                        voucher.setLess(result);
+
+                    } else {
+
+                        // Amount-based
+                        double amount = (voucher.getQuantity() * voucher.getRate()) / 100;
+                        double result = amount * lessPercent;
+                        voucher.setLess(result);
+                    }
+
+                    // ---- Calculations matching generatePaymentAdvicePDF ----
+                    PartyDto supplierResp = inbound.getShipment() != null ? inbound.getShipment().getSupplierResponse() : null;
+
+                    // Weight chain: same as generatePaymentAdvicePDF
+                    BigDecimal grossWeightBD = inbound.getFinalGrossWeight() != null ? inbound.getFinalGrossWeight() : BigDecimal.ZERO;
+                    BigDecimal lessBD = inbound.getLess() != null ? inbound.getLess() :
+                            grossWeightBD.multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                    BigDecimal netWeightBD = grossWeightBD.subtract(lessBD);
+                    BigDecimal saudaPriceBD = sauda != null && sauda.getPrice() != null ? sauda.getPrice() : BigDecimal.ZERO;
+                    BigDecimal ratePerKgBD = saudaPriceBD.divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                    BigDecimal grossAmountBD = netWeightBD.multiply(ratePerKgBD).setScale(0, RoundingMode.HALF_UP);
+                    BigDecimal discountAmountBD = grossAmountBD.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                    BigDecimal subtotalAfterDiscountBD = grossAmountBD.subtract(discountAmountBD);
+                    BigDecimal retentionPctBD = (sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null)
+                            ? sauda.getSaudaTerm().getSaudaRetention().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                            : BigDecimal.ZERO;
+                    BigDecimal retentionAmountBD = Objects.requireNonNullElse(inbound.getFinalWeight(), BigDecimal.ZERO)
+                            .multiply(retentionPctBD).setScale(0, RoundingMode.HALF_UP);
+                    BigDecimal amountAfterRetentionBD = subtotalAfterDiscountBD.subtract(retentionAmountBD);
+                    BigDecimal qualityClaimAmountBD = BigDecimal.ZERO;
+                    if (inbound.getClaims() != null) {
+                        for (Claims claim : inbound.getClaims()) {
+                            if (claim.getClaimType().equalsIgnoreCase("netWeight")) continue;
+                            qualityClaimAmountBD = qualityClaimAmountBD.add(BigDecimal.valueOf(claim.getClaimAmount()));
+                        }
+                    }
+                    qualityClaimAmountBD = qualityClaimAmountBD.setScale(0, RoundingMode.HALF_UP);
+                    BigDecimal amountAfterQualityClaimBD = amountAfterRetentionBD.subtract(qualityClaimAmountBD);
+                    BigDecimal finalSummeryAmountBD = amountAfterQualityClaimBD.add(retentionAmountBD);
+
+                    // TDS: same formula as generatePaymentAdvicePDF (based on finalSummeryAmount)
+                    double tdsPercentageVal = supplierResp != null && supplierResp.getTdsPercentage() != null
+                            ? supplierResp.getTdsPercentage() : 0;
+                    if (inbound.isTdsApplicable()) {
+                        voucher.setTdsAmount(finalSummeryAmountBD
+                                .multiply(BigDecimal.valueOf(tdsPercentageVal))
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                                .doubleValue());
+                    } else {
+                        voucher.setTdsAmount(0);
+                    }
+
+                    // RTGS amount stored on the inbound record
+                    voucher.setRtgsAmount(
+                            inbound.getRtgsAmount() != null ? inbound.getRtgsAmount().doubleValue() : 0
+                    );
+
+                    // --- New fields matching generatePaymentAdvicePDF data points ---
+                    voucher.setFinalGrossWeight(inbound.getFinalGrossWeight() != null ? inbound.getFinalGrossWeight().doubleValue() : 0);
+                    voucher.setAdvanceDeducted(inbound.getDeductedPaymentAmount() != null ? inbound.getDeductedPaymentAmount().doubleValue() : 0);
+                    voucher.setTdsPercentage(tdsPercentageVal);
+                    voucher.setTdsApplicable(inbound.isTdsApplicable());
+                    voucher.setBrokerName(inbound.getBroker() != null ? (StringUtils.hasLength(inbound.getBroker().getTallyBrokerCode()) ? inbound.getBroker().getTallyBrokerCode() : inbound.getBroker().getName()) : null);
+                    voucher.setSupplierName(
+                            supplierResp != null ? StringUtils.hasLength(supplierResp.getTallyPartyLedger()) ? supplierResp.getTallyPartyLedger() : supplierResp.getName() : (inbound.getShipment() != null ? inbound.getShipment().getSupplier() : null)
+                    );
+                    voucher.setPanNumber(supplierResp != null ? supplierResp.getPanNumber() : null);
+                    voucher.setIfscCode(StringUtils.hasLength(inbound.getIfscCode()) ? inbound.getIfscCode()
+                            : (supplierResp != null ? supplierResp.getIfscCode() : null));
+                    voucher.setAccountNumber(StringUtils.hasLength(inbound.getAccountNumber()) ? inbound.getAccountNumber()
+                            : (supplierResp != null ? supplierResp.getAccountNumber() : null));
+                    voucher.setBankBranch(StringUtils.hasLength(inbound.getBankBranch()) ? inbound.getBankBranch()
+                            : (supplierResp != null ? supplierResp.getBankBranch() : null));
+                    voucher.setBankAddress(StringUtils.hasLength(inbound.getBankAddress()) ? inbound.getBankAddress()
+                            : (supplierResp != null ? supplierResp.getBankAddress() : null));
+                    voucher.setBankName(StringUtils.hasLength(inbound.getBankName()) ? inbound.getBankName()
+                            : (supplierResp != null ? supplierResp.getBankName() : null));
+                    voucher.setSaudaId(sauda != null ? sauda.getId() : null);
+
+                    // asPerPartyWeight = shipment.weight
+                    voucher.setAsPerPartyWeight(
+                            inbound.getShipment() != null && inbound.getShipment().getWeight() != null
+                                    ? inbound.getShipment().getWeight().doubleValue()
+                                    : 0
+                    );
+
+                    // asPerUsWeight = inwardWeight.netWeight + inwardWeight.extraWeight
+                    InwardWeight iw = inbound.getInwardWeightId() != null
+                            ? inwardWeightMap.get(inbound.getInwardWeightId())
+                            : null;
+                    BigDecimal asPerUsWeightBD = iw != null
+                            ? Objects.requireNonNullElse(iw.getNetWeight(), BigDecimal.ZERO)
+                            .add(Objects.requireNonNullElse(iw.getExtraWeight(), BigDecimal.ZERO))
+                            : BigDecimal.ZERO;
+                    voucher.setAsPerUsWeight(asPerUsWeightBD.doubleValue());
+
+                    // rateDifference from inbound summary
+                    voucher.setRateDifference(inbound.getRateDifference() != null ? inbound.getRateDifference().doubleValue() : null);
+
+                    return voucher;
+
+                }).toList();
+    }
+
     /**
      * getClaimInformation
      * <p>
@@ -509,6 +736,52 @@ public class InboundService extends BaseService {
         if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
             claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
         } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+        if (inboundDetails.getFinalQualityCheckReportId() != null) {
+            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
+        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+        if (inboundDetails.getInwardWeightId() != null) {
+            claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
+        } else claimInformation.setWeightShortageClaim(new ArrayList<>());
+        if (inboundDetails.getUnloadingReportId() != null) {
+            claimInformation.setUnloadingReportClaim(getUnloadingClaim(inboundDetails.getUnloadingReportId()));
+        } else claimInformation.setUnloadingReportClaim(new ArrayList<>());
+        if (inboundDetails.getSaudaId() != null) {
+            claimInformation.setLateArrivalClaim(getLateArrivalClaim(inboundDetails.getSaudaId()));
+        } else claimInformation.setLateArrivalClaim(new ArrayList<>());
+        return claimInformation;
+    }
+
+    /**
+     * getClaimInformationForTally
+     * <p>
+     * Duplicate of {@link #getClaimInformation(Long)} used exclusively by the Tally voucher
+     * preview flow.  Unlike the original it skips the per-user mill-scope filter and fetches
+     * the entity directly by ID, so records that are valid but outside the calling user's
+     * assigned mills are never rejected with a 404.
+     *
+     * @param inboundId the ID of the inbound detail
+     * @return the ClaimInformation for the given inbound ID, or an empty one if not found
+     * @throws JsonProcessingException if there is an error in JSON processing
+     */
+    private ClaimInformation getClaimInformationForTally(Long inboundId) throws JsonProcessingException {
+        ClaimInformation claimInformation = new ClaimInformation();
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
+        if (inboundDetails == null) {
+            claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
+            claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+            claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
+            claimInformation.setWeightShortageClaim(new ArrayList<>());
+            claimInformation.setUnloadingReportClaim(new ArrayList<>());
+            claimInformation.setLateArrivalClaim(new ArrayList<>());
+            return claimInformation;
+        }
+        claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
+        if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
+            claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
+        } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
+        if (inboundDetails.getFinalQualityCheckReportId() != null) {
+            claimInformation.setFinalQualityCheckClaim(getQualityCheckClaim(inboundDetails.getFinalQualityCheckReportId(), inboundDetails));
+        } else claimInformation.setFinalQualityCheckClaim(new ArrayList<>());
         if (inboundDetails.getInwardWeightId() != null) {
             claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
         } else claimInformation.setWeightShortageClaim(new ArrayList<>());
@@ -539,8 +812,8 @@ public class InboundService extends BaseService {
         AtomicBoolean updated = new AtomicBoolean(false);
 
         // 1. Intermediate Quality Check Claims (QC)
-        if (claimInformation.getIntermediateQualityCheckClaim() != null) {
-            claimInformation.getIntermediateQualityCheckClaim().forEach(record -> {
+        if (claimInformation.getFinalQualityCheckClaim() != null) {
+            claimInformation.getFinalQualityCheckClaim().forEach(record -> {
                 QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(record.parentId()).orElse(null);
                 if (qcClaim != null) {
                     switch (record.fieldName()) {
@@ -855,6 +1128,14 @@ public class InboundService extends BaseService {
         }
     }
 
+    @Transactional
+    public void godownAssign(Long inboundId, Long godownId) throws EntityNotFoundException {
+        InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.godownAssign.InboundDetails.EntityNotFoundException.message", null)));
+        Godown godown = godownRepo.findByIdAndDeletedFalse(godownId).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("InboundService.godownAssign.Godown.EntityNotFoundException.message", null)));
+        inboundDetails.setGodownId(godown.getId());
+        inboundDetailsRepo.save(inboundDetails);
+    }
+
     /**
      * sendAppNotification
      * <p>
@@ -908,7 +1189,7 @@ public class InboundService extends BaseService {
             InboundDetails inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
             InboundingDTO inbounding = mapFromInboundDetailsEntity(inboundDetails);
             if (Objects.nonNull(inbounding))
-                firebaseService.sendNotification("QC Claims approved", String.format("QC Claims for %s from %s has been approved", inbounding.getShipment().getTruckNumber(), StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ? inbounding.getShipment().getSupplier() : Objects.nonNull(inbounding.getBroker()) ? Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") : Objects.nonNull(inbounding.getParty()) ? Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"), "inwardReport", Roles.UNLOAD_SUPERVISOR, Map.of("arguments", objectMapper.writeValueAsString(Map.of("inboundId", inboundId, "truckImage", inbounding.getShipment().getTruckImage(), "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""), "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--", "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO)))));
+                firebaseService.sendNotification("QC Claims approved", String.format("QC Claims for %s from %s has been approved", inbounding.getShipment().getTruckNumber(), StringUtils.hasLength(inbounding.getShipment().getSupplier().strip()) ? inbounding.getShipment().getSupplier() : Objects.nonNull(inbounding.getBroker()) ? Objects.requireNonNullElse(inbounding.getBroker().getName(), "--") : Objects.nonNull(inbounding.getParty()) ? Objects.requireNonNullElse(inbounding.getParty().getName(), "--") : "--"), "inwardReport", Roles.UNLOAD_SUPERVISOR, Map.of("arguments", objectMapper.writeValueAsString(Map.of("inboundId", inboundId, "truckNo", Objects.requireNonNullElse(inbounding.getShipment().getTruckNumber(), ""), "saudaId", StringUtils.hasLength(inbounding.getSauda().getSaudaId()) ? inbounding.getSauda().getSaudaId() : "--", "saudaPrice", Objects.requireNonNullElse(inbounding.getSauda().getPrice(), BigDecimal.ZERO), "netWeight", Objects.requireNonNullElse(inbounding.getInwardWeight().getNetWeight(), BigDecimal.ZERO)))));
         } catch (Exception e) {
             log.error("Error occurred while sending notification", e);
         }
@@ -1196,6 +1477,45 @@ public class InboundService extends BaseService {
     }
 
     /**
+     * claimsInformationForTallyPreview
+     * <p>
+     * Duplicate of {@link #claimsInformationForTally} used exclusively by
+     * {@link #getPurchaseVoucherPreview}.  Differences from the original:
+     * <ul>
+     *   <li>Uses {@link #getClaimInformationForTally} which fetches by ID without a
+     *       per-user mill-scope filter, so valid records are never rejected with 404.</li>
+     *   <li>Guards against a {@code null} shipment before accessing freight amount.</li>
+     * </ul>
+     *
+     * @param inboundingDTO the InboundingDTO containing inbound details
+     * @return a list of Claims objects
+     */
+    @SneakyThrows
+    private List<Claims> claimsInformationForTallyPreview(InboundingDTO inboundingDTO) {
+        List<Claims> claims = new ArrayList<>();
+        ClaimInformation claimInformation = getClaimInformationForTally(inboundingDTO.getId());
+        claimInformation.getWeightShortageClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
+                    .build());
+        });
+        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription("on " + claim.otherValue() + "%")
+                    .build());
+        });
+        claimInformation.getUnloadingReportClaim().forEach(claim -> {
+            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
+                    .claimDescription(claim.fieldData() + " no of bags")
+                    .build());
+        });
+        if (inboundingDTO.getShipment() != null && Objects.nonNull(inboundingDTO.getShipment().getFreightAmount()))
+//            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getShipment().getFreightAmount(), BigDecimal.ZERO).doubleValue()).build());
+            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(inboundingDTO.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
+        return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
+    }
+
+    /**
      * getName
      * <p>
      * Retrieves the display name for a given key.
@@ -1223,177 +1543,65 @@ public class InboundService extends BaseService {
         };
     }
 
-    private BigDecimal yearlyTurnoverAmount(Long partyId, LocalDateTime requestDate) {
-        List<YearlyDeal> inboundDetailsList = inboundDetailsRepo.findByPartyIdAndCreatedAtAfter(partyId,
-                        LocalDateTime.of(requestDate.getYear(), 1, 1, 0, 0), List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED))
-                .stream().toList();
-
-        return inboundDetailsList.parallelStream()
-                .map(this::calculateTotalAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    private BigDecimal calculateTotalAmount(YearlyDeal yearlyDeal) {
-        BigDecimal grossWeight = Objects.isNull(yearlyDeal.inboundDetails().getFinalWeight()) ?
-                BigDecimal.ZERO : yearlyDeal.inboundDetails().getFinalWeight().compareTo(Objects.requireNonNullElse(yearlyDeal.shipment().getWeight(), BigDecimal.ZERO)) > 0 ?
-                Objects.requireNonNullElse(yearlyDeal.shipment().getWeight(), BigDecimal.ZERO) : yearlyDeal.inboundDetails().getFinalWeight(); // If final weight is less than as per party weight, than show final weight
-//        BigDecimal grossWeight = yearlyDeal.inboundDetails().getFinalGrossWeight() != null ? yearlyDeal.inboundDetails().getFinalGrossWeight() : BigDecimal.ZERO;
-        BigDecimal bagWeight = BigDecimal.valueOf(1.33);
-        BigDecimal deductedWeight = Objects.requireNonNullElse(yearlyDeal.inboundDetails().getLess(),
-                grossWeight.multiply(bagWeight).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
-        );
-        if (grossWeight.compareTo(BigDecimal.ZERO) == 0)
-            return BigDecimal.ZERO;
-        BigDecimal subtotalAmount = getSubTotal(yearlyDeal, grossWeight, deductedWeight);
-
-
-        // 6. Retention Charges
-        BigDecimal retentionAmount = getRetentionAmount(yearlyDeal);
-
-        // 7. Amount after retention
-        BigDecimal amountAfterRetention = subtotalAmount.subtract(retentionAmount);
-
-        // 8. Quality Claim Amount
-        BigDecimal qualityClaimAmount = BigDecimal.ZERO;
-        List<Claims> claims = claimsInfo(yearlyDeal.inboundDetails());
-        if (Objects.nonNull(yearlyDeal.inboundDetails().getUnloadingCharge())) {
-            if (claims == null) {
-                claims = new ArrayList<>();
-            }
-            claims.add(Claims.builder()
-                    .claimType("Unloading Charges")
-                    .claimAmount(Objects.requireNonNullElse(yearlyDeal.inboundDetails().getUnloadingCharge(), BigDecimal.ZERO).doubleValue())
-                    .build());
+    public QualityCheckReportDTO getAverageQcByShipmentId(Long shipmentId) {
+        List<QualityCheckReport> checkReports = qualityCheckReportRepo.findByShipmentIdAndDeletedFalse(shipmentId);
+        if (checkReports.isEmpty()) {
+            return new QualityCheckReportDTO();
         }
-        if (claims != null) {
-            for (Claims claim : claims) {
-                if (claim.getClaimType().equalsIgnoreCase("netWeight"))
-                    continue;
-                qualityClaimAmount = qualityClaimAmount.add(BigDecimal.valueOf(claim.getClaimAmount()));
+
+        BigDecimal totalMoisture = BigDecimal.ZERO;
+        int moistureCount = 0;
+        BigDecimal totalHectorLiter = BigDecimal.ZERO;
+        int hectorLiterCount = 0;
+        BigDecimal totalRefraction = BigDecimal.ZERO;
+        int refractionCount = 0;
+        BigDecimal totalGluten = BigDecimal.ZERO;
+        int glutenCount = 0;
+        BigDecimal totalSedimentationValue = BigDecimal.ZERO;
+        int sedimentationValueCount = 0;
+
+        for (QualityCheckReport report : checkReports) {
+            if (report.getMoisture() != null) {
+                totalMoisture = totalMoisture.add(report.getMoisture());
+                moistureCount++;
+            }
+            if (report.getHectorLiter() != null) {
+                totalHectorLiter = totalHectorLiter.add(report.getHectorLiter());
+                hectorLiterCount++;
+            }
+            if (report.getRefraction() != null) {
+                totalRefraction = totalRefraction.add(report.getRefraction());
+                refractionCount++;
+            }
+            if (report.getGluten() != null) {
+                totalGluten = totalGluten.add(report.getGluten());
+                glutenCount++;
+            }
+            if (report.getSedimentationValue() != null) {
+                totalSedimentationValue = totalSedimentationValue.add(report.getSedimentationValue());
+                sedimentationValueCount++;
             }
         }
 
-        qualityClaimAmount = qualityClaimAmount.setScale(0, RoundingMode.HALF_UP);
-        // 9. Amount after quality claim
-        BigDecimal amountAfterQualityClaim = getAmountAfterQualityClaim(yearlyDeal, amountAfterRetention, qualityClaimAmount);
-
-
-        // 13. Final Amount Payable
-        return amountAfterQualityClaim.add(retentionAmount).setScale(0, RoundingMode.HALF_UP);
-    }
-
-    private static BigDecimal getRetentionAmount(YearlyDeal yearlyDeal) {
-        BigDecimal retentionChargesPercentage = (yearlyDeal.saudaTerm() != null
-                && yearlyDeal.saudaTerm().getSaudaRetention() != null)
-                ? yearlyDeal.saudaTerm().getSaudaRetention()
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
-                : BigDecimal.ZERO;
-
-        return Objects.requireNonNullElse(yearlyDeal.inboundDetails().getFinalWeight(), BigDecimal.ZERO)
-                .multiply(retentionChargesPercentage).setScale(0, RoundingMode.HALF_UP);
-    }
-
-    private static BigDecimal getAmountAfterQualityClaim(YearlyDeal yearlyDeal, BigDecimal amountAfterRetention, BigDecimal qualityClaimAmount) {
-        BigDecimal amountAfterQualityClaim = amountAfterRetention.subtract(qualityClaimAmount);
-
-        // 10. Deductions
-        BigDecimal freightPaidByUs = BigDecimal.ZERO;
-        BigDecimal unloadingCharges = Objects.requireNonNullElse(yearlyDeal.inboundDetails().getUnloadingCharge(), BigDecimal.ZERO);
-        BigDecimal rtgsAndOtherCharges = BigDecimal.ZERO;
-
-        // 11. Amount after all deductions
-        BigDecimal amountAfterDeductions = amountAfterQualityClaim
-                .subtract(freightPaidByUs)
-                .subtract(unloadingCharges)
-                .subtract(rtgsAndOtherCharges);
-        return amountAfterQualityClaim;
-    }
-
-    private static BigDecimal getSubTotal(YearlyDeal yearlyDeal, BigDecimal grossWeight, BigDecimal deductedWeight) {
-        BigDecimal netWeight = grossWeight.subtract(deductedWeight);
-
-        // 2. Rate and Gross Amount
-        BigDecimal ratePerKg = (yearlyDeal.saudaBook() != null && yearlyDeal.saudaBook().getPrice() != null ?
-                yearlyDeal.saudaBook().getPrice() : BigDecimal.ZERO)
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        return getAfterDiscount(yearlyDeal, netWeight, ratePerKg);
-    }
-
-    private static BigDecimal getAfterDiscount(YearlyDeal yearlyDeal, BigDecimal netWeight, BigDecimal ratePerKg) {
-        BigDecimal grossAmount = netWeight.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
-
-        // 3. Advance Deducted
-        BigDecimal advanceDeducted = yearlyDeal.inboundDetails().getDeductedPaymentAmount() != null ?
-                yearlyDeal.inboundDetails().getDeductedPaymentAmount() : BigDecimal.ZERO;
-
-        // 4. Discount Amount (1%)
-        BigDecimal discountAmount = grossAmount.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-
-        // 5. Amount after discount (subtotal)
-        return grossAmount.subtract(discountAmount);
-    }
-
-    @SneakyThrows
-    private List<Claims> claimsInfo(InboundDetails details) {
-        List<Claims> claims = new ArrayList<>();
-        ClaimInformation claimInformation = getClaimInformationForReport(details.getId());
-        claimInformation.getWeightShortageClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
-                    .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
-                    .build());
-        });
-        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
-                    .claimDescription("on " + claim.otherValue() + "%")
-                    .build());
-        });
-        claimInformation.getUnloadingReportClaim().forEach(claim -> {
-            claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
-                    .claimDescription(claim.fieldData() + " no of bags")
-                    .build());
-        });
-        if (Objects.nonNull(details.getPaymentAmount()))
-            claims.add(Claims.builder().claimType("Freight Change").claimAmount(Objects.requireNonNullElse(details.getPaymentAmount(), BigDecimal.ZERO).doubleValue()).build());
-        return claims.stream().filter(e -> e.getClaimAmount() > 0).collect(Collectors.toList());
-    }
-
-    private ClaimInformation getClaimInformationForReport(Long inboundId) throws JsonProcessingException {
-        ClaimInformation claimInformation = new ClaimInformation();
-        boolean isAdmin = userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name());
-        String millsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        InboundDetails inboundDetails;
-        if (isAdmin) {
-            inboundDetails = inboundDetailsRepo.findById(inboundId).orElse(null);
-
-        } else {
-            inboundDetails = inboundDetailsRepo.findByIdAndMillIdsWithinAndDeletedFalse(inboundId, millsJson).orElse(null);
+        QualityCheckReportDTO avgReport = new QualityCheckReportDTO();
+        if (moistureCount > 0) {
+            avgReport.setMoisture(totalMoisture.divide(BigDecimal.valueOf(moistureCount), 2, RoundingMode.HALF_UP).toString());
         }
-        if (inboundDetails == null) {
-            return ClaimInformation.builder()
-                    .initialQualityCheckClaim(List.of())
-                    .intermediateQualityCheckClaim(List.of())
-                    .weightShortageClaim(List.of())
-                    .unloadingReportClaim(List.of())
-                    .lateArrivalClaim(List.of())
-                    .build();
+        if (hectorLiterCount > 0) {
+            avgReport.setHectorLiter(totalHectorLiter.divide(BigDecimal.valueOf(hectorLiterCount), 2, RoundingMode.HALF_UP).toString());
         }
-        //        if (inboundDetails.getInitialQualityCheckReportId() != null) {
-//            claimInformation.setInitialQualityCheckClaim(getQualityCheckClaim(inboundDetails.getInitialQualityCheckReportId()));
-//        } else {
-        claimInformation.setInitialQualityCheckClaim(new ArrayList<>());
-//        }
-        if (inboundDetails.getIntermediateQualityCheckReportId() != null) {
-            claimInformation.setIntermediateQualityCheckClaim(getQualityCheckClaim(inboundDetails.getIntermediateQualityCheckReportId(), inboundDetails));
-        } else claimInformation.setIntermediateQualityCheckClaim(new ArrayList<>());
-        if (inboundDetails.getInwardWeightId() != null) {
-            claimInformation.setWeightShortageClaim(getInwardClaim(inboundDetails.getInwardWeightId(), inboundDetails.getSaudaStatus()));
-        } else claimInformation.setWeightShortageClaim(new ArrayList<>());
-        if (inboundDetails.getUnloadingReportId() != null) {
-            claimInformation.setUnloadingReportClaim(getUnloadingClaim(inboundDetails.getUnloadingReportId()));
-        } else claimInformation.setUnloadingReportClaim(new ArrayList<>());
-        if (inboundDetails.getSaudaId() != null) {
-            claimInformation.setLateArrivalClaim(getLateArrivalClaim(inboundDetails.getSaudaId()));
-        } else claimInformation.setLateArrivalClaim(new ArrayList<>());
-        return claimInformation;
+        if (refractionCount > 0) {
+            avgReport.setRefraction(totalRefraction.divide(BigDecimal.valueOf(refractionCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (glutenCount > 0) {
+            avgReport.setGluten(totalGluten.divide(BigDecimal.valueOf(glutenCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (sedimentationValueCount > 0) {
+            avgReport.setSedimentationValue(totalSedimentationValue.divide(BigDecimal.valueOf(sedimentationValueCount), 2, RoundingMode.HALF_UP).toString());
+        }
+
+        avgReport.setShipmentId(shipmentId);
+
+        return avgReport;
     }
 }

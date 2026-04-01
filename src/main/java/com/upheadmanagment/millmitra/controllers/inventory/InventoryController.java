@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -12,6 +12,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.InventoryStockReportDTO;
 import com.upheadmanagment.millmitra.service.inventory.InventoryService;
+import com.upheadmanagment.millmitra.telemetry.annotation.TrackFeature;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -205,18 +206,20 @@ public class InventoryController {
      * @since 21-07-25
      */
     @GetMapping("/get/inventory/stock/report")
+    @TrackFeature("INVENTORY_STOCK_REPORT")
     public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "date", required = false) LocalDateTime date,
                                                           @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
                                                           @RequestParam(value = "to-date", required = false) LocalDateTime toDate,
-                                                          @RequestParam(value = "productSku", required = false) String productSku) {
+                                                          @RequestParam(value = "productSku", required = false) String productSku,
+                                                          @RequestParam(value = "millIds", required = false) List<Long> millIds) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         if (date != null) {
             fromDate = Objects.requireNonNullElse(date.withHour(0).withMinute(0).withSecond(0), LocalDateTime.now().withHour(0).withMinute(0).withSecond(0));
             toDate = Objects.requireNonNullElse(date.withHour(23).withMinute(59).withSecond(59), LocalDateTime.now().withHour(23).withMinute(59).withSecond(59));
-            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate, productSku));
+            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate, productSku, millIds));
         } else {
-            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate, productSku));
+            response.setData(inventoryService.getInventoryStockReport(fromDate, toDate, productSku, millIds));
         }
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
@@ -237,11 +240,12 @@ public class InventoryController {
     @GetMapping("/get/inventory/stock/monthly-report")
     public ResponseEntity<Object> getInventoryStockReport(@RequestParam(value = "from-date", required = false) LocalDate fromDate,
                                                           @RequestParam(value = "to-date", required = false) LocalDate toDate,
-                                                          @RequestParam(value = "productSku") String productSku) {
+                                                          @RequestParam(value = "productSku") String productSku,
+                                                          @RequestParam(value = "millIds", required = false) List<Long> millIds) {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
-        response.setData(inventoryService.getInventoryMonthlyConsumptionReport(fromDate, toDate, productSku, null));
-        response.setMessage(massagesUtil.languageProcess(successMessage));
+        response.setData(inventoryService.getInventoryMonthlyConsumptionReport(fromDate, toDate, productSku, millIds));
+        response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

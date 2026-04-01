@@ -77,6 +77,7 @@ public class ReportingService extends BaseService {
                 .toList();
 
         return saudaBookDTOs.stream()
+                .filter(sauda -> sauda.getExpectedDeliveryDate() != null)
                 .collect(Collectors.groupingBy(sauda -> sauda.getExpectedDeliveryDate().toLocalDate()))
                 .entrySet()
                 .stream()

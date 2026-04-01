@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -35,15 +35,17 @@ public class Broker extends BaseEntity {
     private String contactNumber;
     @Column(unique = true)
     private String whatsappNumber;
+    private String email;
     private String state;
     private String stateHindi;
     @Column(name = "is_favourite")
     private boolean favourite;
     private String profileImage;
+    private boolean block;
+
     @Column(columnDefinition = "json")
     @Convert(converter = ListSerializerLong.class)
     private List<Long> segmentIds;
-    private boolean block;
 
     @Column(name = "purchase_supplier")
     private boolean purchaseSupplier;
@@ -60,4 +62,14 @@ public class Broker extends BaseEntity {
     private Long associatedPriceMillForPurchase;
 
     private String languagePreference;
+
+    private String panNumber;
+    //new field gst number
+    private String gstNumber;
+    private Long associatedTrader;
+
+    private Double latitude;
+    private Double longitude;
+
+    private boolean retailer;
 }

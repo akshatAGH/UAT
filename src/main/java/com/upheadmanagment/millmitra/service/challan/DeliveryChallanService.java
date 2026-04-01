@@ -1,0 +1,438 @@
+/*
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
+ * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
+ * including photocopying, recording, or other electronic or mechanical methods.
+ */
+
+package com.upheadmanagment.millmitra.service.challan;
+
+import com.upheadmanagment.millmitra.dto.request_response.challan.ChallanItemDTO;
+import com.upheadmanagment.millmitra.dto.request_response.challan.DeliveryChallanDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOrderInformationDTO;
+import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
+import com.upheadmanagment.millmitra.entity.challan.DeliveryChallan;
+import com.upheadmanagment.millmitra.entity.sauda.sales.DirectSaudaProduct;
+import com.upheadmanagment.millmitra.entity.sauda.sales.OpenSalesSauda;
+import com.upheadmanagment.millmitra.entity.sauda.sales.PurchaseOrderInformation;
+import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
+import com.upheadmanagment.millmitra.enums.sales.DispatchStatus;
+import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
+import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
+import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
+import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
+import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
+import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
+import com.upheadmanagment.millmitra.service.BaseService;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.*;
+import org.springframework.stereotype.Service;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Year;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class DeliveryChallanService extends BaseService {
+
+    private final DeliveryChallanRepo deliveryChallanRepo;
+    private final ChallanItemRepo challanItemRepo;
+    private final OpenSalesSaudaRepo openSalesSaudaRepo;
+
+    @Transactional
+    public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
+        DeliveryChallan challan = new DeliveryChallan();
+        challan.setSaudaId(dto.getSaudaId());
+        challan.setSaudaNumber(null);
+        challan.setMillId(dto.getMillId());
+        challan.setChallanDate(dto.getChallanDate() != null ? dto.getChallanDate() : LocalDateTime.now());
+        challan.setTotalQuantity(dto.getTotalQuantity());
+        challan.setGlobalQuantity(dto.getGlobalQuantity());
+        challan.setStatus(DispatchStatus.PENDING);
+        challan.setNotifiedToDispatcher(false);
+        challan.setRemarks(dto.getRemarks());
+
+
+        // Generate Challan Number
+        long count = deliveryChallanRepo.count();
+        String year = String.valueOf(Year.now().getValue());
+        String sequence = String.format("%06d", count + 1);
+        challan.setChallanNumber("DC-" + year + "-" + sequence);
+
+        final DeliveryChallan savedChallan = deliveryChallanRepo.save(challan);
+
+        if (dto.getItems() != null && !dto.getItems().isEmpty()) {
+
+            // ── Is this an open sauda? ────────────────────────────────────────────────
+            Optional<OpenSalesSauda> openSalesSaudaOpt = openSalesSaudaRepo
+                    .findByPurchaseOrderInformationIdAndDeletedFalse(dto.getSaudaId());
+            boolean isOpenSauda = openSalesSaudaOpt.isPresent();
+
+            // Load PO once (needed only for creating new products on an open sauda)
+            PurchaseOrderInformation poi = isOpenSauda
+                    ? purchaseOrderInformationRepo.findByIdAndDeletedFalse(dto.getSaudaId()).orElse(null)
+                    : null;
+
+            // ── Pre-fetch existing DirectSaudaProducts (null saudaItemIds excluded) ──
+            Map<Long, DirectSaudaProduct> existingProducts = directSaudaProductRepo.findAllById(
+                    dto.getItems().stream()
+                            .map(ChallanItemDTO::getSaudaItemId)
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.toList())
+            ).stream().collect(Collectors.toMap(DirectSaudaProduct::getId, p -> p));
+
+            // ── Build ChallanItem list ────────────────────────────────────────────────
+            List<ChallanItem> items = new ArrayList<>();
+            for (ChallanItemDTO itemDto : dto.getItems()) {
+                DirectSaudaProduct saudaProduct;
+
+                if (itemDto.getSaudaItemId() == null) {
+                    // ── Open-sauda branch: dynamically add the product to the sauda ──
+                    if (!isOpenSauda || poi == null) {
+                        log.warn("saudaItemId is null but sauda {} is not an open sauda – item skipped (productId={})",
+                                dto.getSaudaId(), itemDto.getProductId());
+                        continue;
+                    }
+                    saudaProduct = createNewDirectSaudaProduct(poi, itemDto);
+                } else {
+                    saudaProduct = existingProducts.get(itemDto.getSaudaItemId());
+                    if (saudaProduct == null) {
+                        log.warn("DirectSaudaProduct not found for saudaItemId: {}", itemDto.getSaudaItemId());
+                        continue;
+                    }
+                }
+
+                ChallanItem item = new ChallanItem();
+                item.setDeliveryChallan(savedChallan);
+                item.setSaudaItemId(saudaProduct.getId());
+                item.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
+                // Resolve product display name from bag-mapping
+                productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                        .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                        .ifPresent(mapping -> item.setProductName(
+                                mapping.getProduct().getProductName() + " "
+                                        + BigDecimalFormat.format(BigDecimal.valueOf(mapping.getBagWeight())) + " "
+                                        + massagesUtil.languageProcess("global.weight.name", null)));
+                item.setQuantityToDispatch(itemDto.getQuantityToDispatch());
+                item.setActualDeliveredQuantity(BigDecimal.ZERO);
+                items.add(item);
+            }
+
+            challanItemRepo.saveAll(items);
+
+            // ── Auto-mark DISPATCHED when total challan qty >= open sauda order qty ─
+            if (isOpenSauda && poi != null) {
+                openSalesSaudaOpt.ifPresent(openSalesSauda -> {
+                    if (openSalesSauda.getTotalQuantity() != null) {
+                        BigDecimal totalDispatched = deliveryChallanRepo.sumTotalQuantityBySaudaId(dto.getSaudaId());
+                        if (totalDispatched.compareTo(openSalesSauda.getTotalQuantity()) >= 0) {
+                            log.info("Open sauda {} fully dispatched (dispatched={}, ordered={}) – marking DISPATCHED",
+                                    dto.getSaudaId(), totalDispatched, openSalesSauda.getTotalQuantity());
+                            purchaseOrderInformationRepo.save(poi);
+                            if (poi.getProductSaudaResponseId() != null) {
+                                productSaudaResponseRepo.findById(poi.getProductSaudaResponseId())
+                                        .ifPresent(psr -> {
+                                            psr.setOfficerStatus(ProductResponse.DISPATCHED);
+                                            productSaudaResponseRepo.save(psr);
+                                        });
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        return mapToDTO(savedChallan, null);
+    }
+
+    /**
+     * Creates and persists a new {@link DirectSaudaProduct} on the given open sauda's
+     * {@link PurchaseOrderInformation}.  The product type (BAG / QUINTAL) is resolved
+     * from {@link ProductBagMapping#getBagWeight()}: a weight &gt; 0 means BAG.
+     *
+     * <p><b>Important:</b> {@code itemDto.getQuantityToDispatch()} is always in <em>Quintal</em>.
+     * {@code productQuantityPerBag} must store the equivalent number of <em>bags</em>, so we
+     * convert: bags = (quintals × 100) / bagWeight.  Both fields are always populated so that
+     * {@code subTrackDeliveredQuantity} (which reads {@code quantityPerBag}) produces the
+     * correct Sauda Outstanding values.
+     */
+    private DirectSaudaProduct createNewDirectSaudaProduct(PurchaseOrderInformation poi,
+                                                           ChallanItemDTO itemDto) {
+        double bagWeight = productBagMappingRepo.findById(itemDto.getProductId())
+                .map(ProductBagMapping::getBagWeight)
+                .orElse(0.0);
+        boolean isBag = bagWeight > 0;
+
+        // quantityToDispatch is always in Quintal.
+        // productQuantityPerBag must be in Bags: bags = (quintal × 100) / bagWeight
+        BigDecimal qtyInQuintal = itemDto.getQuantityToDispatch();
+        // isBag already guarantees bagWeight > 0
+        BigDecimal qtyInBags = (isBag && qtyInQuintal != null)
+                ? qtyInQuintal.multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(bagWeight), 3, java.math.RoundingMode.DOWN)
+                : null;
+
+        DirectSaudaProduct dsp = DirectSaudaProduct.builder()
+                .purchaseOrderInformationId(poi)
+                .productId(itemDto.getProductId())
+                .unitPricePerQuintal(itemDto.getUnitPrice())
+                .type(isBag ? "BAG" : "QUINTAL")
+                .productQuantityPerBag(isBag ? qtyInBags : null)
+                .productQuantityPerQuintal(qtyInQuintal)   // always store quintal value
+                .freightAmount(BigDecimal.ZERO)
+                .additionalAmount(BigDecimal.ZERO)
+                .build();
+
+        DirectSaudaProduct saved = directSaudaProductRepo.save(dsp);
+        log.info("Open sauda {}: created new DirectSaudaProduct id={} for productId={}",
+                poi.getId(), saved.getId(), itemDto.getProductId());
+        return saved;
+    }
+
+
+    public DeliveryChallanDTO getChallan(Long id) throws EntityNotFoundException {
+        DeliveryChallan challan = deliveryChallanRepo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + id));
+        PurchaseOrderInformation purchaseOrderInformation = purchaseOrderInformationRepo.findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
+        return mapToDTO(challan, purchaseOrderInformation);
+    }
+
+    public List<DeliveryChallanDTO> getAllChallans(LocalDateTime requestDate, String query) {
+        LocalDateTime start = requestDate.toLocalDate().atStartOfDay();
+        LocalDateTime end = requestDate.toLocalDate().atTime(LocalTime.MAX);
+
+        List<DeliveryChallan> challans = (query != null && !query.isBlank())
+                ? deliveryChallanRepo.searchByQueryAndDateRange(query, start, end)
+                : new ArrayList<>(deliveryChallanRepo.findAllByCreatedAtBetweenAndDeletedFalse(start, end));
+
+        return challans.stream().map(challan -> {
+            PurchaseOrderInformation poi = purchaseOrderInformationRepo
+                    .findByIdAndDeletedFalse(challan.getSaudaId()).orElse(null);
+            return mapToDTO(challan, poi);
+        }).collect(Collectors.toList());
+    }
+
+    @Transactional
+    public DeliveryChallanDTO notifyDispatcher(Long id) throws EntityNotFoundException {
+        DeliveryChallan challan = deliveryChallanRepo.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Delivery Challan not found with id: " + id));
+        challan.setNotifiedToDispatcher(true);
+        challan.setDispatcherNotifiedAt(LocalDateTime.now());
+        // Logic to send actual notification (e.g. Firebase) can be added here
+        return mapToDTO(deliveryChallanRepo.save(challan), null);
+    }
+
+    private DeliveryChallanDTO mapToDTO(DeliveryChallan challan, PurchaseOrderInformation purchaseOrderInformation) {
+        List<ChallanItem> items = challanItemRepo.findByDeliveryChallanId(challan.getId());
+        DeliveryChallanDTO response = modelMapper.map(challan, DeliveryChallanDTO.class);
+        if (response.getItems() == null) {
+            response.setItems(new ArrayList<>());
+        }
+
+        items.forEach(item -> {
+            ChallanItemDTO itemDTO = modelMapper.map(item, ChallanItemDTO.class);
+            DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
+            if (saudaProduct != null) {
+                itemDTO.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
+                // Try to find product bag mapping (including deleted ones as fallback)
+                productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
+                        .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
+                        .ifPresentOrElse(
+                                productBagMapping ->
+                                        itemDTO.setProductName(productBagMapping.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(productBagMapping.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)),
+                                () -> log.warn("ProductBagMapping not found for productId: {} (saudaItemId: {})", saudaProduct.getProductId(), item.getSaudaItemId())
+                        );
+            } else {
+                log.warn("DirectSaudaProduct not found for saudaItemId: {}", item.getSaudaItemId());
+            }
+            // Fallback to productName from ChallanItem entity if not set from product mapping
+            if (itemDTO.getProductName() == null && item.getProductName() != null) {
+                itemDTO.setProductName(item.getProductName());
+            }
+            response.getItems().add(itemDTO);
+        });
+
+        if (purchaseOrderInformation != null) {
+            productSaudaResponseRepo.findById(purchaseOrderInformation.getProductSaudaResponseId()).ifPresent(
+                    saudaResponse -> response.setSaudaNumber(saudaResponse.getProductSaudaId())
+            );
+            PurchaseOrderInformationDTO poForm = super.mapFromDirectDispatchEntity(purchaseOrderInformation);
+            openSalesSaudaRepo.findByPurchaseOrderInformationIdAndDeletedFalse(purchaseOrderInformation.getId())
+                    .ifPresent(openSalesSauda -> {
+                        poForm.setOpenSauda(true);
+                        poForm.setTotalQuantity(openSalesSauda.getTotalQuantity());
+                    });
+            response.setPurchaseOrderInformation(poForm);
+        }
+
+        return response;
+    }
+
+    // ── Excel Export ─────────────────────────────────────────────────────────────
+
+    /**
+     * Exports all Delivery Challans for the given date as an XLSX byte array.
+     * Structure mirrors the standard challan list view: one row per item, challan-level
+     * columns (A–J) merged vertically when a challan has more than one item.
+     *
+     * @param requestDate any date-time whose date portion is used as the filter date
+     * @return XLSX file contents as a byte array
+     */
+    public byte[] exportChallansToExcel(LocalDateTime requestDate) throws IOException {
+        List<DeliveryChallanDTO> challanDTOs = getAllChallans(requestDate, null);
+        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            XSSFSheet sheet = workbook.createSheet("Delivery Challans");
+
+            // ── Styles ────────────────────────────────────────────────────────────
+            XSSFCellStyle headerStyle = workbook.createCellStyle();
+            XSSFFont boldFont = workbook.createFont();
+            boldFont.setBold(true);
+            headerStyle.setFont(boldFont);
+            applyBorder(headerStyle);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            XSSFCellStyle dataStyle = workbook.createCellStyle();
+            applyBorder(dataStyle);
+            dataStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            dataStyle.setWrapText(true);
+
+            XSSFCellStyle centerStyle = workbook.createCellStyle();
+            applyBorder(centerStyle);
+            centerStyle.setAlignment(HorizontalAlignment.CENTER);
+            centerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            XSSFCellStyle numStyle = workbook.createCellStyle();
+            applyBorder(numStyle);
+            numStyle.setAlignment(HorizontalAlignment.RIGHT);
+            numStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            // ── Header row ────────────────────────────────────────────────────────
+            String[] columns = {
+                    "SL No.", "Challan Number", "Challan Date", "Sauda Number", "Status",
+                    "Contact Name", "Mobile Number", "Address", "Delivery Type", "PO Number",
+                    "Product Name", "Unit Price", "Qty to Dispatch"
+            };
+
+            XSSFRow headerRow = sheet.createRow(0);
+            headerRow.setHeight((short) 520);
+            for (int i = 0; i < columns.length; i++) {
+                XSSFCell cell = headerRow.createCell(i);
+                cell.setCellValue(columns[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // ── Data rows ─────────────────────────────────────────────────────────
+            int rowNum = 1;
+            int slNo = 1;
+
+            for (DeliveryChallanDTO challan : challanDTOs) {
+                List<ChallanItemDTO> items = challan.getItems();
+                PurchaseOrderInformationDTO poi = challan.getPurchaseOrderInformation();
+
+                // Extract challan-level values
+                String contactName = poi != null ? Objects.requireNonNullElse(poi.getContactName(), "") : "";
+                String mobileNumber = poi != null ? Objects.requireNonNullElse(poi.getMobileNumber(), "") : "";
+                String address = poi != null ? Objects.requireNonNullElse(poi.getAddress(), "") : "";
+                String deliveryType = poi != null && poi.getDeliveryType() != null ? poi.getDeliveryType().name() : "";
+                String poNumber = poi != null && poi.getPurchaseOrderNumber() != null ? String.valueOf(poi.getPurchaseOrderNumber()) : "";
+                String challanDate = challan.getChallanDate() != null ? challan.getChallanDate().format(dateFmt) : "";
+                String saudaNumber = Objects.requireNonNullElse(challan.getSaudaNumber(), "");
+                String status = challan.getStatus() != null ? challan.getStatus().name() : "";
+                String challanNumber = Objects.requireNonNullElse(challan.getChallanNumber(), "");
+
+                int itemCount = (items == null || items.isEmpty()) ? 0 : items.size();
+                int totalRows = Math.max(itemCount, 1);
+                int startRow = rowNum;
+
+                for (int i = 0; i < totalRows; i++) {
+                    XSSFRow row = sheet.createRow(rowNum++);
+                    row.setHeight((short) 420);
+
+                    ChallanItemDTO item = itemCount > 0 ? items.get(i) : null;
+
+                    // Columns A–J (challan-level) — only populate on first item row
+                    if (i == 0) {
+                        createCell(row, 0, String.valueOf(slNo++), centerStyle);
+                        createCell(row, 1, challanNumber, dataStyle);
+                        createCell(row, 2, challanDate, centerStyle);
+                        createCell(row, 3, saudaNumber, dataStyle);
+                        createCell(row, 4, status, centerStyle);
+                        createCell(row, 5, contactName, dataStyle);
+                        createCell(row, 6, mobileNumber, dataStyle);
+                        createCell(row, 7, address, dataStyle);
+                        createCell(row, 8, deliveryType, centerStyle);
+                        createCell(row, 9, poNumber, centerStyle);
+                    } else {
+                        for (int col = 0; col < 10; col++) {
+                            createCell(row, col, "", dataStyle);
+                        }
+                    }
+
+                    // Columns K–M (item-level)
+                    if (item != null) {
+                        createCell(row, 10, Objects.requireNonNullElse(item.getProductName(), ""), dataStyle);
+                        createCell(row, 11,
+                                item.getUnitPrice() != null ? "₹ " + BigDecimalFormat.format(item.getUnitPrice()) : "",
+                                numStyle);
+                        createCell(row, 12,
+                                item.getQuantityToDispatch() != null ? BigDecimalFormat.format(item.getQuantityToDispatch()) : "",
+                                numStyle);
+                    } else {
+                        createCell(row, 10, "", dataStyle);
+                        createCell(row, 11, "", dataStyle);
+                        createCell(row, 12, "", dataStyle);
+                    }
+                }
+
+                // Merge columns A–J vertically when a challan has more than one item row
+                if (totalRows > 1) {
+                    for (int col = 0; col < 10; col++) {
+                        sheet.addMergedRegion(new CellRangeAddress(startRow, rowNum - 1, col, col));
+                    }
+                }
+            }
+
+            // Auto-size all columns
+            for (int i = 0; i < columns.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    // ── Excel helpers ─────────────────────────────────────────────────────────────
+
+    private void applyBorder(XSSFCellStyle style) {
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+    }
+
+    private void createCell(XSSFRow row, int col, String value, XSSFCellStyle style) {
+        XSSFCell cell = row.createCell(col);
+        cell.setCellValue(value != null ? value : "");
+        cell.setCellStyle(style);
+    }
+}
+
