@@ -10,10 +10,15 @@ import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaTerm;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface SaudaTermRepository extends JpaRepository<SaudaTerm, Long> {
 
     Optional<SaudaTerm> findByBhaavResponseId(Long bhaavResponseId);
+
+    List<SaudaTerm> findAllByBhaavResponseIdAndDeletedFalseOrderByUpdatedAtDescIdDesc(Long bhaavResponseId);
+
+    Optional<SaudaTerm> findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(Long bhaavResponseId);
 }

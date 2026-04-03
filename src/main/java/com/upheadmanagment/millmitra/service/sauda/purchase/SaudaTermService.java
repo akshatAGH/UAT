@@ -43,14 +43,17 @@ public class SaudaTermService {
      * @throws EntityNotFoundException If the SaudaTerm is not found for the given BhaavResponse ID.
      */
     public SaudaTermDTO getByBhaavResponseId(Long bhaavResponseId) throws EntityNotFoundException {
-        SaudaTerm saudaTerm = saudaTermRepository.findByBhaavResponseId(bhaavResponseId)
-                .orElseThrow(() -> {
-                    try {
-                        return new EntityNotFoundException(massagesUtil.languageProcess("SaudaTermService.getByBhaavResponseId.EntityNotFoundException.message", null));
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+        var activeTerms = saudaTermRepository.findAllByBhaavResponseIdAndDeletedFalseOrderByUpdatedAtDescIdDesc(bhaavResponseId);
+        if (activeTerms.size() > 1) {
+            log.warn("Multiple active sauda_term rows found for bhaavResponseId={}, using the latest row", bhaavResponseId);
+        }
+        SaudaTerm saudaTerm = activeTerms.stream().findFirst().orElse(null);
+        if (saudaTerm == null) {
+            saudaTerm = saudaTermRepository.findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(bhaavResponseId).orElse(null);
+        }
+        if (saudaTerm == null) {
+            throw new EntityNotFoundException(massagesUtil.languageProcess("SaudaTermService.getByBhaavResponseId.EntityNotFoundException.message", null));
+        }
         return modelMapper.map(saudaTerm, SaudaTermDTO.class);
     }
 

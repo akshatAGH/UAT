@@ -1569,8 +1569,16 @@ public class BaseService {
             dto.setBhaav(this.mapToBhaavEntity(bhaavBookRepo.findById(saudaBook.getBhaavId()).orElse(null)));
         if (saudaBook.getState() != null)
             dto.setState(this.mapFromStateEntity(stateRepo.findById(saudaBook.getState()).orElseGet(() -> State.builder().build())));
-        if (saudaBook.getBhaavResponseId() != null)
-            dto.setSaudaTerm(modelMapper.map(saudaTermRepo.findByBhaavResponseId(saudaBook.getBhaavResponseId()).orElse(SaudaTerm.builder().build()), SaudaTermDTO.class));
+        if (saudaBook.getBhaavResponseId() != null) {
+            List<SaudaTerm> activeTerms = saudaTermRepo.findAllByBhaavResponseIdAndDeletedFalseOrderByUpdatedAtDescIdDesc(saudaBook.getBhaavResponseId());
+            if (activeTerms.size() > 1) {
+                log.warn("Multiple active sauda_term rows found for bhaavResponseId={}, using the latest row", saudaBook.getBhaavResponseId());
+            }
+            SaudaTerm resolvedSaudaTerm = activeTerms.stream().findFirst().orElseGet(() ->
+                    saudaTermRepo.findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(saudaBook.getBhaavResponseId()).orElse(SaudaTerm.builder().build())
+            );
+            dto.setSaudaTerm(modelMapper.map(resolvedSaudaTerm, SaudaTermDTO.class));
+        }
         return dto;
     }
 
