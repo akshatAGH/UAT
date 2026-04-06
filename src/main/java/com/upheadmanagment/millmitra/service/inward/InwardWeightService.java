@@ -191,7 +191,7 @@ public class InwardWeightService extends BaseService {
         wheatStockRepo.save(wheatStockEntity);
 
         Optional<Shipment> shipmentInfo = shipmentRepo.findById(existingInwardWeight.getShipmentId());
-        Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(existingInwardWeight.getSaudaId());
+        Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(existingInwardWeight.getSaudaId()).stream().findFirst();
         double ignoredWeight = shortageMarginRepo.findUsingMillId(objectMapper.writeValueAsString(userAuthProvider.getUserDetails().getMills())).stream()
                 .map(ShortageMargin::getIgnoredWeight).collect(Collectors.collectingAndThen(
                         Collectors.toList(), list -> list.stream().mapToDouble(Double::doubleValue).sum() / list.size()
