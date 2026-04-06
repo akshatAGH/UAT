@@ -7,9 +7,11 @@ package com.upheadmanagment.millmitra.service.inward.receipt;
 
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
+import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.entity.settings.purchase.ReceiptInformation;
 import com.upheadmanagment.millmitra.enums.purchase.ReceiptType;
 import com.upheadmanagment.millmitra.exception.AppException;
+import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.inward.ReceiptInformationRepository;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -28,8 +30,14 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -50,6 +58,8 @@ public class ReceiptGenerated extends BaseService {
     private MassagesUtil massagesUtil;
     @Autowired
     private ReceiptInformationRepository receiptInformationRepository;
+    @Autowired
+    private InboundDetailsRepo inboundDetailsRepo;
 
     /**
      * generatePaymentAdvicePDF - Generates a Payment Advice PDF matching the exact format
@@ -70,6 +80,14 @@ public class ReceiptGenerated extends BaseService {
                 ReceiptInformation receiptInformation = receiptInformationRepository.findTopByReceiptTypeAndDeletedFalseOrderByCreatedAtDesc(ReceiptType.PURCHASE_INVOICE).orElseThrow(
                         () -> new AppException("Receipt information not found for type: " + ReceiptType.PURCHASE_INVOICE)
                 );
+
+                // ========== RECEIPT NUMBER (auto-generate once, then persist) ==========
+                // prefix is driven by ReceiptInformation.paymentSequence (e.g. "SAP/NW/PA")
+                String prefix = (receiptInformation.getPaymentSequence() != null
+                        && !receiptInformation.getPaymentSequence().isBlank())
+                        ? receiptInformation.getPaymentSequence()
+                        : "SAP/NW/PA";
+                String receiptNumber = buildReceiptNumber(inboundingDTO, prefix);
 
                 // ========== ALL CALCULATIONS CENTRALIZED HERE ==========
 
@@ -165,11 +183,11 @@ public class ReceiptGenerated extends BaseService {
                 yPosition -= 10;
 
                 // Draw payment advice title
-                yPosition = drawPaymentAdviceTitle(contentStream, unicodeFont, yPosition, inboundingDTO, receiptInformation);
+                yPosition = drawPaymentAdviceTitle(contentStream, unicodeFont, yPosition, receiptNumber);
                 yPosition -= 5;
 
                 // Draw broker section
-                yPosition = drawBrokerSection(contentStream, unicodeFont, yPosition, inboundingDTO);
+                yPosition = drawBrokerSection(contentStream, unicodeFont, yPosition, inboundingDTO, receiptNumber);
 
                 // Draw weight section
                 yPosition = drawWeightSection(contentStream, unicodeFont, yPosition, inboundingDTO,
@@ -290,23 +308,19 @@ public class ReceiptGenerated extends BaseService {
     }
 
     /**
-     * drawPaymentAdviceTitle - Draws payment advice number
+     * drawPaymentAdviceTitle - Draws payment advice header line.
+     * Left side  : "PAYMENT ADVICE No. {receiptNumber}"
+     * Right side : formatted date of the inbound record
      */
-    private float drawPaymentAdviceTitle(PDPageContentStream contentStream, PDType0Font font, float yPosition,
-                                         InboundingDTO dto, ReceiptInformation receiptInformation) throws Exception {
-        String month = dto.getCreatedAt() != null ?
-                dto.getCreatedAt().format(DateTimeFormatter.ofPattern("MM")) : "01";
-        String presentYear = dto.getCreatedAt() != null ?
-                dto.getCreatedAt().format(DateTimeFormatter.ofPattern("yy")) : "00";
+    private float drawPaymentAdviceTitle(PDPageContentStream contentStream, PDType0Font font,
+                                         float yPosition, String receiptNumber) throws Exception {
         contentStream.setFont(font, HEADER_FONT_SIZE);
-        String title = String.format(
-                "PAYMENT ADVICE No . %s/%04d/%s/%s-%s", receiptInformation.getPaymentSequence(), Objects.requireNonNullElse(dto.getId(), 0L), month, presentYear, Integer.parseInt(presentYear) + 1
-        );
-        float titleWidth = font.getStringWidth(title) / 1000 * HEADER_FONT_SIZE;
 
+        // Left: PAYMENT ADVICE label + receipt number
+        String leftText = "PAYMENT ADVICE No. " + receiptNumber;
         contentStream.beginText();
-        contentStream.newLineAtOffset((PAGE_WIDTH - titleWidth) / 2, yPosition);
-        contentStream.showText(title);
+        contentStream.newLineAtOffset(MARGIN + 5, yPosition);
+        contentStream.showText(leftText);
         contentStream.endText();
 
         return yPosition - LINE_HEIGHT;
@@ -316,7 +330,7 @@ public class ReceiptGenerated extends BaseService {
      * drawBrokerSection - Draws broker and party details in bordered box
      */
     private float drawBrokerSection(PDPageContentStream contentStream, PDType0Font font, float yPosition,
-                                    InboundingDTO dto) throws Exception {
+                                    InboundingDTO dto, String receiptNumber) throws Exception {
         float sectionHeight = 77;
 
         // Draw main border
@@ -392,7 +406,8 @@ public class ReceiptGenerated extends BaseService {
                 dto.getCreatedAt().format(DateTimeFormatter.ofPattern("dd-MMM-yy")) : "N/A";
         contentStream.beginText();
         contentStream.newLineAtOffset(leftX + 80, yPosition);
-        contentStream.showText(": " + (dto.getSauda() != null ? dto.getSauda().getId() : "N/A") + " dt : " + billDate);
+        // Show the auto-generated receipt number as the Bill No., followed by the date
+        contentStream.showText(": " + receiptNumber + "  dt : " + billDate);
         contentStream.endText();
 
         yPosition -= 12;
@@ -1006,5 +1021,117 @@ public class ReceiptGenerated extends BaseService {
         }
         DecimalFormat df = new DecimalFormat("#,##0.00");
         return df.format(amount);
+    }
+
+    // ==================== Receipt Number Generation ====================
+
+    /**
+     * buildReceiptNumber
+     *
+     * Returns the receipt number for the given inbound record.
+     * <ul>
+     *   <li>If the entity already has an {@code invoiceNumber} stored, that value is returned unchanged
+     *       (idempotent – re-printing the same PDF never advances the counter).</li>
+     *   <li>Otherwise, the next sequential number is computed from the latest existing invoice number
+     *       in the current financial year, persisted on the entity, and returned.</li>
+     * </ul>
+     *
+     * <b>Format:</b> {@code {prefix}{YY}/{NNNN}}
+     * <ul>
+     *   <li>{@code prefix} – configurable via {@code ReceiptInformation.paymentSequence}
+     *                         (e.g. {@code "SAP/NW/PA"}); falls back to {@code "SAP/NW/PA"}</li>
+     *   <li>{@code YY}     – 2-digit <em>end</em> year of the financial year (Apr–Mar);
+     *                         e.g. {@code 27} for FY 2026-27</li>
+     *   <li>{@code NNNN}   – 4-digit zero-padded sequence, resets to {@code 0001} each FY</li>
+     * </ul>
+     *
+     * @param inboundingDTO the current inbound record
+     * @param prefix        receipt number prefix from {@code ReceiptInformation.paymentSequence}
+     */
+    private String buildReceiptNumber(InboundingDTO inboundingDTO, String prefix) {
+        // Use already-persisted number if present (idempotent re-print)
+        if (inboundingDTO.invoiceNumber != null && !inboundingDTO.invoiceNumber.isBlank()) {
+            return inboundingDTO.invoiceNumber;
+        }
+
+        // Reference date: prefer payment completion time, then creation time
+        LocalDateTime refDate = inboundingDTO.getPaymentCompletionTime() != null
+                ? inboundingDTO.getPaymentCompletionTime()
+                : (inboundingDTO.getCreatedAt() != null ? inboundingDTO.getCreatedAt() : LocalDateTime.now());
+
+        InboundDetails latestInvoice = getLatestInvoiceNumberForFY(refDate);
+        String receiptNumber = invoiceIdGenerate(inboundingDTO, latestInvoice, prefix);
+
+        // Persist on the entity (only if not yet assigned to avoid race-condition overwrites)
+        if (inboundingDTO.getId() != null) {
+            inboundDetailsRepo.findById(inboundingDTO.getId()).ifPresent(detail -> {
+                if (detail.getInvoiceNumber() == null || detail.getInvoiceNumber().isBlank()) {
+                    detail.setInvoiceNumber(receiptNumber);
+                    inboundDetailsRepo.save(detail);
+                }
+            });
+        }
+
+        return receiptNumber;
+    }
+
+    /**
+     * invoiceIdGenerate
+     *
+     * Computes the next receipt number in format {@code {prefix}{YY}/{NNNN}}.
+     *
+     * @param inboundingDTO  the current inbound record (used for the reference date)
+     * @param latestInvoice  the most-recently-numbered record in the same FY, or {@code null}
+     * @param prefix         receipt prefix from {@code ReceiptInformation.paymentSequence}
+     *                       (e.g. {@code "SAP/NW/PA"})
+     * @return generated receipt number string, e.g. {@code SAP/NW/PA27/0001}
+     */
+    private String invoiceIdGenerate(InboundingDTO inboundingDTO, InboundDetails latestInvoice, String prefix) {
+        LocalDateTime dateTime = inboundingDTO.getPaymentCompletionTime() != null
+                ? inboundingDTO.getPaymentCompletionTime()
+                : (inboundingDTO.getCreatedAt() != null ? inboundingDTO.getCreatedAt() : LocalDateTime.now());
+
+        int year = dateTime.getYear();
+        int month = dateTime.getMonthValue();
+
+        // Financial year end year: April onwards → current year + 1; Jan-Mar → current year
+        int endYear = (month >= Month.APRIL.getValue()) ? year + 1 : year;
+        String fyEndYY = String.format("%02d", endYear % 100);  // e.g. "27" for FY 2026-27
+
+        long sequenceNumber;
+        if (latestInvoice == null
+                || latestInvoice.getInvoiceNumber() == null
+                || latestInvoice.getInvoiceNumber().isBlank()) {
+            sequenceNumber = 1;
+        } else {
+            // Extract the trailing 4-digit sequence regardless of prefix, e.g. ".../0005" → 5
+            Matcher matcher = Pattern.compile("/(\\d{1,9})$").matcher(latestInvoice.getInvoiceNumber());
+            sequenceNumber = matcher.find() ? Long.parseLong(matcher.group(1)) + 1 : 1;
+        }
+
+        // Format: {prefix}{YY}/{NNNN}  e.g.  SAP/NW/PA27/0001
+        return String.format("%s%s/%04d", prefix, fyEndYY, sequenceNumber);
+    }
+
+    /**
+     * getLatestInvoiceNumberForFY
+     *
+     * Fetches the {@link InboundDetails} record that carries the highest (latest) invoice number
+     * within the financial year that contains {@code requestDate}.
+     *
+     * @param requestDate  any date within the target financial year
+     * @return the record with the highest invoice number, or {@code null} if none exists yet
+     */
+    private InboundDetails getLatestInvoiceNumberForFY(LocalDateTime requestDate) {
+        int year = requestDate.getYear();
+        int month = requestDate.getMonthValue();
+
+        // FY starts in April; determine start year of the FY
+        int startYear = (month >= Month.APRIL.getValue()) ? year : year - 1;
+
+        LocalDateTime fromDate = LocalDate.of(startYear, Month.APRIL, 1).atStartOfDay();
+        LocalDateTime endDate = LocalDate.of(startYear + 1, Month.MARCH, 31).atTime(LocalTime.MAX);
+
+        return inboundDetailsRepo.findLatestInvoiceNumberByFinancialYear(fromDate, endDate).orElse(null);
     }
 }
