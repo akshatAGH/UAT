@@ -496,7 +496,7 @@ public class BaseService {
             if (shipment.getWeight().compareTo(inwardWeight.getNetWeight()) > 0) {
                 response.setIsClaimed(true);
                 if (Objects.nonNull(inwardWeight.getSaudaId())) {
-                    Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(inwardWeight.getSaudaId());
+                    Optional<SaudaTerm> saudaTermInfo = saudaTermRepo.getSaudaTermBySaudaId(inwardWeight.getSaudaId()).stream().findFirst();
                     if (saudaTermInfo.isPresent()) {
                         SaudaTerm saudaTerm = saudaTermInfo.get();
                         if (saudaTerm.getWeightment().equals(SaudaTermEnums.Weightment.GROSS)) {
@@ -2098,36 +2098,61 @@ public class BaseService {
         int refractionCount = 0;
         BigDecimal totalGluten = BigDecimal.ZERO;
         int glutenCount = 0;
+        BigDecimal totalSedimentationValue = BigDecimal.ZERO;
+        int sedimentationValueCount = 0;
 
         for (QualityCheckReportDTO report : validReports) {
             if (StringUtils.hasLength(report.getMoisture())) {
                 try {
-                    totalMoisture = totalMoisture.add(new BigDecimal(report.getMoisture()));
-                    moistureCount++;
+                    String numeric = report.getMoisture().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalMoisture = totalMoisture.add(new BigDecimal(numeric));
+                        moistureCount++;
+                    }
                 } catch (NumberFormatException e) {
                     // Ignore invalid number
                 }
             }
             if (StringUtils.hasLength(report.getHectorLiter())) {
                 try {
-                    totalHectorLiter = totalHectorLiter.add(new BigDecimal(report.getHectorLiter()));
-                    hectorLiterCount++;
+                    String numeric = report.getHectorLiter().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalHectorLiter = totalHectorLiter.add(new BigDecimal(numeric));
+                        hectorLiterCount++;
+                    }
                 } catch (NumberFormatException e) {
                     // Ignore invalid number
                 }
             }
             if (StringUtils.hasLength(report.getRefraction())) {
                 try {
-                    totalRefraction = totalRefraction.add(new BigDecimal(report.getRefraction()));
-                    refractionCount++;
+                    String numeric = report.getRefraction().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalRefraction = totalRefraction.add(new BigDecimal(numeric));
+                        refractionCount++;
+                    }
                 } catch (NumberFormatException e) {
                     // Ignore invalid number
                 }
             }
             if (StringUtils.hasLength(report.getGluten())) {
                 try {
-                    totalGluten = totalGluten.add(new BigDecimal(report.getGluten()));
-                    glutenCount++;
+                    String numeric = report.getGluten().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalGluten = totalGluten.add(new BigDecimal(numeric));
+                        glutenCount++;
+                    }
+                } catch (NumberFormatException e) {
+                    // Ignore invalid number
+                }
+            }
+            if (StringUtils.hasLength(report.getSedimentationValue())) {
+                try {
+                    String numeric = report.getSedimentationValue().replaceAll("[^0-9.-]", "");
+                    if (StringUtils.hasLength(numeric)) {
+                        totalSedimentationValue = totalSedimentationValue.add(new BigDecimal(numeric));
+                        sedimentationValueCount++;
+                    }
                 } catch (NumberFormatException e) {
                     // Ignore invalid number
                 }
@@ -2146,6 +2171,9 @@ public class BaseService {
         }
         if (glutenCount > 0) {
             avgReport.setGluten(totalGluten.divide(BigDecimal.valueOf(glutenCount), 2, RoundingMode.HALF_UP).toString());
+        }
+        if (sedimentationValueCount > 0) {
+            avgReport.setSedimentationValue(totalSedimentationValue.divide(BigDecimal.valueOf(sedimentationValueCount), 2, RoundingMode.HALF_UP).toString());
         }
 
         return avgReport;
