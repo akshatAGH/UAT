@@ -34,6 +34,7 @@ import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchDelivery;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchProductsRecord;
+import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.entity.prices.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
@@ -58,6 +59,7 @@ import com.upheadmanagment.millmitra.repository.dispatch.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.prices.AdditionalExpensesRepo;
 import com.upheadmanagment.millmitra.repository.prices.ExMillPriceRepo;
 import com.upheadmanagment.millmitra.repository.prices.FreightRepo;
+import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.*;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportRequestRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
@@ -121,6 +123,7 @@ public class ProductSaudaService extends BaseService {
     private final SalesSaudaHelper salesSaudaHelper;
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
     private final FeatureSource featureSource;
+    private final ChallanItemRepo challanItemRepo;
 
 
     /**
@@ -1738,21 +1741,43 @@ public class ProductSaudaService extends BaseService {
         return mapFromProductSaudaResponseEntity(productSaudaResponse);
     }
 
+    /**
+     * subTrackDeliveredQuantity – Deducts already-dispatched quantities from the pending-sauda
+     * product list so callers (e.g. {@link #getSalesPendingSauda}) always show the outstanding
+     * (un-dispatched) balance.
+     *
+     * <p>Two dispatch paths are merged:
+     * <ol>
+     *   <li><b>Legacy dispatch</b>: {@link DispatchDelivery} → {@link DeliveryLog} →
+     *       {@link DispatchProductsRecord}.  Quantities are in <em>bags</em> and are keyed
+     *       by {@code ProductBagMapping.id} (= {@code product.getId()}).  Deducted from
+     *       {@code quantityPerBag}.</li>
+     *   <li><b>Delivery Challan</b>: {@link com.upheadmanagment.millmitra.entity.challan.DeliveryChallan}
+     *       → {@link ChallanItem}.  {@code quantityToDispatch} is always in <em>Quintal</em>
+     *       and is keyed by {@code DirectSaudaProduct.id} (= {@code product.getProductSaudaId()}).
+     *       Deducted from {@code quantityPerUnit} (quintal) directly, and from
+     *       {@code quantityPerBag} after converting (bags = quintal × 100 ÷ bagWeight).</li>
+     * </ol>
+     *
+     * @param productSaudaResponseDTO the DTO to enrich (mutated in-place)
+     * @return the same DTO with updated quantities
+     */
     private ProductSaudaResponseDTO subTrackDeliveredQuantity(ProductSaudaResponseDTO productSaudaResponseDTO) {
-        // Find all non-deleted dispatch deliveries for the given SaudaResponse
-        List<DispatchDelivery> dispatchDeliveries = dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseDTO.getId());
 
-        // Map: productId -> totalDelivered (BigDecimal)
-        Map<Long, BigDecimal> deliveredQuantityByProduct = new HashMap<>();
+        // ── Path 1: Legacy DispatchDelivery → DeliveryLog → DispatchProductsRecord ──────────
+        // Quantities in bags, keyed by ProductBagMapping.id
+        Map<Long, BigDecimal> deliveredBagsByProductMappingId = new HashMap<>();
 
-        // Iterate through DispatchDeliveries & their logs/products
+        List<DispatchDelivery> dispatchDeliveries =
+                dispatchDeliveryRepo.findAllByProductSaudaResponseIdAndDeletedFalse(productSaudaResponseDTO.getId());
+
         for (DispatchDelivery delivery : dispatchDeliveries) {
             List<DeliveryLog> deliveryLogs = deliveryLogRepo.findAllByDispatchDeliveryId(delivery.getId());
             List<Long> deliveryLogIds = deliveryLogs.stream().map(DeliveryLog::getId).toList();
             List<DispatchProductsRecord> productsRecords = dispatchProductsRecordRepo.findAllByDeliveryLogIdIn(deliveryLogIds);
 
             for (DispatchProductsRecord record : productsRecords) {
-                deliveredQuantityByProduct.merge(
+                deliveredBagsByProductMappingId.merge(
                         record.getProductId(),
                         record.getQuantity() != null ? record.getQuantity() : BigDecimal.ZERO,
                         BigDecimal::add
@@ -1760,22 +1785,78 @@ public class ProductSaudaService extends BaseService {
             }
         }
 
-        // Update the DTO's PurchaseOrderInformation products to subtract delivered
-        if (productSaudaResponseDTO.getPurchaseOrderInformation() != null &&
-                productSaudaResponseDTO.getPurchaseOrderInformation().getProduct() != null) {
+        // ── Path 2: Delivery Challan → ChallanItem ────────────────────────────────────────────
+        // quantityToDispatch is always in Quintal, keyed by DirectSaudaProduct.id (= productSaudaId).
+        // Populated only when the feature flag "feature.delivery_challan.accessibility" is enabled.
+        Map<Long, BigDecimal> dispatchedQuintalBySaudaItemId = new HashMap<>();
+
+        if (featureSource.isEnabled("feature.delivery_challan.accessibility")
+                && productSaudaResponseDTO.getPurchaseOrderInformation() != null
+                && productSaudaResponseDTO.getPurchaseOrderInformation().getId() != null) {
+            Long poiId = productSaudaResponseDTO.getPurchaseOrderInformation().getId();
+            List<ChallanItem> challanItems = challanItemRepo.findAllByChallanSaudaId(poiId);
+            for (ChallanItem item : challanItems) {
+                if (item.getSaudaItemId() != null && item.getQuantityToDispatch() != null) {
+                    dispatchedQuintalBySaudaItemId.merge(
+                            item.getSaudaItemId(),
+                            item.getQuantityToDispatch(),
+                            BigDecimal::add
+                    );
+                }
+            }
+        }
+
+        // ── Apply deductions to the DTO product list ─────────────────────────────────────────
+        if (productSaudaResponseDTO.getPurchaseOrderInformation() != null
+                && productSaudaResponseDTO.getPurchaseOrderInformation().getProduct() != null) {
 
             productSaudaResponseDTO.getPurchaseOrderInformation().getProduct().forEach(product -> {
-                BigDecimal delivered = deliveredQuantityByProduct.getOrDefault(product.getId(), BigDecimal.ZERO);
-//                product.setDeliveredQuantity(delivered);
 
-                // Subtract from quantity fields as needed (example: quantityPerUnit)
-                if (product.getProduct() != null && product.getProduct().getQuantityPerBag() != null) {
+                // Path 1 deduction: bags keyed by ProductBagMapping.id
+                BigDecimal legacyDeliveredBags =
+                        deliveredBagsByProductMappingId.getOrDefault(product.getId(), BigDecimal.ZERO);
+                if (product.getProduct() != null
+                        && product.getProduct().getQuantityPerBag() != null
+                        && legacyDeliveredBags.compareTo(BigDecimal.ZERO) > 0) {
                     product.getProduct().setQuantityPerBag(
-                            product.getProduct().getQuantityPerBag().subtract(delivered)
+                            product.getProduct().getQuantityPerBag().subtract(legacyDeliveredBags).max(BigDecimal.ZERO)
                     );
+                }
+
+                // Path 2 deduction: quintal keyed by DirectSaudaProduct.id (productSaudaId)
+                if (product.getProductSaudaId() != null) {
+                    BigDecimal challanDispatchedQuintal =
+                            dispatchedQuintalBySaudaItemId.getOrDefault(product.getProductSaudaId(), BigDecimal.ZERO);
+
+                    if (product.getProduct() != null && challanDispatchedQuintal.compareTo(BigDecimal.ZERO) > 0) {
+
+                        // Deduct from quantityPerUnit (quintal field)
+                        if (product.getProduct().getQuantityPerUnit() != null) {
+                            product.getProduct().setQuantityPerUnit(
+                                    product.getProduct().getQuantityPerUnit()
+                                            .subtract(challanDispatchedQuintal)
+                                            .max(BigDecimal.ZERO)
+                            );
+                        }
+
+                        // Convert quintal → bags (bags = quintal × 100 / bagWeight) and deduct from quantityPerBag
+                        if (product.getProduct().getQuantityPerBag() != null
+                                && product.getBagWeight() != null
+                                && product.getBagWeight().compareTo(BigDecimal.ZERO) > 0) {
+                            BigDecimal challanDispatchedBags = challanDispatchedQuintal
+                                    .multiply(BigDecimal.valueOf(100))
+                                    .divide(product.getBagWeight(), 3, RoundingMode.DOWN);
+                            product.getProduct().setQuantityPerBag(
+                                    product.getProduct().getQuantityPerBag()
+                                            .subtract(challanDispatchedBags)
+                                            .max(BigDecimal.ZERO)
+                            );
+                        }
+                    }
                 }
             });
         }
+
         return productSaudaResponseDTO;
     }
 
