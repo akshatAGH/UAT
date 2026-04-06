@@ -25,4 +25,5 @@ public class ChallanItemDTO {
     private BigDecimal unitPrice;
     private BigDecimal quantityToDispatch;
     private BigDecimal actualDeliveredQuantity;
+    private String type;
 }

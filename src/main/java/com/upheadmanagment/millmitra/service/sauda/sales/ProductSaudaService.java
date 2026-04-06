@@ -60,6 +60,7 @@ import com.upheadmanagment.millmitra.repository.prices.AdditionalExpensesRepo;
 import com.upheadmanagment.millmitra.repository.prices.ExMillPriceRepo;
 import com.upheadmanagment.millmitra.repository.prices.FreightRepo;
 import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
+import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.*;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportRequestRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
@@ -124,6 +125,7 @@ public class ProductSaudaService extends BaseService {
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
     private final FeatureSource featureSource;
     private final ChallanItemRepo challanItemRepo;
+    private final DeliveryChallanRepo deliveryChallanRepo;
 
 
     /**
@@ -1855,6 +1857,28 @@ public class ProductSaudaService extends BaseService {
                     }
                 }
             });
+        }
+
+        // ── Reduce totalQuantity on the DTO to reflect outstanding (un-dispatched) balance ───
+        // DeliveryChallan.totalQuantity is stored in the same unit as OpenSalesSauda.totalQuantity,
+        // so we can subtract directly without any unit conversion.
+        // Only applies to open-sauda entries that carry a totalQuantity value.
+        if (featureSource.isEnabled("feature.delivery_challan.accessibility")
+                && productSaudaResponseDTO.isOpenSauda()
+                && productSaudaResponseDTO.getTotalQuantity() != null
+                && productSaudaResponseDTO.getPurchaseOrderInformation() != null
+                && productSaudaResponseDTO.getPurchaseOrderInformation().getId() != null) {
+
+            BigDecimal totalDispatched = deliveryChallanRepo.sumTotalQuantityBySaudaId(
+                    productSaudaResponseDTO.getPurchaseOrderInformation().getId());
+
+            if (totalDispatched.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal remaining = productSaudaResponseDTO.getTotalQuantity()
+                        .subtract(totalDispatched)
+                        .max(BigDecimal.ZERO);
+                productSaudaResponseDTO.setTotalQuantity(remaining);
+                productSaudaResponseDTO.getPurchaseOrderInformation().setTotalQuantity(remaining);
+            }
         }
 
         return productSaudaResponseDTO;
