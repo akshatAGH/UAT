@@ -205,4 +205,20 @@ public class SalesSaudaHelper {
     public BigDecimal getQuintalPriceFromBagPrice(BigDecimal perBagPrice, BigDecimal bagWeight) {
         return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO).divide(Objects.requireNonNullElse(bagWeight, BigDecimal.ONE).equals(BigDecimal.ZERO) ? BigDecimal.ONE : Objects.requireNonNullElse(bagWeight, BigDecimal.ONE), 5, RoundingMode.CEILING).multiply(BigDecimal.valueOf(100));
     }
+
+    /**
+     * getBagPriceFromQuintalPrice - Converts price per quintal to price per bag.
+     * Logic: perQuintalPrice * bagWeight / 100
+     *
+     * @param perQuintalPrice The price per quintal.
+     * @param bagWeight       The weight of one bag in kg.
+     * @return The equivalent price per bag.
+     */
+    public BigDecimal getBagPriceFromQuintalPrice(BigDecimal perQuintalPrice, BigDecimal bagWeight) {
+        BigDecimal weight = Objects.requireNonNullElse(bagWeight, BigDecimal.ZERO);
+        if (weight.compareTo(BigDecimal.ZERO) == 0) return BigDecimal.ZERO;
+        return Objects.requireNonNullElse(perQuintalPrice, BigDecimal.ZERO)
+                .multiply(weight)
+                .divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP);
+    }
 }
