@@ -774,12 +774,12 @@ public class ProductSaudaService extends BaseService {
                         if (dto.getProduct() != null) {
                             dto.getProduct().forEach(productDto -> {
                                 ProductDTO product = productDto.getProduct();
-                                if ("BAG".equalsIgnoreCase(product.getType())) {
-                                    // Convert price from BAG to QUINTAL
-                                    BigDecimal convertedPrice = salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
-                                    product.setSaudaAmount(convertedPrice);
-                                    product.setType("QUINTAL");
-                                }
+//                                if ("BAG".equalsIgnoreCase(product.getType())) {
+//                                    // Convert price from BAG to QUINTAL
+//                                    BigDecimal convertedPrice = salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight());
+//                                    product.setSaudaAmount(convertedPrice);
+//                                    product.setType("QUINTAL");
+//                                }
                             });
                         }
                     }
