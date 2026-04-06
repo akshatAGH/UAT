@@ -247,6 +247,7 @@ public class DeliveryChallanService extends BaseService {
             DirectSaudaProduct saudaProduct = directSaudaProductRepo.findById(item.getSaudaItemId()).orElse(null);
             if (saudaProduct != null) {
                 itemDTO.setUnitPrice(saudaProduct.getUnitPricePerQuintal());
+                itemDTO.setType(saudaProduct.getType());
                 // Try to find product bag mapping (including deleted ones as fallback)
                 productBagMappingRepo.findByIdAndDeletedFalse(saudaProduct.getProductId())
                         .or(() -> productBagMappingRepo.findById(saudaProduct.getProductId()))
