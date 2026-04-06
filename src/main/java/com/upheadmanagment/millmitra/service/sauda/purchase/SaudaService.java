@@ -476,7 +476,9 @@ public class SaudaService extends BaseService {
             if (bhaavResponse.getId() == null)
                 saudaTerm = saudaTermRepo.save(SaudaTerm.builder().build());
             else
-                saudaTerm = saudaTermRepo.save(saudaTermRepo.findByBhaavResponseId(bhaavResponse.getId()).orElse(SaudaTerm.builder().build()));
+                saudaTerm = saudaTermRepo.save(saudaTermRepo
+                        .findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(bhaavResponse.getId())
+                        .orElse(SaudaTerm.builder().build()));
             bhaavResponse.setSaudaTermId(saudaTerm.getId());
         }
 
@@ -1499,10 +1501,18 @@ public class SaudaService extends BaseService {
 
     private SaudaTerm updateSaudaTerm(SaudaTermDTO saudaTermDTO, Long bhaavResponseId) {
         SaudaTerm saudaTerm;
-        if (saudaTermDTO.getId() == null)
-            saudaTerm = SaudaTerm.builder().build();
-        else
+        if (saudaTermDTO.getId() == null) {
+            saudaTerm = Objects.nonNull(bhaavResponseId)
+                    ? saudaTermRepo.findAllByBhaavResponseIdAndDeletedFalseOrderByUpdatedAtDescIdDesc(bhaavResponseId)
+                    .stream()
+                    .findFirst()
+                    .orElseGet(() -> saudaTermRepo
+                            .findFirstByBhaavResponseIdOrderByDeletedAscUpdatedAtDescIdDesc(bhaavResponseId)
+                            .orElse(SaudaTerm.builder().build()))
+                    : SaudaTerm.builder().build();
+        } else {
             saudaTerm = saudaTermRepo.findById(saudaTermDTO.getId()).orElse(SaudaTerm.builder().build());
+        }
         PartialUpdateUtil.updateIfNotNull(bhaavResponseId, saudaTerm::setBhaavResponseId);
         PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getWeightment(), saudaTerm::setWeightment);
         PartialUpdateUtil.updateIfNotNull(saudaTermDTO.getFinalWeightment(), saudaTerm::setFinalWeightment);
