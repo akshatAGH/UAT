@@ -1604,8 +1604,9 @@ public class ProductSaudaService extends BaseService {
      * @param search      Optional search keyword matched against party name, broker name, or sauda ID.
      * @return A {@link ContainWithPageInformation} containing the paged list of pending Sauda DTOs.
      * @throws JsonProcessingException If there is an error processing JSON data.
-     * @implNote Pagination is applied at DB level; enrichment (BAG→QUINTAL, open sauda, delivery tracking)
+     * @implNote Pagination is applied at DB level; enrichment (unit conversion, open sauda, delivery tracking)
      * is applied in-memory on the fetched page.
+     * Unit conversion: BAG→QUINTAL for the default view; QUINTAL→BAG when {@code location=DELIVERY_CHALLAN}.
      * @author SUNIT MAL
      * @since 23-07-25
      */
@@ -1651,13 +1652,22 @@ public class ProductSaudaService extends BaseService {
                     ProductSaudaResponseDTO dto = mapFromProductSaudaResponseEntity(entity);
                     if (dto == null || dto.getPurchaseOrderInformation() == null) return null;
 
-                    // Product unit conversion (BAG → QUINTAL) in same mapping
+                    // Product unit conversion: QUINTAL → BAG for DELIVERY_CHALLAN, BAG → QUINTAL otherwise
                     List<ProductBagMappingDTO> products = dto.getPurchaseOrderInformation().getProduct();
                     for (ProductBagMappingDTO productDto : products) {
                         ProductDTO product = productDto.getProduct();
-                        if ("BAG".equalsIgnoreCase(product.getType())) {
-                            product.setSaudaAmount(salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight()));
-                            product.setType("QUINTAL");
+                        if (isDeliveryChallan) {
+                            // QUINTAL → BAG: convert quintal price back to per-bag price
+                            if ("QUINTAL".equalsIgnoreCase(product.getType())) {
+                                product.setSaudaAmount(salesSaudaHelper.getBagPriceFromQuintalPrice(product.getSaudaAmount(), productDto.getBagWeight()));
+                                product.setType("BAG");
+                            }
+                        } else {
+                            // BAG → QUINTAL: convert per-bag price to quintal price
+                            if ("BAG".equalsIgnoreCase(product.getType())) {
+                                product.setSaudaAmount(salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight()));
+                                product.setType("QUINTAL");
+                            }
                         }
                     }
 
