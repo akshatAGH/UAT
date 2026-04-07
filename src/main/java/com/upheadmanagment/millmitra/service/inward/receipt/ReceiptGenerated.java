@@ -358,11 +358,12 @@ public class ReceiptGenerated extends BaseService {
                                  List<AdviceLineItem> lineItems, BigDecimal netWeight,
                                  BigDecimal finalAmountPayable, float left, float right,
                                  float top) throws Exception {
-        float headerHeight = 18;
+        float headerHeight = 20;
         int minRows = 9;
         int dataRows = Math.max(minRows, lineItems.size());
-        float rowHeight = 16;
-        float tableHeight = headerHeight + (rowHeight * dataRows) + rowHeight;
+        float rowHeight = 18;
+        float itemPadding = 10; // extra space below the header line before first item
+        float tableHeight = headerHeight + itemPadding + (rowHeight * dataRows) + rowHeight;
         float bottom = top - tableHeight;
 
         contentStream.addRect(left, bottom, right - left, tableHeight);
@@ -381,49 +382,52 @@ public class ReceiptGenerated extends BaseService {
         drawLine(contentStream, c4, bottom, c4, top);
         drawLine(contentStream, c5, bottom, c5, top);
         drawLine(contentStream, c6, bottom, c6, top);
-        drawLine(contentStream, left, bottom, left, top); // Left outer border
+        drawLine(contentStream, left, bottom, left, top);   // Left outer border
         drawLine(contentStream, right, bottom, right, top); // Right outer border
 
         float headerY = top - headerHeight;
-        drawLine(contentStream, left, top, right, top); // Top outer border
+        drawLine(contentStream, left, top, right, top);      // Top outer border
         drawLine(contentStream, left, headerY, right, headerY);
         drawLine(contentStream, left, bottom, right, bottom); // Bottom outer border
 
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (left + c1) / 2, top - 11, "Sl");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c1 + c2) / 2, top - 8, "No. & Kind");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c1 + c2) / 2, top - 14, "of Pkgs.");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c2 + c3) / 2, top - 11, "Description of Goods");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c3 + c4) / 2, top - 11, "HSN/SAC");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c4 + c5) / 2, top - 11, "Quantity");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c5 + c6) / 2, top - 11, "Rate per");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c6 + right) / 2, top - 11, "Amount");
+        // Header labels — centered vertically inside headerHeight
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (left + c1) / 2, top - 13, "Sl");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c1 + c2) / 2, top - 8,  "No. & Kind");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c1 + c2) / 2, top - 15, "of Pkgs.");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c2 + c3) / 2, top - 13, "Description of Goods");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c3 + c4) / 2, top - 13, "HSN/SAC");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c4 + c5) / 2, top - 13, "Quantity");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c5 + c6) / 2, top - 13, "Rate per");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c6 + right) / 2, top - 13, "Amount");
 
-        float y = headerY - 10; // Padding before the first stock item
+        // Items — start after header + padding
+        float y = headerY - itemPadding;
         for (int i = 0; i < dataRows; i++) {
             y -= rowHeight;
-            // No horizontal line per row
+            float textY = y + (rowHeight / 2f) - 3; // vertically center text in row
 
             AdviceLineItem row = i < lineItems.size() ? lineItems.get(i) : null;
             if (row != null) {
-                drawText(contentStream, font, SMALL_FONT_SIZE, left + 3, y + 11, String.valueOf(i + 1), false, c1 - left - 6);
-                drawText(contentStream, font, SMALL_FONT_SIZE, c1 + 2, y + 11, row.kind(), false, c2 - c1 - 4);
-                drawText(contentStream, font, NORMAL_FONT_SIZE, c2 + 2, y + 11, row.description(), false, c3 - c2 - 4);
-                drawText(contentStream, font, SMALL_FONT_SIZE, c3 + 2, y + 11, row.hsn(), false, c4 - c3 - 4);
-                drawText(contentStream, font, SMALL_FONT_SIZE, c4 + 2, y + 11, row.quantity(), false, c5 - c4 - 4);
+                drawText(contentStream, font, SMALL_FONT_SIZE, left + 3, textY, String.valueOf(i + 1), false, c1 - left - 6);
+                drawText(contentStream, font, SMALL_FONT_SIZE, c1 + 2, textY, row.kind(), false, c2 - c1 - 4);
+                drawText(contentStream, font, NORMAL_FONT_SIZE, c2 + 2, textY, row.description(), false, c3 - c2 - 4);
+                drawText(contentStream, font, SMALL_FONT_SIZE, c3 + 2, textY, row.hsn(), false, c4 - c3 - 4);
+                drawText(contentStream, font, SMALL_FONT_SIZE, c4 + 2, textY, row.quantity(), false, c5 - c4 - 4);
 
                 String ratePer = !row.rate().isEmpty() ? row.rate() + " / " + row.per() : "";
-                drawText(contentStream, font, SMALL_FONT_SIZE, c5 + 2, y + 11, ratePer, false, c6 - c5 - 4);
+                drawText(contentStream, font, SMALL_FONT_SIZE, c5 + 2, textY, ratePer, false, c6 - c5 - 4);
 
-                // Ensure the displayed amount relies on absolute value without negative marker natively on rows
                 BigDecimal displayAmount = row.amount() != null ? row.amount().abs() : BigDecimal.ZERO;
-                drawText(contentStream, font, NORMAL_FONT_SIZE, right - 3, y + 11, formatNumber(displayAmount), true, right - c6 - 6);
+                drawText(contentStream, font, NORMAL_FONT_SIZE, right - 3, textY, formatNumber(displayAmount), true, right - c6 - 6);
             }
         }
 
-        drawLine(contentStream, left, y, right, y); // Top border for Total row
-        drawText(contentStream, font, NORMAL_FONT_SIZE, c2 + 2, y - 11, "Total", false, c3 - c2 - 4);
-        drawText(contentStream, font, NORMAL_FONT_SIZE, c4 + 2, y - 11, formatWeight(netWeight) + " KG", false, c5 - c4 - 4);
-        drawText(contentStream, font, HEADER_FONT_SIZE, right - 3, y - 11, formatNumber(finalAmountPayable), true, right - c6 - 6);
+        // Total row — y is now the top of the total row cell
+        drawLine(contentStream, left, y, right, y); // separator above total row
+        float totalTextY = y - (rowHeight / 2f) - 1; // vertically center in total row
+        drawText(contentStream, font, NORMAL_FONT_SIZE, c2 + 2, totalTextY, "Total", false, c3 - c2 - 4);
+        drawText(contentStream, font, NORMAL_FONT_SIZE, c4 + 2, totalTextY, formatWeight(netWeight) + " KG", false, c5 - c4 - 4);
+        drawText(contentStream, font, HEADER_FONT_SIZE, right - 3, totalTextY, formatNumber(finalAmountPayable), true, right - c6 - 6);
 
         return bottom;
     }
