@@ -145,16 +145,11 @@ public class ReceiptGenerated extends BaseService {
                 // 9. Amount after quality claim
                 BigDecimal amountAfterQualityClaim = amountAfterRetention.subtract(qualityClaimAmount);
 
-                // 10. Deductions
-                BigDecimal freightPaidByUs = BigDecimal.ZERO;
+                // 10. Less / Discout Amount computation removed as it's directly from DTO
                 BigDecimal unloadingCharges = Objects.requireNonNullElse(inboundingDTO.getUnloadingCharge(), BigDecimal.ZERO);
                 BigDecimal rtgsAndOtherCharges = Objects.requireNonNullElse(inboundingDTO.getRtgsAmount(), BigDecimal.ZERO);
 
-                // 11. Amount after all deductions
-                BigDecimal amountAfterDeductions = amountAfterQualityClaim
-                        .subtract(freightPaidByUs)
-                        .subtract(unloadingCharges)
-                        .subtract(rtgsAndOtherCharges);
+                // Deductions computed inside items loop
 
                 // Final Summery Amount (Amount after quality claim + Retention Amount)
                 BigDecimal finalSummeryAmount = amountAfterQualityClaim.add(retentionAmount);
@@ -170,14 +165,12 @@ public class ReceiptGenerated extends BaseService {
                         .multiply(BigDecimal.valueOf(tdsPercentage))
                         .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
-                // 13. Final Amount Payable
-                BigDecimal finalAmountPayable = amountAfterDeductions.subtract(tdsAmount);
-
+                // 13. Final Amount Payable calculating internally now
 
                 drawPaymentAdviceDocument(contentStream, unicodeFont, inboundingDTO, receiptInformation,
-                        receiptNumber, deductedWeight, netWeight, ratePerKg, grossAmount,
-                        advanceDeducted, discountAmount, retentionAmount, qualityClaimAmount,
-                        unloadingCharges, rtgsAndOtherCharges, tdsPercentage, tdsAmount, finalAmountPayable);
+                        receiptNumber, netWeight, ratePerKg,
+                        advanceDeducted, discountAmount, retentionAmount,
+                        unloadingCharges, rtgsAndOtherCharges, tdsPercentage, tdsAmount);
             }
 
             document.save(outputStream);
@@ -191,14 +184,13 @@ public class ReceiptGenerated extends BaseService {
 
     private void drawPaymentAdviceDocument(PDPageContentStream contentStream, PDType0Font font,
                                            InboundingDTO dto, ReceiptInformation receiptInformation,
-                                           String receiptNumber, BigDecimal deductedWeight,
+                                           String receiptNumber,
                                            BigDecimal netWeight,
-                                           BigDecimal ratePerKg, BigDecimal grossAmount,
+                                           BigDecimal ratePerKg,
                                            BigDecimal advanceDeducted, BigDecimal discountAmount,
-                                           BigDecimal retentionAmount, BigDecimal qualityClaimAmount,
+                                           BigDecimal retentionAmount,
                                            BigDecimal unloadingCharges, BigDecimal rtgsAndOtherCharges,
-                                           double tdsPercentage, BigDecimal tdsAmount,
-                                           BigDecimal finalAmountPayable) throws Exception {
+                                           double tdsPercentage, BigDecimal tdsAmount) throws Exception {
         float left = MARGIN;
         float right = PAGE_WIDTH - MARGIN;
         float width = right - left;
@@ -218,19 +210,33 @@ public class ReceiptGenerated extends BaseService {
         drawLine(contentStream, splitX, headerBottom, splitX, headerTop);
 
         drawHeaderLeftBlock(contentStream, font, dto, receiptInformation, left, splitX, headerTop, headerBottom);
-        drawHeaderRightBlock(contentStream, font, dto, receiptInformation, receiptNumber, splitX, right, headerTop, headerBottom);
+        drawHeaderRightBlock(contentStream, font, dto, receiptNumber, splitX, right, headerTop, headerBottom);
 
         y = headerBottom - 8;
 
-        List<AdviceLineItem> lineItems = buildLineItems(dto, deductedWeight, netWeight, ratePerKg,
-                grossAmount, advanceDeducted, discountAmount, retentionAmount, qualityClaimAmount,
+        List<AdviceLineItem> lineItems = buildLineItems(dto, netWeight, ratePerKg,
+                advanceDeducted, discountAmount, retentionAmount,
                 unloadingCharges, rtgsAndOtherCharges, tdsAmount);
 
-        float tableBottom = drawItemsTable(contentStream, font, lineItems, netWeight, finalAmountPayable,
+        // Recalculate final amount safely from visual line items using expected mathematical rules
+        BigDecimal localFinalAmount = BigDecimal.ZERO;
+        for (AdviceLineItem item : lineItems) {
+            if (item.amount() != null) {
+                if (item.description().equals("WHEAT") || item.description().equals("RATE DIFFRENCE WHEAT")) {
+                    localFinalAmount = localFinalAmount.add(item.amount());
+                } else {
+                    // It is a deduction (e.g. DHALATA WHEAT, PALLEDARI WHEAT, etc.)
+                    // Usually they are positive, but we subtract them from the total
+                    localFinalAmount = localFinalAmount.subtract(item.amount().abs());
+                }
+            }
+        }
+
+        float tableBottom = drawItemsTable(contentStream, font, lineItems, netWeight, localFinalAmount,
                 left, right, y);
 
         drawAmountAndFooter(contentStream, font, dto, receiptInformation, tableBottom, left, right,
-                finalAmountPayable, netWeight, ratePerKg, tdsPercentage);
+                localFinalAmount, netWeight, ratePerKg, tdsPercentage);
     }
 
     private void drawHeaderLeftBlock(PDPageContentStream contentStream, PDType0Font font, InboundingDTO dto,
@@ -304,7 +310,7 @@ public class ReceiptGenerated extends BaseService {
     }
 
     private void drawHeaderRightBlock(PDPageContentStream contentStream, PDType0Font font, InboundingDTO dto,
-                                      ReceiptInformation receiptInformation, String receiptNumber,
+                                      String receiptNumber,
                                       float splitX, float right, float top, float bottom) throws Exception {
         float middleX = splitX + ((right - splitX) * 0.50f);
         drawLine(contentStream, middleX, bottom, middleX, top);
@@ -315,9 +321,8 @@ public class ReceiptGenerated extends BaseService {
             y -= rowHeight;
             drawLine(contentStream, splitX, y, right, y);
         }
-        float termsSplitY = y;
-        drawLine(contentStream, splitX, termsSplitY - 36, right, termsSplitY - 36);
-        drawLine(contentStream, splitX, termsSplitY - 58, right, termsSplitY - 58);
+        // Removed lines for Terms of Delivery and Broker
+
 
         LocalDateTime invoiceDate = dto.getShipment() != null && dto.getShipment().getInvoiceDate() != null
                 ? dto.getShipment().getInvoiceDate() : dto.getCreatedAt();
@@ -325,7 +330,6 @@ public class ReceiptGenerated extends BaseService {
         String supplierInvoice = dto.getShipment() != null ? safe(dto.getShipment().getInvoiceNumber()) : "";
         String supplierInvoiceDate = formatDate(invoiceDate);
         String buyerOrderNo = safe(receiptNumber);
-        String receiptDoc = dto.getId() != null ? String.valueOf(dto.getId()) : "";
         String truckNumber = dto.getShipment() != null ? safe(dto.getShipment().getTruckNumber()) : "";
 
         float l = splitX + 3;
@@ -344,24 +348,16 @@ public class ReceiptGenerated extends BaseService {
         drawCellLabelValue(contentStream, font, l, middleX - 2, top - 72, "Buyer's Order No.", buyerOrderNo);
         drawCellLabelValue(contentStream, font, middleX + 2, r, top - 72, "Dated", dateStr);
 
-        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 94, "Receipt Doc No.", receiptDoc);
-        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 94, "", "");
+        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 94, "9R No.", "");
+        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 94, "9R Dt.", "");
 
-        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 116, "Transport Name", "");
-        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 116, "Destination", safe(receiptInformation.getDispatchFrom()));
+        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 116, "5R No.", "");
+        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 116, "5R Dt.", "");
 
         drawCellLabelValue(contentStream, font, l, middleX - 2, top - 138, "Bill of Lading/LR-RR No.", "");
         drawCellLabelValue(contentStream, font, middleX + 2, r, top - 138, "Motor Vehicle No.", truckNumber);
 
-        drawText(contentStream, font, SMALL_FONT_SIZE, l, top - 160, "Terms of Delivery", false, right - splitX - 6);
-        drawText(contentStream, font, NORMAL_FONT_SIZE, l, top - 170,
-                "MOISTURE-" + safeDecimal(dto.getFinalMoisture())
-                        + "  BROKEN-" + safeDecimal(dto.getFinalRefraction())
-                        + "  DUST-" + safeDecimal(dto.getAdditionalDeduction()),
-                false, right - splitX - 6);
-
-        drawCellLabelValue(contentStream, font, l, middleX - 2, top - 198, "Broker Name", safe(getBrokerName(dto)));
-        drawCellLabelValue(contentStream, font, middleX + 2, r, top - 198, "Mobile No.", safe(getBrokerMobile(dto)));
+        // Removed Terms of Delivery and Broker sections to clean up the right block
     }
 
     private float drawItemsTable(PDPageContentStream contentStream, PDType0Font font,
@@ -378,13 +374,12 @@ public class ReceiptGenerated extends BaseService {
         contentStream.addRect(left, bottom, right - left, tableHeight);
         contentStream.stroke();
 
-        float c1 = left + 20;
-        float c2 = c1 + 60;
-        float c3 = c2 + 210;
-        float c4 = c3 + 62;
-        float c5 = c4 + 70;
-        float c6 = c5 + 52;
-        float c7 = c6 + 36;
+        float c1 = left + 25;
+        float c2 = c1 + 45;
+        float c3 = c2 + 180;
+        float c4 = c3 + 55;
+        float c5 = c4 + 75;
+        float c6 = c5 + 65; // Combined Rate per column
 
         drawLine(contentStream, c1, bottom, c1, top);
         drawLine(contentStream, c2, bottom, c2, top);
@@ -392,10 +387,13 @@ public class ReceiptGenerated extends BaseService {
         drawLine(contentStream, c4, bottom, c4, top);
         drawLine(contentStream, c5, bottom, c5, top);
         drawLine(contentStream, c6, bottom, c6, top);
-        drawLine(contentStream, c7, bottom, c7, top);
+        drawLine(contentStream, left, bottom, left, top); // Left outer border
+        drawLine(contentStream, right, bottom, right, top); // Right outer border
 
         float headerY = top - headerHeight;
+        drawLine(contentStream, left, top, right, top); // Top outer border
         drawLine(contentStream, left, headerY, right, headerY);
+        drawLine(contentStream, left, bottom, right, bottom); // Bottom outer border
 
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (left + c1) / 2, top - 11, "Sl");
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c1 + c2) / 2, top - 8, "No. & Kind");
@@ -403,14 +401,13 @@ public class ReceiptGenerated extends BaseService {
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c2 + c3) / 2, top - 11, "Description of Goods");
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c3 + c4) / 2, top - 11, "HSN/SAC");
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c4 + c5) / 2, top - 11, "Quantity");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c5 + c6) / 2, top - 11, "Rate");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c6 + c7) / 2, top - 11, "per");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c7 + right) / 2, top - 11, "Amount");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c5 + c6) / 2, top - 11, "Rate per");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c6 + right) / 2, top - 11, "Amount");
 
-        float y = headerY;
+        float y = headerY - 10; // Padding before the first stock item
         for (int i = 0; i < dataRows; i++) {
             y -= rowHeight;
-            drawLine(contentStream, left, y, right, y);
+            // No horizontal line per row
 
             AdviceLineItem row = i < lineItems.size() ? lineItems.get(i) : null;
             if (row != null) {
@@ -419,15 +416,18 @@ public class ReceiptGenerated extends BaseService {
                 drawText(contentStream, font, NORMAL_FONT_SIZE, c2 + 2, y + 11, row.description(), false, c3 - c2 - 4);
                 drawText(contentStream, font, SMALL_FONT_SIZE, c3 + 2, y + 11, row.hsn(), false, c4 - c3 - 4);
                 drawText(contentStream, font, SMALL_FONT_SIZE, c4 + 2, y + 11, row.quantity(), false, c5 - c4 - 4);
-                drawText(contentStream, font, SMALL_FONT_SIZE, c5 + 2, y + 11, row.rate(), false, c6 - c5 - 4);
-                drawText(contentStream, font, SMALL_FONT_SIZE, c6 + 2, y + 11, row.per(), false, c7 - c6 - 4);
-                drawText(contentStream, font, NORMAL_FONT_SIZE, right - 3, y + 11, formatNumber(row.amount()), true, right - c7 - 6);
+
+                String ratePer = !row.rate().isEmpty() ? row.rate() + " / " + row.per() : "";
+                drawText(contentStream, font, SMALL_FONT_SIZE, c5 + 2, y + 11, ratePer, false, c6 - c5 - 4);
+
+                drawText(contentStream, font, NORMAL_FONT_SIZE, right - 3, y + 11, formatNumber(row.amount()), true, right - c6 - 6);
             }
         }
 
-        drawText(contentStream, font, NORMAL_FONT_SIZE, c3 + 2, y + 11, "Total", false, c4 - c3 - 4);
-        drawText(contentStream, font, NORMAL_FONT_SIZE, c4 + 2, y + 11, formatWeight(netWeight) + " KG", false, c5 - c4 - 4);
-        drawText(contentStream, font, HEADER_FONT_SIZE, right - 3, y + 11, formatNumber(finalAmountPayable), true, right - c7 - 6);
+        drawLine(contentStream, left, y, right, y); // Top border for Total row
+        drawText(contentStream, font, NORMAL_FONT_SIZE, c2 + 2, y - 11, "Total", false, c3 - c2 - 4);
+        drawText(contentStream, font, NORMAL_FONT_SIZE, c4 + 2, y - 11, formatWeight(netWeight) + " KG", false, c5 - c4 - 4);
+        drawText(contentStream, font, HEADER_FONT_SIZE, right - 3, y - 11, formatNumber(finalAmountPayable), true, right - c6 - 6);
 
         return bottom;
     }
@@ -501,14 +501,11 @@ public class ReceiptGenerated extends BaseService {
     }
 
     private List<AdviceLineItem> buildLineItems(InboundingDTO dto,
-                                                BigDecimal deductedWeight,
                                                 BigDecimal netWeight,
                                                 BigDecimal ratePerKg,
-                                                BigDecimal grossAmount,
                                                 BigDecimal advanceDeducted,
                                                 BigDecimal discountAmount,
                                                 BigDecimal retentionAmount,
-                                                BigDecimal qualityClaimAmount,
                                                 BigDecimal unloadingCharges,
                                                 BigDecimal rtgsAndOtherCharges,
                                                 BigDecimal tdsAmount) {
@@ -517,31 +514,73 @@ public class ReceiptGenerated extends BaseService {
         String bags = dto.getShipment() != null && dto.getShipment().getBags() != null
                 ? dto.getShipment().getBags() + " BAG" : "";
 
+        BigDecimal asPerPartyWeight = dto.getShipment() != null && dto.getShipment().getWeight() != null
+                ? dto.getShipment().getWeight() : netWeight;
+
+        BigDecimal asPerUsWeight = dto.getInwardWeight() != null && dto.getInwardWeight().getNetWeight() != null
+                ? dto.getInwardWeight().getNetWeight() : asPerPartyWeight;
+
+        BigDecimal partyWeightAmount = asPerPartyWeight.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
         items.add(new AdviceLineItem(
                 bags,
                 "WHEAT",
                 "11010000",
-                formatWeight(netWeight) + " KG",
+                formatWeight(asPerPartyWeight) + " KG",
                 formatNumber(ratePerKg),
                 "KG",
-                grossAmount
+                partyWeightAmount
         ));
 
-        if (deductedWeight.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal shortageAmount = deductedWeight.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
+        // Determine the rate for the second WHEAT entry
+        BigDecimal diffRatePerKg = ratePerKg;
+        if (dto.getRateDifference() != null && dto.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
+            diffRatePerKg = dto.getRateDifference().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        }
+
+        // 2nd entry: Weight Difference WHEAT
+        BigDecimal weightDifference = asPerUsWeight.subtract(asPerPartyWeight);
+        if (weightDifference.compareTo(BigDecimal.ZERO) != 0) {
+            BigDecimal diffAmount = weightDifference.multiply(diffRatePerKg).setScale(0, RoundingMode.HALF_UP);
+
+            // Format weight differently to show negative sign inside if negative
+            String qtyStr = weightDifference.compareTo(BigDecimal.ZERO) < 0
+                ? "(-" + formatWeight(weightDifference.abs()) + " KG)"
+                : formatWeight(weightDifference) + " KG";
+
             items.add(new AdviceLineItem(
                     "",
-                    "WHEAT SHORTAGE",
+                    "WHEAT",
                     "11010000",
-                    "(-" + formatWeight(deductedWeight) + " KG)",
-                    formatNumber(ratePerKg),
+                    qtyStr,
+                    formatNumber(diffRatePerKg),
                     "KG",
-                    shortageAmount
+                    diffAmount
             ));
         }
 
+        if (dto.getLess() != null && dto.getLess().compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal lessAmount = dto.getLess();
+            items.add(new AdviceLineItem(
+                    "",
+                    "DHALATA WHEAT",
+                    "11010000",
+                    "",
+                    "",
+                    "KG",
+                    lessAmount.negate()
+            ));
+        }
+
+        if (dto.getAdditionalDeduction() != null && dto.getAdditionalDeduction().compareTo(BigDecimal.ZERO) > 0) {
+            items.add(new AdviceLineItem("", "OTHER DEDUCTION WHEAT", "11010000", "", "", "", dto.getAdditionalDeduction()));
+        }
+
         if (dto.getRateDifference() != null && dto.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "RATE DIFFERENCE WHEAT", "11010000", "", "", "", dto.getRateDifference()));
+            BigDecimal rdKg = dto.getRateDifference().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            BigDecimal rdAmount = rdKg.subtract(ratePerKg).multiply(asPerPartyWeight).setScale(0, RoundingMode.HALF_UP);
+            if (rdAmount.compareTo(BigDecimal.ZERO) != 0) {
+                items.add(new AdviceLineItem("", "RATE DIFFRENCE WHEAT", "11010000", "", "", "", rdAmount));
+            }
         }
         if (discountAmount.compareTo(BigDecimal.ZERO) > 0) {
             items.add(new AdviceLineItem("", "DISCOUNT ON WHEAT", "11010000", "", "", "", discountAmount));
@@ -550,20 +589,24 @@ public class ReceiptGenerated extends BaseService {
             items.add(new AdviceLineItem("", "SOUDA RETENTION CHARGE", "11010000", "", "", "", retentionAmount));
         }
 
+        java.util.Map<String, BigDecimal> groupedClaims = new java.util.LinkedHashMap<>();
         if (dto.getClaims() != null) {
             for (Claims claim : dto.getClaims()) {
                 if (claim == null || claim.getClaimType() == null || claim.getClaimType().equalsIgnoreCase("netWeight")) {
                     continue;
                 }
                 BigDecimal amount = BigDecimal.valueOf(claim.getClaimAmount()).setScale(0, RoundingMode.HALF_UP);
-                String description = (claim.getClaimType() + " " + safe(claim.getClaimDescription())).trim().toUpperCase();
-                items.add(new AdviceLineItem("", description, "11010000", "", "", "", amount));
+                String mappedDesc = mapClaimToTallyLedger(claim.getClaimType());
+                groupedClaims.put(mappedDesc, groupedClaims.getOrDefault(mappedDesc, BigDecimal.ZERO).add(amount));
             }
         }
 
-        if (qualityClaimAmount.compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "QUALITY CLAIM OF WHEAT", "11010000", "", "", "", qualityClaimAmount));
+        for (java.util.Map.Entry<String, BigDecimal> entry : groupedClaims.entrySet()) {
+            if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
+                items.add(new AdviceLineItem("", entry.getKey(), "11010000", "", "", "", entry.getValue()));
+            }
         }
+
         if (unloadingCharges.compareTo(BigDecimal.ZERO) > 0) {
             items.add(new AdviceLineItem("", "PALLEDARI WHEAT", "11010000", "", "", "", unloadingCharges));
         }
@@ -578,6 +621,25 @@ public class ReceiptGenerated extends BaseService {
         }
 
         return items;
+    }
+
+    private String mapClaimToTallyLedger(String claimType) {
+        if (claimType == null) return "";
+        String type = claimType.trim();
+        List<String> qualityClaims = List.of("Hector Liter", "Moisture", "Refraction", "Gluten", "Sedimentation Value", "WHEAT QC", "WHEAT SEND", "WHEAT WHEAT QC");
+        List<String> damageClaims = List.of("Danki Damage", "Reza", "Mixed Bags", "Wet Bags", "Plastic Bags");
+        List<String> wheatClaims = List.of("Weight Shorage", "Weight Shortage");
+
+        for (String q : qualityClaims) {
+            if (q.equalsIgnoreCase(type)) return "QUALITY CLAIM OF WHEAT";
+        }
+        for (String d : damageClaims) {
+            if (d.equalsIgnoreCase(type)) return "DAMAGE JUTE WHEAT";
+        }
+        for (String w : wheatClaims) {
+            if (w.equalsIgnoreCase(type)) return "WHEAT";
+        }
+        return type.toUpperCase();
     }
 
     private void drawCellLabelValue(PDPageContentStream contentStream, PDType0Font font,
@@ -643,9 +705,6 @@ public class ReceiptGenerated extends BaseService {
         return value == null ? "" : value.trim();
     }
 
-    private String safeDecimal(BigDecimal value) {
-        return value == null ? "0.00" : formatNumber(value);
-    }
 
     private String formatDate(LocalDateTime dateTime) {
         return dateTime == null ? "" : dateTime.format(DateTimeFormatter.ofPattern("dd-MMM-yy"));
@@ -712,13 +771,6 @@ public class ReceiptGenerated extends BaseService {
         return "";
     }
 
-    private String getBrokerName(InboundingDTO dto) {
-        return dto.getBroker() != null ? safe(dto.getBroker().getName()) : "";
-    }
-
-    private String getBrokerMobile(InboundingDTO dto) {
-        return dto.getBroker() != null ? safe(dto.getBroker().getContactNumber()) : "";
-    }
 
     private String convertAmountToWords(BigDecimal amount) {
         long value = amount == null ? 0L : amount.abs().setScale(0, RoundingMode.HALF_UP).longValue();
@@ -781,16 +833,9 @@ public class ReceiptGenerated extends BaseService {
         return text.toString().trim();
     }
 
-    private record AdviceLineItem(String kind, String description, String hsn,
-                                  String quantity, String rate, String per,
-                                  BigDecimal amount) {
-    }
-
-    // ==================== Receipt Number Generation ====================
-
     /**
      * buildReceiptNumber
-     *
+     * <p>
      * Returns the receipt number for the given inbound record.
      * <ul>
      *   <li>If the entity already has an {@code invoiceNumber} stored, that value is returned unchanged
@@ -838,15 +883,17 @@ public class ReceiptGenerated extends BaseService {
         return receiptNumber;
     }
 
+    // ==================== Receipt Number Generation ====================
+
     /**
      * invoiceIdGenerate
-     *
+     * <p>
      * Computes the next receipt number in format {@code {prefix}{YY}/{NNNN}}.
      *
-     * @param inboundingDTO  the current inbound record (used for the reference date)
-     * @param latestInvoice  the most-recently-numbered record in the same FY, or {@code null}
-     * @param prefix         receipt prefix from {@code ReceiptInformation.paymentSequence}
-     *                       (e.g. {@code "SAP/NW/PA"})
+     * @param inboundingDTO the current inbound record (used for the reference date)
+     * @param latestInvoice the most-recently-numbered record in the same FY, or {@code null}
+     * @param prefix        receipt prefix from {@code ReceiptInformation.paymentSequence}
+     *                      (e.g. {@code "SAP/NW/PA"})
      * @return generated receipt number string, e.g. {@code SAP/NW/PA27/0001}
      */
     private String invoiceIdGenerate(InboundingDTO inboundingDTO, InboundDetails latestInvoice, String prefix) {
@@ -878,11 +925,11 @@ public class ReceiptGenerated extends BaseService {
 
     /**
      * getLatestInvoiceNumberForFY
-     *
+     * <p>
      * Fetches the {@link InboundDetails} record that carries the highest (latest) invoice number
      * within the financial year that contains {@code requestDate}.
      *
-     * @param requestDate  any date within the target financial year
+     * @param requestDate any date within the target financial year
      * @return the record with the highest invoice number, or {@code null} if none exists yet
      */
     private InboundDetails getLatestInvoiceNumberForFY(LocalDateTime requestDate) {
@@ -896,5 +943,10 @@ public class ReceiptGenerated extends BaseService {
         LocalDateTime endDate = LocalDate.of(startYear + 1, Month.MARCH, 31).atTime(LocalTime.MAX);
 
         return inboundDetailsRepo.findLatestInvoiceNumberByFinancialYear(fromDate, endDate).orElse(null);
+    }
+
+    private record AdviceLineItem(String kind, String description, String hsn,
+                                  String quantity, String rate, String per,
+                                  BigDecimal amount) {
     }
 }
