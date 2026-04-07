@@ -222,13 +222,7 @@ public class ReceiptGenerated extends BaseService {
         BigDecimal localFinalAmount = BigDecimal.ZERO;
         for (AdviceLineItem item : lineItems) {
             if (item.amount() != null) {
-                if (item.description().equals("WHEAT") || item.description().equals("RATE DIFFRENCE WHEAT")) {
-                    localFinalAmount = localFinalAmount.add(item.amount());
-                } else {
-                    // It is a deduction (e.g. DHALATA WHEAT, PALLEDARI WHEAT, etc.)
-                    // Usually they are positive, but we subtract them from the total
-                    localFinalAmount = localFinalAmount.subtract(item.amount().abs());
-                }
+                localFinalAmount = localFinalAmount.add(item.amount());
             }
         }
 
@@ -420,7 +414,9 @@ public class ReceiptGenerated extends BaseService {
                 String ratePer = !row.rate().isEmpty() ? row.rate() + " / " + row.per() : "";
                 drawText(contentStream, font, SMALL_FONT_SIZE, c5 + 2, y + 11, ratePer, false, c6 - c5 - 4);
 
-                drawText(contentStream, font, NORMAL_FONT_SIZE, right - 3, y + 11, formatNumber(row.amount()), true, right - c6 - 6);
+                // Ensure the displayed amount relies on absolute value without negative marker natively on rows
+                BigDecimal displayAmount = row.amount() != null ? row.amount().abs() : BigDecimal.ZERO;
+                drawText(contentStream, font, NORMAL_FONT_SIZE, right - 3, y + 11, formatNumber(displayAmount), true, right - c6 - 6);
             }
         }
 
@@ -572,7 +568,7 @@ public class ReceiptGenerated extends BaseService {
         }
 
         if (dto.getAdditionalDeduction() != null && dto.getAdditionalDeduction().compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "OTHER DEDUCTION WHEAT", "11010000", "", "", "", dto.getAdditionalDeduction()));
+            items.add(new AdviceLineItem("", "OTHER DEDUCTION WHEAT", "11010000", "", "", "", dto.getAdditionalDeduction().negate()));
         }
 
         if (dto.getRateDifference() != null && dto.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
@@ -583,10 +579,10 @@ public class ReceiptGenerated extends BaseService {
             }
         }
         if (discountAmount.compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "DISCOUNT ON WHEAT", "11010000", "", "", "", discountAmount));
+            items.add(new AdviceLineItem("", "DISCOUNT ON WHEAT", "11010000", "", "", "", discountAmount.negate()));
         }
         if (retentionAmount.compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "SOUDA RETENTION CHARGE", "11010000", "", "", "", retentionAmount));
+            items.add(new AdviceLineItem("", "SOUDA RETENTION CHARGE", "11010000", "", "", "", retentionAmount.negate()));
         }
 
         java.util.Map<String, BigDecimal> groupedClaims = new java.util.LinkedHashMap<>();
@@ -603,21 +599,21 @@ public class ReceiptGenerated extends BaseService {
 
         for (java.util.Map.Entry<String, BigDecimal> entry : groupedClaims.entrySet()) {
             if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
-                items.add(new AdviceLineItem("", entry.getKey(), "11010000", "", "", "", entry.getValue()));
+                items.add(new AdviceLineItem("", entry.getKey(), "11010000", "", "", "", entry.getValue().negate()));
             }
         }
 
         if (unloadingCharges.compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "PALLEDARI WHEAT", "11010000", "", "", "", unloadingCharges));
+            items.add(new AdviceLineItem("", "PALLEDARI WHEAT", "11010000", "", "", "", unloadingCharges.negate()));
         }
         if (rtgsAndOtherCharges.compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "RTGS ON WHEAT", "11010000", "", "", "", rtgsAndOtherCharges));
+            items.add(new AdviceLineItem("", "RTGS ON WHEAT", "11010000", "", "", "", rtgsAndOtherCharges.negate()));
         }
         if (advanceDeducted.compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "ADVANCE TO PARTY", "11010000", "", "", "", advanceDeducted));
+            items.add(new AdviceLineItem("", "ADVANCE TO PARTY", "11010000", "", "", "", advanceDeducted.negate()));
         }
         if (dto.isTdsApplicable() && tdsAmount.compareTo(BigDecimal.ZERO) > 0) {
-            items.add(new AdviceLineItem("", "TDS ON WHEAT", "11010000", "", "", "", tdsAmount));
+            items.add(new AdviceLineItem("", "TDS ON WHEAT", "11010000", "", "", "", tdsAmount.negate()));
         }
 
         return items;
