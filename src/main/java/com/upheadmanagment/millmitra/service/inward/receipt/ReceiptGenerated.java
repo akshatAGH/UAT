@@ -904,11 +904,13 @@ public class ReceiptGenerated extends BaseService {
     /**
      * countInvoicesForFY
      * <p>
-     * Counts {@link InboundDetails} records that already carry an invoice number
-     * within the financial year that contains {@code requestDate}.
+     * Counts ALL {@link InboundDetails} records (not deleted) within the financial year
+     * that contains {@code requestDate}, using COALESCE(payment_completion_time, created_at)
+     * so that records without a payment date are still included via their creation date.
+     * The next sequence number is {@code count + 1}.
      *
      * @param requestDate any date within the target financial year
-     * @return total count of invoiced records in the FY
+     * @return total count of all entries in the FY
      */
     private long countInvoicesForFY(LocalDateTime requestDate) {
         int year = requestDate.getYear();
