@@ -331,4 +331,19 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     Optional<InboundDetails> findLatestInvoiceNumberByFinancialYear(
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate);
+
+    /**
+     * Count all InboundDetails records that already have an invoice number assigned
+     * within the given financial-year window (based on payment_completion_time).
+     * Used to derive the next sequential receipt number as {@code count + 1}.
+     */
+    @Query(value = """
+            SELECT COUNT(*) FROM inbound_details b
+            WHERE b.payment_completion_time BETWEEN :fromDate AND :toDate
+            AND b.invoice_number IS NOT NULL AND b.invoice_number <> ''
+            AND b.deleted = false
+            """, nativeQuery = true)
+    long countInvoicesInFinancialYear(
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate);
 }

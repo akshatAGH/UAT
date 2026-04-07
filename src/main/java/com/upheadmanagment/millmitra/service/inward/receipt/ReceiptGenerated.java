@@ -37,8 +37,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -867,20 +865,8 @@ public class ReceiptGenerated extends BaseService {
                 ? inboundingDTO.getPaymentCompletionTime()
                 : (inboundingDTO.getCreatedAt() != null ? inboundingDTO.getCreatedAt() : LocalDateTime.now());
 
-        InboundDetails latestInvoice = getLatestInvoiceNumberForFY(refDate);
-        String receiptNumber = invoiceIdGenerate(inboundingDTO, latestInvoice, prefix);
-
-        // Persist on the entity (only if not yet assigned to avoid race-condition overwrites)
-        if (inboundingDTO.getId() != null) {
-            inboundDetailsRepo.findById(inboundingDTO.getId()).ifPresent(detail -> {
-                if (detail.getInvoiceNumber() == null || detail.getInvoiceNumber().isBlank()) {
-                    detail.setInvoiceNumber(receiptNumber);
-                    inboundDetailsRepo.save(detail);
-                }
-            });
-        }
-
-        return receiptNumber;
+        long fyCount = countInvoicesForFY(refDate);
+        return invoiceIdGenerate(inboundingDTO, fyCount, prefix);
     }
 
     // ==================== Receipt Number Generation ====================
@@ -891,12 +877,12 @@ public class ReceiptGenerated extends BaseService {
      * Computes the next receipt number in format {@code {prefix}{YY}/{NNNN}}.
      *
      * @param inboundingDTO the current inbound record (used for the reference date)
-     * @param latestInvoice the most-recently-numbered record in the same FY, or {@code null}
+     * @param fyCount       total number of records already assigned an invoice number in the current FY
      * @param prefix        receipt prefix from {@code ReceiptInformation.paymentSequence}
      *                      (e.g. {@code "SAP/NW/PA"})
      * @return generated receipt number string, e.g. {@code SAP/NW/PA27/0001}
      */
-    private String invoiceIdGenerate(InboundingDTO inboundingDTO, InboundDetails latestInvoice, String prefix) {
+    private String invoiceIdGenerate(InboundingDTO inboundingDTO, long fyCount, String prefix) {
         LocalDateTime dateTime = inboundingDTO.getPaymentCompletionTime() != null
                 ? inboundingDTO.getPaymentCompletionTime()
                 : (inboundingDTO.getCreatedAt() != null ? inboundingDTO.getCreatedAt() : LocalDateTime.now());
@@ -908,31 +894,23 @@ public class ReceiptGenerated extends BaseService {
         int endYear = (month >= Month.APRIL.getValue()) ? year + 1 : year;
         String fyEndYY = String.format("%02d", endYear % 100);  // e.g. "27" for FY 2026-27
 
-        long sequenceNumber;
-        if (latestInvoice == null
-                || latestInvoice.getInvoiceNumber() == null
-                || latestInvoice.getInvoiceNumber().isBlank()) {
-            sequenceNumber = 1;
-        } else {
-            // Extract the trailing 4-digit sequence regardless of prefix, e.g. ".../0005" → 5
-            Matcher matcher = Pattern.compile("/(\\d{1,9})$").matcher(latestInvoice.getInvoiceNumber());
-            sequenceNumber = matcher.find() ? Long.parseLong(matcher.group(1)) + 1 : 1;
-        }
+        // Sequence = total entries already assigned an invoice number in this FY + 1
+        long sequenceNumber = fyCount + 1;
 
         // Format: {prefix}{YY}/{NNNN}  e.g.  SAP/NW/PA27/0001
         return String.format("%s%s/%04d", prefix, fyEndYY, sequenceNumber);
     }
 
     /**
-     * getLatestInvoiceNumberForFY
+     * countInvoicesForFY
      * <p>
-     * Fetches the {@link InboundDetails} record that carries the highest (latest) invoice number
+     * Counts {@link InboundDetails} records that already carry an invoice number
      * within the financial year that contains {@code requestDate}.
      *
      * @param requestDate any date within the target financial year
-     * @return the record with the highest invoice number, or {@code null} if none exists yet
+     * @return total count of invoiced records in the FY
      */
-    private InboundDetails getLatestInvoiceNumberForFY(LocalDateTime requestDate) {
+    private long countInvoicesForFY(LocalDateTime requestDate) {
         int year = requestDate.getYear();
         int month = requestDate.getMonthValue();
 
@@ -942,7 +920,7 @@ public class ReceiptGenerated extends BaseService {
         LocalDateTime fromDate = LocalDate.of(startYear, Month.APRIL, 1).atStartOfDay();
         LocalDateTime endDate = LocalDate.of(startYear + 1, Month.MARCH, 31).atTime(LocalTime.MAX);
 
-        return inboundDetailsRepo.findLatestInvoiceNumberByFinancialYear(fromDate, endDate).orElse(null);
+        return inboundDetailsRepo.countInvoicesInFinancialYear(fromDate, endDate);
     }
 
     private record AdviceLineItem(String kind, String description, String hsn,
