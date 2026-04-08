@@ -26,6 +26,7 @@ import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
 import com.upheadmanagment.millmitra.entity.settings.production.TimeFormat;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
+import com.upheadmanagment.millmitra.enums.production.AdjustmentType;
 import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
@@ -1355,7 +1356,11 @@ public class ProductionService {
                     .orElse(null);
 
             AdjustmentDTO adjustmentDTO = modelMapper.map(adjustment, AdjustmentDTO.class);
-            adjustmentDTO.setQuantity(adjustment.getQuantity());
+            adjustmentDTO.setAdjustmentType(Objects.requireNonNullElseGet(adjustment.getAdjustmentType(),
+                    () -> Objects.requireNonNullElse(adjustment.getQuantity(), BigDecimal.ZERO).signum() < 0
+                            ? AdjustmentType.LESS
+                            : AdjustmentType.ADD));
+            adjustmentDTO.setQuantity(Objects.requireNonNullElse(adjustment.getQuantity(), BigDecimal.ZERO).abs());
             adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
             adjustmentDTO.setMill(millService.mapFromMillEntity(adjustment.getMill()));
 
@@ -1636,7 +1641,7 @@ Example Execution:
     |---------------------|-------------|----------|---------------------------|
 3. calculateFinalShiftEndTime(requestTime, currentShift)
 Purpose:
- Find the final shift end time after completing both shifts.
+ Find the final end time of a shift after completing both shifts.
 
 Logic:
 

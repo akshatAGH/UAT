@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.dashboard;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.*;
 import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.record.AverageValues;
 import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.record.ClaimValues;
@@ -52,6 +53,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 public class PurchaseService {
+    private static final String SHOOTING_SHIFT_FEATURE = "feature.shooting.shiftwise.enabled";
+    private static final String ELECTRIC_SHIFT_FEATURE = "feature.electricity.shiftwise.enabled";
 
     private final StateRepo stateRepo;
     private final SaudaBookRepo saudaBookRepo;
@@ -67,8 +70,13 @@ public class PurchaseService {
     private final QualityCheckReportRepo qualityCheckReportRepo;
     private final QCClaimRepo qCClaimRepo;
     private final InwardWeightRepo inwardWeightRepo;
+    private final FeatureSource featureSource;
 
     public PurchaseDashboardResponse getPurchaseDashboard(Long millId, LocalDateTime userSelectedTime, int count) {
+        return getPurchaseDashboard(millId, userSelectedTime, count, null);
+    }
+
+    public PurchaseDashboardResponse getPurchaseDashboard(Long millId, LocalDateTime userSelectedTime, int count, String shiftId) {
         // Execute ALL major operations in parallel - including quality check report
         CompletableFuture<PurchaseSummaryResponse> purchaseSummaryTodayFuture = CompletableFuture.supplyAsync(() -> {
             PurchaseSummaryResponse response = getPurchaseSummary(millId, 0, userSelectedTime);
@@ -87,7 +95,7 @@ public class PurchaseService {
                 getProductionResponseParallel(millId, userSelectedTime));
 
         CompletableFuture<ElectricityAndProductionSummery> electricityAndProductionSummeryFuture = CompletableFuture.supplyAsync(() ->
-                getElectricityUsage(millId, userSelectedTime));
+                getElectricityUsage(millId, userSelectedTime, shiftId));
 
         CompletableFuture<List<QCSummaries>> qualityCheckReportFuture = CompletableFuture.supplyAsync(() ->
                 getQualityCheckReportSummeryParallel(userSelectedTime, count, millId));
@@ -137,13 +145,22 @@ public class PurchaseService {
      * @since 14-07-25
      */
     @SneakyThrows
-    private ElectricityAndProductionSummery getElectricityUsage(Long millId, LocalDateTime userSelectedTime) {
+    private ElectricityAndProductionSummery getElectricityUsage(Long millId, LocalDateTime userSelectedTime, String shiftId) {
         String millJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
-        List<Shooting> shootings = shootingRepo.findAllByCreatedAtBetween(
-                userSelectedTime.toLocalDate().atStartOfDay(),
-                userSelectedTime.toLocalDate().atTime(LocalTime.MAX),
-                millJson
-        );
+        boolean shiftWiseEnabled = featureSource.isEnabled(SHOOTING_SHIFT_FEATURE) && featureSource.isEnabled(ELECTRIC_SHIFT_FEATURE);
+        List<Shooting> shootings;
+
+        if (shiftWiseEnabled && shiftId != null && !shiftId.isBlank()) {
+            shootings = shootingRepo.findByShiftIdAndAssociatedMillIds(shiftId, millJson)
+                    .map(List::of)
+                    .orElse(List.of());
+        } else {
+            shootings = shootingRepo.findAllByCreatedAtBetween(
+                    userSelectedTime.toLocalDate().atStartOfDay(),
+                    userSelectedTime.toLocalDate().atTime(LocalTime.MAX),
+                    millJson
+            );
+        }
 
         BigDecimal totalKilowattUsed = shootings.stream()
                 .map(shooting ->
