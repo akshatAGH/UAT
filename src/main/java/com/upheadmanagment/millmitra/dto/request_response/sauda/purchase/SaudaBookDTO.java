@@ -72,5 +72,11 @@ public class SaudaBookDTO extends BaseDTO {
     private SaudaStatus status;
     private int truckDelivered;
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer remainingTruckBalance;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BigDecimal remainingQuantityTonnage;
+
     private SaudaTermDTO saudaTerm;
 }

@@ -8,6 +8,7 @@ package com.upheadmanagment.millmitra.repository.inward;
 
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.repository.helper.InboundInfoWithClaim;
+import com.upheadmanagment.millmitra.repository.helper.SaudaDeliveredWeightView;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -346,4 +347,13 @@ public interface InboundDetailsRepo extends JpaRepository<InboundDetails, Long> 
     long countInvoicesInFinancialYear(
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate);
+
+    @Query("""
+            SELECT b.saudaId AS saudaId, COALESCE(SUM(iw.netWeight), 0) AS deliveredWeightKg
+            FROM InboundDetails b
+            LEFT JOIN InwardWeight iw ON iw.id = b.inwardWeightId
+            WHERE b.deleted = false AND b.saudaId IN :saudaIds
+            GROUP BY b.saudaId
+            """)
+    List<SaudaDeliveredWeightView> findDeliveredWeightBySaudaIds(@Param("saudaIds") List<Long> saudaIds);
 }
