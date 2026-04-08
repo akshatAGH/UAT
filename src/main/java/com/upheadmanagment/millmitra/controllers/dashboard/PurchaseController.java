@@ -29,7 +29,8 @@ public class PurchaseController {
     @TrackFeature("DASHBOARD_PURCHASE")
     public ResponseEntity<Object> getPurchaseDashboard(@RequestParam(name = "millId") Long millId,
                                                        @RequestParam(name = "requestDate") LocalDate requestDate,
-                                                       @RequestParam(name = "count", required = false, defaultValue = "7") int count) {
-        return ResponseEntity.ok(purchaseService.getPurchaseDashboard(millId, requestDate.atTime(LocalTime.now()), count));
+                                                       @RequestParam(name = "count", required = false, defaultValue = "7") int count,
+                                                       @RequestParam(name = "shiftId", required = false) String shiftId) {
+        return ResponseEntity.ok(purchaseService.getPurchaseDashboard(millId, requestDate.atTime(LocalTime.now()), count, shiftId));
     }
 }

@@ -13,6 +13,7 @@ import com.upheadmanagment.millmitra.dto.request_response.GlobalResponse;
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseCallBackRequest;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
+import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaDealEditDTO;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -376,11 +377,12 @@ public class SaudaController {
     @GetMapping("/saudaReport")
     @TrackFeature("PURCHASE_SAUDA_REPORT") // Assuming this is the correct feature name for tracking
     public ResponseEntity<Object> saudaReport(@RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
-                                              @RequestParam(name = "to-date", required = false) LocalDateTime toDate) throws AppException, InvalidArgumentException {
+                                              @RequestParam(name = "to-date", required = false) LocalDateTime toDate,
+                                              @RequestParam(name = "includeRemainingDetails", required = false, defaultValue = "false") boolean includeRemainingDetails) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSauda(fromDate, toDate, null));
+        response.setData(saudaService.getAllSauda(fromDate, toDate, null, includeRemainingDetails));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -417,11 +419,12 @@ public class SaudaController {
      * @since 21-07-25
      */
     @PostMapping("/sauda-report/base-on-id")
-    public ResponseEntity<Object> saudaReportBaseOnBrokerOrPartyId(@RequestBody BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> saudaReportBaseOnBrokerOrPartyId(@RequestBody BhaavResponseDTO bhaavResponseDTO,
+                                                                    @RequestParam(name = "includeRemainingDetails", required = false, defaultValue = "false") boolean includeRemainingDetails) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSaudaByPartyOrBroker(bhaavResponseDTO));
+        response.setData(saudaService.getAllSaudaByPartyOrBroker(bhaavResponseDTO, includeRemainingDetails));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -596,6 +599,16 @@ public class SaudaController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PutMapping("/edit-deal")
+    @TrackFeature("PURCHASE_SAUDA_EDIT")
+    public ResponseEntity<Object> editDeal(@RequestBody SaudaDealEditDTO saudaDealEditDTO) throws InvalidArgumentException, EntityNotFoundException {
+        GlobalResponse<Object> response = new GlobalResponse<>();
+        response.setStatus(HttpStatus.OK.value());
+        response.setMessage(massagesUtil.languageProcess("global.success.message", null));
+        response.setData(saudaService.editCommittedDeal(saudaDealEditDTO));
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
     /**
      * Retrieves all Sauda reports without a specific date and time.
      *
@@ -608,11 +621,11 @@ public class SaudaController {
      * @since 21-07-25
      */
     @GetMapping("/saudaReportWithoutDate")
-    public ResponseEntity<Object> saudaReportWithoutDate() throws AppException, InvalidArgumentException {
+    public ResponseEntity<Object> saudaReportWithoutDate(@RequestParam(name = "includeRemainingDetails", required = false, defaultValue = "false") boolean includeRemainingDetails) throws AppException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        response.setData(saudaService.getAllSaudaWithoutDateAndTime());
+        response.setData(saudaService.getAllSaudaWithoutDateAndTime(includeRemainingDetails));
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

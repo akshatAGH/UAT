@@ -10,6 +10,7 @@ import com.upheadmanagment.millmitra.entity.BaseEntity;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.production.ProductionLine;
+import com.upheadmanagment.millmitra.enums.production.AdjustmentType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -46,5 +47,9 @@ public class Adjustment extends BaseEntity {
     private String shiftId;
 
     private BigDecimal quantity;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private AdjustmentType adjustmentType = AdjustmentType.ADD;
 }
 

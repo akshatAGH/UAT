@@ -36,4 +36,6 @@ public interface BhaavResponseRepo extends JpaRepository<BhaavResponse, Long> {
 
     Optional<BhaavResponse> findByBhaavBookIdAndPartyId(Long bhaavBookId, Long partyId);
 
+    Optional<BhaavResponse> findByIdAndDeletedFalse(Long id);
+
 }
