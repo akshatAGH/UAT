@@ -32,6 +32,7 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,6 +75,8 @@ public class AdditionalExpensesService extends BaseService {
     private FirebaseService firebaseService;
     @Autowired
     private ProductHelper productHelper;
+    @Autowired
+    private SalesSaudaHelper salesSaudaHelper;
 
     /**
      * Creates a new AdditionalExpenses entity or updates an existing one based on the provided DTO.
@@ -131,9 +134,15 @@ public class AdditionalExpensesService extends BaseService {
         }
 
         expense.setPricePerQuintal(Objects.requireNonNullElse(dto.getPricePerQuintal(),
-                BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
+                salesSaudaHelper.getPricePerQuintal(
+                        Objects.requireNonNullElse(dto.getPricePerBag(), BigDecimal.ZERO),
+                        productBagMapping.map(p -> p.getBagWeight() != null ? BigDecimal.valueOf(p.getBagWeight()) : BigDecimal.ONE).orElse(BigDecimal.ONE),
+                        productBagMapping.map(p -> p.getNoPerUnit() != null ? p.getNoPerUnit() : BigDecimal.ONE).orElse(BigDecimal.ONE))));
         expense.setPricePerBag(Objects.requireNonNullElse(dto.getPricePerBag(),
-                BigDecimal.valueOf(super.calculatePerBagPrice(expense.getPricePerQuintal().doubleValue(), productBagMapping.get().getBagWeight()))));
+                salesSaudaHelper.getPricePerBag(
+                        expense.getPricePerQuintal(),
+                        productBagMapping.map(p -> p.getBagWeight() != null ? BigDecimal.valueOf(p.getBagWeight()) : BigDecimal.ONE).orElse(BigDecimal.ONE),
+                        productBagMapping.map(p -> p.getNoPerUnit() != null ? p.getNoPerUnit() : BigDecimal.ONE).orElse(BigDecimal.ONE))));
         if (dto.getPercentage() != null && dto.getPercentage().compareTo(BigDecimal.ZERO) > 0) { // If percentage is provided and greater than 0
             expense.setPercentage(dto.getPercentage());
         } else {
@@ -172,10 +181,14 @@ public class AdditionalExpensesService extends BaseService {
 
         Optional<ProductBagMapping> productBagMapping = productBagMappingRepo.findByIdAndDeletedFalse(additionalExpenses.getProductId());
         if (productBagMapping.isPresent()) {
+            BigDecimal bw  = productBagMapping.get().getBagWeight()  != null ? BigDecimal.valueOf(productBagMapping.get().getBagWeight())  : BigDecimal.ONE;
+            BigDecimal npu = productBagMapping.get().getNoPerUnit() != null ? productBagMapping.get().getNoPerUnit() : BigDecimal.ONE;
             additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
-                    BigDecimal.valueOf(super.calculatePerBagPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
+                    salesSaudaHelper.getPricePerBag(
+                            Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(), BigDecimal.ZERO), bw, npu)));
             additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
-                    BigDecimal.valueOf(super.calculatePerQuintalPrice(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(), BigDecimal.ZERO).doubleValue(), productBagMapping.get().getBagWeight()))));
+                    salesSaudaHelper.getPricePerQuintal(
+                            Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(), BigDecimal.ZERO), bw, npu)));
 
             ExMillPrice exMillPrice = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(additionalExpenses.getProductId(), additionalExpenses.getId()).orElse(ExMillPrice.builder().build());
             additionalExpenses.setPercentage(calculatePercentage(additionalExpenses.getPricePerQuintal(), Objects.requireNonNullElse(exMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO)));
@@ -230,10 +243,21 @@ public class AdditionalExpensesService extends BaseService {
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getProductId(), additionalExpenses::setProductId);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getRegionId(), additionalExpenses::setRegionId);
             PartialUpdateUtil.updateIfNotNull(additionalExpensesDTO.getMillId(), additionalExpenses::setMillId);
-            additionalExpenses.setPricePerBag(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
-                    Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN)));
-            additionalExpenses.setPricePerQuintal(Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
-                    Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(100))));
+            // Look up product bag mapping to get correct bagWeight/noPerUnit for conversions
+            Optional<ProductBagMapping> pbmOpt = productBagMappingRepo.findByIdAndDeletedFalse(additionalExpenses.getProductId());
+            BigDecimal bw  = (pbmOpt.isPresent() && pbmOpt.get().getBagWeight()  != null) ? BigDecimal.valueOf(pbmOpt.get().getBagWeight())  : BigDecimal.ONE;
+            BigDecimal npu = (pbmOpt.isPresent() && pbmOpt.get().getNoPerUnit() != null)  ? pbmOpt.get().getNoPerUnit() : BigDecimal.ONE;
+            // Determine effective per-quintal and per-bag, auto-calculating the missing one
+            BigDecimal effectiveQuintal = Objects.requireNonNullElse(additionalExpensesDTO.getPricePerQuintal(),
+                    Objects.requireNonNullElse(additionalExpenses.getPricePerQuintal(), BigDecimal.ZERO));
+            BigDecimal effectiveBag = Objects.requireNonNullElse(additionalExpensesDTO.getPricePerBag(),
+                    Objects.requireNonNullElse(additionalExpenses.getPricePerBag(), BigDecimal.ZERO));
+            additionalExpenses.setPricePerBag(additionalExpensesDTO.getPricePerBag() != null
+                    ? additionalExpensesDTO.getPricePerBag()
+                    : salesSaudaHelper.getPricePerBag(effectiveQuintal, bw, npu));
+            additionalExpenses.setPricePerQuintal(additionalExpensesDTO.getPricePerQuintal() != null
+                    ? additionalExpensesDTO.getPricePerQuintal()
+                    : salesSaudaHelper.getPricePerQuintal(effectiveBag, bw, npu));
             if (additionalExpensesDTO.getPercentage() != null) {
                 additionalExpenses.setPercentage(additionalExpensesDTO.getPercentage());
             } else {

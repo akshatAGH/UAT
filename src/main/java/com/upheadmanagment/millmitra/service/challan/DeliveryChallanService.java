@@ -23,6 +23,7 @@ import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.OpenSalesSaudaRepo;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.BaseService;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +52,7 @@ public class DeliveryChallanService extends BaseService {
     private final DeliveryChallanRepo deliveryChallanRepo;
     private final ChallanItemRepo challanItemRepo;
     private final OpenSalesSaudaRepo openSalesSaudaRepo;
+    private final SalesSaudaHelper salesSaudaHelper;
 
     @Transactional
     public DeliveryChallanDTO createChallan(DeliveryChallanDTO dto) {
@@ -171,18 +173,17 @@ public class DeliveryChallanService extends BaseService {
      */
     private DirectSaudaProduct createNewDirectSaudaProduct(PurchaseOrderInformation poi,
                                                            ChallanItemDTO itemDto) {
-        double bagWeight = productBagMappingRepo.findById(itemDto.getProductId())
-                .map(ProductBagMapping::getBagWeight)
-                .orElse(0.0);
-        boolean isBag = bagWeight > 0;
+        ProductBagMapping pbm = productBagMappingRepo.findById(itemDto.getProductId()).orElse(null);
+        double bagWeightDouble = (pbm != null && pbm.getBagWeight() != null) ? pbm.getBagWeight() : 0.0;
+        boolean isBag = bagWeightDouble > 0;
+        BigDecimal bw  = isBag ? BigDecimal.valueOf(bagWeightDouble) : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
 
         // quantityToDispatch is always in Quintal.
-        // productQuantityPerBag must be in Bags: bags = (quintal × 100) / bagWeight
+        // productQuantityPerBag = salesSaudaHelper.getBagValueFromQuintal(quintal, bagWeight, noPerUnit)
         BigDecimal qtyInQuintal = itemDto.getQuantityToDispatch();
-        // isBag already guarantees bagWeight > 0
         BigDecimal qtyInBags = (isBag && qtyInQuintal != null)
-                ? qtyInQuintal.multiply(BigDecimal.valueOf(100))
-                .divide(BigDecimal.valueOf(bagWeight), 3, java.math.RoundingMode.DOWN)
+                ? salesSaudaHelper.getBagValueFromQuintal(qtyInQuintal, bw, npu)
                 : null;
 
         DirectSaudaProduct dsp = DirectSaudaProduct.builder()

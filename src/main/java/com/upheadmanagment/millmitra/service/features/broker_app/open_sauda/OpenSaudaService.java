@@ -126,21 +126,21 @@ public class OpenSaudaService extends BrokerAppBaseService {
                     BigDecimal valuePerQuintal;
                     BigDecimal valuePerBag;
                     String type;
-                    double bagWeight = super.productBagMappingRepo.findById(product.id())
-                            .map(ProductBagMapping::getBagWeight)
-                            .orElse(100.0);
+                    ProductBagMapping pbm = super.productBagMappingRepo.findById(product.id()).orElse(null);
+                    BigDecimal bw  = (pbm != null && pbm.getBagWeight()  != null) ? BigDecimal.valueOf(pbm.getBagWeight())  : BigDecimal.ONE;
+                    BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
 
                     if (product.quantityPerUnit() == null && product.quantityPerBag() == null) {
                         valuePerQuintal = null;
                         valuePerBag = null;
                         type = openSaudaRequest.getType();
                     } else if (product.quantityPerBag() != null) {
-                        valuePerQuintal = salesSaudaHelper.getQuintalValueFromBag(product.quantityPerBag(), bagWeight);
+                        valuePerQuintal = salesSaudaHelper.getQuintalValueFromBag(product.quantityPerBag(), bw, npu);
                         valuePerBag = product.quantityPerBag();
                         type = "BAG";
                     } else {
                         valuePerQuintal = product.quantityPerUnit();
-                        valuePerBag = salesSaudaHelper.getBagValueFromQuintal(product.quantityPerUnit(), bagWeight);
+                        valuePerBag = salesSaudaHelper.getBagValueFromQuintal(product.quantityPerUnit(), bw, npu);
                         type = "QUINTAL";
                     }
 
@@ -361,10 +361,14 @@ public class OpenSaudaService extends BrokerAppBaseService {
                     if (productBagMapping == null) {
                         throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
                     }
+                    // Auto-calculate quantityInQuintal from bags using SalesSaudaHelper
+                    BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : BigDecimal.ONE;
+                    BigDecimal npu = productBagMapping.getNoPerUnit() != null ? productBagMapping.getNoPerUnit() : BigDecimal.ONE;
                     DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
                             .productId(productBagMapping.getId())
                             .deliveryLogId(deliveryLog.getId())
                             .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .quantityInQuintal(salesSaudaHelper.getWeightInQuintal(dispatchProductsRecordDTO.getQuantity(), bw, npu))
                             .build();
                     dispatchProductsRecords.add(dispatchProductsRecord);
                 }
@@ -419,10 +423,14 @@ public class OpenSaudaService extends BrokerAppBaseService {
                     if (productBagMapping == null) {
                         throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
                     }
+                    // Auto-calculate quantityInQuintal from bags using SalesSaudaHelper
+                    BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : BigDecimal.ONE;
+                    BigDecimal npu = productBagMapping.getNoPerUnit() != null ? productBagMapping.getNoPerUnit() : BigDecimal.ONE;
                     DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
                             .productId(productBagMapping.getId())
                             .deliveryLogId(deliveryLog.getId())
                             .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .quantityInQuintal(salesSaudaHelper.getWeightInQuintal(dispatchProductsRecordDTO.getQuantity(), bw, npu))
                             .build();
                     dispatchProductsRecords.add(dispatchProductsRecord);
                 }

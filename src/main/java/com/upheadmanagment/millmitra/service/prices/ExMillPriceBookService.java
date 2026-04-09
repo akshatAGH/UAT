@@ -26,6 +26,7 @@ import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
 import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
@@ -63,6 +64,8 @@ public class ExMillPriceBookService extends BaseService {
     private RealizationService realizationService;
     @Autowired
     private ProductHelper productHelper;
+    @Autowired
+    private SalesSaudaHelper salesSaudaHelper;
 
     /**
      * Method: save
@@ -89,10 +92,22 @@ public class ExMillPriceBookService extends BaseService {
             throw new EntityNotFoundException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
         }
         ExMillPrice exMillPrice = mapper.map(exMillPriceBookDTO, ExMillPrice.class);
+        // Resolve bag weight and noPerUnit for unit conversions
+        ProductBagMapping pbm = productBagMappingRepo.findById(exMillPriceBookDTO.getProductBagMappingId()).orElse(null);
+        BigDecimal bw  = (pbm != null && pbm.getBagWeight()  != null) ? BigDecimal.valueOf(pbm.getBagWeight())  : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null)  ? pbm.getNoPerUnit() : BigDecimal.ONE;
+
         if (Objects.isNull(exMillPriceBookDTO.getUnitPricePerBag())) {
-            exMillPrice.setUnitPricePerBag(Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO).divide(BigDecimal.valueOf(100), 3, RoundingMode.DOWN));
+            // Only per-quintal provided → auto-calculate per-bag
+            exMillPrice.setUnitPricePerBag(salesSaudaHelper.getPricePerBag(
+                    Objects.requireNonNullElse(exMillPriceBookDTO.getUnitPricePerQuintal(), BigDecimal.ZERO), bw, npu));
         } else {
             exMillPrice.setUnitPricePerBag(exMillPriceBookDTO.getUnitPricePerBag());
+            // Only per-bag provided → auto-calculate per-quintal
+            if (Objects.isNull(exMillPriceBookDTO.getUnitPricePerQuintal())) {
+                exMillPrice.setUnitPricePerQuintal(salesSaudaHelper.getPricePerQuintal(
+                        exMillPriceBookDTO.getUnitPricePerBag(), bw, npu));
+            }
         }
         exMillPrice = exMillPriceRepo.save(exMillPrice);
 
@@ -140,21 +155,29 @@ public class ExMillPriceBookService extends BaseService {
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getGst(), existingExMillPrice::setGst);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getWeightPerUnit(), existingExMillPrice::setWeightPerUnit);
         PartialUpdateUtil.updateIfNotNull(priceBookDTO.getNoPerUnit(), existingExMillPrice::setNoPerUnit);
-        existingExMillPrice.setUnitPricePerBag(BigDecimal.ZERO);
-        ExMillPrice finalExistingExMillPrice = existingExMillPrice;
+
+        // Resolve product bag mapping for unit conversions (use DTO id if provided, else existing)
+        Long pbmId = Objects.requireNonNullElse(priceBookDTO.getProductBagMappingId(), existingExMillPrice.getProductBagMappingId());
+        ProductBagMapping pbm = pbmId != null ? productBagMappingRepo.findById(pbmId).orElse(null) : null;
+        BigDecimal bw  = (pbm != null && pbm.getBagWeight()  != null) ? BigDecimal.valueOf(pbm.getBagWeight())  : BigDecimal.ONE;
+        BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null)  ? pbm.getNoPerUnit() : BigDecimal.ONE;
 
         if (Objects.isNull(priceBookDTO.getUnitPricePerBag())) {
-            productBagMappingRepo.findById(priceBookDTO.getProductBagMappingId()).ifPresent(
-                    productBagMapping1 -> finalExistingExMillPrice.setUnitPricePerBag(BigDecimal.valueOf(super.calculatePerBagPrice(
-                            finalExistingExMillPrice.getUnitPricePerQuintal().doubleValue(),
-                            productBagMapping1.getBagWeight()
-                    )))
-            );
+            // Only per-quintal provided → auto-calculate per-bag
+            existingExMillPrice.setUnitPricePerBag(salesSaudaHelper.getPricePerBag(
+                    Objects.requireNonNullElse(existingExMillPrice.getUnitPricePerQuintal(), BigDecimal.ZERO), bw, npu));
         } else {
-            finalExistingExMillPrice.setUnitPricePerBag(priceBookDTO.getUnitPricePerBag());
+            existingExMillPrice.setUnitPricePerBag(priceBookDTO.getUnitPricePerBag());
+            // Only per-bag provided and per-quintal is absent → auto-calculate per-quintal
+            if (Objects.isNull(priceBookDTO.getUnitPricePerQuintal())
+                    && (existingExMillPrice.getUnitPricePerQuintal() == null
+                        || existingExMillPrice.getUnitPricePerQuintal().compareTo(BigDecimal.ZERO) == 0)) {
+                existingExMillPrice.setUnitPricePerQuintal(salesSaudaHelper.getPricePerQuintal(
+                        priceBookDTO.getUnitPricePerBag(), bw, npu));
+            }
         }
 
-        existingExMillPrice = exMillPriceRepo.save(finalExistingExMillPrice);
+        existingExMillPrice = exMillPriceRepo.save(existingExMillPrice);
 
         // Sync realizations when ex-mill price changes
         realizationService.onExMillPriceChange(existingExMillPrice.getMillId());
@@ -405,11 +428,10 @@ public class ExMillPriceBookService extends BaseService {
                     }
                 }
 
-                // Compute per bag price using child bag weight
-                BigDecimal childPerBag = BigDecimal.valueOf(super.calculatePerBagPrice(
-                        childQuintal.doubleValue(),
-                        child.getBagWeight()
-                ));
+                // Compute per bag price using child bag weight & noPerUnit via SalesSaudaHelper
+                BigDecimal childBw  = child.getBagWeight()  != null ? BigDecimal.valueOf(child.getBagWeight())  : BigDecimal.ONE;
+                BigDecimal childNpu = child.getNoPerUnit() != null ? child.getNoPerUnit() : BigDecimal.ONE;
+                BigDecimal childPerBag = salesSaudaHelper.getPricePerBag(childQuintal, childBw, childNpu);
 
                 // Upsert child ExMillPrice
                 Optional<ExMillPrice> existingChildOpt = exMillPriceRepo.findAllByProductBagMappingIdAndMillIdAndDeletedFalse(child.getId(), millId);
