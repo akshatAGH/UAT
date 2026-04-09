@@ -573,13 +573,13 @@ public class ReceiptGenerated extends BaseService {
 
 
         // 2nd WHEAT: weight difference at sauda rate (ratePerKg)
+        // Only display and affect calculation when partyWeight > millWeight (asPerPartyWeight - asPerUsWeight > 0)
         BigDecimal weightDifference = asPerUsWeight.subtract(asPerPartyWeight);
-        if (weightDifference.compareTo(BigDecimal.ZERO) != 0) {
+        if (asPerPartyWeight.subtract(asPerUsWeight).compareTo(BigDecimal.ZERO) > 0) {
+            // weightDifference is always negative here (mill weighed less than party declared)
             BigDecimal diffAmount = weightDifference.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
 
-            String qtyStr = weightDifference.compareTo(BigDecimal.ZERO) < 0
-                    ? "(-" + formatWeight(weightDifference.abs()) + " KG)"
-                    : formatWeight(weightDifference) + " KG";
+            String qtyStr = "(-" + formatWeight(weightDifference.abs()) + " KG)";
 
             items.add(new AdviceLineItem(
                     "",
@@ -610,7 +610,9 @@ public class ReceiptGenerated extends BaseService {
         }
 
         if (dto.getRateDifference() != null && dto.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal rdAmount = diffRatePerKg.subtract(ratePerKg).multiply(asPerPartyWeight).setScale(0, RoundingMode.HALF_UP);
+            // diffRatePerKg > ratePerKg  → rdAmount is negative  → reduces total
+            // diffRatePerKg < ratePerKg  → rdAmount is positive  → increases total
+            BigDecimal rdAmount = ratePerKg.subtract(diffRatePerKg).multiply(asPerPartyWeight).setScale(0, RoundingMode.HALF_UP);
             if (rdAmount.compareTo(BigDecimal.ZERO) != 0) {
                 items.add(new AdviceLineItem("", "RATE DIFFRENCE WHEAT", "11010000", "", "", "", rdAmount));
             }
