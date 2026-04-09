@@ -39,6 +39,10 @@ public class ChallanItem extends BaseEntity {
     @Column(name = "quantity_to_dispatch", nullable = false)
     private BigDecimal quantityToDispatch;
 
+    /** Auto-calculated from {@code quantityToDispatch} (Quintal) via SalesSaudaHelper. */
+    @Column(name = "quantity_to_dispatch_in_bags")
+    private BigDecimal quantityToDispatchInBags;
+
     @Column(name = "actual_delivered_quantity")
     private BigDecimal actualDeliveredQuantity;
 }
