@@ -368,11 +368,11 @@ public class ProductSaudaService extends BaseService {
             }
 
             if (e.quantity() != null) {
-                double bagWeight = productBagMappingRepo.findById(productSaudaResponse.getProductId())
-                        .map(ProductBagMapping::getBagWeight)
-                        .orElse(100.0);
+                ProductBagMapping pbm = productBagMappingRepo.findById(productSaudaResponse.getProductId()).orElse(null);
+                BigDecimal bw  = (pbm != null && pbm.getBagWeight()  != null) ? BigDecimal.valueOf(pbm.getBagWeight())  : BigDecimal.ONE;
+                BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
                 productSaudaResponse.setType("QUINTAL");
-                productSaudaResponse.setQuantityPerBag(salesSaudaHelper.getBagValueFromQuintal(e.quantity(), bagWeight));
+                productSaudaResponse.setQuantityPerBag(salesSaudaHelper.getBagValueFromQuintal(e.quantity(), bw, npu));
             }
 
             productSaudaResponse.setQuantityPerQuintal(e.quantity());
@@ -673,17 +673,17 @@ public class ProductSaudaService extends BaseService {
                     BigDecimal valuePerQuintal;
                     BigDecimal valuePerBag;
                     String type;
-                    double bagWeight = productBagMappingRepo.findById(product.id())
-                            .map(ProductBagMapping::getBagWeight)
-                            .orElse(100.0);
+                    ProductBagMapping pbm = productBagMappingRepo.findById(product.id()).orElse(null);
+                    BigDecimal bw  = (pbm != null && pbm.getBagWeight()  != null) ? BigDecimal.valueOf(pbm.getBagWeight())  : BigDecimal.ONE;
+                    BigDecimal npu = (pbm != null && pbm.getNoPerUnit() != null) ? pbm.getNoPerUnit() : BigDecimal.ONE;
 
                     if (product.quantityPerBag() != null) {
-                        valuePerQuintal = salesSaudaHelper.getQuintalValueFromBag(product.quantityPerBag(), bagWeight);
+                        valuePerQuintal = salesSaudaHelper.getQuintalValueFromBag(product.quantityPerBag(), bw, npu);
                         valuePerBag = product.quantityPerBag();
                         type = "BAG";
                     } else if (product.quantityPerUnit() != null) {
                         valuePerQuintal = product.quantityPerUnit();
-                        valuePerBag = salesSaudaHelper.getBagValueFromQuintal(product.quantityPerUnit(), bagWeight);
+                        valuePerBag = salesSaudaHelper.getBagValueFromQuintal(product.quantityPerUnit(), bw, npu);
                         type = "QUINTAL";
                     } else {
                         valuePerQuintal = null;
@@ -1347,7 +1347,6 @@ public class ProductSaudaService extends BaseService {
                         .productSaudaResponseId(productSaudaResponse.getId())
                         .brokerId(productSaudaResponse.getBrokerId())
                         .customerId(productSaudaResponse.getCustomerId())
-//                        .stateId(productSaudaResponse.getStateId())
                         .regionId(productSaudaResponse.getRegionId())
                         .deliveryType(productSaudaResponse.getDeliveryType())
                         .billingAmount(productSaudaResponse.getQuantityPerQuintal().multiply(productSaudaResponse.getProductUnitPrice()))
@@ -1359,11 +1358,25 @@ public class ProductSaudaService extends BaseService {
                         .build()
         );
 
+        // ── Auto-complete missing bag/quintal quantity using SalesSaudaHelper ─────────────
+        BigDecimal quintal = productSaudaResponse.getQuantityPerQuintal();
+        BigDecimal bag     = productSaudaResponse.getQuantityPerBag();
+        if (quintal != null || bag != null) {
+            ProductBagMapping pbmFill = productBagMappingRepo.findById(productSaudaResponse.getProductId()).orElse(null);
+            BigDecimal bw  = (pbmFill != null && pbmFill.getBagWeight()  != null) ? BigDecimal.valueOf(pbmFill.getBagWeight())  : BigDecimal.ONE;
+            BigDecimal npu = (pbmFill != null && pbmFill.getNoPerUnit() != null) ? pbmFill.getNoPerUnit() : BigDecimal.ONE;
+            if (quintal != null && bag == null) {
+                bag = salesSaudaHelper.getBagValueFromQuintal(quintal, bw, npu);
+            } else if (bag != null && quintal == null) {
+                quintal = salesSaudaHelper.getWeightInQuintal(bag, bw, npu);
+            }
+        }
+
         DirectSaudaProduct directSaudaProduct = DirectSaudaProduct.builder()
                 .purchaseOrderInformationId(purchaseOrderInformation)
                 .productId(productSaudaResponse.getProductId())
-                .productQuantityPerQuintal(productSaudaResponse.getQuantityPerQuintal())
-                .productQuantityPerBag(productSaudaResponse.getQuantityPerBag())
+                .productQuantityPerQuintal(quintal)
+                .productQuantityPerBag(bag)
                 .unitPricePerQuintal(productSaudaResponse.getProductUnitPrice())
                 .freightAmount(productSaudaResponse.getFreightUnitPrice())
                 .additionalAmount(productSaudaResponse.getAdditionalExpensivenessPrice())
@@ -1666,13 +1679,13 @@ public class ProductSaudaService extends BaseService {
                         if (isDeliveryChallan) {
                             // QUINTAL → BAG: convert quintal price back to per-bag price
                             if ("QUINTAL".equalsIgnoreCase(product.getType())) {
-                                product.setSaudaAmount(salesSaudaHelper.getBagPriceFromQuintalPrice(product.getSaudaAmount(), productDto.getBagWeight()));
+                                product.setSaudaAmount(salesSaudaHelper.getBagPriceFromQuintalPrice(product.getSaudaAmount(), productDto.getBagWeight(), productDto.getNoPerUnit()));
                                 product.setType("BAG");
                             }
                         } else {
                             // BAG → QUINTAL: convert per-bag price to quintal price
                             if ("BAG".equalsIgnoreCase(product.getType())) {
-                                product.setSaudaAmount(salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight()));
+                                product.setSaudaAmount(salesSaudaHelper.getQuintalPriceFromBagPrice(product.getSaudaAmount(), productDto.getBagWeight(), productDto.getNoPerUnit()));
                                 product.setType("QUINTAL");
                             }
                         }

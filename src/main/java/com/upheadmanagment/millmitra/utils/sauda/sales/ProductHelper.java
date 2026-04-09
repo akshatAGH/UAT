@@ -7,12 +7,8 @@
 package com.upheadmanagment.millmitra.utils.sauda.sales;
 
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
-import com.upheadmanagment.millmitra.enums.global.Language;
 import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
-import com.upheadmanagment.millmitra.utils.MassagesUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -21,17 +17,20 @@ import java.util.Objects;
 /**
  * ProductHelper – central utility for building product SKU / display-name strings.
  * <p>
- * All inline SKU-construction expressions that previously were scattered across service
- * classes are consolidated here, so any format change only needs to happen in one place.
+ * SKU pattern: {@code "[SubCategory ]ProductName BagWeight"}
+ * <ul>
+ *   <li>{@code subCategoriseName} is prepended when non-blank.</li>
+ *   <li>No weight-unit label is appended.</li>
+ * </ul>
  *
  * <pre>
  * Pattern overview
  * ─────────────────────────────────────────────────────────────────────────────
- * buildSku(entity)                    → "Product 25 kg"  (BigDecimalFormat, request-locale label)
- * buildSkuHindi(entity)               → "उत्पाद 25 किलोग्राम" (BigDecimalFormat, fixed Hindi label)
- * buildSkuLanguageAware(entity)       → "Product 25kg"   (LanguageDetect, raw wt, NO space before label)
- * buildSkuLanguageAwareSpaced(entity) → "Product 25 kg"  (LanguageDetect, raw wt, space before label)
- * buildSkuHindiRaw(entity)            → "उत्पाद 25 किलोग्राम" (raw Hindi field, raw wt, space, fixed locale)
+ * buildSku(entity)                    → "SubCat Product 25"   (BigDecimalFormat on weight)
+ * buildSkuHindi(entity)               → "SubCat उत्पाद 25"    (BigDecimalFormat on weight)
+ * buildSkuLanguageAware(entity)       → "SubCat Product 25"   (LanguageDetect, raw weight)
+ * buildSkuLanguageAwareSpaced(entity) → "SubCat Product 25"   (LanguageDetect, raw weight)
+ * buildSkuHindiRaw(entity)            → "SubCat उत्पाद 25"    (raw Hindi field, raw weight)
  * </pre>
  *
  * @author SUNIT MAL
@@ -40,21 +39,13 @@ import java.util.Objects;
 @Component
 public class ProductHelper {
 
-    private static final String WEIGHT_KEY = "global.weight.name";
-
-    @Autowired
-    private MassagesUtil massagesUtil;
-
-    @Autowired
-    private MessageSource messageSource;
-
     // ──────────────────────────────────────────────────────────────────────────
     // BigDecimalFormat-based SKUs  (strips trailing zeros from bag weight)
     // ──────────────────────────────────────────────────────────────────────────
 
     /**
      * Builds a request-locale product SKU with {@link BigDecimalFormat} formatting.
-     * Result: {@code "ProductName 25 kg"}
+     * Result: {@code "[SubCat ]ProductName 25 kg"}
      *
      * <p>Used in {@code BaseService.mapFromProductBagMapping()},
      * {@code mapFromProductBagMappingLite()}, {@code ProductionService}, and {@code OrderService}.
@@ -63,15 +54,16 @@ public class ProductHelper {
      * @return formatted SKU string
      */
     public String buildSku(ProductBagMapping entity) {
-        return entity.getProduct().getProductName()
+        return subCategoryPrefix(entity)
+                + entity.getProduct().getProductName()
                 + " " + BigDecimalFormat.format(entity.getBagWeight() != null ? BigDecimal.valueOf(entity.getBagWeight()) : BigDecimal.ZERO)
-                + " " + massagesUtil.languageProcess(WEIGHT_KEY, null);
+                + " kg";
     }
 
     /**
      * Builds a fixed-Hindi-locale product SKU with {@link BigDecimalFormat} formatting.
      * Falls back to the English name when the Hindi name is {@code null}.
-     * Result: {@code "उत्पाद 25 किलोग्राम"}
+     * Result: {@code "[SubCat ]उत्पाद 25 kg"}
      *
      * <p>Used in {@code BaseService.mapFromProductBagMapping()} and
      * {@code mapFromProductBagMappingLite()}.
@@ -81,9 +73,10 @@ public class ProductHelper {
      */
     public String buildSkuHindi(ProductBagMapping entity) {
         String name = Objects.requireNonNullElse(entity.getProduct().getProductNameHindi(), entity.getProduct().getProductName());
-        return name
+        return subCategoryPrefix(entity)
+                + name
                 + " " + BigDecimalFormat.format(entity.getBagWeight() != null ? BigDecimal.valueOf(entity.getBagWeight()) : BigDecimal.ZERO)
-                + " " + massagesUtil.languageProcessByModel(WEIGHT_KEY, Language.HINDI);
+                + " kg";
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -92,8 +85,7 @@ public class ProductHelper {
 
     /**
      * Builds a language-aware product name using {@link LanguageDetect}.
-     * The weight label is appended <em>without</em> a leading space.
-     * Result: {@code "Product 25kg"}
+     * Result: {@code "[SubCat ]Product 25 kg"}
      *
      * <p>Used in {@code ProductionReportHelper.buildProductNameWithLocalizedWeight()},
      * production shift reports, and adjustment reports.
@@ -102,15 +94,15 @@ public class ProductHelper {
      * @return formatted product name string
      */
     public String buildSkuLanguageAware(ProductBagMapping entity) {
-        return LanguageDetect.getFieldValue(entity.getProduct(), "productName")
+        return subCategoryPrefix(entity)
+                + LanguageDetect.getFieldValue(entity.getProduct(), "productName")
                 + " " + entity.getBagWeight()
-                + massagesUtil.languageProcess(WEIGHT_KEY, null);
+                + " kg";
     }
 
     /**
      * Builds a language-aware product name using {@link LanguageDetect}.
-     * The weight label is appended <em>with</em> a leading space.
-     * Result: {@code "Product 25 kg"}
+     * Result: {@code "[SubCat ]Product 25 kg"}
      *
      * <p>Used in {@code ExMillPriceBookService}, {@code AdditionalExpensesService},
      * and {@code AdjustmentService.getAdjustmentFieldInformation()}.
@@ -119,15 +111,15 @@ public class ProductHelper {
      * @return formatted product name string
      */
     public String buildSkuLanguageAwareSpaced(ProductBagMapping entity) {
-        return LanguageDetect.getFieldValue(entity.getProduct(), "productName")
+        return subCategoryPrefix(entity)
+                + LanguageDetect.getFieldValue(entity.getProduct(), "productName")
                 + " " + entity.getBagWeight()
-                + " " + massagesUtil.languageProcess(WEIGHT_KEY, null);
+                + " kg";
     }
 
     /**
-     * Builds a fixed-Hindi product name using the raw Hindi field (bypasses {@link LanguageDetect}).
-     * The weight label is appended with a leading space using the fixed Hindi locale.
-     * Result: {@code "उत्पाद 25 किलोग्राम"}
+     * Builds a fixed-Hindi product name using the raw Hindi field.
+     * Result: {@code "[SubCat ]उत्पाद 25 kg"}
      *
      * <p>Used alongside {@link #buildSkuLanguageAwareSpaced} in {@code ExMillPriceBookService}
      * and {@code AdditionalExpensesService} where an explicit Hindi column is required.
@@ -136,8 +128,22 @@ public class ProductHelper {
      * @return formatted Hindi product name string
      */
     public String buildSkuHindiRaw(ProductBagMapping entity) {
-        return Objects.requireNonNullElse(entity.getProduct().getProductNameHindi(), "")
+        return subCategoryPrefix(entity)
+                + Objects.requireNonNullElse(entity.getProduct().getProductNameHindi(), "")
                 + " " + entity.getBagWeight()
-                + " " + messageSource.getMessage(WEIGHT_KEY, null, Language.HINDI.getLocale());
+                + " kg";
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Internal helpers
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Returns {@code "SubCategoryName "} (with trailing space) when
+     * {@link ProductBagMapping#getSubCategoriseName()} is non-blank, otherwise {@code ""}.
+     */
+    private String subCategoryPrefix(ProductBagMapping entity) {
+        String sub = entity.getSubCategoriseName();
+        return (sub != null && !sub.isBlank()) ? sub + " " : "";
     }
 }

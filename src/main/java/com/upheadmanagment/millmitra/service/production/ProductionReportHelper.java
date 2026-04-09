@@ -35,10 +35,6 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -58,7 +54,6 @@ import java.util.stream.Collectors;
 public class ProductionReportHelper {
 
     public static final String DISPLAY_FORMAT = "hh:mm a";
-    public static final String BAG_WEIGHT_SUFFIX = "kg";
     public static final String DEFAULT_VALUE = "--";
     public static final String TYPE_KGS = "kgs";
     public static final String TYPE_PERCENTAGE = "PERCENTAGE";
@@ -96,14 +91,14 @@ public class ProductionReportHelper {
     private ProductionService productionService;
 
     /**
-     * Builds a product name string from ProductBagMapping
+     * Builds a product name string from ProductBagMapping.
+     * Pattern: {@code "[SubCat ]ProductName BagWeight"}
      *
      * @param productBagMapping The product bag mapping entity
-     * @return Formatted product name string (e.g., "Product Name 25kg")
+     * @return Formatted product name string
      */
     public String buildProductName(ProductBagMapping productBagMapping) {
-        return LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName")
-                + " " + productBagMapping.getBagWeight() + BAG_WEIGHT_SUFFIX;
+        return productHelper.buildSkuLanguageAware(productBagMapping);
     }
 
     /**

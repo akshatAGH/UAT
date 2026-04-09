@@ -41,6 +41,7 @@ import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -81,6 +82,8 @@ public class DispatchDeliveryService extends BaseService {
     private DeliveryChallanRepo deliveryChallanRepo;
     @Autowired
     private ChallanItemRepo challanItemRepo;
+    @Autowired
+    private SalesSaudaHelper salesSaudaHelper;
 
     /**
      * Creates a new DispatchDelivery based on the provided DispatchDeliveryDTO.
@@ -160,10 +163,14 @@ public class DispatchDeliveryService extends BaseService {
                     if (productBagMapping == null) {
                         throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
                     }
+                    // Auto-calculate quantityInQuintal from bags using SalesSaudaHelper
+                    BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : BigDecimal.ONE;
+                    BigDecimal npu = productBagMapping.getNoPerUnit() != null ? productBagMapping.getNoPerUnit() : BigDecimal.ONE;
                     DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
                             .productId(productBagMapping.getId())
                             .deliveryLogId(deliveryLog.getId())
                             .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .quantityInQuintal(salesSaudaHelper.getWeightInQuintal(dispatchProductsRecordDTO.getQuantity(), bw, npu))
                             .build();
                     dispatchProductsRecords.add(dispatchProductsRecord);
                 }
@@ -218,10 +225,14 @@ public class DispatchDeliveryService extends BaseService {
                     if (productBagMapping == null) {
                         throw new AppException(massagesUtil.languageProcess("global.productBagMapping.notFound.message", null));
                     }
+                    // Auto-calculate quantityInQuintal from bags using SalesSaudaHelper
+                    BigDecimal bw = productBagMapping.getBagWeight() != null ? BigDecimal.valueOf(productBagMapping.getBagWeight()) : BigDecimal.ONE;
+                    BigDecimal npu = productBagMapping.getNoPerUnit() != null ? productBagMapping.getNoPerUnit() : BigDecimal.ONE;
                     DispatchProductsRecord dispatchProductsRecord = DispatchProductsRecord.builder()
                             .productId(productBagMapping.getId())
                             .deliveryLogId(deliveryLog.getId())
                             .quantity(dispatchProductsRecordDTO.getQuantity())
+                            .quantityInQuintal(salesSaudaHelper.getWeightInQuintal(dispatchProductsRecordDTO.getQuantity(), bw, npu))
                             .build();
                     dispatchProductsRecords.add(dispatchProductsRecord);
                 }
