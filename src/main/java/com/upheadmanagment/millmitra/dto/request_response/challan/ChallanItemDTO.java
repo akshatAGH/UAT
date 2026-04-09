@@ -6,6 +6,7 @@
 
 package com.upheadmanagment.millmitra.dto.request_response.challan;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,6 +25,9 @@ public class ChallanItemDTO {
     private String productName;
     private BigDecimal unitPrice;
     private BigDecimal quantityToDispatch;
+    /** Auto-calculated from {@code quantityToDispatch} (Quintal) by the server. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private BigDecimal quantityToDispatchInBags;
     private BigDecimal actualDeliveredQuantity;
     private String type;
 }

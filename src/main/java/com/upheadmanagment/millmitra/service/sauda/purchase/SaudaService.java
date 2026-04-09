@@ -596,7 +596,14 @@ public class SaudaService extends BaseService {
 
         bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
 //        bhaavResponse.setResponseBy(userAuthProvider.getUser().getId());
-        bhaavResponse.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
+        // Use deliveryDate from the request when it is today or a future date; otherwise auto-calculate.
+        LocalDateTime requestedDelivery = bhaavResponseDTO.getDeliveryDate();
+        LocalDateTime autoCalculatedDelivery = LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay();
+        bhaavResponse.setExpectedDeliveryDate(
+                (requestedDelivery != null && !requestedDelivery.toLocalDate().isBefore(LocalDate.now()))
+                        ? requestedDelivery
+                        : autoCalculatedDelivery
+        );
 
         if (bhaavResponseDTO.isNegotiationCommit()) {
             PartialUpdateUtil.updateIfNotNull(bhaavResponseDTO.getPartyId(), bhaavResponse::setPartyId);
@@ -1386,7 +1393,14 @@ public class SaudaService extends BaseService {
             saudaBook.setTruck(bhaavResponse.getBrokerRequestTruck());
             saudaBook.setPrice(bhaavResponse.getBrokerRequestPrice());
             saudaBook.setValidateBy(userAuthProvider.getUser().getId());
-            saudaBook.setExpectedDeliveryDate(LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay());
+            // Re-use expectedDeliveryDate from BhaavResponse if it's today or later (already resolved
+            // in purchaseExecutiveProcess); only auto-calculate when it is null or a past date.
+            LocalDateTime existingDelivery = bhaavResponse.getExpectedDeliveryDate();
+            saudaBook.setExpectedDeliveryDate(
+                    (existingDelivery != null && !existingDelivery.toLocalDate().isBefore(LocalDate.now()))
+                            ? existingDelivery
+                            : LocalDate.now().plusDays(deliveryDate.getDeliveryDate()).atStartOfDay()
+            );
             saudaBook.setStatus(SaudaStatus.OPEN);
             saudaBookRepo.save(saudaBook);
             return true;
