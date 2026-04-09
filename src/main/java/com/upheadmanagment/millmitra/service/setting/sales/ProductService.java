@@ -304,11 +304,18 @@ public class ProductService extends BaseService {
         PartialUpdateUtil.updateBooleanIfNotNull(request.getChakkiProduct(), entity::setChakkiProduct);
         PartialUpdateUtil.updateIfNotNull(request.getGstPercentage(), entity::setGstPercentage);
         // New mapping: parent and operation fields
-        ProductBagMapping parent = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
-        if (parent != null && request.getOperation() != null && request.getOperationValue() != null) {
-            entity.setParentProductBagMapping(parent);
-            entity.setOperation(request.getOperation());
-            entity.setOperationValue(request.getOperationValue());
+        if (request.getOperation() != null && request.getOperation().equals(ArithmeticOperation.NONE)) {
+            // operation = NONE → clear parent and operation value
+            entity.setParentProductBagMapping(null);
+            entity.setOperation(ArithmeticOperation.NONE);
+            entity.setOperationValue(null);
+        } else if (request.getOperation() != null) {
+            ProductBagMapping parent = productBagMappingRepo.findByIdAndDeletedFalse(request.getParentId()).orElse(null);
+            if (parent != null && request.getOperationValue() != null) {
+                entity.setParentProductBagMapping(parent);
+                entity.setOperation(request.getOperation());
+                entity.setOperationValue(request.getOperationValue());
+            }
         }
         return mapFromProductBagMapping(productBagMappingRepo.save(entity));
     }
