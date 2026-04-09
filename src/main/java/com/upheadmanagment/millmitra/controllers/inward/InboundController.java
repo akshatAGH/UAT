@@ -222,21 +222,34 @@ public class InboundController {
 
     /**
      * Get all inbound details without mill.
+     * Supports a single-date query via {@code requestDate}, or a date-range query via {@code from-date} + {@code to-date}.
+     * When {@code from-date} and {@code to-date} are both supplied they take precedence.
      *
-     * @param fromDate the date for which to retrieve inbound details
+     * @param requestDate single date filter (optional)
+     * @param fromDate    start of date range (optional; requires to-date)
+     * @param toDate      end of date range (optional; requires from-date)
      * @return ResponseEntity containing the status, message, and list of inbound details
      * @throws JsonProcessingException if there is an error processing JSON data
      * @implNote This endpoint retrieves all inbound details without mill based on the provided date.
-     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?requestDate={fromDate}}
+     * @apiNote {@code GET /api/v1/mill-mitra/inbounding/getInboundDetailsWithoutMill?requestDate={date}}
      * @author SUNIT MAL
      * @since 24-07-25
      */
     @GetMapping("/getInboundDetailsWithoutMill")
-    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(@RequestParam(name = "requestDate", required = false) LocalDateTime fromDate) throws JsonProcessingException {
+    public ResponseEntity<Object> getAllInboundDetailsWithoutMill(
+            @RequestParam(name = "requestDate", required = false) LocalDateTime requestDate,
+            @RequestParam(name = "from-date", required = false) LocalDateTime fromDate,
+            @RequestParam(name = "to-date", required = false) LocalDateTime toDate
+    ) throws JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess("global.success.message", null));
-        List<InboundResponseDTO> inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate);
+        List<InboundResponseDTO> inboundResponseDTOs;
+        if (fromDate != null && toDate != null) {
+            inboundResponseDTOs = inboundService.getInboundDetailsByDate(fromDate, toDate, false, null);
+        } else {
+            inboundResponseDTOs = inboundService.getInboundDetailsByDate(requestDate);
+        }
         response.setData(inboundResponseDTOs);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
