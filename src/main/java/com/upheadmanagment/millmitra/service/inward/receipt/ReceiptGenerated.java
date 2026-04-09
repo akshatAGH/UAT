@@ -5,11 +5,13 @@
  */
 package com.upheadmanagment.millmitra.service.inward.receipt;
 
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.inward.InboundingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.inward.claims.Claims;
 import com.upheadmanagment.millmitra.entity.inward.InboundDetails;
 import com.upheadmanagment.millmitra.entity.settings.purchase.ReceiptInformation;
 import com.upheadmanagment.millmitra.enums.purchase.ReceiptType;
+import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.inward.ReceiptInformationRepository;
@@ -56,6 +58,8 @@ public class ReceiptGenerated extends BaseService {
     private ReceiptInformationRepository receiptInformationRepository;
     @Autowired
     private InboundDetailsRepo inboundDetailsRepo;
+    @Autowired
+    private FeatureSource featureSource;
 
     /**
      * generatePaymentAdvicePDF - Generates a Payment Advice PDF matching the exact format
@@ -78,7 +82,6 @@ public class ReceiptGenerated extends BaseService {
                 );
 
                 // ========== RECEIPT NUMBER (auto-generate once, then persist) ==========
-                // prefix is driven by ReceiptInformation.paymentSequence (e.g. "SAP/NW/PA")
                 String prefix = (receiptInformation.getPaymentSequence() != null
                         && !receiptInformation.getPaymentSequence().isBlank())
                         ? receiptInformation.getPaymentSequence()
@@ -89,23 +92,59 @@ public class ReceiptGenerated extends BaseService {
 
                 // 1. Weight Calculations
                 BigDecimal grossWeight = inboundingDTO.getFinalGrossWeight() != null ? inboundingDTO.getFinalGrossWeight() : BigDecimal.ZERO;
-                BigDecimal deductedWeight = Objects.requireNonNullElse(inboundingDTO.getLess(),
-                        grossWeight.multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
-                );
+                // less value from system property; calc type driven by feature flag
+                BigDecimal deductedWeight;
+                if (inboundingDTO.getLess() != null) {
+                    deductedWeight = inboundingDTO.getLess().setScale(0, RoundingMode.HALF_UP);
+                } else if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
+                    // Weight-based: grossWeight × less% / 100
+                    deductedWeight = grossWeight.multiply(BigDecimal.valueOf(less))
+                            .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                } else {
+                    // Amount-based: grossWeight × saudaPrice/100 × less/100
+                    BigDecimal saudaPrice = inboundingDTO.getSauda() != null && inboundingDTO.getSauda().getPrice() != null
+                            ? inboundingDTO.getSauda().getPrice() : BigDecimal.ZERO;
+                    deductedWeight = grossWeight.multiply(saudaPrice)
+                            .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
+                            .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+                            .setScale(0, RoundingMode.HALF_UP);
+                }
                 BigDecimal netWeight = grossWeight.subtract(deductedWeight);
 
-                // 2. Rate and Gross Amount
+                // Party weight (supplier's declared) and mill weight (our weighed net weight)
+                BigDecimal asPerPartyWeight = (inboundingDTO.getShipment() != null && inboundingDTO.getShipment().getWeight() != null)
+                        ? inboundingDTO.getShipment().getWeight() : netWeight;
+                BigDecimal asPerUsWeight = (inboundingDTO.getInwardWeight() != null && inboundingDTO.getInwardWeight().getNetWeight() != null)
+                        ? inboundingDTO.getInwardWeight().getNetWeight() : asPerPartyWeight;
+                // displayNetWeight = 1st wheat weight ± 2nd wheat weight = net mill weight
+                BigDecimal displayNetWeight = asPerUsWeight;
+
+                // 2. Rate – sauda rate (base) and effective rate (rateDifference when set)
                 BigDecimal ratePerKg = (inboundingDTO.getSauda() != null && inboundingDTO.getSauda().getPrice() != null ?
                         inboundingDTO.getSauda().getPrice() : BigDecimal.ZERO)
                         .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-                BigDecimal grossAmount = netWeight.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
+
+                // Effective rate: use rateDifference when provided (per 100g → per kg), else fall back to sauda rate
+                BigDecimal diffRatePerKg = ratePerKg;
+                if (inboundingDTO.getRateDifference() != null && inboundingDTO.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
+                    diffRatePerKg = inboundingDTO.getRateDifference().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                }
+
+                // Gross amount = 1st wheat (party weight × effective rate) – basis for discount & TDS
+                BigDecimal grossAmount = asPerPartyWeight.multiply(diffRatePerKg).setScale(0, RoundingMode.HALF_UP);
 
                 // 3. Advance Deducted
                 BigDecimal advanceDeducted = inboundingDTO.getDeductedPaymentAmount() != null ?
                         inboundingDTO.getDeductedPaymentAmount() : BigDecimal.ZERO;
 
-                // 4. Discount Amount (1%)
-                BigDecimal discountAmount = grossAmount.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                // 4. Discount Amount – 1% CD only for SEVEN_DAYS payment term, otherwise 0%
+                boolean isSevenDays = inboundingDTO.getSauda() != null
+                        && inboundingDTO.getSauda().getSaudaTerm() != null
+                        && SaudaTermEnums.PaymentTerm.SEVEN_DAYS.equals(
+                        inboundingDTO.getSauda().getSaudaTerm().getPaymentTerm());
+                BigDecimal discountAmount = isSevenDays
+                        ? grossAmount.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                        : BigDecimal.ZERO;
 
                 // 5. Amount after discount (subtotal)
                 BigDecimal subtotalAfterDiscount = grossAmount.subtract(discountAmount);
@@ -117,10 +156,6 @@ public class ReceiptGenerated extends BaseService {
                         ? inboundingDTO.getSauda().getSaudaTerm().getSaudaRetention()
                         .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
                         : BigDecimal.ZERO;
-
-//                BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
-//                        .multiply(retentionChargesPercentage)
-//                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
                 BigDecimal retentionAmount = Objects.requireNonNullElse(inboundingDTO.getFinalWeight(), BigDecimal.ZERO)
                         .multiply(retentionChargesPercentage).setScale(0, RoundingMode.HALF_UP);
@@ -136,20 +171,18 @@ public class ReceiptGenerated extends BaseService {
                             continue;
                         qualityClaimAmount = qualityClaimAmount.add(BigDecimal.valueOf(claim.getClaimAmount()));
                     }
-                } // Calculate dynamic height for quality claim section (base 22 + 10 per claim)
+                }
 
                 qualityClaimAmount = qualityClaimAmount.setScale(0, RoundingMode.HALF_UP);
 
                 // 9. Amount after quality claim
                 BigDecimal amountAfterQualityClaim = amountAfterRetention.subtract(qualityClaimAmount);
 
-                // 10. Less / Discout Amount computation removed as it's directly from DTO
+                // 10. Other charges from DTO
                 BigDecimal unloadingCharges = Objects.requireNonNullElse(inboundingDTO.getUnloadingCharge(), BigDecimal.ZERO);
                 BigDecimal rtgsAndOtherCharges = Objects.requireNonNullElse(inboundingDTO.getRtgsAmount(), BigDecimal.ZERO);
 
-                // Deductions computed inside items loop
-
-                // Final Summery Amount (Amount after quality claim + Retention Amount)
+                // Final Summary Amount (Amount after quality claim + Retention Amount)
                 BigDecimal finalSummeryAmount = amountAfterQualityClaim.add(retentionAmount);
 
                 // 12. TDS Calculation
@@ -163,10 +196,10 @@ public class ReceiptGenerated extends BaseService {
                         .multiply(BigDecimal.valueOf(tdsPercentage))
                         .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
-                // 13. Final Amount Payable calculating internally now
+                // 13. Final Amount Payable calculated internally from line items
 
                 drawPaymentAdviceDocument(contentStream, unicodeFont, inboundingDTO, receiptInformation,
-                        receiptNumber, netWeight, ratePerKg,
+                        receiptNumber, netWeight, displayNetWeight, ratePerKg,
                         advanceDeducted, discountAmount, retentionAmount,
                         unloadingCharges, rtgsAndOtherCharges, tdsPercentage, tdsAmount);
             }
@@ -184,6 +217,7 @@ public class ReceiptGenerated extends BaseService {
                                            InboundingDTO dto, ReceiptInformation receiptInformation,
                                            String receiptNumber,
                                            BigDecimal netWeight,
+                                           BigDecimal displayNetWeight,
                                            BigDecimal ratePerKg,
                                            BigDecimal advanceDeducted, BigDecimal discountAmount,
                                            BigDecimal retentionAmount,
@@ -216,7 +250,7 @@ public class ReceiptGenerated extends BaseService {
                 advanceDeducted, discountAmount, retentionAmount,
                 unloadingCharges, rtgsAndOtherCharges, tdsAmount);
 
-        // Recalculate final amount safely from visual line items using expected mathematical rules
+        // Recalculate final amount safely from visual line items
         BigDecimal localFinalAmount = BigDecimal.ZERO;
         for (AdviceLineItem item : lineItems) {
             if (item.amount() != null) {
@@ -224,11 +258,12 @@ public class ReceiptGenerated extends BaseService {
             }
         }
 
-        float tableBottom = drawItemsTable(contentStream, font, lineItems, netWeight, localFinalAmount,
+        // displayNetWeight = 1st wheat weight ± 2nd wheat weight (net total shown in table)
+        float tableBottom = drawItemsTable(contentStream, font, lineItems, displayNetWeight, localFinalAmount,
                 left, right, y);
 
         drawAmountAndFooter(contentStream, font, dto, receiptInformation, tableBottom, left, right,
-                localFinalAmount, netWeight, ratePerKg, tdsPercentage);
+                localFinalAmount, displayNetWeight, ratePerKg, tdsPercentage);
     }
 
     private void drawHeaderLeftBlock(PDPageContentStream contentStream, PDType0Font font, InboundingDTO dto,
@@ -390,7 +425,7 @@ public class ReceiptGenerated extends BaseService {
 
         // Header labels — centered vertically inside headerHeight
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (left + c1) / 2, top - 13, "Sl");
-        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c1 + c2) / 2, top - 8,  "No. & Kind");
+        drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c1 + c2) / 2, top - 8, "No. & Kind");
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c1 + c2) / 2, top - 15, "of Pkgs.");
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c2 + c3) / 2, top - 13, "Description of Goods");
         drawCenteredText(contentStream, font, SMALL_FONT_SIZE, (c3 + c4) / 2, top - 13, "HSN/SAC");
@@ -518,46 +553,47 @@ public class ReceiptGenerated extends BaseService {
         BigDecimal asPerUsWeight = dto.getInwardWeight() != null && dto.getInwardWeight().getNetWeight() != null
                 ? dto.getInwardWeight().getNetWeight() : asPerPartyWeight;
 
-        BigDecimal partyWeightAmount = asPerPartyWeight.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
-        items.add(new AdviceLineItem(
-                bags,
-                "WHEAT",
-                "11010000",
-                formatWeight(asPerPartyWeight) + " KG",
-                formatNumber(ratePerKg),
-                "KG",
-                partyWeightAmount
-        ));
-
-        // Determine the rate for the second WHEAT entry
+        // Effective rate for 1st WHEAT: rateDifference (per 100g → per kg) if set, else sauda rate
         BigDecimal diffRatePerKg = ratePerKg;
         if (dto.getRateDifference() != null && dto.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
             diffRatePerKg = dto.getRateDifference().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         }
 
-        // 2nd entry: Weight Difference WHEAT
+        // 1st WHEAT: party weight at effective rate (rateDifference when set, else sauda rate)
+        BigDecimal partyWeightAmount = asPerPartyWeight.multiply(diffRatePerKg).setScale(0, RoundingMode.HALF_UP);
+        items.add(new AdviceLineItem(
+                bags,
+                "WHEAT",
+                "11010000",
+                formatWeight(asPerPartyWeight) + " KG",
+                formatNumber(diffRatePerKg),
+                "KG",
+                partyWeightAmount
+        ));
+
+
+        // 2nd WHEAT: weight difference at sauda rate (ratePerKg)
         BigDecimal weightDifference = asPerUsWeight.subtract(asPerPartyWeight);
         if (weightDifference.compareTo(BigDecimal.ZERO) != 0) {
-            BigDecimal diffAmount = weightDifference.multiply(diffRatePerKg).setScale(0, RoundingMode.HALF_UP);
+            BigDecimal diffAmount = weightDifference.multiply(ratePerKg).setScale(0, RoundingMode.HALF_UP);
 
-            // Format weight differently to show negative sign inside if negative
             String qtyStr = weightDifference.compareTo(BigDecimal.ZERO) < 0
-                ? "(-" + formatWeight(weightDifference.abs()) + " KG)"
-                : formatWeight(weightDifference) + " KG";
+                    ? "(-" + formatWeight(weightDifference.abs()) + " KG)"
+                    : formatWeight(weightDifference) + " KG";
 
             items.add(new AdviceLineItem(
                     "",
                     "WHEAT",
                     "11010000",
                     qtyStr,
-                    formatNumber(diffRatePerKg),
+                    formatNumber(ratePerKg),
                     "KG",
                     diffAmount
             ));
         }
 
         if (dto.getLess() != null && dto.getLess().compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal lessAmount = dto.getLess();
+            BigDecimal lessAmount = dto.getLess().setScale(0, RoundingMode.HALF_UP);
             items.add(new AdviceLineItem(
                     "",
                     "DHALATA WHEAT",
@@ -574,8 +610,7 @@ public class ReceiptGenerated extends BaseService {
         }
 
         if (dto.getRateDifference() != null && dto.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal rdKg = dto.getRateDifference().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-            BigDecimal rdAmount = rdKg.subtract(ratePerKg).multiply(asPerPartyWeight).setScale(0, RoundingMode.HALF_UP);
+            BigDecimal rdAmount = diffRatePerKg.subtract(ratePerKg).multiply(asPerPartyWeight).setScale(0, RoundingMode.HALF_UP);
             if (rdAmount.compareTo(BigDecimal.ZERO) != 0) {
                 items.add(new AdviceLineItem("", "RATE DIFFRENCE WHEAT", "11010000", "", "", "", rdAmount));
             }

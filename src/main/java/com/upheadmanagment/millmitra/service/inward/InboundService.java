@@ -515,17 +515,6 @@ public class InboundService extends BaseService {
                                 Party::getId,
                                 this::mapFromPartyEntity
                         ));
-        Set<Long> saudaIds = inboundDTOs.stream()
-                .map(InboundingDTO::getSaudaId)
-                .collect(Collectors.toSet());
-
-        Map<Long, SaudaBookDTO> saudaMap =
-                saudaBookRepo.findAllById(saudaIds)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                SaudaBook::getId,
-                                saudaService::mapToSaudaBookEntity
-                        ));
 
         Set<Long> inwardWeightIds = inboundEntities.stream()
                 .map(InboundDetails::getInwardWeightId)
@@ -549,7 +538,8 @@ public class InboundService extends BaseService {
                         }
                     }
 
-                    SaudaBookDTO sauda = saudaMap.get(inbound.getSaudaId());
+                    // Use sauda already populated by mapFromInboundDetailsEntity – avoids redundant saudaMap lookup
+                    SaudaBookDTO sauda = inbound.getSauda();
 
                     TallyPurchaseVoucher voucher = new TallyPurchaseVoucher();
 
@@ -565,9 +555,10 @@ public class InboundService extends BaseService {
                     voucher.setRate(sauda != null && sauda.getPrice() != null ? sauda.getPrice().doubleValue() : 0);
                     voucher.setQuantity(inbound.getFinalWeight() != null ? inbound.getFinalWeight().doubleValue() : 0);
                     voucher.setGrossWeightOrNetWeight(inbound.getFinalGrossWeight() != null ? "GROSS" : "NET");
-                    double discountCollect = inbound.getSauda() != null ?
-                            inbound.getSauda().getSaudaTerm() != null ? inbound.getSauda().getSaudaTerm().getPaymentTerm().equals(SaudaTermEnums.PaymentTerm.SEVEN_DAYS) ? 1 : 0 : 0 : 0;
-                    voucher.setDiscount(discountCollect);
+                    // 1% CD only when SEVEN_DAYS payment term, otherwise 0%
+                    boolean isSevenDays = sauda != null && sauda.getSaudaTerm() != null
+                            && SaudaTermEnums.PaymentTerm.SEVEN_DAYS.equals(sauda.getSaudaTerm().getPaymentTerm());
+                    voucher.setDiscount(isSevenDays ? 1 : 0);
                     voucher.setSoudaRetention(sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null ?
                             sauda.getSaudaTerm().getSaudaRetention().doubleValue() : 0
                     );
@@ -589,24 +580,28 @@ public class InboundService extends BaseService {
                             inbound.getGodown() != null && inbound.getGodown().getName() != null ?
                                     inbound.getGodown().getName() : null
                     );
-                    
-                    double lessPercent = less / 100.0;
 
                     if (inbound.getLess() != null) {
-                        voucher.setLess(inbound.getLess().doubleValue());
+                        // Explicit less: round to 0 decimal places
+                        voucher.setLess(inbound.getLess().setScale(0, RoundingMode.HALF_UP).doubleValue());
 
                     } else if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
 
-                        // Weight-based
-                        double result = voucher.getQuantity() * lessPercent;
-                        voucher.setLess(result);
+                        // Weight-based: quantity × less% → rounded
+                        BigDecimal wResult = BigDecimal.valueOf(voucher.getQuantity())
+                                .multiply(BigDecimal.valueOf(less))
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                        voucher.setLess(wResult.doubleValue());
 
                     } else {
 
-                        // Amount-based
-                        double amount = (voucher.getQuantity() * voucher.getRate()) / 100;
-                        double result = amount * lessPercent;
-                        voucher.setLess(result);
+                        // Amount-based: quantity × rate/100 × less/100 → rounded
+                        BigDecimal aResult = BigDecimal.valueOf(voucher.getQuantity())
+                                .multiply(BigDecimal.valueOf(voucher.getRate()))
+                                .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
+                                .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+                                .setScale(0, RoundingMode.HALF_UP);
+                        voucher.setLess(aResult.doubleValue());
                     }
 
                     // ---- Calculations matching generatePaymentAdvicePDF ----
@@ -614,13 +609,41 @@ public class InboundService extends BaseService {
 
                     // Weight chain: same as generatePaymentAdvicePDF
                     BigDecimal grossWeightBD = inbound.getFinalGrossWeight() != null ? inbound.getFinalGrossWeight() : BigDecimal.ZERO;
-                    BigDecimal lessBD = inbound.getLess() != null ? inbound.getLess() :
-                            grossWeightBD.multiply(BigDecimal.valueOf(1.33)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                    BigDecimal lessBD;
+                    if (inbound.getLess() != null) {
+                        lessBD = inbound.getLess().setScale(0, RoundingMode.HALF_UP);
+                    } else if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
+                        // Weight-based: grossWeight × less% from system property
+                        lessBD = grossWeightBD.multiply(BigDecimal.valueOf(less))
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                    } else {
+                        // Amount-based: grossWeight × saudaPrice/100 × less/100
+                        BigDecimal saudaPriceForLess = sauda != null && sauda.getPrice() != null ? sauda.getPrice() : BigDecimal.ZERO;
+                        lessBD = grossWeightBD.multiply(saudaPriceForLess)
+                                .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
+                                .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+                                .setScale(0, RoundingMode.HALF_UP);
+                    }
                     BigDecimal netWeightBD = grossWeightBD.subtract(lessBD);
                     BigDecimal saudaPriceBD = sauda != null && sauda.getPrice() != null ? sauda.getPrice() : BigDecimal.ZERO;
                     BigDecimal ratePerKgBD = saudaPriceBD.divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-                    BigDecimal grossAmountBD = netWeightBD.multiply(ratePerKgBD).setScale(0, RoundingMode.HALF_UP);
-                    BigDecimal discountAmountBD = grossAmountBD.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+
+                    // Effective rate for 1st WHEAT: rateDifference (per 100g → per kg) if set, else sauda rate
+                    BigDecimal diffRatePerKg = ratePerKgBD;
+                    if (inbound.getRateDifference() != null && inbound.getRateDifference().compareTo(BigDecimal.ZERO) > 0) {
+                        diffRatePerKg = inbound.getRateDifference().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                    }
+
+                    // grossAmount = asPerPartyWeight × effectiveRate (matches generatePaymentAdvicePDF)
+                    BigDecimal asPerPartyWeightBD = inbound.getShipment() != null && inbound.getShipment().getWeight() != null
+                            ? inbound.getShipment().getWeight() : netWeightBD;
+                    BigDecimal grossAmountBD = asPerPartyWeightBD.multiply(diffRatePerKg).setScale(0, RoundingMode.HALF_UP);
+
+                    // Discount: 1% only for SEVEN_DAYS, otherwise 0%
+                    BigDecimal discountAmountBD = isSevenDays
+                            ? grossAmountBD.divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                            : BigDecimal.ZERO;
+
                     BigDecimal subtotalAfterDiscountBD = grossAmountBD.subtract(discountAmountBD);
                     BigDecimal retentionPctBD = (sauda != null && sauda.getSaudaTerm() != null && sauda.getSaudaTerm().getSaudaRetention() != null)
                             ? sauda.getSaudaTerm().getSaudaRetention().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
@@ -661,6 +684,8 @@ public class InboundService extends BaseService {
                     voucher.setAdvanceDeducted(inbound.getDeductedPaymentAmount() != null ? inbound.getDeductedPaymentAmount().doubleValue() : 0);
                     voucher.setTdsPercentage(tdsPercentageVal);
                     voucher.setTdsApplicable(inbound.isTdsApplicable());
+                    // Other deduction from inbound (additionalDeduction field)
+                    voucher.setOtherDedication(inbound.getAdditionalDeduction() != null ? inbound.getAdditionalDeduction().doubleValue() : 0);
                     voucher.setBrokerName(inbound.getBroker() != null ? (StringUtils.hasLength(inbound.getBroker().getTallyBrokerCode()) ? inbound.getBroker().getTallyBrokerCode() : inbound.getBroker().getName()) : null);
                     voucher.setSupplierName(
                             supplierResp != null ? StringUtils.hasLength(supplierResp.getTallyPartyLedger()) ? supplierResp.getTallyPartyLedger() : supplierResp.getName() : (inbound.getShipment() != null ? inbound.getShipment().getSupplier() : null)
@@ -676,7 +701,8 @@ public class InboundService extends BaseService {
                             : (supplierResp != null ? supplierResp.getBankAddress() : null));
                     voucher.setBankName(StringUtils.hasLength(inbound.getBankName()) ? inbound.getBankName()
                             : (supplierResp != null ? supplierResp.getBankName() : null));
-                    voucher.setSaudaId(sauda != null ? sauda.getId() : null);
+                    // saudaId: use the human-readable String saudaId from SaudaBook, not the DB PK
+                    voucher.setSaudaId(sauda != null ? sauda.getSaudaId() : null);
 
                     // asPerPartyWeight = shipment.weight
                     voucher.setAsPerPartyWeight(
@@ -1328,7 +1354,10 @@ public class InboundService extends BaseService {
         List<DynamicRecord> records = new ArrayList<>();
         QualityCheckReport qualityCheckReport = qualityCheckReportRepo.findById(qualityCheckReportId).orElse(null);
         QCClaim qcClaim = qcClaimRepo.findByQualityCheckReportId(qualityCheckReportId).orElse(null);
-        Optional<InwardWeight> inwardWeight = inwardWeightRepo.findById(inboundDetails.getInwardWeightId());
+        // Guard: inwardWeightId may be null for some records; skip lookup to avoid IllegalArgumentException
+        Optional<InwardWeight> inwardWeight = inboundDetails.getInwardWeightId() != null
+                ? inwardWeightRepo.findById(inboundDetails.getInwardWeightId())
+                : Optional.empty();
         boolean isTrigger = inwardWeight.map(e -> e.getNetWeight() != null).orElse(false);
         if (qualityCheckReport != null && qcClaim != null) {
             if (qcClaim.isMoistureClaim())
@@ -1459,7 +1488,12 @@ public class InboundService extends BaseService {
                     .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
                     .build());
         });
-        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
+        // Use final QC claims (which hold accepted/approved amounts) first; fall back to intermediate if empty
+        List<DynamicRecord> qcClaims =
+                (claimInformation.getFinalQualityCheckClaim() != null && !claimInformation.getFinalQualityCheckClaim().isEmpty())
+                        ? claimInformation.getFinalQualityCheckClaim()
+                        : Objects.requireNonNullElse(claimInformation.getIntermediateQualityCheckClaim(), java.util.Collections.emptyList());
+        qcClaims.forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription("on " + claim.otherValue() + "%")
                     .build());
@@ -1499,7 +1533,12 @@ public class InboundService extends BaseService {
                     .claimDescription(String.format("shortage of %.2f kg", claim.otherValue()))
                     .build());
         });
-        claimInformation.getIntermediateQualityCheckClaim().forEach(claim -> {
+        // Use final QC claims (which hold accepted/approved amounts) first; fall back to intermediate if empty
+        List<DynamicRecord> qcClaims =
+                (claimInformation.getFinalQualityCheckClaim() != null && !claimInformation.getFinalQualityCheckClaim().isEmpty())
+                        ? claimInformation.getFinalQualityCheckClaim()
+                        : Objects.requireNonNullElse(claimInformation.getIntermediateQualityCheckClaim(), java.util.Collections.emptyList());
+        qcClaims.forEach(claim -> {
             claims.add(Claims.builder().claimType(getName(claim.fieldName())).claimAmount(Objects.requireNonNullElse(claim.acceptedValue(), BigDecimal.ZERO).doubleValue())
                     .claimDescription("on " + claim.otherValue() + "%")
                     .build());
