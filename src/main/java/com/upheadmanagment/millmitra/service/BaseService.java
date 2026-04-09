@@ -96,7 +96,6 @@ import com.upheadmanagment.millmitra.enums.auth.Roles;
 import com.upheadmanagment.millmitra.enums.global.Language;
 import com.upheadmanagment.millmitra.enums.global.ResponseStatus;
 import com.upheadmanagment.millmitra.enums.inventory.InventoryEnums;
-import com.upheadmanagment.millmitra.enums.production.AdjustmentType;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaTermEnums;
 import com.upheadmanagment.millmitra.enums.purchase.form.FormSuffix;
@@ -351,11 +350,7 @@ public class BaseService {
             AdjustmentReport adjustmentReport = adjustmentReports.stream().filter(report -> report.productName().equals(productKey)).findFirst().orElse(null);
 
             AdjustmentDTO adjustmentDTO = modelMapper.map(adjustment, AdjustmentDTO.class);
-            adjustmentDTO.setAdjustmentType(Objects.requireNonNullElseGet(adjustment.getAdjustmentType(),
-                    () -> Objects.requireNonNullElse(adjustment.getQuantity(), BigDecimal.ZERO).signum() < 0
-                            ? AdjustmentType.LESS
-                            : AdjustmentType.ADD));
-            adjustmentDTO.setQuantity(Objects.requireNonNullElse(adjustment.getQuantity(), BigDecimal.ZERO).abs());
+            adjustmentDTO.setQuantity(adjustment.getQuantity());
             adjustmentDTO.setProduct(this.mapFromProductBagMapping(adjustment.getProduct()));
             adjustmentDTO.setMill(this.mapFromMillEntity(adjustment.getMill()));
 

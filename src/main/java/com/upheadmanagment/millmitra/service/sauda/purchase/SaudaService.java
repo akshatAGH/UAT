@@ -19,8 +19,6 @@ import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseC
 import com.upheadmanagment.millmitra.dto.request_response.notification.PurchaseNegotiateInformation;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.BhaavResponseDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaDealEditDTO;
-import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBookDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaTermDTO;
 import com.upheadmanagment.millmitra.dto.request_response.sauda.record.AllSaudaReport;
 import com.upheadmanagment.millmitra.dto.request_response.setting.purchase.StateDTO;
@@ -47,8 +45,6 @@ import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.auth.UserRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.PartyRepo;
-import com.upheadmanagment.millmitra.repository.helper.SaudaDeliveredWeightView;
-import com.upheadmanagment.millmitra.repository.inward.InboundDetailsRepo;
 import com.upheadmanagment.millmitra.repository.prices.PriceBookRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.*;
 import com.upheadmanagment.millmitra.repository.setting.DeliveryDateRepo;
@@ -79,7 +75,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -142,8 +137,6 @@ public class SaudaService extends BaseService {
     private FirebaseService firebaseService;
     @Autowired
     private ObjectMapper objectMapper;
-    @Autowired
-    private InboundDetailsRepo inboundDetailsRepo;
 
     private static String generateRandomString(Long length) {
         String ALPHABETIC_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -905,10 +898,6 @@ public class SaudaService extends BaseService {
     //  1. Need to add Pagination
     //  2. Also avoid n+1 query problem which is occurring due to fetching related entities in mapToSaudaBookEntity method
     public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds) {
-        return getAllSauda(fromDate, toDate, millIds, false);
-    }
-
-    public List<DeliveryTrackingDTO> getAllSauda(LocalDateTime fromDate, LocalDateTime toDate, List<Long> millIds, boolean includeRemainingDetails) {
         Set<Long> allowBhaavIds;
         if (userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
             allowBhaavIds = millRepo.findAllByDeletedFalse().stream().flatMap(millId -> bhaavBookRepo.findAllByMillId(millId.getId()).stream().map(BhaavBook::getId)).collect(Collectors.toSet());
@@ -926,36 +915,22 @@ public class SaudaService extends BaseService {
         toDate = Objects.requireNonNullElse(toDate, fromDate.toLocalDate().atTime(23, 59, 59));
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
-        List<SaudaBook> saudaBooks = saudaBookRepo.findAllByCreatedAtBetweenAndStatusNotAndDeletedFalse(fromDate, toDate, SaudaStatus.CLOSED).stream().filter(
+        return saudaBookRepo.findAllByCreatedAtBetweenAndStatusNotAndDeletedFalse(fromDate, toDate, SaudaStatus.CLOSED).stream().filter(
                 saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
-        ).toList();
-
-        Map<Long, BigDecimal> deliveredWeightMap = includeRemainingDetails
-                ? fetchDeliveredWeightMap(saudaBooks)
-                : Map.of();
-
-        return saudaBooks.stream().map(s -> {
+        ).map(s -> {
             try {
-                SaudaBookDTO saudaBookDTO = this.mapToSaudaBookEntity(s);
-                enrichWithRemainingDetails(s, saudaBookDTO, deliveredWeightMap, includeRemainingDetails);
                 return DeliveryTrackingDTO.builder()
-                        .saudaBookDTO(saudaBookDTO)
+                        .saudaBookDTO(this.mapToSaudaBookEntity(s))
                         .trafficColor(this.getTrafficColor(s, deliveryDate))
                         .build();
             } catch (JsonProcessingException e) {
                 log.error("Error occur while processing sauda book", e);
-                SaudaBookDTO saudaBookDTO = this.mapToSaudaBookEntity(s);
-                enrichWithRemainingDetails(s, saudaBookDTO, deliveredWeightMap, includeRemainingDetails);
-                return DeliveryTrackingDTO.builder().saudaBookDTO(saudaBookDTO).trafficColor(TrafficColor.GREEN).build();
+                return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
             }
         }).toList();
     }
 
     public List<DeliveryTrackingDTO> getAllSaudaByPartyOrBroker(BhaavResponseDTO bhaavResponseDTO) throws AppException, InvalidArgumentException {
-        return getAllSaudaByPartyOrBroker(bhaavResponseDTO, false);
-    }
-
-    public List<DeliveryTrackingDTO> getAllSaudaByPartyOrBroker(BhaavResponseDTO bhaavResponseDTO, boolean includeRemainingDetails) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userAuthProvider.getUserDetails().getMills()
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill).stream())
@@ -965,49 +940,31 @@ public class SaudaService extends BaseService {
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
         if (bhaavResponseDTO.getBrokerId() != null) {
-            List<SaudaBook> saudaBooks = saudaBookRepo.findAllByBrokerIdAndStatusNotAndDeletedFalse(bhaavResponseDTO.getBrokerId(), SaudaStatus.CLOSED).stream().filter(
+            return saudaBookRepo.findAllByBrokerIdAndStatusNotAndDeletedFalse(bhaavResponseDTO.getBrokerId(), SaudaStatus.CLOSED).stream().filter(
                     saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId()) && saudaBook.getTruck() != saudaBook.getTruckDelivered()
-            ).toList();
-            Map<Long, BigDecimal> deliveredWeightMap = includeRemainingDetails
-                    ? fetchDeliveredWeightMap(saudaBooks)
-                    : Map.of();
-
-            return saudaBooks.stream().map(s -> {
+            ).map(s -> {
                 try {
-                    SaudaBookDTO saudaBookDTO = this.mapToSaudaBookEntity(s);
-                    enrichWithRemainingDetails(s, saudaBookDTO, deliveredWeightMap, includeRemainingDetails);
                     return DeliveryTrackingDTO.builder()
-                            .saudaBookDTO(saudaBookDTO)
+                            .saudaBookDTO(this.mapToSaudaBookEntity(s))
                             .trafficColor(this.getTrafficColor(s, deliveryDate))
                             .build();
                 } catch (JsonProcessingException e) {
                     log.error("Error occur while processing sauda book", e);
-                    SaudaBookDTO saudaBookDTO = this.mapToSaudaBookEntity(s);
-                    enrichWithRemainingDetails(s, saudaBookDTO, deliveredWeightMap, includeRemainingDetails);
-                    return DeliveryTrackingDTO.builder().saudaBookDTO(saudaBookDTO).trafficColor(TrafficColor.GREEN).build();
+                    return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
                 }
             }).toList();
         } else if (bhaavResponseDTO.getPartyId() != null) {
-            List<SaudaBook> saudaBooks = saudaBookRepo.findAllByPartyIdAndStatusNotAndDeletedFalse(bhaavResponseDTO.getPartyId(), SaudaStatus.CLOSED).stream().filter(
+            return saudaBookRepo.findAllByPartyIdAndStatusNotAndDeletedFalse(bhaavResponseDTO.getPartyId(), SaudaStatus.CLOSED).stream().filter(
                     saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId()) && saudaBook.getTruck() != saudaBook.getTruckDelivered()
-            ).toList();
-            Map<Long, BigDecimal> deliveredWeightMap = includeRemainingDetails
-                    ? fetchDeliveredWeightMap(saudaBooks)
-                    : Map.of();
-
-            return saudaBooks.stream().map(s -> {
+            ).map(s -> {
                 try {
-                    SaudaBookDTO saudaBookDTO = this.mapToSaudaBookEntity(s);
-                    enrichWithRemainingDetails(s, saudaBookDTO, deliveredWeightMap, includeRemainingDetails);
                     return DeliveryTrackingDTO.builder()
-                            .saudaBookDTO(saudaBookDTO)
+                            .saudaBookDTO(this.mapToSaudaBookEntity(s))
                             .trafficColor(this.getTrafficColor(s, deliveryDate))
                             .build();
                 } catch (JsonProcessingException e) {
                     log.error("Error occur while processing sauda book", e);
-                    SaudaBookDTO saudaBookDTO = this.mapToSaudaBookEntity(s);
-                    enrichWithRemainingDetails(s, saudaBookDTO, deliveredWeightMap, includeRemainingDetails);
-                    return DeliveryTrackingDTO.builder().saudaBookDTO(saudaBookDTO).trafficColor(TrafficColor.GREEN).build();
+                    return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
                 }
             }).toList();
         } else {
@@ -1184,88 +1141,6 @@ public class SaudaService extends BaseService {
         );
     }
 
-    @Transactional
-    public BhaavResponseDTO editCommittedDeal(SaudaDealEditDTO saudaDealEditDTO) throws InvalidArgumentException, EntityNotFoundException {
-        if (saudaDealEditDTO == null || saudaDealEditDTO.getBhaavResponseId() == null) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-
-        BhaavResponse bhaavResponse = bhaavResponseRepo.findByIdAndDeletedFalse(saudaDealEditDTO.getBhaavResponseId())
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.bhaavResponse.EntityNotFoundException.message", null)));
-        SaudaBook saudaBook = saudaBookRepo.findByBhaavResponseIdAndDeletedFalse(bhaavResponse.getId())
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("global.entity.not.found.message", null)));
-
-        BhaavBook bhaavBook = bhaavBookRepo.findById(bhaavResponse.getBhaavBookId())
-                .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("SaudaService.global.EntityNotFoundException.message", null)));
-
-        if (!userAuthProvider.getUserDetails().getRoles().contains(Roles.ADMIN.name())) {
-            List<Long> requestMills = Objects.requireNonNullElse(bhaavBook.getMillIds(), List.of());
-            List<Long> userMills = Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
-            boolean canAccess = requestMills.stream().anyMatch(userMills::contains);
-            if (!canAccess) {
-                throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-            }
-        }
-
-        if (!ResponseStatus.COMMIT.equals(bhaavResponse.getApproveStatus())) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-
-        if (saudaDealEditDTO.getDealPrice() != null && saudaDealEditDTO.getDealPrice().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-        if (saudaDealEditDTO.getQuantity() != null && saudaDealEditDTO.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-        if (saudaDealEditDTO.getTruckCount() != null && saudaDealEditDTO.getTruckCount() <= 0) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-        if (saudaDealEditDTO.getNegotiatedPrice() != null && saudaDealEditDTO.getNegotiatedPrice().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-        if (saudaDealEditDTO.getNegotiatedTruckCount() != null && saudaDealEditDTO.getNegotiatedTruckCount() <= 0) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-        if (saudaDealEditDTO.getTruckCount() != null && saudaDealEditDTO.getTruckCount() < saudaBook.getTruckDelivered()) {
-            throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-        }
-
-        PartialUpdateUtil.updateIfNotNull(saudaDealEditDTO.getDealPrice(), bhaavResponse::setBrokerRequestPrice);
-        PartialUpdateUtil.updateIfNotNull(saudaDealEditDTO.getTruckCount(), bhaavResponse::setBrokerRequestTruck);
-        PartialUpdateUtil.updateIfNotNull(saudaDealEditDTO.getQuantity(), bhaavResponse::setQuantity);
-        PartialUpdateUtil.updateIfNotNull(saudaDealEditDTO.getExpectedDeliveryDate(), bhaavResponse::setExpectedDeliveryDate);
-        PartialUpdateUtil.updateIfNotNull(saudaDealEditDTO.getNegotiatedPrice(), bhaavResponse::setOfficerNegotiatedPrice);
-        PartialUpdateUtil.updateIfNotNull(saudaDealEditDTO.getNegotiatedTruckCount(), bhaavResponse::setOfficerNegotiatedTruck);
-
-        if (saudaDealEditDTO.getNegotiatedPrice() != null) {
-            bhaavResponse.setLatestResponsePrice(saudaDealEditDTO.getNegotiatedPrice());
-        } else if (saudaDealEditDTO.getDealPrice() != null) {
-            bhaavResponse.setLatestResponsePrice(saudaDealEditDTO.getDealPrice());
-        }
-
-        if (saudaDealEditDTO.getSaudaTerm() != null) {
-            SaudaTermDTO termDTO = saudaDealEditDTO.getSaudaTerm();
-            if (bhaavResponse.getSaudaTermId() != null) {
-                termDTO.setId(bhaavResponse.getSaudaTermId());
-            }
-            SaudaTerm updatedSaudaTerm = updateSaudaTerm(termDTO, bhaavResponse.getId());
-            if (!Objects.equals(updatedSaudaTerm.getId(), bhaavResponse.getSaudaTermId())) {
-                bhaavResponse.setSaudaTermId(updatedSaudaTerm.getId());
-            }
-        }
-
-        bhaavResponse.setResponseTimeStamps(LocalDateTime.now());
-        BhaavResponse savedResponse = bhaavResponseRepo.save(bhaavResponse);
-
-        saudaBook.setPrice(savedResponse.getBrokerRequestPrice());
-        saudaBook.setTruck(savedResponse.getBrokerRequestTruck());
-        saudaBook.setQuantity(savedResponse.getQuantity());
-        saudaBook.setExpectedDeliveryDate(savedResponse.getExpectedDeliveryDate());
-        saudaBookRepo.save(saudaBook);
-
-        return this.mapToBhaavResponse(savedResponse);
-    }
-
     // Cancel Sauda
     @Transactional
     public BhaavResponseDTO cancelSauda(Long bhaavResponseId) throws InvalidArgumentException, EntityNotFoundException {
@@ -1301,10 +1176,6 @@ public class SaudaService extends BaseService {
 
     // Get all commited sauda reports
     public List<DeliveryTrackingDTO> getAllSaudaWithoutDateAndTime() throws AppException, InvalidArgumentException {
-        return getAllSaudaWithoutDateAndTime(false);
-    }
-
-    public List<DeliveryTrackingDTO> getAllSaudaWithoutDateAndTime(boolean includeRemainingDetails) throws AppException, InvalidArgumentException {
         Set<Long> allowBhaavIds = userAuthProvider.getUserDetails().getMills()
                 .stream()
                 .flatMap(userMill -> bhaavBookRepo.findAllByMillId(userMill).stream())
@@ -1313,65 +1184,19 @@ public class SaudaService extends BaseService {
 
         DeliveryDate deliveryDate = DeliveryDate.builder().deliveryDate(7L).maximumDeliveryDate(11L).build();
 
-        List<SaudaBook> saudaBooks = saudaBookRepo.findAllByStatusNot(SaudaStatus.CLOSED).stream().filter(
+        return saudaBookRepo.findAllByStatusNot(SaudaStatus.CLOSED).stream().filter(
                 saudaBook -> allowBhaavIds.contains(saudaBook.getBhaavId())
-        ).toList();
-        Map<Long, BigDecimal> deliveredWeightMap = includeRemainingDetails
-                ? fetchDeliveredWeightMap(saudaBooks)
-                : Map.of();
-
-        return saudaBooks.stream().map(s -> {
+        ).map(s -> {
             try {
-                SaudaBookDTO saudaBookDTO = this.mapToSaudaBookEntity(s);
-                enrichWithRemainingDetails(s, saudaBookDTO, deliveredWeightMap, includeRemainingDetails);
                 return DeliveryTrackingDTO.builder()
-                        .saudaBookDTO(saudaBookDTO)
+                        .saudaBookDTO(this.mapToSaudaBookEntity(s))
                         .trafficColor(this.getTrafficColor(s, deliveryDate))
                         .build();
             } catch (JsonProcessingException e) {
                 log.error("Error occur while processing sauda book", e);
-                SaudaBookDTO saudaBookDTO = this.mapToSaudaBookEntity(s);
-                enrichWithRemainingDetails(s, saudaBookDTO, deliveredWeightMap, includeRemainingDetails);
-                return DeliveryTrackingDTO.builder().saudaBookDTO(saudaBookDTO).trafficColor(TrafficColor.GREEN).build();
+                return DeliveryTrackingDTO.builder().saudaBookDTO(this.mapToSaudaBookEntity(s)).trafficColor(TrafficColor.GREEN).build();
             }
         }).toList();
-    }
-
-    private Map<Long, BigDecimal> fetchDeliveredWeightMap(List<SaudaBook> saudaBooks) {
-        List<Long> saudaIds = saudaBooks.stream()
-                .map(SaudaBook::getId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        if (saudaIds.isEmpty()) {
-            return Map.of();
-        }
-        return inboundDetailsRepo.findDeliveredWeightBySaudaIds(saudaIds).stream()
-                .collect(Collectors.toMap(
-                        SaudaDeliveredWeightView::getSaudaId,
-                        item -> Objects.requireNonNullElse(item.getDeliveredWeightKg(), BigDecimal.ZERO)
-                ));
-    }
-
-    private void enrichWithRemainingDetails(SaudaBook saudaBook,
-                                            SaudaBookDTO saudaBookDTO,
-                                            Map<Long, BigDecimal> deliveredWeightMap,
-                                            boolean includeRemainingDetails) {
-        if (!includeRemainingDetails || saudaBookDTO == null || saudaBook == null) {
-            return;
-        }
-
-        int remainingTruckBalance = Math.max(saudaBook.getTruck() - saudaBook.getTruckDelivered(), 0);
-        saudaBookDTO.setRemainingTruckBalance(remainingTruckBalance);
-
-        if (saudaBook.getQuantity() == null) {
-            return;
-        }
-
-        BigDecimal deliveredWeightKg = deliveredWeightMap.getOrDefault(saudaBook.getId(), BigDecimal.ZERO);
-        BigDecimal deliveredTonnage = deliveredWeightKg.divide(BigDecimal.valueOf(1000), 3, RoundingMode.HALF_UP);
-        BigDecimal remainingTonnage = saudaBook.getQuantity().subtract(deliveredTonnage);
-        saudaBookDTO.setRemainingQuantityTonnage(remainingTonnage.max(BigDecimal.ZERO).setScale(3, RoundingMode.HALF_UP));
     }
 
     // Standalone Sauda

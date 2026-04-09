@@ -22,7 +22,6 @@ import com.upheadmanagment.millmitra.repository.production.ProductionLineRepo;
 import com.upheadmanagment.millmitra.repository.production.ShiftIdLogRepo;
 import com.upheadmanagment.millmitra.repository.production.ShootingRepo;
 import com.upheadmanagment.millmitra.repository.setting.ShiftPropertiesRepo;
-import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.service.BaseService;
 import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
@@ -40,8 +39,6 @@ import java.util.stream.Collectors;
 
 @Service
 public class ShootingService extends BaseService {
-    private static final String SHOOTING_SHIFT_FEATURE = "feature.shooting.shiftwise.enabled";
-
     @Autowired
     private ShootingRepo shootingRepo;
     @Autowired
@@ -58,8 +55,6 @@ public class ShootingService extends BaseService {
     private WheatStockService wheatStockService;
     @Autowired
     private MassagesUtil massagesUtil;
-    @Autowired
-    private FeatureSource featureSource;
 
     /**
      * getShootingReport - Fetches shooting reports within a specified date range.
@@ -73,34 +68,18 @@ public class ShootingService extends BaseService {
      */
     @SneakyThrows
     public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
-        return getShootingReport(fromDate, toDate, false, userIDS, null);
-    }
-
-    @SneakyThrows
-    public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS, String shiftId) {
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
-        boolean shiftWiseEnabled = featureSource.isEnabled(SHOOTING_SHIFT_FEATURE);
-        String millIdsJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-
-        if (shiftWiseEnabled && StringUtils.hasLength(shiftId)) {
-            shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId).ifPresent(shiftIdLog -> {
-                shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), millIdsJson).ifPresent(shooting -> {
+        shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
+            try {
+                shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()))).ifPresent(shooting -> {
                     ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
                     shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
                     shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
                     shootingDTOS.add(shootingDTO);
                 });
-            });
-            return shootingDTOS;
-        }
-
-        shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
-            shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), millIdsJson).ifPresent(shooting -> {
-                ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
-                shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
-                shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
-                shootingDTOS.add(shootingDTO);
-            });
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
         });
         return shootingDTOS;
     }
@@ -116,19 +95,9 @@ public class ShootingService extends BaseService {
     @Transactional
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException, JsonProcessingException {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
-        boolean shiftWiseEnabled = featureSource.isEnabled(SHOOTING_SHIFT_FEATURE);
-
-        if (shiftWiseEnabled && StringUtils.hasLength(shootingDTO.getShiftId())) {
-            boolean validShift = shiftIdLogRepo.findByShiftIdAndDeletedFalse(shootingDTO.getShiftId()).isPresent();
-            if (!validShift) {
-                throw new InvalidArgumentException(massagesUtil.languageProcess("global.not.valid.request.message", null));
-            }
-        } else {
-            String shiftId = getShiftIdFromTime(LocalDateTime.now());
-            if (StringUtils.hasLength(shiftId)) {
-                shootingDTO.setShiftId(shiftId);
-            }
-        }
+        String shiftId = getShiftIdFromTime(LocalDateTime.now());
+        if (StringUtils.hasLength(shiftId))
+            shootingDTO.setShiftId(shiftId);
 
         // Map the mill ID to its consumption
         Map<Long, BigDecimal> millIdToConsumption = shootingDTO.getMillDetails().stream()
