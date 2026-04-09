@@ -22,6 +22,7 @@ import com.upheadmanagment.millmitra.security.auth.UserAuthProvider;
 import com.upheadmanagment.millmitra.service.production.qc.ProductionQualityCheckService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import lombok.SneakyThrows;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +73,9 @@ public class ProductionReportHelper {
     private MassagesUtil massagesUtil;
 
     @Autowired
+    private ProductHelper productHelper;
+
+    @Autowired
     private AdjustmentRepo adjustmentRepo;
     @Autowired
     private ShootingRepo shootingRepo;
@@ -109,9 +113,7 @@ public class ProductionReportHelper {
      * @return Formatted product name string with localized weight
      */
     public String buildProductNameWithLocalizedWeight(ProductBagMapping productBagMapping) {
-        return LanguageDetect.getFieldValue(productBagMapping.getProduct(), "productName")
-                + " " + productBagMapping.getBagWeight()
-                + massagesUtil.languageProcess("global.weight.name", null);
+        return productHelper.buildSkuLanguageAware(productBagMapping);
     }
 
     /**

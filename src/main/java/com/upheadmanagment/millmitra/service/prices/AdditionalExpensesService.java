@@ -18,7 +18,6 @@ import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.entity.settings.sales.Region;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
-import com.upheadmanagment.millmitra.enums.global.Language;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.prices.AdditionalExpensesRepo;
@@ -32,10 +31,10 @@ import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.MessageSource;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -72,9 +71,9 @@ public class AdditionalExpensesService extends BaseService {
     @Autowired
     private MillRepo millRepo;
     @Autowired
-    private MessageSource messageSource;
-    @Autowired
     private FirebaseService firebaseService;
+    @Autowired
+    private ProductHelper productHelper;
 
     /**
      * Creates a new AdditionalExpenses entity or updates an existing one based on the provided DTO.
@@ -324,7 +323,7 @@ public class AdditionalExpensesService extends BaseService {
                                             region.getId(),
                                             authUserDetails.getMills().isEmpty() ? null : authUserDetails.getMills().get(0),
                                             product.getId(),
-                                            LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
+                                            productHelper.buildSkuLanguageAwareSpaced(product),
                                             expenses != null ? expenses.getPricePerQuintal() : null,
                                             expenses != null ? expenses.getPricePerBag() : null,
                                             expenses != null ? expenses.getPercentage() : null,
@@ -391,13 +390,13 @@ public class AdditionalExpensesService extends BaseService {
                                                     region.getId(),
                                                     mill.getId(),
                                                     product.getId(),
-                                                    LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
-                                                    Objects.requireNonNullElse(expenses.getPricePerQuintal(), BigDecimal.ZERO),
-                                                    Objects.requireNonNullElse(expenses.getPricePerBag(), BigDecimal.ZERO),
-                                                    Objects.requireNonNullElse(expenses.getPercentage(), BigDecimal.ZERO),
-                                                    Objects.requireNonNullElse(exMillPrices.getUnitPricePerQuintal(), BigDecimal.ZERO),
-                                                    Objects.requireNonNullElse(exMillPrices.getUnitPricePerBag(), BigDecimal.ZERO),
-                                                    product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + messageSource.getMessage("global.weight.name", null, Language.HINDI.getLocale())
+                                                     productHelper.buildSkuLanguageAwareSpaced(product),
+                                                     Objects.requireNonNullElse(expenses.getPricePerQuintal(), BigDecimal.ZERO),
+                                                     Objects.requireNonNullElse(expenses.getPricePerBag(), BigDecimal.ZERO),
+                                                     Objects.requireNonNullElse(expenses.getPercentage(), BigDecimal.ZERO),
+                                                     Objects.requireNonNullElse(exMillPrices.getUnitPricePerQuintal(), BigDecimal.ZERO),
+                                                     Objects.requireNonNullElse(exMillPrices.getUnitPricePerBag(), BigDecimal.ZERO),
+                                                     productHelper.buildSkuHindiRaw(product)
                                             );
                                         }).collect(Collectors.toList()))
                                         .build()).toList())).toList(),

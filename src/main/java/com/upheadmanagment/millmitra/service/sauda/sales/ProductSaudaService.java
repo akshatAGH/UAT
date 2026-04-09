@@ -29,12 +29,12 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.sales.PurchaseOr
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductBagMappingDTO;
 import com.upheadmanagment.millmitra.dto.request_response.setting.product.ProductDTO;
 import com.upheadmanagment.millmitra.entity.auth.User;
+import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Broker;
 import com.upheadmanagment.millmitra.entity.contactmanagement.Customer;
 import com.upheadmanagment.millmitra.entity.dispatch.DeliveryLog;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchDelivery;
 import com.upheadmanagment.millmitra.entity.dispatch.DispatchProductsRecord;
-import com.upheadmanagment.millmitra.entity.challan.ChallanItem;
 import com.upheadmanagment.millmitra.entity.features.broker_app.order.Order;
 import com.upheadmanagment.millmitra.entity.prices.AdditionalExpenses;
 import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
@@ -53,14 +53,14 @@ import com.upheadmanagment.millmitra.enums.sales.ProductDiscountState;
 import com.upheadmanagment.millmitra.enums.sales.ProductResponse;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
+import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
+import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.BrokerRepo;
 import com.upheadmanagment.millmitra.repository.contactmanagement.CustomerRepo;
 import com.upheadmanagment.millmitra.repository.dispatch.DispatchDeliveryRepo;
 import com.upheadmanagment.millmitra.repository.prices.AdditionalExpensesRepo;
 import com.upheadmanagment.millmitra.repository.prices.ExMillPriceRepo;
 import com.upheadmanagment.millmitra.repository.prices.FreightRepo;
-import com.upheadmanagment.millmitra.repository.challan.ChallanItemRepo;
-import com.upheadmanagment.millmitra.repository.challan.DeliveryChallanRepo;
 import com.upheadmanagment.millmitra.repository.sauda.sales.*;
 import com.upheadmanagment.millmitra.repository.sauda.transport.TransportRequestRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
@@ -74,6 +74,7 @@ import com.upheadmanagment.millmitra.service.setting.sales.ProductService;
 import com.upheadmanagment.millmitra.utils.ListUtils;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import com.upheadmanagment.millmitra.utils.sauda.sales.SalesSaudaHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -126,6 +127,7 @@ public class ProductSaudaService extends BaseService {
     private final FeatureSource featureSource;
     private final ChallanItemRepo challanItemRepo;
     private final DeliveryChallanRepo deliveryChallanRepo;
+    private final ProductHelper productHelper;
 
 
     /**
@@ -1547,9 +1549,9 @@ public class ProductSaudaService extends BaseService {
                     .orElse("--");
         }
         try {
-
+            ProductBagMapping productBagMapping = productBagMappingRepo.findById(data.getProductId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)));
             ProductBagMappingDTO productBagMappingDTO = productService.mapFromProductBagMapping(
-                    productBagMappingRepo.findById(data.getProductId()).orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("ProductBhaavBookService.switchDeliveryTypeForDirectDispatch.DirectDispatchInformation.EntityNotFound.message", null)))
+                    productBagMapping
             );
             String title = switch (productResponse) {
                 case COMMIT -> "New Sauda Committed";
@@ -1567,7 +1569,7 @@ public class ProductSaudaService extends BaseService {
                     },
                     partyName,
                     data.getQuantityPerQuintal(),
-                    productBagMappingDTO.getProduct().getProductName() + " " + BigDecimalFormat.format(productBagMappingDTO.getBagWeight()) + " " + massagesUtil.languageProcess("global.weight.name", null)
+                    productHelper.buildSku(productBagMapping)
             );
             firebaseService.sendNotification(
                     title,

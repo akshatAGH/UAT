@@ -14,7 +14,6 @@ import com.upheadmanagment.millmitra.entity.prices.ExMillPrice;
 import com.upheadmanagment.millmitra.entity.settings.Mill;
 import com.upheadmanagment.millmitra.entity.settings.ProductBagMapping;
 import com.upheadmanagment.millmitra.enums.auth.Roles;
-import com.upheadmanagment.millmitra.enums.global.Language;
 import com.upheadmanagment.millmitra.enums.purchase.form.ArithmeticOperation;
 import com.upheadmanagment.millmitra.exception.AppException;
 import com.upheadmanagment.millmitra.exception.EntityNotFoundException;
@@ -26,6 +25,7 @@ import com.upheadmanagment.millmitra.service.notification.FirebaseService;
 import com.upheadmanagment.millmitra.utils.LanguageDetect;
 import com.upheadmanagment.millmitra.utils.MassagesUtil;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
@@ -58,11 +58,11 @@ public class ExMillPriceBookService extends BaseService {
     @PersistenceContext
     private EntityManager entityManager;
     @Autowired
-    private MessageSource messageSource;
-    @Autowired
     private FirebaseService firebaseService;
     @Autowired
     private RealizationService realizationService;
+    @Autowired
+    private ProductHelper productHelper;
 
     /**
      * Method: save
@@ -278,8 +278,8 @@ public class ExMillPriceBookService extends BaseService {
                         mill.getId(),
                         exMillPrice != null ? exMillPrice.getId() : null,
                         product.getId(),
-                        LanguageDetect.getFieldValue(product.getProduct(), "productName") + " " + product.getBagWeight() + " " + massagesUtil.languageProcess("global.weight.name", null),
-                        product.getProduct().getProductNameHindi() + " " + product.getBagWeight() + " " + messageSource.getMessage("global.weight.name", null, Language.HINDI.getLocale()),
+                        productHelper.buildSkuLanguageAwareSpaced(product),
+                        productHelper.buildSkuHindiRaw(product),
                         exMillPrice != null ? exMillPrice.getUnitPricePerQuintal() : null,
                         exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null,
                         exMillPrice != null ? exMillPrice.getExtraction() : null,
