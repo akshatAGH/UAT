@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Uphead Management 2025.  All rights reserved.
+ * Copyright (c) Uphead Management 2026.  All rights reserved.
  * No part of this code may be reproduced, distributed, or transmitted in any form or by any means,
  * including photocopying, recording, or other electronic or mechanical methods.
  */
@@ -12,7 +12,6 @@ import com.upheadmanagment.millmitra.dto.request_response.sauda.purchase.SaudaBo
 import com.upheadmanagment.millmitra.dto.request_response.setting.ReportDTO;
 import com.upheadmanagment.millmitra.entity.inward.Shipment;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
-import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.repository.inward.ShipmentRepo;
 import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.service.BaseService;
@@ -56,13 +55,13 @@ public class ReportingService extends BaseService {
         List<SaudaBook> saudaBooks;
         if (startDate == null || endDate == null) {
             saudaBooks = saudaBookRepo.findAllByDeletedFalse().stream()
-                    .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
-                            .contains(saudaBook.getStatus()))
+//                    .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
+//                            .contains(saudaBook.getStatus()))
                     .toList();
         } else {
             saudaBooks = saudaBookRepo.findAllByCreatedAtBetweenAndDeletedFalse(startDate, endDate).stream()
-                    .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
-                            .contains(saudaBook.getStatus()))
+//                    .filter(saudaBook -> !List.of(SaudaStatus.UNLOADING_COMPLETE, SaudaStatus.PAYMENT_COMPLETED, SaudaStatus.CLOSED)
+//                            .contains(saudaBook.getStatus()))
                     .toList();
         }
 
