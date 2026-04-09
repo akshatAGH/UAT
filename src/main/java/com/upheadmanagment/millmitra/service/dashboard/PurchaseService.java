@@ -269,7 +269,7 @@ public class PurchaseService {
                                     millId,
                                     generalProductForDayShift.getShiftId())
                             .stream()
-                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize() != null ? productIdWithBagSize.bagSize() : 0.0)))
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
                     BigDecimal smallPacking = smallPackingShiftReportRepo
@@ -278,7 +278,7 @@ public class PurchaseService {
                                     millId,
                                     generalProductForDayShift.getShiftId())
                             .stream()
-                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize())))
+                            .map(sr -> sr.getQuantity().multiply(BigDecimal.valueOf(productIdWithBagSize.bagSize() != null ? productIdWithBagSize.bagSize() : 0.0)))
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
                     return largePacking.add(smallPacking);
@@ -645,9 +645,11 @@ public class PurchaseService {
                                             Long id = (Long) productIdWithBagSize.getClass().getMethod("id").invoke(productIdWithBagSize);
                                             Object bagSizeObj = productIdWithBagSize.getClass().getMethod("bagSize").invoke(productIdWithBagSize);
 
-                                            // Handle both Integer and Double types for bagSize
+                                            // Handle Integer, Double (wrapper), and other Number types for bagSize
                                             int bagSize;
-                                            if (bagSizeObj instanceof Integer) {
+                                            if (bagSizeObj == null) {
+                                                bagSize = 1; // Default fallback
+                                            } else if (bagSizeObj instanceof Integer) {
                                                 bagSize = (Integer) bagSizeObj;
                                             } else if (bagSizeObj instanceof Double) {
                                                 bagSize = ((Double) bagSizeObj).intValue();

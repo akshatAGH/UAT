@@ -20,7 +20,7 @@ import java.util.Optional;
 
 @Repository
 public interface ProductBagMappingRepo extends JpaRepository<ProductBagMapping, Long> {
-    Optional<ProductBagMapping> findByProductAndBagWeight(Products product, double bagWeight);
+    Optional<ProductBagMapping> findByProductAndBagWeight(Products product, Double bagWeight);
 
     List<ProductBagMapping> findAllByInternalBrandFalseAndDeletedFalse();
 

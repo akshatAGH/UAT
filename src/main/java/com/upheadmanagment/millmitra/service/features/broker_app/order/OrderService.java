@@ -25,10 +25,10 @@ import com.upheadmanagment.millmitra.repository.features.broker_app.order.Paymen
 import com.upheadmanagment.millmitra.repository.features.broker_app.order.ProductWiseDetailsRepo;
 import com.upheadmanagment.millmitra.repository.features.broker_app.spec.OrderSpecification;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
-import com.upheadmanagment.millmitra.serializer.BigDecimalFormat;
 import com.upheadmanagment.millmitra.service.features.broker_app.BrokerAppBaseService;
 import com.upheadmanagment.millmitra.service.sauda.sales.ProductSaudaService;
 import com.upheadmanagment.millmitra.utils.PartialUpdateUtil;
+import com.upheadmanagment.millmitra.utils.sauda.sales.ProductHelper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +54,7 @@ public class OrderService extends BrokerAppBaseService {
     private final ProductWiseDetailsRepo productWiseDetailsRepo;
     private final PaymentRepo paymentRepo;
     private final ProductSaudaService productSaudaService;
+    private final ProductHelper productHelper;
 
     @Transactional
     public OrderResponse createOrder(OrderRequest request) {
@@ -153,9 +154,9 @@ public class OrderService extends BrokerAppBaseService {
                                 ExMillPrice exMillPrice = exMillPriceMap.get(pwd.getId());
                                 BigDecimal unitRate = exMillPrice != null ? exMillPrice.getUnitPricePerBag() : null;
                                 return ProductWiseInfoResponse.builder()
-                                        .productSku(
-                                                pwd.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(pwd.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null)
-                                        )
+                                    .productSku(
+                                            productHelper.buildSku(pwd)
+                                    )
                                         .productBagMappingId(
                                                 pwd.getId()
                                         )
@@ -253,7 +254,7 @@ public class OrderService extends BrokerAppBaseService {
                             .map(pwd -> {
                                 ProductWiseDetails productWiseDetails = wiseDetailsMap.get(pwd.getId());
                                 ProductWiseInfoResponse response = modelMapper.map(productWiseDetails, ProductWiseInfoResponse.class);
-                                response.setProductSku(pwd.getProduct().getProductName() + " " + BigDecimalFormat.format(BigDecimal.valueOf(pwd.getBagWeight())) + " " + massagesUtil.languageProcess("global.weight.name", null));
+                                response.setProductSku(productHelper.buildSku(pwd));
                                 return response;
                             })
                             .collect(Collectors.toList());

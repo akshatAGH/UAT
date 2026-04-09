@@ -249,8 +249,7 @@ public class MonthlyGoalService extends BrokerAppBaseService {
         // Map<ProductBagMappingId, BagWeight>
         Map<Long, BigDecimal> productBagWeightMap = new HashMap<>();
         for (ProductBagMapping pbm : productBagMappings) {
-            // Assuming bagWeight is double in Entity, convert to BigDecimal
-            productBagWeightMap.put(pbm.getId(), BigDecimal.valueOf(pbm.getBagWeight()));
+            productBagWeightMap.put(pbm.getId(), pbm.getBagWeight() != null ? BigDecimal.valueOf(pbm.getBagWeight()) : BigDecimal.ZERO);
         }
 
         // Map<SalesExecutiveId, Map<ProductBagMappingId, AchievedQuantityPair>>

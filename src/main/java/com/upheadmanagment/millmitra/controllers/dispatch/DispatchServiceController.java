@@ -62,7 +62,11 @@ public class DispatchServiceController {
 
     /**
      * Fetch all DispatchDeliveries.
+     * Supports single-date query via {@code date} param, or a date-range query via {@code from-date} + {@code to-date}.
      *
+     * @param date     a specific date (optional; ignored when from-date/to-date are supplied)
+     * @param fromDate start of date range (optional)
+     * @param toDate   end of date range (optional)
      * @return ResponseEntity with status success and list of DispatchDeliveryDTOs
      * @implNote This endpoint retrieves all DispatchDelivery record.
      * @apiNote {@code GET /api/v1/mill-mitra/dispatchDeliveryService/get-dispatch-report}
@@ -72,10 +76,16 @@ public class DispatchServiceController {
     @GetMapping("/get-dispatch-report")
     @TrackFeature("DISPATCH_DELIVERY_REPORT")
     public ResponseEntity<Object> getAllDispatchDelivery(
-            @RequestParam(value = "date", required = false) LocalDateTime date
+            @RequestParam(value = "date", required = false) LocalDateTime date,
+            @RequestParam(value = "from-date", required = false) LocalDateTime fromDate,
+            @RequestParam(value = "to-date", required = false) LocalDateTime toDate
     ) {
         GlobalResponse<Object> response = new GlobalResponse<>();
-        response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date, null));
+        if (Objects.nonNull(fromDate) && Objects.nonNull(toDate)) {
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(fromDate, toDate, false, null));
+        } else {
+            response.setData(dispatchDeliveryService.getAllDispatchDeliveriesByDate(date, null));
+        }
         response.setStatus(HttpStatus.OK.value());
         response.setMessage(massagesUtil.languageProcess(successMessage, null));
         return new ResponseEntity<>(response, HttpStatus.OK);
