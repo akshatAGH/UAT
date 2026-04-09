@@ -723,7 +723,7 @@ public class BaseService {
 
         if (featureSource.isEnabled("feature.less_calculation.on_weight")) {
             dto.setLess(
-                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess()
+                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess().setScale(0, RoundingMode.HALF_UP)
                             : Objects.isNull(dto.getFinalGrossWeight()) ? null
                             : dto.getFinalGrossWeight()
                             .multiply(BigDecimal.valueOf(less))
@@ -731,12 +731,13 @@ public class BaseService {
             );
         } else {
             dto.setLess(
-                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess()
+                    Objects.nonNull(inboundDetails.getLess()) ? inboundDetails.getLess().setScale(0, RoundingMode.HALF_UP)
                             : Objects.isNull(dto.getFinalGrossWeight()) ? null
                             : dto.getFinalGrossWeight()
                             .multiply(dto.getSauda().getPrice())
                             .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP)
                             .multiply(BigDecimal.valueOf(less).divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP))
+                            .setScale(0, RoundingMode.HALF_UP)
             );
         }
 
