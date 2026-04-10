@@ -1332,6 +1332,7 @@ public class BaseService {
             response.setUnitPricePerQuintal(exMillPrices.stream().map(ExMillPrice::getUnitPricePerQuintal).reduce(BigDecimal.ZERO, BigDecimal::add).divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
             response.setUnitPricePerBag(exMillPrices.stream().map(ExMillPrice::getUnitPricePerBag).reduce(BigDecimal.ZERO, BigDecimal::add).divide(exMillPrices.isEmpty() ? BigDecimal.ONE : BigDecimal.valueOf(exMillPrices.size()), RoundingMode.HALF_UP));
             response.setBagWeight(productBagMapping.getBagWeight());
+            response.setGstPercentage(productBagMapping.getGstPercentage());
             response.setTallyItemName(productBagMapping.getTallyItemName());
             response.setTallySalesAccountName(productBagMapping.getTallySalesAccountName());
             return response;
