@@ -109,7 +109,7 @@ public class SalesSaudaHelper {
         PoNumberParams params;
         if (all.isEmpty()) {
             params = PoNumberParams.builder()
-                    .separator(Separator.DASH)
+                    .fieldSeparator(Separator.DASH)
                     .sequenceLength(2L)
                     .build();
         } else {
@@ -125,7 +125,7 @@ public class SalesSaudaHelper {
                 ? params.getPrefix() : "";
 
         // Separator
-        Separator sep = params.getSeparator() != null ? params.getSeparator() : Separator.DASH;
+        Separator sep = params.getFieldSeparator() != null ? params.getFieldSeparator() : Separator.DASH;
 
         // Sequence (resets daily)
         long seqLen = params.getSequenceLength() != null ? params.getSequenceLength() : 2L;
@@ -249,8 +249,8 @@ public class SalesSaudaHelper {
      */
     public BigDecimal getWeightInQuintal(BigDecimal value, BigDecimal bagWeight, BigDecimal noPerUnit) {
         // 1 Quintal = 100 KG
-        BigDecimal bw  = (bagWeight  == null || bagWeight.compareTo(BigDecimal.ZERO)  <= 0) ? BigDecimal.ONE : bagWeight;
-        BigDecimal npu = (noPerUnit  == null || noPerUnit.compareTo(BigDecimal.ZERO)  <= 0) ? BigDecimal.ONE : noPerUnit;
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
         return Objects.requireNonNullElse(value, BigDecimal.ZERO)
                 .multiply(bw)
                 .multiply(npu)
@@ -273,8 +273,8 @@ public class SalesSaudaHelper {
      */
     public BigDecimal getValueInBag(BigDecimal value, BigDecimal bagWeight, BigDecimal noPerUnit) {
         // 1 Quintal = 100 KG
-        BigDecimal bw  = (bagWeight  == null || bagWeight.compareTo(BigDecimal.ZERO)  <= 0) ? BigDecimal.ONE : bagWeight;
-        BigDecimal npu = (noPerUnit  == null || noPerUnit.compareTo(BigDecimal.ZERO)  <= 0) ? BigDecimal.ONE : noPerUnit;
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
         BigDecimal divisor = bw.multiply(npu);
         return Objects.requireNonNullElse(value, BigDecimal.ZERO)
                 .multiply(BigDecimal.valueOf(100))
@@ -296,8 +296,8 @@ public class SalesSaudaHelper {
      * @return equivalent price per Quintal
      */
     public BigDecimal getPricePerQuintal(BigDecimal perBagPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
-        BigDecimal bw  = (bagWeight  == null || bagWeight.compareTo(BigDecimal.ZERO)  <= 0) ? BigDecimal.ONE : bagWeight;
-        BigDecimal npu = (noPerUnit  == null || noPerUnit.compareTo(BigDecimal.ZERO)  <= 0) ? BigDecimal.ONE : noPerUnit;
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
         BigDecimal divisor = bw.multiply(npu);
         return Objects.requireNonNullElse(perBagPrice, BigDecimal.ZERO)
                 .multiply(BigDecimal.valueOf(100))
@@ -319,8 +319,8 @@ public class SalesSaudaHelper {
      * @return equivalent price per Bag
      */
     public BigDecimal getPricePerBag(BigDecimal perQuintalPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
-        BigDecimal bw  = (bagWeight  == null || bagWeight.compareTo(BigDecimal.ZERO)  <= 0) ? BigDecimal.ONE : bagWeight;
-        BigDecimal npu = (noPerUnit  == null || noPerUnit.compareTo(BigDecimal.ZERO)  <= 0) ? BigDecimal.ONE : noPerUnit;
+        BigDecimal bw = (bagWeight == null || bagWeight.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : bagWeight;
+        BigDecimal npu = (noPerUnit == null || noPerUnit.compareTo(BigDecimal.ZERO) <= 0) ? BigDecimal.ONE : noPerUnit;
         return Objects.requireNonNullElse(perQuintalPrice, BigDecimal.ZERO)
                 .multiply(bw)
                 .multiply(npu)
@@ -329,22 +329,30 @@ public class SalesSaudaHelper {
 
     // ── Named aliases used across the codebase ─────────────────────────────
 
-    /** Bags → Quintals. Delegates to {@link #getWeightInQuintal}. */
+    /**
+     * Bags → Quintals. Delegates to {@link #getWeightInQuintal}.
+     */
     public BigDecimal getQuintalValueFromBag(BigDecimal bags, BigDecimal bagWeight, BigDecimal noPerUnit) {
         return getWeightInQuintal(bags, bagWeight, noPerUnit);
     }
 
-    /** Quintals → Bags. Delegates to {@link #getValueInBag}. */
+    /**
+     * Quintals → Bags. Delegates to {@link #getValueInBag}.
+     */
     public BigDecimal getBagValueFromQuintal(BigDecimal quintals, BigDecimal bagWeight, BigDecimal noPerUnit) {
         return getValueInBag(quintals, bagWeight, noPerUnit);
     }
 
-    /** Bag price → Quintal price. Delegates to {@link #getPricePerQuintal}. */
+    /**
+     * Bag price → Quintal price. Delegates to {@link #getPricePerQuintal}.
+     */
     public BigDecimal getQuintalPriceFromBagPrice(BigDecimal bagPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
         return getPricePerQuintal(bagPrice, bagWeight, noPerUnit);
     }
 
-    /** Quintal price → Bag price. Delegates to {@link #getPricePerBag}. */
+    /**
+     * Quintal price → Bag price. Delegates to {@link #getPricePerBag}.
+     */
     public BigDecimal getBagPriceFromQuintalPrice(BigDecimal quintalPrice, BigDecimal bagWeight, BigDecimal noPerUnit) {
         return getPricePerBag(quintalPrice, bagWeight, noPerUnit);
     }

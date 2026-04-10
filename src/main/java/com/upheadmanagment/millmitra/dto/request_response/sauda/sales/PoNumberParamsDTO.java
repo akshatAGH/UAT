@@ -20,16 +20,24 @@ import lombok.*;
 @EqualsAndHashCode(callSuper = true)
 public class PoNumberParamsDTO extends BaseDTO {
 
-    /** Optional prefix before the date segment. */
+    /**
+     * Optional prefix before the date segment.
+     */
     private String prefix;
 
-    /** Separator between date and sequence. */
-    private Separator separator;
+    /**
+     * Separator between date and sequence.
+     */
+    private Separator fieldSeparator;
 
-    /** Number of digits for the sequential part. */
+    /**
+     * Number of digits for the sequential part.
+     */
     private Long sequenceLength;
 
-    /** Last generated suffix sequence (read-only; managed by system). */
+    /**
+     * Last generated suffix sequence (read-only; managed by system).
+     */
     private String lastSuffixSequence;
 }
 

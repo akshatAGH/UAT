@@ -41,11 +41,11 @@ public class PoNumberParamsService {
      * @return the created PoNumberParamsDTO
      */
     public PoNumberParamsDTO createPoNumberParams(PoNumberParamsDTO dto) throws AppException, InvalidArgumentException {
-        if (dto.getSeparator() != null && !isValidSeparator(dto.getSeparator())) {
+        if (dto.getFieldSeparator() != null && !isValidSeparator(dto.getFieldSeparator())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("PoNumberParamsService.create.InvalidArgumentException.Separator.message", null));
         }
         PoNumberParams entity = modelMapper.map(dto, PoNumberParams.class);
-        if (entity.getSeparator() == null) entity.setSeparator(Separator.DASH);
+        if (entity.getFieldSeparator() == null) entity.setFieldSeparator(Separator.DASH);
         if (entity.getSequenceLength() == null) entity.setSequenceLength(2L);
         entity.setLastSuffixSequence(null);
         try {
@@ -79,12 +79,12 @@ public class PoNumberParamsService {
         PoNumberParams entity = poNumberParamsRepo.findById(dto.getId())
                 .orElseThrow(() -> new EntityNotFoundException(massagesUtil.languageProcess("PoNumberParamsService.global.EntityNotFoundException.message", null)));
 
-        if (dto.getSeparator() != null && !isValidSeparator(dto.getSeparator())) {
+        if (dto.getFieldSeparator() != null && !isValidSeparator(dto.getFieldSeparator())) {
             throw new InvalidArgumentException(massagesUtil.languageProcess("PoNumberParamsService.create.InvalidArgumentException.Separator.message", null));
         }
 
         PartialUpdateUtil.updateIfNotNull(dto.getPrefix(), entity::setPrefix);
-        PartialUpdateUtil.updateIfNotNull(dto.getSeparator(), entity::setSeparator);
+        PartialUpdateUtil.updateIfNotNull(dto.getFieldSeparator(), entity::setFieldSeparator);
         PartialUpdateUtil.updateIfNotNull(dto.getSequenceLength(), entity::setSequenceLength);
         // Reset sequence so it starts fresh with new settings
         entity.setLastSuffixSequence(null);
