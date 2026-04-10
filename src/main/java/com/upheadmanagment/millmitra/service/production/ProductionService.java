@@ -691,7 +691,6 @@ public class ProductionService {
             bodyInformation.add(shiftReport);
         });
 
-        bodyInformation.add(reportHelper.buildAdjustmentBodyRow(shiftId, type, productBagMappings, productionLines, true));
         tableDTO.setBodyInformation(bodyInformation);
 
         // Footer
