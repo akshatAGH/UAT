@@ -56,8 +56,7 @@ public class ProductHelper {
     public String buildSku(ProductBagMapping entity) {
         return subCategoryPrefix(entity)
                 + entity.getProduct().getProductName()
-                + " " + BigDecimalFormat.format(entity.getBagWeight() != null ? BigDecimal.valueOf(entity.getBagWeight()) : BigDecimal.ZERO)
-                + " kg";
+                + weightSuffix(entity.getBagWeight());
     }
 
     /**
@@ -75,8 +74,7 @@ public class ProductHelper {
         String name = Objects.requireNonNullElse(entity.getProduct().getProductNameHindi(), entity.getProduct().getProductName());
         return subCategoryPrefix(entity)
                 + name
-                + " " + BigDecimalFormat.format(entity.getBagWeight() != null ? BigDecimal.valueOf(entity.getBagWeight()) : BigDecimal.ZERO)
-                + " kg";
+                + weightSuffix(entity.getBagWeight());
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -96,8 +94,7 @@ public class ProductHelper {
     public String buildSkuLanguageAware(ProductBagMapping entity) {
         return subCategoryPrefix(entity)
                 + LanguageDetect.getFieldValue(entity.getProduct(), "productName")
-                + " " + entity.getBagWeight()
-                + " kg";
+                + weightSuffix(entity.getBagWeight());
     }
 
     /**
@@ -113,8 +110,7 @@ public class ProductHelper {
     public String buildSkuLanguageAwareSpaced(ProductBagMapping entity) {
         return subCategoryPrefix(entity)
                 + LanguageDetect.getFieldValue(entity.getProduct(), "productName")
-                + " " + entity.getBagWeight()
-                + " kg";
+                + weightSuffix(entity.getBagWeight());
     }
 
     /**
@@ -130,13 +126,21 @@ public class ProductHelper {
     public String buildSkuHindiRaw(ProductBagMapping entity) {
         return subCategoryPrefix(entity)
                 + Objects.requireNonNullElse(entity.getProduct().getProductNameHindi(), "")
-                + " " + entity.getBagWeight()
-                + " kg";
+                + weightSuffix(entity.getBagWeight());
     }
 
     // ──────────────────────────────────────────────────────────────────────────
     // Internal helpers
     // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Returns {@code " 25 kg"} when {@code bagWeight} is non-null, otherwise {@code ""}.
+     * Ensures loose products (bagWeight = null) do not get a spurious "0 kg" or "null kg" suffix.
+     */
+    private String weightSuffix(Double bagWeight) {
+        if (bagWeight == null) return "";
+        return " " + BigDecimalFormat.format(BigDecimal.valueOf(bagWeight)) + " kg";
+    }
 
     /**
      * Returns {@code "SubCategoryName "} (with trailing space) when
