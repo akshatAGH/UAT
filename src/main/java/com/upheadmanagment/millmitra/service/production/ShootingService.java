@@ -16,6 +16,7 @@ import com.upheadmanagment.millmitra.entity.inventory.WheatStockEntity;
 import com.upheadmanagment.millmitra.entity.production.Shooting;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftIdLog;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
+import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.exception.InvalidArgumentException;
 import com.upheadmanagment.millmitra.repository.inventory.WheatStockRepo;
 import com.upheadmanagment.millmitra.repository.production.ProductionLineRepo;
@@ -55,6 +56,11 @@ public class ShootingService extends BaseService {
     private WheatStockService wheatStockService;
     @Autowired
     private MassagesUtil massagesUtil;
+    @Autowired
+    private com.upheadmanagment.millmitra.core.FeatureSource featureSource;
+
+    private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
+    private static final String FEATURE_SHIFT_SELECTION = "feature.shooting.shift_selection.enabled";
 
     /**
      * getShootingReport - Fetches shooting reports within a specified date range.
@@ -67,19 +73,42 @@ public class ShootingService extends BaseService {
      * @return List of ShootingDTO containing the shooting report details.
      */
     @SneakyThrows
-    public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS) {
+    public List<ShootingDTO> getShootingReport(LocalDateTime fromDate, LocalDateTime toDate, boolean cron, List<Long> userIDS,
+                                               String requestedShiftId, String requestedShiftName) {
         List<ShootingDTO> shootingDTOS = new ArrayList<>();
-        shiftIdLogRepo.findAllByEndTimeBetween(fromDate, toDate).forEach(shiftIdLog -> {
-            try {
-                shootingRepo.findByShiftIdAndAssociatedMillIds(shiftIdLog.getShiftId(), objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()))).ifPresent(shooting -> {
-                    ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
-                    shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
-                    shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
-                    shootingDTOS.add(shootingDTO);
-                });
-            } catch (JsonProcessingException e) {
-                throw new RuntimeException(e);
+        LocalDateTime normalizedFromDate = Objects.requireNonNullElse(fromDate, LocalDateTime.now().toLocalDate().atStartOfDay());
+        LocalDateTime normalizedToDate = Objects.requireNonNullElse(toDate, normalizedFromDate.toLocalDate().atTime(23, 59, 59));
+        if (normalizedFromDate.isAfter(normalizedToDate)) {
+            LocalDateTime temp = normalizedFromDate;
+            normalizedFromDate = normalizedToDate;
+            normalizedToDate = temp;
+        }
+
+        boolean shiftWiseEnabled = featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT);
+        boolean shiftSelectionEnabled = shiftWiseEnabled && featureSource.isEnabled(FEATURE_SHIFT_SELECTION);
+        Shift requestedShift = shiftSelectionEnabled ? parseShift(requestedShiftName) : null;
+        String normalizedRequestedShiftId = shiftSelectionEnabled && StringUtils.hasLength(requestedShiftId)
+                ? requestedShiftId.trim()
+                : null;
+        List<ShiftProperties> configuredShifts = shiftWiseEnabled ? shiftPropertiesRepo.findAllByDeletedFalse() : List.of();
+        String millJson = objectMapper.writeValueAsString(resolveMillIdsForShootingReport(userIDS));
+
+        shiftIdLogRepo.findAllByEndTimeBetween(normalizedFromDate, normalizedToDate).forEach(shiftIdLog -> {
+            Shift mappedShift = resolveShiftFromLog(shiftIdLog, configuredShifts);
+            if (!isShiftLogSelected(shiftIdLog, normalizedRequestedShiftId, requestedShift, mappedShift, shiftWiseEnabled)) {
+                return;
             }
+
+            shootingRepo.findByShiftIdAndAssociatedMillIds(
+                    shiftIdLog.getShiftId(),
+                    millJson
+            ).ifPresent(shooting -> {
+                ShootingDTO shootingDTO = this.mapFromShootingReport(shooting);
+                shootingDTO.setConsumptionFrom(shiftIdLog.getStartTime());
+                shootingDTO.setConsumptionTo(shiftIdLog.getEndTime());
+                shootingDTO.setShiftName(mappedShift != null ? mappedShift.name() : null);
+                shootingDTOS.add(shootingDTO);
+            });
         });
         return shootingDTOS;
     }
@@ -95,9 +124,16 @@ public class ShootingService extends BaseService {
     @Transactional
     public ShootingDTO createShootingInfo(ShootingDTO shootingDTO) throws InvalidArgumentException, JsonProcessingException {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
+
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
-        if (StringUtils.hasLength(shiftId))
+        if (featureSource.isEnabled(FEATURE_SHIFT_SELECTION) && StringUtils.hasLength(shootingDTO.getShiftId())) {
+            shiftId = shootingDTO.getShiftId().trim();
+        }
+        if (StringUtils.hasLength(shiftId)) {
+            shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId)
+                    .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.shift.not.found", null)));
             shootingDTO.setShiftId(shiftId);
+        }
 
         // Map the mill ID to its consumption
         Map<Long, BigDecimal> millIdToConsumption = shootingDTO.getMillDetails().stream()
@@ -229,6 +265,66 @@ public class ShootingService extends BaseService {
         }
         localDateTime = localDateTime.toLocalDate().atTime(shiftProperties.getFromHour()).minusSeconds(1);
         return shiftIdLogRepo.findShiftLogByTime(localDateTime).map(ShiftIdLog::getShiftId).orElse(null);
+    }
+
+    private Shift parseShift(String shiftName) {
+        if (!StringUtils.hasLength(shiftName)) {
+            return null;
+        }
+        try {
+            return Shift.valueOf(shiftName.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private boolean isShiftLogSelected(ShiftIdLog shiftIdLog,
+                                       String requestedShiftId,
+                                       Shift requestedShift,
+                                       Shift mappedShift,
+                                       boolean shiftWiseEnabled) {
+        if (!shiftWiseEnabled) {
+            return true;
+        }
+        if (StringUtils.hasLength(requestedShiftId) && !Objects.equals(shiftIdLog.getShiftId(), requestedShiftId)) {
+            return false;
+        }
+        return requestedShift == null || requestedShift == mappedShift;
+    }
+
+    private Shift resolveShiftFromLog(ShiftIdLog shiftIdLog, List<ShiftProperties> configuredShifts) {
+        if (configuredShifts.isEmpty()) {
+            return null;
+        }
+        LocalDateTime startTime = shiftIdLog.getStartTime();
+        if (startTime == null) {
+            return null;
+        }
+        return configuredShifts.stream()
+                .filter(shiftProperties -> isInShiftWindow(startTime.toLocalTime(), shiftProperties.getFromHour(), shiftProperties.getToHour()))
+                .map(ShiftProperties::getShift)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private boolean isInShiftWindow(java.time.LocalTime reportTime, java.time.LocalTime fromHour, java.time.LocalTime toHour) {
+        if (reportTime == null || fromHour == null || toHour == null) {
+            return false;
+        }
+        if (fromHour.equals(toHour)) {
+            return true;
+        }
+        if (fromHour.isBefore(toHour)) {
+            return !reportTime.isBefore(fromHour) && reportTime.isBefore(toHour);
+        }
+        return !reportTime.isBefore(fromHour) || reportTime.isBefore(toHour);
+    }
+
+    private List<Long> resolveMillIdsForShootingReport(List<Long> userIDS) {
+        if (userIDS != null && !userIDS.isEmpty()) {
+            return userIDS;
+        }
+        return Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of());
     }
 
 }

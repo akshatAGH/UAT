@@ -46,6 +46,9 @@ public class GatePass extends BaseEntity {
     private String truckNumber;
     private String truckImage;
     private LocalDateTime arrivalDate;
+    private LocalDateTime inTime;
+    private LocalDateTime actualTime;
+    private LocalDateTime exitDateTime;
     private String driverName;
     private String driverImage;
     private String invoiceNumber;

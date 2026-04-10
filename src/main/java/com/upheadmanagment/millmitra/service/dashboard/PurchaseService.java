@@ -13,15 +13,18 @@ import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.rec
 import com.upheadmanagment.millmitra.dto.request_response.dashboard.purchase.record.QCSummaries;
 import com.upheadmanagment.millmitra.dto.request_response.inventory.WheatStockEntityDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ProductionTableDTO;
+import com.upheadmanagment.millmitra.entity.inward.GatePass;
 import com.upheadmanagment.millmitra.entity.production.Shooting;
 import com.upheadmanagment.millmitra.entity.sauda.purchase.SaudaBook;
 import com.upheadmanagment.millmitra.entity.settings.production.ShiftProperties;
 import com.upheadmanagment.millmitra.entity.settings.purchase.State;
+import com.upheadmanagment.millmitra.entity.sync.WeightSync;
 import com.upheadmanagment.millmitra.enums.production.Shift;
 import com.upheadmanagment.millmitra.enums.purchase.SaudaStatus;
 import com.upheadmanagment.millmitra.repository.helper.InwardWeightSummery;
 import com.upheadmanagment.millmitra.repository.helper.QCClaimSummery;
 import com.upheadmanagment.millmitra.repository.helper.QualityCheckReportSummery;
+import com.upheadmanagment.millmitra.repository.inward.GatePassRepo;
 import com.upheadmanagment.millmitra.repository.inward.InwardWeightRepo;
 import com.upheadmanagment.millmitra.repository.inward.QCClaimRepo;
 import com.upheadmanagment.millmitra.repository.inward.QualityCheckReportRepo;
@@ -32,6 +35,7 @@ import com.upheadmanagment.millmitra.repository.sauda.purchase.SaudaBookRepo;
 import com.upheadmanagment.millmitra.repository.setting.ProductBagMappingRepo;
 import com.upheadmanagment.millmitra.repository.setting.ShiftPropertiesRepo;
 import com.upheadmanagment.millmitra.repository.setting.StateRepo;
+import com.upheadmanagment.millmitra.repository.sync.WeightSyncRepo;
 import com.upheadmanagment.millmitra.service.inventory.WheatStockService;
 import com.upheadmanagment.millmitra.service.production.ProductionService;
 import com.upheadmanagment.millmitra.service.production.SmallPackingService;
@@ -67,6 +71,8 @@ public class PurchaseService {
     private final QualityCheckReportRepo qualityCheckReportRepo;
     private final QCClaimRepo qCClaimRepo;
     private final InwardWeightRepo inwardWeightRepo;
+    private final GatePassRepo gatePassRepo;
+    private final WeightSyncRepo weightSyncRepo;
 
     public PurchaseDashboardResponse getPurchaseDashboard(Long millId, LocalDateTime userSelectedTime, int count) {
         // Execute ALL major operations in parallel - including quality check report
@@ -360,6 +366,7 @@ public class PurchaseService {
                 .totalWheatStockInMT(getMetricTonsValue(Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
                         .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
                 .averageProductionInMT(totalProduction / validDays)
+                .totalVehiclesParkedInsideFactory(countVehiclesParkedInsideFactory(millId))
                 .build();
     }
 
@@ -754,8 +761,35 @@ public class PurchaseService {
                                     Objects.requireNonNullElse(wheatStockEntityDTO.getTotal(), BigDecimal.ZERO)
                                             .subtract(Objects.requireNonNullElse(wheatStockEntityDTO.getConsumed(), BigDecimal.ZERO))))
                             .averageProductionInMT(averageProduction)
+                            .totalVehiclesParkedInsideFactory(countVehiclesParkedInsideFactory(millId))
                             .build();
                 }).join();
+    }
+
+    @SneakyThrows
+    private long countVehiclesParkedInsideFactory(Long millId) {
+        String millsJson = objectMapper.writeValueAsString(List.of(Objects.requireNonNullElse(millId, 0L)));
+        return gatePassRepo.findAllByDeletedFalseAndAssociatedMillIdsIn(millsJson).stream()
+                .filter(gatePass -> resolveExitDateTime(gatePass) == null)
+                .count();
+    }
+
+    private LocalDateTime resolveExitDateTime(GatePass gatePass) {
+        if (gatePass == null || gatePass.getTruckNumber() == null || gatePass.getTruckNumber().isBlank()) {
+            return gatePass == null ? null : gatePass.getExitDateTime();
+        }
+        LocalDateTime from = Objects.requireNonNullElse(
+                Objects.requireNonNullElse(gatePass.getInTime(), gatePass.getArrivalDate()),
+                Objects.requireNonNullElse(gatePass.getCreatedAt(), LocalDateTime.now().minusYears(1))
+        );
+        return weightSyncRepo
+                .findTopByTruckNumberIgnoreCaseAndTimestampGreaterThanEqualAndTareWeightGreaterThanAndDeletedFalseOrderByTimestampDesc(
+                        gatePass.getTruckNumber().trim(),
+                        from,
+                        BigDecimal.ZERO
+                )
+                .map(WeightSync::getTimestamp)
+                .orElse(gatePass.getExitDateTime());
     }
 
     /**

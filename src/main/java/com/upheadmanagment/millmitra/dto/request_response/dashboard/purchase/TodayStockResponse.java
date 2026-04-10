@@ -23,5 +23,6 @@ import java.math.BigDecimal;
 public class TodayStockResponse {
     private BigDecimal totalWheatStockInMT;
     private BigDecimal pendingPurchaseQuantityInMT;
-    private  double averageProductionInMT;
+    private double averageProductionInMT;
+    private Long totalVehiclesParkedInsideFactory;
 }
