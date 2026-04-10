@@ -7,6 +7,7 @@
 package com.upheadmanagment.millmitra.service.production;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.upheadmanagment.millmitra.core.FeatureSource;
 import com.upheadmanagment.millmitra.dto.request_response.production.MillUnitConsumtionDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ProductionLineDTO;
 import com.upheadmanagment.millmitra.dto.request_response.production.ShootingDTO;
@@ -57,10 +58,9 @@ public class ShootingService extends BaseService {
     @Autowired
     private MassagesUtil massagesUtil;
     @Autowired
-    private com.upheadmanagment.millmitra.core.FeatureSource featureSource;
+    private FeatureSource featureSource;
 
     private static final String FEATURE_SHIFT_WISE_REPORT = "feature.shooting.shift_wise_report.enabled";
-    private static final String FEATURE_SHIFT_SELECTION = "feature.shooting.shift_selection.enabled";
 
     /**
      * getShootingReport - Fetches shooting reports within a specified date range.
@@ -85,9 +85,8 @@ public class ShootingService extends BaseService {
         }
 
         boolean shiftWiseEnabled = featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT);
-        boolean shiftSelectionEnabled = shiftWiseEnabled && featureSource.isEnabled(FEATURE_SHIFT_SELECTION);
-        Shift requestedShift = shiftSelectionEnabled ? parseShift(requestedShiftName) : null;
-        String normalizedRequestedShiftId = shiftSelectionEnabled && StringUtils.hasLength(requestedShiftId)
+        Shift requestedShift = shiftWiseEnabled ? parseShift(requestedShiftName) : null;
+        String normalizedRequestedShiftId = shiftWiseEnabled && StringUtils.hasLength(requestedShiftId)
                 ? requestedShiftId.trim()
                 : null;
         List<ShiftProperties> configuredShifts = shiftWiseEnabled ? shiftPropertiesRepo.findAllByDeletedFalse() : List.of();
@@ -114,6 +113,32 @@ public class ShootingService extends BaseService {
     }
 
     /**
+     * getShootingReportResponse - Returns the shooting report in the appropriate format based on the feature flag.
+     * <p>
+     * When {@code FEATURE_SHIFT_WISE_REPORT} is enabled the system supports two reports per day
+     * (one per shift) and the response is a {@code List<ShootingDTO>}.
+     * When the feature is disabled only a single whole-day report exists and the response is a
+     * single {@code ShootingDTO} (or {@code null} if none found).
+     *
+     * @param fromDate            The start of the date range.
+     * @param toDate              The end of the date range.
+     * @param cron                Whether called from a cron job.
+     * @param userIDS             Optional list of user / mill IDs to filter.
+     * @param requestedShiftId    Optional shift ID filter.
+     * @param requestedShiftName  Optional shift name filter.
+     * @return {@code List<ShootingDTO>} when feature is ON; {@code ShootingDTO} (or {@code null}) when feature is OFF.
+     */
+    @SneakyThrows
+    public Object getShootingReportResponse(LocalDateTime fromDate, LocalDateTime toDate, boolean cron,
+                                            List<Long> userIDS, String requestedShiftId, String requestedShiftName) {
+        List<ShootingDTO> list = getShootingReport(fromDate, toDate, cron, userIDS, requestedShiftId, requestedShiftName);
+        if (featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)) {
+            return list;
+        }
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /**
      * createShootingInfo - Creates a new shooting record.
      * Creates a shooting record with the provided details and updates the wheat stock consumption.
      *
@@ -126,13 +151,18 @@ public class ShootingService extends BaseService {
         String millJson = objectMapper.writeValueAsString(Objects.requireNonNullElse(userAuthProvider.getUserDetails().getMills(), List.of()));
 
         String shiftId = getShiftIdFromTime(LocalDateTime.now());
-        if (featureSource.isEnabled(FEATURE_SHIFT_SELECTION) && StringUtils.hasLength(shootingDTO.getShiftId())) {
+        if (featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT) && StringUtils.hasLength(shootingDTO.getShiftId())) {
             shiftId = shootingDTO.getShiftId().trim();
         }
         if (StringUtils.hasLength(shiftId)) {
             shiftIdLogRepo.findByShiftIdAndDeletedFalse(shiftId)
                     .orElseThrow(() -> new InvalidArgumentException(massagesUtil.languageProcess("global.shift.not.found", null)));
             shootingDTO.setShiftId(shiftId);
+        }
+
+        // When feature is disabled, shift must always be null (whole-day single report)
+        if (!featureSource.isEnabled(FEATURE_SHIFT_WISE_REPORT)) {
+            shootingDTO.setShift(null);
         }
 
         // Map the mill ID to its consumption
@@ -228,6 +258,7 @@ public class ShootingService extends BaseService {
         shooting.setWholeMeal(shootingDTO.getWholeMeal());
         shooting.setCleaning(shootingDTO.getCleaning());
         shooting.setShiftId(shootingDTO.getShiftId());
+        shooting.setShift(shootingDTO.getShift());
         shooting.setLight(shootingDTO.getLight());
         shooting.setPowerFactor(shootingDTO.getPowerFactor());
         shooting.setShootingTime(shootingDTO.getShootingTime());  // Ensuring proper conversion

@@ -257,6 +257,7 @@ public class SmallPackingService extends BaseService {
         // Base List for columns
         List<ProductBagMapping> productBagMappings = productBagMappingRepo.findAllByInternalBrandTrueAndDeletedFalse();
         List<ProductionLine> productionLines = reportHelper.getProductionLines(isBackendRequest, millId, chakkiRequest);
+        List<Long> millIds = reportHelper.getMillIds(isBackendRequest, millId);
 
         ShiftProperties shiftProperties;
         List<TimeFormat> timeFormats;
@@ -297,7 +298,7 @@ public class SmallPackingService extends BaseService {
                     .footerInformation(List.of())
                     .adjustmentRequest(List.of())
                     .smallPacking(List.of())
-                    .shootingReport(null)
+                    .shootingReport(reportHelper.getGlobalShootingReportWithMills(shiftIdLog.getShiftId(), millIds))
                     .build();
         }
 
@@ -400,6 +401,8 @@ public class SmallPackingService extends BaseService {
         tableDTO.setShiftId(shiftIdLog.getShiftId());
         tableDTO.setReferenceId(shiftIdLog.getId());
         tableDTO.setQualityCheckInformation(productionQualityCheckService.getQCReportByReferenceId(shiftIdLog.getId()));
+        // Feature-aware: List<ShootingDTO> when FEATURE_SHIFT_WISE_REPORT is ON; single ShootingDTO (or null) when OFF
+        tableDTO.setShootingReport(reportHelper.getGlobalShootingReportWithMills(shiftIdLog.getShiftId(), millIds));
         return tableDTO;
     }
 
