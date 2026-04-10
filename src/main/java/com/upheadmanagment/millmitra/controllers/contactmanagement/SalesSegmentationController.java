@@ -74,7 +74,7 @@ public class SalesSegmentationController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/get-by-id")
+    @GetMapping("/get-by-id") // TODO: APP USE
     public ResponseEntity<Object> getSegmentationById(@RequestParam(name = "id") Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(salesBrokerCustomerAndSegmentationService.segmentGetById(id));
@@ -179,7 +179,7 @@ public class SalesSegmentationController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/remove-broker-party")
+    @PutMapping("/remove-broker-party") // TODO: APP USE
     public ResponseEntity<GlobalResponse<Object>> removeBrokerAndParty(@RequestBody @Valid SegmentationDTO segmentationDTO) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setData(salesBrokerCustomerAndSegmentationService.removeIdFromSegment(segmentationDTO));

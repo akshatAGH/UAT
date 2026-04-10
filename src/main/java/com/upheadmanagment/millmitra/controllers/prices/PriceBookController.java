@@ -86,7 +86,7 @@ public class PriceBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @PutMapping("/batch-update")
+    @PutMapping("/batch-update") // TODO: APP USE
     @TrackFeature("PRICE_BOOK_BATCH_UPDATE")
     public ResponseEntity<Object> batchUpdatePriceBook(@RequestBody List<PriceBookDTO> priceBookDTO) {
         GlobalResponse<Object> response = new GlobalResponse<>();
@@ -105,7 +105,7 @@ public class PriceBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/all")
+    @GetMapping("/all") // TODO: APP USE
     public ResponseEntity<Object> getAllPriceBooks() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -141,7 +141,7 @@ public class PriceBookController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/apk/get-in-format")
+    @GetMapping("/apk/get-in-format") // TODO: APP USE
     public ResponseEntity<Object> getAllInFormatPriceBooksAPK() {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());

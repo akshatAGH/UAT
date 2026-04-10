@@ -97,7 +97,7 @@ public class QCServiceController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/QcParameter/getAll")
+    @GetMapping("/QcParameter/getAll") // TODO: APP USE
     public ResponseEntity<Object> getAllQCParameter() throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -121,7 +121,7 @@ public class QCServiceController {
      * @since 21-07-25
      */
     @TrackFeature("PURCHASE_QC_REPORT_SUBMISSION")
-    @PostMapping("/Quality_Check/submit")
+    @PostMapping("/Quality_Check/submit") // TODO: APP USE
     public ResponseEntity<Object> saveQualityReportAnswer(@RequestBody QCFieldValuesDTO qcFieldValuesDTO) throws EntityNotFoundException, InvalidArgumentException, AppException, JsonProcessingException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.CREATED.value());
@@ -141,7 +141,7 @@ public class QCServiceController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/Quality_Check/get-form")
+    @GetMapping("/Quality_Check/get-form") // TODO: APP USE
     public ResponseEntity<Object> getQualityReportForm() throws EntityNotFoundException, InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -184,7 +184,7 @@ public class QCServiceController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/Quality_Check/get-shipment-list")
+    @GetMapping("/Quality_Check/get-shipment-list") // TODO: APP USE
     public ResponseEntity<Object> getShipmentList(@RequestParam LocalDateTime requestDate) throws InvalidArgumentException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -205,7 +205,7 @@ public class QCServiceController {
      * @author SUNIT MAL
      * @since 21-07-25
      */
-    @GetMapping("/Quality_Check/report")
+    @GetMapping("/Quality_Check/report") // TODO: APP USE
     public ResponseEntity<Object> getQualityReport(@RequestParam Long id) throws InvalidArgumentException, EntityNotFoundException {
         GlobalResponse<Object> response = new GlobalResponse<>();
         response.setStatus(HttpStatus.OK.value());
@@ -227,7 +227,7 @@ public class QCServiceController {
      * @since 21-07-25
      */
     @TrackFeature("PURCHASE_QC_PROCESS_INITIATION")
-    @GetMapping("/Quality_Check/start")
+    @GetMapping("/Quality_Check/start") // TODO: APP USE
     public ResponseEntity<Object> qcStartAt(@RequestParam Long shipmentId, @RequestParam Long saudaId) throws InvalidArgumentException {
         qualityCheckService.qcStartAt(shipmentId, saudaId);
         GlobalResponse<Object> response = new GlobalResponse<>();
