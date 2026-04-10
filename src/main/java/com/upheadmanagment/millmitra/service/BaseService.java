@@ -682,9 +682,6 @@ public class BaseService {
             } else {
                 weightOptional.ifPresent(inwardWeight -> {
                     shortage.set(Objects.requireNonNullElse(inwardWeight.getDriverClaimAmount(), BigDecimal.ZERO));
-                    if (inwardWeight.getNetWeight() == null) {
-                        display.set(false);
-                    }
                 });
             }
             weightOptional.map(this::mapToInwardEntity).ifPresent(dto::setInwardWeight);
@@ -706,7 +703,6 @@ public class BaseService {
         } else {
             display.set(false);
         }
-        dto.setPaymentDisplay(display.get());
         if (inboundDetails.getTotalClaimCount() > 0) {
             dto.setClaimTriggered(true);
         }
@@ -788,20 +784,24 @@ public class BaseService {
                 dto.setBankAddress(supplierResp.getBankAddress());
             }
         }
-        if (dto.getInwardWeight().getGrossWeight() == null) {
-            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(
-                    syncData -> {
-                        dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
-                        dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
-                        BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
-                                Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
-                        );
-                        if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
-                            dto.getInwardWeight().setNetWeight(netWeight);
-                        }
-                    }
-            );
+        if (dto.getInwardWeight() != null
+                && (dto.getInwardWeight().getGrossWeight() == null || dto.getInwardWeight().getNetWeight() == null)) {
+            weightSyncRepo.findByInwardIdAndDeletedFalse(dto.getInwardWeight().getId()).ifPresent(syncData -> {
+                dto.getInwardWeight().setGrossWeight(syncData.getGrossWeight());
+                dto.getInwardWeight().setTareWeight(syncData.getTareWeight());
+                BigDecimal netWeight = Objects.requireNonNullElse(syncData.getGrossWeight(), BigDecimal.ZERO).subtract(
+                        Objects.requireNonNullElse(syncData.getTareWeight(), BigDecimal.ZERO)
+                );
+                if (netWeight.compareTo(BigDecimal.ZERO) > 0) {
+                    dto.getInwardWeight().setNetWeight(netWeight);
+                }
+            });
         }
+
+        if (dto.getInwardWeight() == null || dto.getInwardWeight().getNetWeight() == null) {
+            display.set(false);
+        }
+        dto.setPaymentDisplay(display.get());
 
         dto.setAvgQualityCheckReport(calculateAverageQualityCheckReport(dto.getInitialQualityCheckReport(), dto.getIntermediateQualityCheckReport(), dto.getFinalQualityCheckReport()));
         return dto;
