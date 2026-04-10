@@ -29,7 +29,7 @@ import org.hibernate.envers.Audited;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "po_number_params")
+@Table(name = "purchase_order_number_params")
 @DynamicUpdate
 @Audited
 public class PoNumberParams extends BaseEntity {
@@ -38,14 +38,20 @@ public class PoNumberParams extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Optional prefix prepended before the date segment. Leave null / empty for none. */
+    /**
+     * Optional prefix prepended before the date segment. Leave null / empty for none.
+     */
     private String prefix;
 
-    /** Separator between date and sequence (e.g. DASH → "-"). Default: DASH. */
+    /**
+     * Separator between date and sequence (e.g. DASH → "-"). Default: DASH.
+     */
     @Enumerated(EnumType.STRING)
-    private Separator separator;
+    private Separator fieldSeparator;
 
-    /** Number of digits for the sequential part (e.g. 2 → 01, 02 …). Default: 2. */
+    /**
+     * Number of digits for the sequential part (e.g. 2 → 01, 02 …). Default: 2.
+     */
     private Long sequenceLength;
 
     /**
